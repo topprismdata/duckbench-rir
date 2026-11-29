@@ -1,11 +1,16 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 257 · relations: 229 · types: 33
+Entities: 320 · relations: 266 · types: 33
 
 ## Claims and their evidence
 
 - **CLM:A2:01** — Saucer radius effect is weak *(EXPLORATORY)*
   - ← OBS:saucer:radius-drdt (Observation: Saucer radius vs rpm growth)
+- **CLM:BATCH:01** — Larger PPO batch improves sprint score *(EXPLORATORY)*
+  - ← OBS:batch16k (Observation: 256 envs × 64 steps beats 128 envs)
+  - ← LIT:rudin2022 (LiteratureSource: Rudin et al. 2022 Learning to Walk in Minutes)
+  - ← CLM:PLATEAU:01 (Claim: Flat-start arms read null by construction)
+  - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
 - **CLM:K03:01** — Steps recipe *(STRONG)*
   - ← EV:s2b:server (EvaluationRun: steps champion hidden)
   - ← ATT:steps (CompetitionAttempt: Steps champion attempt)
@@ -72,6 +77,12 @@ Entities: 257 · relations: 229 · types: 33
 - **CLM:K26:select** — Do not pick a checkpoint on the pool you report from *(SUPPORTED)*
   - ← RES:select:pick (MetricResult: how much worse the 8-71-selected candidate is)
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
+- **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
+  - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
+  - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
+- **CLM:PLATEAU:02** — Fine-tune plateau at 2.38 for sprintf80 family *(EXPLORATORY)*
+  - ← OBS:b64k-2.38 (Observation: 512 envs same 2.38: batch saturates at 16k)
+  - ← OBS:update-scaling (Observation: Scratch-phase update-count hypothesis (scoped))
 - **CLM:REP:01** — Local evaluation is deterministic per seed *(REPLICATED)*
   - ← ART:hfast50:rep1 (EvidenceArtifact: hfast50 repeat eval #1)
   - ← ART:hfast50:rep2 (EvidenceArtifact: hfast50 repeat eval #2)
@@ -84,6 +95,16 @@ Entities: 257 · relations: 229 · types: 33
 - **CLM:S3:03** — Capacity arm requires identical reward and start function *(ANECDOTAL)*
   - ← OBS:S3:null-test (Observation: Identical-replica net2wider is a null test)
 - **CLM:S3:04** — Capacity arm: wider net gives no gain at 10 min *(EXPLORATORY)*
+- **CLM:SCRATCH:01** — Scratch asymptote ~2.50 at 11.6k updates *(EXPLORATORY)*
+  - ← OBS:scratch-2.50-final (Observation: scratch 165min final: 2.50, flattening; campaign closed)
+- **CLM:STACK:01** — Mac arena stack is convertible but ~15x slower *(EXPLORATORY)*
+  - ← OBS:arena-mac (Observation: Arena Mac port runs here and converts to duck-mlp)
+- **CLM:STACK:02** — Arena PPO hyperparams break warm-started policies *(EXPLORATORY)*
+  - ← OBS:arena-graft (Observation: Arena graft faithful pre-training, broken by first update)
+- **CLM:STACK:03** — Arena stack matches kit score with fewer transitions *(EXPLORATORY)*
+  - ← OBS:arena-vs-kit-5m (Observation: Arena 10 updates matches kit 5.6M transitions)
+- **CLM:STACK:04** — Arena 5M transitions does not beat kit 5.65M *(EXPLORATORY)*
+- **CLM:STACK:05** — Arena objective does not transfer to DuckBench TS *(EXPLORATORY)*
 - **CLM:T1:01** — Turntable bank is representative by construction *(ANECDOTAL)*
   - ← OBS:T1:bank (Observation: Turntable bank recorded from stock pre-roll)
 - **CLM:W1:01** — Wheel gap is sustained rim speed *(EXPLORATORY)*
@@ -94,10 +115,15 @@ Entities: 257 · relations: 229 · types: 33
 ## Hypotheses
 
 - HYP:A2 [PARTIAL] 接触半径/力矩臂可提升 saucer rpm
+- HYP:A2b [FALSIFIED] 冠军的 'exact clones' 来自在三节点结构内训练的 base：单策略绑全部三节点（TRAINED_NODE 列表）训练 10 min，若 ≤2.38 则结构成本可被适应抵消，之后专门化才有 fair base；若 >2.38 则冠军 base 来自结构外配方
 - HYP:H1 [SUPPORTED] 奖励的参考节奏约束是 Hurdles 瓶颈
+- HYP:PPO:ADAPTIVE [TESTABLE] 固定 lr 1e-4 + clip_frac 0.325 的持续搅动构成伪平台;DKL=0.01 自适应可释放精修空间(H-P1')
+- HYP:PPO:EXPLORATION [TESTABLE] 当前 std 0.0895 探索过保守;温和恢复至 0.12(保持维度比例)改善局部搜索
+- HYP:RUN2:CEILING [TESTABLE] base-run-forward@2 的优化上限低于 hfw@1 平台(2.376)
 - HYP:S1 [FALSIFIED] 前 2 s 加速不足是 Sprint 差距主因
 - HYP:S3 [FALSIFIED] Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）
 - HYP:S4 [FALSIFIED] finish 节点在前序状态分布上训练可提升组合
+- HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
 
@@ -111,30 +137,30 @@ Entities: 257 · relations: 229 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 28
+- Claim: 37
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 11
 - Counterexample: 3
-- Decision: 3
+- Decision: 8
 - Environment: 2
 - EvaluationProtocol: 7
 - EvaluationRun: 24
-- EvidenceArtifact: 22
+- EvidenceArtifact: 28
 - Exclusion: 3
-- Experiment: 11
+- Experiment: 12
 - HostContract: 2
-- Hypothesis: 7
+- Hypothesis: 12
 - LeaderboardSnapshot: 10
 - Learner: 1
 - LearningActivity: 8
 - LearningObjective: 1
 - LearningResource: 7
-- LiteratureSource: 14
+- LiteratureSource: 26
 - MetricDefinition: 6
 - MetricResult: 24
-- Observation: 9
+- Observation: 34
 - ResearchSession: 1
 - RewardVersion: 7
 - Scope: 13
