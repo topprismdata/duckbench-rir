@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 191 · relations: 137 · types: 33
+Entities: 200 · relations: 145 · types: 33
 
 ## Claims and their evidence
 
@@ -79,6 +79,7 @@ Entities: 191 · relations: 137 · types: 33
 - HYP:S1 [FALSIFIED] 前 2 s 加速不足是 Sprint 差距主因
 - HYP:S3 [FALSIFIED] Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）
 - HYP:S4 [FALSIFIED] finish 节点在前序状态分布上训练可提升组合
+- HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
 
@@ -98,15 +99,15 @@ Entities: 191 · relations: 137 · types: 33
 - Competition: 1
 - CompetitionAttempt: 3
 - Counterexample: 1
-- Decision: 3
+- Decision: 6
 - Environment: 2
 - EvaluationProtocol: 2
 - EvaluationRun: 11
-- EvidenceArtifact: 9
+- EvidenceArtifact: 14
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
-- Hypothesis: 11
+- Hypothesis: 12
 - LeaderboardSnapshot: 2
 - Learner: 1
 - LearningActivity: 7
