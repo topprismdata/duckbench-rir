@@ -24,7 +24,7 @@
 3. 结论被推翻不删，新增 CEX/REFUTES 与 `supersedes` 边。
 4. 提交 champion 前，`query.py support <CLM>` 必须能列出到 ATT/LB/EV 的证据链。
 
-## 当前规模（2026-11-29，HEAD be26d78）
+## 当前规模（2026-11-29，HEAD 62f40a7）
 
 380 实体 / 331 关系 / 0 errors / 1 pre-existing warning（OBS:T1:bank，Turntable 历史问题，非阻塞）。
 
@@ -69,6 +69,7 @@
 champions：Steps 5.234 s #1（po1f7ho7z8i4）、Hurdles 2.03（赛事已下线）；Sprint 2.40 #4、Saucer 55.699 #3、Wheel 5.25 #4、Turntable 10.27 #3。
 
 > 历史快照（2026-11-29，HEAD cb6b6ab）：380 实体 / 326 关系。
+> 历史快照（2026-11-29，HEAD be26d78）：380 实体 / 331 关系。
 > 历史快照（2026-11-28）：175 实体 / 155 关系；claims 19；hypotheses 7；exclusions 3。
 > 历史统计不代表当前状态，仅供对比。
 
