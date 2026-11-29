@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 200 · relations: 145 · types: 33
+Entities: 202 · relations: 149 · types: 33
 
 ## Claims and their evidence
 
@@ -113,7 +113,7 @@ Entities: 200 · relations: 145 · types: 33
 - LearningActivity: 7
 - LearningObjective: 1
 - LearningResource: 4
-- LiteratureSource: 5
+- LiteratureSource: 7
 - MetricDefinition: 6
 - MetricResult: 11
 - Observation: 30
