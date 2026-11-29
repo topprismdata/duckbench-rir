@@ -5,7 +5,7 @@ A gate that only passes is worthless. Each mutant below breaks the contract in e
 the ways that actually happened in duckbench-rir (2026-11-28), and the test asserts that
 validate_budget.py REJECTS it. The unmutated manifest must pass.
 
-Mutants (8):
+Mutants (8 manifest + 2 file):
   cold_start           warmup_dropped_minutes = 0        -> a cold machine's speed sizes a hot run
   tail_polluted        tail_dropped_events = []           -> the post-training tail is read as speed
   under_budget         wall_clock below the P90 arithmetic -> the stage cannot deliver its steps
@@ -14,9 +14,13 @@ Mutants (8):
   loaded_sample        concurrent_load_verified = false   -> a rate measured under load is not a floor
   missing_purpose      purpose is empty                  -> the plan says what a stage is FOR
   starved_hypothesis   hypothesis gets less wall clock than the baseline reproduction ->
-                        R8: on a slow machine, re-deriving an already-known baseline is how the
-                        whole budget gets spent on nothing new (this mutant satisfies R5, so R8
-                        is the only thing that can catch it)
+                       R8: on a slow machine, re-deriving an already-known baseline is how the
+                       whole budget gets spent on nothing new (this mutant satisfies R5, so R8
+                       is the only thing that can catch it)
+  new_segment_over_cap a fresh segment the ledger cannot pay for
+                       -> R11: every per-segment rule holds; the plan is simply unaffordable
+  cap_without_owner    budget.json declares 3100 min with no owner decision
+                       -> R12: an agent raised the cap it is measured against
 
 Usage: python test_budget_gates.py
 """
@@ -88,6 +92,31 @@ def mutate_missing_purpose(m):
     return "a segment does not declare whether it tests a hypothesis or re-derives a baseline"
 
 
+def mutate_new_segment_over_cap(m):
+    # Every per-segment rule still holds for this segment (rate from a real log, init "none",
+    # purpose declared, R5 satisfied). The only thing wrong is that the shared ledger has no
+    # room for it -- which is exactly what R1-R8 cannot see.
+    m["segments"].append({
+        "name": "s3",
+        "run_label": "omp_st_s3_never_run",
+        "target_steps": 100,
+        "wall_clock_minutes": 60.0,
+        "seed": 731,
+        "init_from": "none",
+        "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+        "purpose": "TEST_HYPOTHESIS",
+        "rate_calibration": {
+            "source_log": "scripts/rl/logs/steps_s2b_saturated.log",
+            "warmup_dropped_minutes": 20,
+            "tail_dropped_events": ["ts_eval", "final_export"],
+            "sample_window_iters": 870,
+            "p90_sec_per_iter": 4.75,
+            "concurrent_load_verified": True,
+        },
+    })
+    return "a new 60-min segment that every per-segment rule accepts and the ledger cannot pay for"
+
+
 MUTANTS = [
     mutate_cold_start,
     mutate_tail_polluted,
@@ -97,6 +126,16 @@ MUTANTS = [
     mutate_loaded_sample,
     mutate_starved_hypothesis,
     mutate_missing_purpose,
+    mutate_new_segment_over_cap,
+]
+
+
+# File-level mutants: these break a FILE the gate reads, not the manifest. Each entry is
+# (name, kwargs for validate(), why the gate must reject).
+FILE_MUTANTS = [
+    ("cap_without_owner",
+     {"budget_path": str(HERE / "fixtures" / "budget_cap_3100.json")},
+     "budget.json declares 3100 min; the owner's recorded cap is 2050"),
 ]
 
 
@@ -123,8 +162,18 @@ def main() -> int:
         else:
             print(f"FAIL mutant ACCEPTED [{fn.__name__}]: {why}")
 
-    total = len(MUTANTS)
+    total = len(MUTANTS) + len(FILE_MUTANTS)
     print(f"\n{caught}/{total} mutants rejected")
+
+    for name, kwargs, why in FILE_MUTANTS:
+        errs = validate(base, REPO, **kwargs)
+        if errs:
+            caught += 1
+            print(f"ok   mutant rejected [{name}]: {why}")
+            print(f"       -> {errs[0]}")
+        else:
+            print(f"FAIL mutant ACCEPTED [{name}]: {why}")
+    print(f"\n{caught}/{total} mutants rejected (final)")
 
     # regression fixture: the plan AS EXECUTED on 2026-11-28 must be rejected (it under-allocated s2b)
     fixture = HERE / "fixtures" / "plan_as_executed.json"

@@ -41,7 +41,8 @@
 | 机制 | 位置 | 拦什么 |
 |---|---|---|
 | 运行时资源锁 hook | `~/.omp/agent/extensions/resource-guard.ts` | 训练存活时的并发计算 |
-| 算力契约门禁（R1–R8） | `scripts/rl/validate_budget.py` | 用坏速率定时 / 欠分配 / 饿死假设 |
+| 算力契约门禁（R1–R8 + **R11 台账累计 / R12 上限授权**） | `scripts/rl/validate_budget.py` | 用坏速率定时 / 欠分配 / 饿死假设 / **单段全过但台账装不下** / **agent 自己抬高上限** |
+| 台账现算 | `python scripts/rl/validate_budget.py --status` | 余量为负时任何新段都过不了 R11（2026-11-29 实测：**−6.99 min**）|
 | 诚实性 TTSR 规则 | `~/.omp/agent/rules/enforce-budget-contract.md` | 未验证的耗时估算与并发评测意图 |
 | 流程与脚手架 | `~/.omp/agent/skills/long-horizon-resource-gate/` | 触发条件 + 六步流程 + 验收 |
 | **外部建议必须有出处与原文**（政策 DEC:KB-POLICY-01） | 校验器 R9 + `~/.omp/agent/rules/external-advice-sourcing.md` + `kb/external/` | 没有原文引用/入库的外部建议 |

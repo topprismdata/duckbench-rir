@@ -1,0 +1,20 @@
+id: R11
+title: a plan must fit in the headroom the shared ledger actually leaves
+rule_type: NormativeRule
+enforcement: pre-launch (scripts/rl/validate_budget.py, check_cumulative_budget)
+applicability:
+  applies_when: any plan that would start new training
+  excluded:
+    - re-validating a plan whose segments are all already charged in the ledger
+evidence_status:
+  mutation_tests: 2 of 10 covers this rule (mutate_new_segment_over_cap, mutate_ledger_killed_not_counted)
+  observed_effects: ["the ledger held 2056.99 min against a 2050 min cap while every segment-level rule still passed"]
+  not_established:
+    - the union-by-label accounting treats a killed run's wall clock as spent; that is the honest reading, but it has not been cross-checked against the kit's own meter on a run that was killed mid-write
+statement: >
+  R1-R8 check one segment's arithmetic against its own rate. None of them can see the rest of the
+  project: the ledger is shared by every line and every machine, so a plan can satisfy every
+  per-segment rule and still be unaffordable. Before launch, the sum of the minutes already in
+  duck-rl/budget-ledger.jsonl (per-label union of intervals, so a run recorded twice is charged
+  once) plus the wall clock of the segments this plan has not already run must not exceed
+  duck-rl/budget.json limit_minutes. A plan that does not fit is rejected, not warned about.

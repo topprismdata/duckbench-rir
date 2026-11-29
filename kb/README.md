@@ -43,8 +43,8 @@ champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Sa
 | 文件 | 作用 |
 |---|---|
 | `run_manifest.json` | 每段声明目标步数 / 墙钟 / seed / init / 门禁种子集 / **速率来源**（源日志、冷机丢弃、尾部丢弃、P90 速率） |
-| `validate_budget.py` | 七条门禁 R1–R7（冷机速率、尾部污染、窗口太小、谎报速率、欠分配、init 不存在、负载下采样） |
-| `test_budget_gates.py` | 变异测试：6 个变异体必须全被拦，且**本轮实际执行的计划**作为回归样本也必须被拦 |
+| `validate_budget.py` | 九条门禁 R1–R8 + R11/R12（冷机速率、尾部污染、窗口太小、谎报速率、欠分配、init 不存在、负载下采样、饿死假设、**台账累计 vs 上限**、**上限须有主人裁决**）；`--status` 现算台账与余量 |
+| `test_budget_gates.py` | 变异测试：10 个变异体（8 个改计划 + 2 个改文件）必须全被拦，且**本轮实际执行的计划**作为回归样本也必须被拦 |
 | `run_with_lock.sh` | 运行时资源锁包装器（`~/.omp/run-locks/<pid>.json`），配合 harness 侧的 `resource-guard.ts` hook |
 
 通用部分在用户级 harness：`~/.omp/agent/extensions/resource-guard.ts`、

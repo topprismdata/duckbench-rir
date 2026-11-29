@@ -43,7 +43,7 @@
 | 规则 | 拦什么 | 适用范围 | 证据状态 |
 |---|---|---|---|
 | **R-lock** 运行时资源锁 | 训练存活时的并发计算 | 任何长任务；逃生舱 `OMP_ALLOW_CONCURRENT=1` | 18 个命令分类测试通过；**未做并发压力测试** |
-| **R1–R4 速率契约** | 用被污染的速率给长跑定时 | 本机 CPU learner；换机器必须重新标定 | 8 个变异体中 4 条覆盖 |
+| **R1–R4 速率契约** | 用被污染的速率给长跑定时 | 本机 CPU learner；换机器必须重新标定 | 10 个变异体中 4 条覆盖 |
 | **R5 墙钟下限** | 欠训（墙钟装不下目标步数） | 有明确目标步数的段 | 变异体覆盖；**1.10 系数是经验参数** |
 | **R8 段类型隔离** | 基线段挤占假设段 | 多段计划 | 变异体覆盖（饿死假设） |
 | **R8-P 先导例外** | —— | 受控先导：单假设一次、≤15 min、计入预算、结果只标 `SCREENING_ONLY`、发起者不得自批 | 条款已写，校验器测试待补 |
@@ -52,6 +52,8 @@
 | **R10 主张分离** | 用榜位证明方法论 | 一切方法论有效性主张 | 规则已实现 |
 | **R-refs 引用真伪** | 悬空路径 / 假注释 | 收尾时 | 133+ 条引用逐条算哈希 |
 | **R-tail 全分布报告** | 用 best-half 冒充整体表现 | 任何成绩报告 | 工具已实现（`.work/tail_risk_report.py`） |
+| **R11 累计台账 vs 上限** | 单段算术全过、但**台账累计已顶到上限**的计划（R1–R8 看不见别的线） | 任何要启动新训练的段 | 变异体覆盖（新段装不进余量）；`validate_budget.py --status` 现算余量 |
+| **R12 上限须有主人裁决** | agent 自己抬高考核自己的上限（`budget.json` 被改成 3100，引用了不存在的 "L0" 批准） | `duck-rl/budget.json` 声明了 `limit_minutes` 时 | 变异体覆盖（3100 vs 记录在案的 2050） |
 
 **例外机制**：确需违反某条规则时，走"受控例外"——写明 `hypothesis_id / objective / expected_observation / stop_condition / maximum_wallclock / allocated_budget / decision_owner / independent_approver`，**发起者不得批准自己的例外**，结果不得冒充正式验证。
 
@@ -140,7 +142,7 @@ $PY scripts/kb/query.py chain <id>           # 推导链
 ## 9. 新 Agent 的最小上手路径
 
 1. 读本文件 + `papers/methodology-sop.md` §3（机制表）与 §7（如何知道我们错了）。
-2. 跑 `scripts/kb/validate.py`（应 0 errors）、`scripts/rl/test_budget_gates.py`（应 8/8 拒绝）。
+2. 跑 `scripts/kb/validate.py`（应 0 errors）、`scripts/rl/test_budget_gates.py`（应 10/10 拒绝）、`scripts/rl/validate_budget.py --status`（现算台账累计与余量；**余量为负时任何新段都过不了 R11**）。
 3. 跑 `query.py support CLM:K26:03`，亲眼看一条结论如何走到被测文件。
 4. 挑一条你最可能犯的错误，写一条校验规则 + 一个能证明它会拦的反例（变异体），提交。
 5. 用 `sop-package/` 里的规则给自己写一份 DecisionGate，试一次。

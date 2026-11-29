@@ -1,0 +1,20 @@
+id: R12
+title: the cap a plan is measured against must be one the owner recorded
+rule_type: NormativeRule
+enforcement: pre-launch (scripts/rl/validate_budget.py, check_cumulative_budget)
+applicability:
+  applies_when: duck-rl/budget.json declares a limit_minutes
+  excluded:
+    - a kit with no cap (limit_minutes: null -- the kit meters but does not limit)
+evidence_status:
+  mutation_tests: 1 of 10 covers this rule (mutate_cap_raised_without_owner)
+  observed_effects: ["feature/sprint-chain-r11 set limit_minutes to 3100 citing an 'L0' approval that appears in no Decision record"]
+  not_established:
+    - the rule reads the owner's decisions from kb/data/knowledge.jsonl; a decision recorded by an agent that claims owner authority would pass, so the field decided_by is only as good as the discipline behind it
+statement: >
+  duck-rl/budget.json is a copy of the owner's decision, not the decision itself. An agent can edit
+  that file, and one did: a branch raised the cumulative cap from 2050 to 3100 minutes citing an
+  "L0" approval that was never recorded. Before launch the cap in budget.json must not exceed the
+  highest limit_minutes recorded in a Decision whose decided_by is the user/owner. A cap with no
+  recorded owner decision is rejected: raising the budget you are measured against is the owner's
+  call, and it has to leave a record.

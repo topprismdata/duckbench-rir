@@ -34,6 +34,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 # --- contract thresholds (the "hard constraints" of the gate) ---
@@ -100,7 +101,167 @@ def parse_log(path: Path, warmup_minutes: int, tail_events: list[str]) -> dict:
     }
 
 
-def validate(manifest: dict, log_root: Path) -> list[str]:
+BUDGET_REL = Path("duck-rl/budget.json")
+LEDGER_REL = Path("duck-rl/budget-ledger.jsonl")
+KB_DECISIONS_REL = Path("kb/data/knowledge.jsonl")
+
+
+def _parse_iso(value: str) -> float | None:
+    try:
+        return datetime.fromisoformat(value).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def ledger_spend(path: Path) -> dict:
+    """Machine minutes already burned, from the shared training ledger.
+
+    Every row counts, including a run that died without a clean exit: a killed run still burned
+    its wall clock, and dropping those rows is how the ledger came to understate the spend by
+    ~50 min (K25 section 5). Rows that share a label and overlap in time are one run recorded
+    twice (a heartbeat row, then the exit row), so the per-label UNION of the intervals is what
+    is charged -- the raw sum would double count them.
+    """
+    rows: list[dict] = []
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    by_label: dict[str, list[tuple[float, float]]] = {}
+    total = 0.0
+    for r in rows:
+        seconds = r.get("seconds")
+        if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) or seconds <= 0:
+            continue
+        label = r.get("label") or "(unlabelled)"
+        start = _parse_iso(r.get("start", ""))
+        if start is None:
+            total += float(seconds) / 60.0
+            continue
+        by_label.setdefault(label, []).append((start, start + float(seconds)))
+    for spans in by_label.values():
+        spans.sort()
+        cur_start, cur_end = spans[0]
+        for s, e in spans[1:]:
+            if s <= cur_end:
+                cur_end = max(cur_end, e)
+            else:
+                total += (cur_end - cur_start) / 60.0
+                cur_start, cur_end = s, e
+        total += (cur_end - cur_start) / 60.0
+    raw = sum(float(r.get("seconds", 0) or 0) for r in rows) / 60.0
+    return {"spent_minutes": total, "raw_sum_minutes": raw, "entries": len(rows),
+            "labels": set(by_label)}
+
+
+def authorized_cap_minutes(path: Path) -> tuple[float | None, list[str]]:
+    """The cumulative cap the OWNER recorded, read from the knowledge ledger's Decision records.
+
+    A cap that exists only in duck-rl/budget.json is not authorized: an agent can edit that file,
+    and one did -- feature/sprint-chain-r11 raised it to 3100 min citing an "L0" approval that
+    was never recorded anywhere. The owner's recorded decisions are the authority; the json is a
+    copy of them.
+    """
+    best: float | None = None
+    who: list[str] = []
+    if not path.exists():
+        return None, who
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if rec.get("type") != "Decision":
+            continue
+        data = rec.get("data") or {}
+        limit = data.get("limit_minutes")
+        decider = str(data.get("decided_by") or data.get("authority") or "").lower()
+        if not isinstance(limit, (int, float)) or isinstance(limit, bool):
+            continue
+        if "user" not in decider and "owner" not in decider:
+            continue
+        if best is None or float(limit) > best:
+            best, who = float(limit), [rec.get("id", "?")]
+        elif float(limit) == best:
+            who.append(rec.get("id", "?"))
+    return best, who
+
+
+def check_cumulative_budget(manifest: dict, log_root: Path, budget_path: Path | None = None,
+                            ledger_path: Path | None = None,
+                            kb_path: Path | None = None) -> list[str]:
+    """R11/R12: a plan must fit in the headroom the shared ledger actually leaves, and the cap it
+    is measured against must be one the owner recorded.
+
+    R1-R8 check one segment's arithmetic. None of them can see the project's other work: the
+    ledger is shared by every line and every machine, so a plan can satisfy every per-segment rule
+    and still be unaffordable. That is how the cap got passed in the first place (CLM:K26:budget-overrun),
+    and how a branch could raise the cap to 3100 min on its own.
+    """
+    errs: list[str] = []
+    budget_path = Path(budget_path) if budget_path else log_root / BUDGET_REL
+    ledger_path = Path(ledger_path) if ledger_path else log_root / LEDGER_REL
+    kb_path = Path(kb_path) if kb_path else log_root / KB_DECISIONS_REL
+
+    if not budget_path.exists():
+        errs.append(f"[R11] {budget_path} is missing: the cumulative cap is unknown, so no plan "
+                    f"can be checked against it")
+        return errs
+    try:
+        limit = json.loads(budget_path.read_text(encoding="utf-8")).get("limit_minutes")
+    except (OSError, json.JSONDecodeError) as e:
+        errs.append(f"[R11] {budget_path} is unreadable: {e}")
+        return errs
+    if limit is None:
+        return errs  # no cap declared: the kit meters the time but does not limit it
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or limit < 0:
+        errs.append(f"[R11] {budget_path}: limit_minutes must be a number >= 0 (got {limit!r})")
+        return errs
+    limit = float(limit)
+
+    # R12: the cap must be one the owner recorded, not one an agent typed into the json
+    authorized, who = authorized_cap_minutes(kb_path)
+    if authorized is None:
+        errs.append(f"[R12] no Decision in {kb_path} records a cumulative training cap, so the "
+                    f"{limit:.0f} min in {budget_path.name} has no recorded authority")
+    elif limit > authorized:
+        errs.append(f"[R12] {budget_path.name} declares {limit:.0f} min but the owner's recorded cap "
+                    f"is {authorized:.0f} min ({', '.join(who)}); a cap may only be raised by the "
+                    f"owner, and the raise must be recorded in the knowledge ledger")
+
+    # R11: the cumulative total. Only segments this plan has NOT already run are new spend --
+    # a segment whose run_label is already in the ledger was charged when it ran.
+    spend = ledger_spend(ledger_path)
+    new_minutes = 0.0
+    for seg in manifest.get("segments") or []:
+        wall = seg.get("wall_clock_minutes")
+        if not isinstance(wall, (int, float)) or isinstance(wall, bool) or wall <= 0:
+            continue
+        label = seg.get("run_label")
+        if label and label in spend["labels"]:
+            continue
+        new_minutes += float(wall)
+    if new_minutes > 0:
+        headroom = limit - spend["spent_minutes"]
+        if headroom < 0:
+            errs.append(f"[R11] the ledger already holds {spend['spent_minutes']:.2f} min against the "
+                        f"{limit:.0f} min cap (over by {-headroom:.2f} min); this plan's {new_minutes:.1f} min "
+                        f"cannot start until the owner raises the cap")
+        elif new_minutes > headroom:
+            errs.append(f"[R11] this plan needs {new_minutes:.1f} min but only {headroom:.2f} min of "
+                        f"headroom is left ({spend['spent_minutes']:.2f} of {limit:.0f} min already spent)")
+    return errs
+
+def validate(manifest: dict, log_root: Path, budget_path: Path | None = None,
+             ledger_path: Path | None = None, kb_path: Path | None = None) -> list[str]:
     errs: list[str] = []
 
     hw = manifest.get("hardware_profile")
@@ -219,6 +380,11 @@ def validate(manifest: dict, log_root: Path) -> list[str]:
                     f"REPRODUCE_BASELINE segments get {base:.0f} min; on a slow machine, re-deriving an "
                     f"already-known baseline is how the whole budget gets spent on nothing new")
 
+    # R11/R12: the cumulative ledger and the authority for the cap. These are project-level, not
+    # segment-level: R1-R8 can all hold while the plan is unaffordable, which is exactly how the
+    # cap got passed and how a branch raised it to 3100 min on its own.
+    errs.extend(check_cumulative_budget(manifest, log_root, budget_path, ledger_path, kb_path))
+
     return errs
 
 
@@ -227,13 +393,31 @@ def main() -> int:
     here = Path(__file__).resolve().parent
     ap.add_argument("--manifest", default=str(here / "run_manifest.json"))
     ap.add_argument("--log-root", default=str(here.parents[1]))  # the repo root: manifest paths are repo-relative
+    ap.add_argument("--status", action="store_true",
+                    help="print the cumulative ledger against the cap and exit (no plan is checked)")
     a = ap.parse_args()
+    root = Path(a.log_root)
+    if a.status:
+        spend = ledger_spend(root / LEDGER_REL)
+        try:
+            limit = json.loads((root / BUDGET_REL).read_text(encoding="utf-8")).get("limit_minutes")
+        except (OSError, json.JSONDecodeError):
+            limit = None
+        authorized, who = authorized_cap_minutes(root / KB_DECISIONS_REL)
+        print(f"[budget] ledger {spend['spent_minutes']:.2f} min spent "
+              f"(raw row sum {spend['raw_sum_minutes']:.2f}, {spend['entries']} entries)")
+        print(f"[budget] cap in {BUDGET_REL}: {limit} min"
+              + (f" | owner-recorded cap: {authorized:g} min ({', '.join(who)})" if authorized else
+                 " | NO owner-recorded cap in the knowledge ledger"))
+        if limit is not None:
+            print(f"[budget] headroom: {float(limit) - spend['spent_minutes']:.2f} min")
+        return 0
     mpath = Path(a.manifest)
     if not mpath.exists():
         print(f"no manifest: {mpath}")
         return 1
     manifest = json.loads(mpath.read_text(encoding="utf-8"))
-    errs = validate(manifest, Path(a.log_root))
+    errs = validate(manifest, root)
     if errs:
         print(f"[budget-contract] REJECTED {mpath.name}: {len(errs)} violation(s)")
         for e in errs:
