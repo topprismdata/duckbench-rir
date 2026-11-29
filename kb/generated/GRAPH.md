@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 346 · relations: 563 · types: 33
+Entities: 354 · relations: 567 · types: 33
 
 ## Claims and their evidence
 
@@ -145,6 +145,14 @@ Entities: 346 · relations: 563 · types: 33
 - **CLM:K26:two-instantiations** — the method was instantiated twice, independently, and both instances produced isomorphic failures *(SUPPORTED)*
   - ← ART:r29:verdicts (EvidenceArtifact: the archived GPT verdicts of the second instantiation)
   - ← ART:r29:literature (EvidenceArtifact: the verified literature pages of the second instantiation)
+- **CLM:LIT-001** — 单变量实验设计受教证据支持（LIT-001） *(1)*
+  - ← LIT:henderson2018 (LiteratureSource: Deep Reinforcement Learning that Matters)
+- **CLM:LIT-002** — 64 种子统计不确定性受教据支持（LIT-002） *(1)*
+  - ← LIT:agarwal2021 (LiteratureSource: Deep Reinforcement Learning at the Edge of the Statistical P)
+- **CLM:LIT-003** — 复现性治理受教据支持（LIT-003） *(1)*
+  - ← LIT:pineau2021 (LiteratureSource: Improving Reproducibility in Machine Learning Research (A Re)
+- **CLM:LIT-004** — 溯源模型受教据支持（LIT-004） *(1)*
+  - ← LIT:prov-dm2013 (LiteratureSource: PROV-DM: The PROV Data Model)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -223,7 +231,7 @@ Entities: 346 · relations: 563 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 43
+- Claim: 47
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -243,7 +251,7 @@ Entities: 346 · relations: 563 · types: 33
 - LearningActivity: 8
 - LearningObjective: 1
 - LearningResource: 11
-- LiteratureSource: 26
+- LiteratureSource: 30
 - MetricDefinition: 6
 - MetricResult: 28
 - Observation: 35
