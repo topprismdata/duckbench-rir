@@ -32,6 +32,12 @@
 
 - 对应我方：论文的 0.5 是**从零初始化**的推荐（我们的 INIT_STD 0.1、实测收敛到 0.08）；**不能**直接搬来当 warm-start 的 std 干预值——这支持我们 P2 选择温和的 0.12（方差 1.8×）而非 0.3（11.2×），也说明 std 干预若要继续，应作为**独立一维**做剂量-反应（0.08 / 0.12 / 0.2）。
 
+
+### §5 Conclusions
+> "Based on more than 250'000 experiments in five continuous control environments, we evaluate the impact of different choices and provide practical recommendations. One of the surprising insights is that the initial action distribution plays an important role in agent performance. We expect this to be a fruitful avenue for future research."
+
+- 对应我方：论文把"初始动作分布"列为最意外的发现——这与我们在 P2 上观察到的"std 恢复只给 -0.010"形成对照：我们是在**已收敛的 warm-start 策略上**改 std（分布已定型），而论文讲的是**从零初始化时**的分布形状。两者不矛盾，但提示：std/初始分布应作为**从零分支的配方维度**（我们从零分支 r25_scratch165 用的也是 INIT_STD 0.1），而不是 warm-start 微调的补丁。
+
 ## 可迁移性限制（我方标注）
 - 论文环境：MuJoCo 连续控制（HalfCheetah/Hopper/Ant/Walker/Humanoid），连续动作箱 [-1,1]，与 duck 的 50Hz 位置控制、14 关节、MLX/CPU 训练不同；其"batch/epochs/clip/LR"的绝对最优值不可直接搬用，只能搬**"哪些维度值得扫"**。
 - 论文未涉及多节点 duckscript 结构、node 切换语义、头命令 EMA；这些仍是我们自己的 L0 实测领域。
