@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 344 · relations: 561 · types: 33
+Entities: 346 · relations: 563 · types: 33
 
 ## Claims and their evidence
 
@@ -95,6 +95,8 @@ Entities: 344 · relations: 561 · types: 33
 - **CLM:K26:budget** — On a slow machine, spend the budget on the hypothesis, not on re-deriving known baselines *(SUPPORTED)*
   - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
   - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
+- **CLM:K26:budget-overrun** — the shared training ledger passed the approved cap because concurrent work was not allocated *(SUPPORTED)*
+  - ← RES:budget:overrun (MetricResult: the shared training ledger exceeds the approved cap)
 - **CLM:K26:citations** — the external advice's citations are real, but a quarter of its identifier strings do not resolve *(SUPPORTED)*
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
   - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
@@ -221,7 +223,7 @@ Entities: 344 · relations: 561 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 42
+- Claim: 43
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -243,7 +245,7 @@ Entities: 344 · relations: 561 · types: 33
 - LearningResource: 11
 - LiteratureSource: 26
 - MetricDefinition: 6
-- MetricResult: 27
+- MetricResult: 28
 - Observation: 35
 - ResearchSession: 1
 - RewardVersion: 7
