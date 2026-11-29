@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 354 · relations: 567 · types: 33
+Entities: 355 · relations: 568 · types: 33
 
 ## Claims and their evidence
 
@@ -97,6 +97,7 @@ Entities: 354 · relations: 567 · types: 33
   - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
 - **CLM:K26:budget-overrun** — the shared training ledger passed the approved cap because concurrent work was not allocated *(SUPPORTED)*
   - ← RES:budget:overrun (MetricResult: the shared training ledger exceeds the approved cap)
+  - ← DEC:K26-budget-raise (Decision: raise the cumulative training cap to 2050 minutes (the user approved it on 2026-11-29))
 - **CLM:K26:citations** — the external advice's citations are real, but a quarter of its identifier strings do not resolve *(SUPPORTED)*
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
   - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
@@ -237,7 +238,7 @@ Entities: 354 · relations: 567 · types: 33
 - Competition: 1
 - CompetitionAttempt: 11
 - Counterexample: 3
-- Decision: 8
+- Decision: 9
 - Environment: 2
 - EvaluationProtocol: 7
 - EvaluationRun: 26

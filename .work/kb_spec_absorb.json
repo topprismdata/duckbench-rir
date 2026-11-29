@@ -1,0 +1,43 @@
+{
+ "records": [
+  {
+   "id": "DEC:K26-budget-raise",
+   "type": "Decision",
+   "schema_version": "0.1.0",
+   "label": "raise the cumulative training cap to 2050 minutes (the user approved it on 2026-11-29)",
+   "recorded_at": "2026-11-29T07:50:00Z",
+   "created_by": "agent",
+   "origin": "SELF_GENERATED",
+   "source_refs": [
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "kb/K26-steps-chain-rebuilt-on-windows.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    }
+   ],
+   "data": {
+    "statement": "the cumulative training budget cap is raised from 1717 to 2050 minutes",
+    "authority": "the project owner (decided 2026-11-29 after being shown the ledger total 2004.78 min)",
+    "decision": "raise the cumulative training budget cap from 1717 to 2050 minutes",
+    "decided_by": "user",
+    "decided_at": "2026-11-29",
+    "rationale": "the ledger already holds 2004.78 min (the cap was passed by concurrent runs, not by the Steps chain: the chain used 897.07 of the 935.6 min headroom it was approved with); the user chose to treat what happened as fact and raise the cap rather than freeze training or split into two ledgers",
+    "scope": "duck-rl/budget.json limit_minutes; applies to the whole project ledger",
+    "note": "the earlier option (per-line allocation) was NOT taken, so the ledger stays shared and uncapped per line -- the gap this creates in the contract layer (no rule checks the cumulative total) is left open and recorded in CLM:K26:budget-overrun",
+    "alternatives_considered": [
+     "per-line allocation (dual ledger)",
+     "freeze training until reconciled"
+    ],
+    "expected_benefit": "training continues without further approval; the Steps chain's continuation remains affordable (85.2 min of headroom at 2050 minus what the chain needs)"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "from": "DEC:K26-budget-raise",
+   "relation": "SUPPORTS",
+   "to": "CLM:K26:budget-overrun"
+  }
+ ]
+}
