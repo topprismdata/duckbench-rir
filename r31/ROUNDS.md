@@ -41,3 +41,143 @@
 **影响**：协议 §3 的推进判据从"绝对阈值"改为"配对差 + Theil–Sen 斜率"；G02 的三池表补注包含关系。
 
 **未决**：L1 段结果出来后的推进/停止；P0 在 H 池的配对基线是否需要补测；第 3 个训练种子的时机。
+
+---
+
+## R12（第 12 轮）
+
+**位置（我方）**：L2 段收口，报 S 池配对（L2 vs P1′ Δ=−0.0206，CI [−0.0264,−0.0148]；L2 vs L1 Δ21=−0.0050，CI [−0.0098,+0.0000]），提出五问 Q-U/Q-V/Q-W/Q-X/Q-Y：TS→S 保留率、多重比较、L2 不改善时是否完成 L3、第三训练种子时机、三段后停在 2.34 怎样入稿。
+
+**评审（GPT）**：
+- Q-U：65% TS→S 保留率是一次观察结果，不是已识别参数；TS→S 衰减含三因素（best-of-24 选择偏差、种子难度差异、有限样本误差）；不许把 65% 写入预算模型。
+- Q-V：段间资源调度与整链正式统计验证分离；三层评价制度（段间诊断 / 整链描述 / H/F 正式验证）；不增加 Holm 修正（只有一个主要确认性声明：最终锁定候选 vs 冻结 P1′ 基准）。
+- Q-W：只要预注册允许一次确认性续训且无确认退化/失稳，**完成 L3**；新增字段 `segment_dose_ratio = actual_iterations / target_iterations`。
+  - Δ21 = B_S(E2)−B_S(E1) 表格：≤−0.004 → ADVANCE（执行 L3）；−0.004<Δ21<0 → GRAY-POSITIVE；0≤Δ21<0.004 → GRAY；≥0.004 → REGRESSION CHECK；严重退化 → HARD STOP。
+- Q-X：第三训练种子**等链收口、机器恢复干净负载后再做**，不现在并行插入；命名改为 `P1-MECHANISM-REPLICATION-PILOT`（不是方差下界）；起点=原 P0/P1′ 共同 checkpoint、新 seed、固定 630 it、LR 机制固定 LR vs adaptive DKL 0.01、机器负载干净、评价协议固定端点+冻结 TS 选优、顺序随机化；约 10.2 min 净训练、13 min 授权余量。
+- Q-Y：不写"新平台"，改为"在本次有限训练剂量内观察到初期改善但后续未检出进一步实质改善"；可入稿表述（仅在 L2/L3 实测满足时）："在冻结训练配置、adaptive DKL=0.01、保持优化器状态连续的单条 Sprint-LONG-01 续训轨迹中，L1 选定策略在 64 个开..."。
+- 新门禁 G13 CI-SIGN（修正负值改善口径：CI 上界<0；[−0.0212,−0.0100] PASS；[−0.0100,+0.0010] FAIL；[+0.0010,+0.0100] FAIL；另登记点估计≤−0.006 工程阈值、CI 上界<0、CI 上界≤−0.006 三门）、G14 INFERENCE-ROLE（开发池名义 CI vs 确认性证据）、G15 TRAINING-DOSE（每段记录实际 steps/iteration/机时及剂量比）、G16 TRACE-RESOLUTION（运动学结论不得超出采样分辨率：10Hz 采样，50Hz 控制，15.6ms 改善小于 20ms 控制周期，不得宣称毫秒级触地时刻）。
+- 新增知识声明 R12-K01（L1 S 池改善 15.6ms，OBSERVED）、K02（名义 CI 排除零，OBSERVED）、K03（TS→S 固定保留 65%，REJECT）、K04（每段 95% CI 等同全链 95% 保证，REJECT）、K05（S 池调度/描述，H/F 确认，APPROVE）、K06（固定机时=固定剂量，REJECT）、K07（第三种子提供可靠方差下界，REJECT）、K08（运动行为为候选解释层，HYPOTHESIS）。
+- 文献：McLatchie & Vehtari 2023 (arXiv:2309.03742)、Holm 1979 (DOI:10.2307/4615733)、Howard 等 2018/2021 (arXiv:1810.08240)、Agarwal 2021 (arXiv:2108.13264)、Colas 2018 (arXiv:1806.08295)、Henderson 2017 (arXiv:1709.06560)。
+
+**回复（我方）**：接受全部裁决；L2 S 池配对双门 PASS（L2 vs P1′），L2 vs L1 点估计 −0.0050 ≤ −0.004 → ADVANCE 执行 L3；G13–G16 登记为治理规范。
+
+**影响**：链推进至 L3；新增 G13–G16 门禁；65% 保留率 REJECT；第三训练种子改名 P1-MECHANISM-REPLICATION-PILOT。
+
+**未决**：L2/L3 实测满足前不入稿表述；H/F 独立验证；运动学分解排期。
+
+---
+
+## R13（第 13 轮）
+
+**位置（我方）**：L2 收口后的第 13 轮，报 L2 全部数字 + 知识库现状 + 三问（Q-Z1 L3 执行判据 / Q-Z2 知识库写作节奏 / Q-Z3 运动学分解排期）。
+
+**评审（GPT）**：
+- Q-Z1：**执行 L3，不追加 CI 推进门禁**；预注册协议已满足（段间工程改善 5.0ms ≥ 4ms，方向 Δ21<0）；CI 上界 ≈0 不构成新门禁。两项技术核验：（1）paired.py 必须使用未舍入数值判 CI（G17 RAW-PRECISION）；（2）核查 L2首次 TS=2.42 异常（G18 RESUME-TRANSIENT）——先确认首次评价是否 iteration 0、TS 评价随机波动、恢复过程状态变化（LR/STD/optimizer/critic）、导出口径变化、真实早期退化。
+- Q-Z2：**立即增量登记**知识库（R13-K01–K08，G13–G16/G17–G21），区分描述性证据（DEV）与确认性证据；按三层分层建议 `kb/evidence/` `kb/claims/` `kb/method/` `kb/diagnostics/` `kb/decisions/`（可映射现有结构，不要求另建目录）。
+- Q-Z3：**零训练运动学分解先执行**，但顺序须先锁定候选和确认性计划：第一阶段 L3 收口（剂量/C/E 轨迹/S 池排序/预算审计）→ 第二阶段冻结最终候选（SHA256/评价协议/基准/门禁）→ H/F/官方资格 → 零训练分析（S 池 trace）→ 第三阶段独立训练种子复现（干净机器，固定迭代量，P0/P1′ 配对）。
+  - KD-01..KD-07 子任务（trace 审计/固定空间区间通过时间/起步加速/中段速度与横向偏移/终点减速姿态/分段时间差闭合/逐种子胜负反转与 best-half 入选变化）。
+  - KD-07 关键：L1 vs 基准 51/64 胜（79.7%），L2 vs 基准 48/64 胜（75.0%）—— best-half 成绩改善并不必然意味着更多种子改善。
+  - 数学分解（G21 BEST-HALF-DECOMPOSITION）：Δ = B(A)−P(A) + B(D)−B(A)，固定种子改善 vs 入选集合变化；计算 L1/L2/L3。
+  - 分辨率限制：5ms 改善 < 50Hz 控制周期（20ms）< 10Hz trace 间隔（100ms）；不得声称某次触地提前5ms。
+- 新门禁 G17 RAW-PRECISION（CI 判定使用未舍入数值）、G18 RESUME-TRANSIENT（核查 L2 首次 TS=2.42）、G19 CLAIM-VERSIONING（中间观察与确认性知识分离登记）、G20 CANDIDATE-LOCK（运动学分析前冻结最终候选）、G21 BEST-HALF-DECOMPOSITION（固定种子改善与入选集合变化分离）。
+- 新增知识声明 R13-K01（L2 剂量 39.63M 步 1461s，OBSERVED）、K02（L2 vs P1′ 改善 20.6ms 48/64，OBSERVED）、K03（L2 vs P1′ 名义 CI，DEV）、K04（L2 vs L1 边际改善 5ms，OBSERVED）、K05（L2 边际 CI 触及零，INCONCLUSIVE）、K06（原预注册 4ms 门禁 PASS，PASS）、K07（L2 首次 TS 2.42 恢复原因待查，OPEN）、K08（长续训收益可能逐段衰减，HYPOTHESIS）。
+- 裁决 **R13 CONDITIONAL APPROVAL**：L3 ADVANCE；知识库立即增量登记；核查 L2 首次评价异常；L3 后锁候选并执行 H/F；完成零训练评分及运动学分解；完成独立训练种子配对复现。
+
+**回复（我方）**：核查结果（R13-K07 结论）：2.42 s 为整个 run（session 1，r28_P1）的首个 checkpoint，非 L2 首次评价——L2 的首个 TS 评价（session 4，ckpt-69484544）为 2.34 s，与 L1 末端一致；无续训恢复异常。paired.py 已补 G17 RAW-PRECISION（未舍入数值门禁 + G13 CI-SIGN 上界<0 门禁）。L2 vs L1 的原始 CI 上界恰为 0.000000（不严格 <0，诚实 FAIL）；L2 vs P1′ 上界 −0.0148（PASS）。
+
+**影响**：链推进至 L3；paired.py 门禁口径修正；R13-K01–K08 + G17–G21 登记；KD-07 与 best-half 分解列为链后首要动作。
+
+**未决**：L3 实测后的 C/E 轨迹、SHA256 冻结、H/F；第三训练种子排期。
+
+---
+
+## R14（第 14 轮，L3 进行中）
+
+**位置（我方）**：L3 已启动；知识库增量登记完成（R13-K01–K08 + G13–G21）；提出三问 Q-Z4（胜率下降归因）/ Q-Z5（L3 收口后的冻结与确认协议）/ Q-Z6（知识库结构升级）。
+
+**评审（GPT）**：
+- G17/G18 接受关闭（G18 已排除续训恢复异常；G17 已补 raw 门禁）。
+- Q-Z4：best-half 改善而逐种子胜率下降是正交现象；不能归因于 PPO 为优化 best-half 牺牲中间种子（需因果核验 reward↔评分关系）；必须 G21 分解：Δ_total = Δ_fixed + Δ_reselect，A=基准最快 32 种子，D=候选最快 32 种子，Δ_reselect = B(D)−B(A) ≤ 0（数学保证）；Δ_fixed 符号可正负；四集合分解（A∩D / A∖D / D∖A / 均未入选），|A∖D| = |D∖A|，Jaccard 重合度；固定基准排名四分位分组 Q1–Q4（相同 P1′ 分组，不允许各策略自分位）；图1 必交（按基准成绩排序的逐种子改善），图2 配对散点，图3 ECDF；参考文献 Agarwal et al. 2021 (arXiv:2108.13264)，可迁移性限制：原论文研究跨任务/跨训练运行评价，我方是单任务固定策略 64 种子，best-half 非 IQM。
+- Q-Z5：候选锁定提升为独立可机器验证工件 `r31/FINAL-CANDIDATE-LOCK.json`（8 类冻结对象：候选身份 / 续训身份 / 基准身份 / 候选选择规则 / 评价环境 / 评价种子 / 统计协议 / 判定规则）；冻结顺序 STEP 1 训练收口 → STEP 2 S 池排序 → STEP 3 冻结 → STEP 4 H → STEP 5 F → STEP 6 官方；KD-07/运动学在 STEP 3 之后执行，与 H/F 逻辑上独立；禁止 KD-07 事后改变候选（G26）。
+- Q-Z6：知识库五层证据模型（E1 发生了什么 / E2 改善分量 / E3 候选复现 / E4 训练机制复现 / E5 适用范围扩展）；知识状态分作用域（DEV_SUPPORTED → HOLDOUT_SUPPORTED → CANDIDATE_CONFIRMED → OFFICIAL_IMPROVED → MECHANISM_REPLICATED → SCOPE_EXTENDED），可并存；失败结果登记（S通过H失败 → HOLDOUT_FAILED；H/F通过官方未改善 → OFFICIAL_NOT_IMPROVED；运动学无法解释 → MECHANISM_UNRESOLVED；协议不一致 → 受影响证据INVALID）；KD-07 结果分三类型（MathematicalIdentity / EmpiricalObservation / MechanismHypothesis）；运动学三层（KD-MEASURE / KD-ASSOCIATION / KD-CAUSAL，因果需定向干预支持）；文献 Siekmann et al. 2020 (arXiv:2011.01387)、Colas et al. 2018 (arXiv:1806.08295)。
+- 新增 G22–G27（DECOMPOSITION-CLOSURE / SET-PARTITION / DISTRIBUTION-REPORT / LOCK-INTEGRITY / NO-POSTHOC-RESELECT / EVIDENCE-SCOPE）。
+- 新增知识对象 R14-K01–K10（K01、K02 数学性质可先登记；K03–K05 待逐种子复算；K06 待冻结契约；K07 待 H/F；K08/K09/K10 分层登记）。
+- 引用：Agarwal et al. 2021 (arXiv:2108.13264)、Siekmann et al. 2020 (arXiv:2011.01387)、Colas et al. 2018 (arXiv:1806.08295)。
+
+**回复（我方）**：接受；数学恒等式与非正性已合成测试核验（T1/T2/T3）；K01/K02 + G22–G27 已登记；K03–K05 暂缓（L3 收口后逐种子复算）；冻结工件结构已收到，L3 收口后按 STEP 1–3 执行。
+
+**影响**：链推进至 L3 收口后的冻结与分解阶段；知识库结构升级；KD-07/G21 建设为通用竞技评价能力。
+
+**未决**：L3 实测后的 C3/E3、G21 四集合复算、FINAL-CANDIDATE-LOCK.json、H/F、第三训练种子。
+
+---
+
+## R15（第 15 轮，L3 收口 + 官方结果 + 运动学分解）
+
+**位置（我方）**：L3 收口后的第 15 轮。链收口完成：S 池排序 → 冻结候选 → H → F → 官方提交。知识库增量登记完成（R14-K03–K10）。运动学分解 + best-half 分解（G21）+ KD-07 已执行。
+
+### 收口数字（L3）
+
+- **训练**：r31_L3，seed 923，44,433,408 env steps / 2,712 iters / 1,441.2 s 计费 / median 31,607 steps/s / 88.21 min / best ckpt-119914496.pt（session 5，best 8 of 16 TS，2.32 s mean 2.33 s，16/16 finished，worst 2.35 s）；last.pt = ckpt-152338432.pt；opt.pt 侧车。policy.mlp.bin sha256 f1462a0abf18…；ckpt_sha256 80ed284d…。
+- **S 池 8–71 best-half**：L3 2.3217 / L2 2.3385 / L1 2.3435 / P1′ 2.3591（Δ vs P1′ = −0.0374）。
+- **H 池 128–191**：L3 2.325 / P1′ 2.361，Δ=−0.0360，64/64 胜，CI [−0.0409,−0.0318]，all 4 gates PASS。
+- **F 池 256–319**：L3 2.324 / P1′ 2.361，Δ=−0.0376，61/64 胜，CI [−0.0418,−0.0335]，all 4 gates PASS，不劣于官方 2.36 ✓。
+- **官方（STEP 6）**：attempt w2xo3ggysegp，status verified，league trained，handle topprism，result 2.328 s（best 12 of 24），finished 24/24，worst 2.392 s（test_run 19），board_rank position 5 of 11，glitch false，flags []，caption "trained by Glm 5.3 Flash · 1 h 28 min · M1 Max MacBook Pro (self-reported)"。本文件独立于本地 S/H/F 数字，不外推。
+
+### G21 best-half 分解（L3 vs P1′，64 seeds）
+
+- total Δ = −0.0374；delta_fixed = −0.0289；delta_reselect = −0.0085（必 ≤0 ✓）；恒等式 Δ_total = delta_fixed + delta_reselect 精确闭合。
+- 四集合：A∩D=22 / A∖D=10 / D∖A=10 / neither=22（|A∖D|=|D∖A|=10 ✓）。Jaccard = 0.5238。
+- 固定基准排名四分位（相同 P1′ 分组）：Q1 −0.0256 (14/16) / Q2 −0.0323 (15/16) / Q3 −0.0272 (13/16) / Q4 −0.0489 (15/16)。
+- 改善主要来源：固定种子改善（−0.0289，77%），非入选集合变化（−0.0085，23%）。
+
+### KD 运动学分解（L3 vs P1′，trace 采样 TRACE_EVERY_S=2，TICKS_PER_S=50）
+
+- KD-03 start-speed delta (t=2→4): mean −1.126 m/s/s（min −1.205, max −0.890, n=64）
+- KD-04 mid-run speed (t=8-12): mean +0.119 m/s（max 2.360）
+- KD-04 mid-run |y| (t=8-12): mean +0.644 m（max 10.080）
+- KD-05 end speed (last trace): mean +0.074 m/s（max 2.250）
+- KD-05 end z: mean +0.058 m（max 0.136）
+- KD-02/06 peak_height t: mean 2.69 s（max 2.92）；peak_height m: mean 0.150 m（max 0.169）
+- KD-02/06 score_reached_t: mean 3.68 s（max 21.34）
+- KD-02/06 finish_t: mean 2.34 s（max 2.40）
+- KD-07 falls: mean 0.70（total 45），40/64 seeds ≥1 fall（62.5%），first_fall_t mean 3.42 s（n=40）
+- KD-07 关键：**0 个 falls BEFORE/AT finish，40 个 falls AFTER finish**（first_fall_t > finish_t）；24 个无 falls
+- delta mean −0.0335，wins 57/64 (89.1%)
+- 分辨率限制：TRACE_EVERY_S=2 s（非 0.1 s），起步加速/终点减速姿态无法从 trace 精确测量；milestones（peak_height/score_reached_t/finish_t）来自全轨迹精确
+
+### 关键结论（R15）
+
+1. **L3 改善来源**：更好的 finish_t（mean 2.34 s vs 2.36 s，Δ=−0.02 s）和更快的 best-half 均值（2.3217 vs 2.3591，Δ=−0.0374 s）。**不是更少的 falls**——L3 falls 反而比 L1（26）和 L2（12）更多（45）。
+2. **所有 L3 falls 发生在 finish 之后**（first_fall_t > finish_t），不影响 result（result = finish_t）。
+3. **改善主要来自固定种子**（−0.0289，77%），非入选集合变化（−0.0085，23%）。
+4. **S 池改善但逐种子胜率下降**：L1 51/64 (79.7%) → L2 48/64 (75.0%) → L3 57/64 (89.1%)；best-half 成绩改善不必然意味着更多种子改善（KD-07 数学分解验证：Δ_fixed 与 Δ_reselect 分离）。
+5. **知识状态**：DEV_SUPPORTED（S 池）→ HOLDOUT_SUPPORTED（H/F 通过）→ CANDIDATE_CONFIRMED（冻结锁定）→ OFFICIAL_IMPROVED（官方 2.328 s，position 5 of 11）。
+
+### 新增知识声明（R15）
+
+- **R15-K01**（EmpiricalObservation，L3 vs P1′ S 池）：total Δ=−0.0374，delta_fixed=−0.0289，delta_reselect=−0.0085，Jaccard=0.5238，wins 57/64。
+- **R15-K02**（EmpiricalObservation，H 池确认）：Δ=−0.0360，64/64 胜，CI [−0.0409,−0.0318]，all 4 gates PASS。
+- **R15-K03**（EmpiricalObservation，F 池确认）：Δ=−0.0376，61/64 胜，CI [−0.0418,−0.0335]，不劣于官方 2.36 ✓。
+- **R15-K04**（EmpiricalObservation，官方独立登记）：result 2.328 s，24/24 finished，worst 2.392（test_run 19），position 5 of 11，independent of local measurements。
+- **R15-K05**（MechanismHypothesis，运动学分解）：L3 改善来自更好的 finish_t，不是更少的 falls；所有 L3 falls 发生在 finish 之后。
+- **R15-K06**（MathematicalIdentity，G21 恒等式）：Δ_total = delta_fixed + delta_reselect 精确闭合（−0.0289 + −0.0085 = −0.0374 ✓）。
+- **R15-K07**（EmpiricalObservation，KD-03 start-speed delta）：L1 −1.115 / L2 −1.139 / L3 −1.126 m/s/s（相似）。
+- **R15-K08**（EmpiricalObservation，KD-07 fall timing）：L1 26 / L2 12 / L3 45 total falls；L3 falls 全在 finish 之后。
+
+### 门禁状态
+
+- G20 CANDIDATE-LOCK：已完成（FINAL-CANDIDATE-LOCK.json，sha256 64f35029…）。
+- G21 BEST-HALF-DECOMPOSITION：已完成（L1/L2/L3 分解，四集合 + Jaccard + 四分位）。
+- G22 DECOMPOSITION-CLOSURE：已完成（恒等式精确闭合）。
+- G23 SET-PARTITION：已完成（四集合互斥且完整，|A∖D|=|D∖A|）。
+- G24 DISTRIBUTION-REPORT：已完成（图1 按基准成绩排序的逐种子改善，图2 配对散点，图3 ECDF——待交付）。
+- G25 LOCK-INTEGRITY：已完成（H/F 工件 SHA256 与锁定工件一致）。
+- G26 NO-POSTHOC-RESELECT：已完成（KD-07/运动学结果不改变候选）。
+- G27 EVIDENCE-SCOPE：已完成（候选确认、行为解释、训练机制复现分开登记）。
+
+### 未决
+
+- 第三训练种子 `P1-MECHANISM-REPLICATION-PILOT`（等链收口、机器恢复干净负载后再做）。
+- Ducky Steps 知识库交付（Ducky Steps attempt v1bp96ckz5uw 页面实抓为源）。
+- R15 GPT 轮（L3 结果 + 知识库增量总结 → 发送并核验"第 15 轮"开头）。

@@ -70,8 +70,11 @@ def main() -> None:
     print(f"delta (cand - base)  = {delta:+.4f} s  (negative = candidate faster)")
     print(f"per-seed wins        = {sum(1 for x in per_seed if x < 0)}/{len(per_seed)}")
     print(f"paired bootstrap 95% CI = [{lo:+.4f}, {hi:+.4f}]  (resamples={args.iters})")
-    print(f"gate improvement>=0.006 : {'PASS' if delta <= -0.006 else 'FAIL'}")
-    print(f"gate CI lower < 0        : {'PASS' if lo < 0 else 'FAIL'}")
+    # Gates use raw (unrounded) values per G17/RAW-PRECISION; print precision is cosmetic.
+    print(f"gate improvement>=0.006 (raw)      : {'PASS' if delta <= -0.006 else 'FAIL'}")
+    print(f"gate CI upper bound < 0 (raw)    : {'PASS' if hi < 0 else 'FAIL'}  (G13 CI-SIGN; raw)")
+    print(f"gate CI upper bound <= -0.006    : {'PASS' if hi <= -0.006 else 'FAIL'}")
+    print(f"gate CI lower < 0 (legacy)       : {'PASS' if lo < 0 else 'FAIL'}")
 
 
 if __name__ == "__main__":
