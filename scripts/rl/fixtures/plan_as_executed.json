@@ -1,0 +1,24 @@
+{
+  "_comment": "The plan AS EXECUTED on 2026-11-28 (s2b got 215 min instead of the 316 min the P90 floor arithmetic requires). Kept as a regression fixture: validate_budget.py must REJECT it. This is the concrete bug the gate exists to catch -- s2b landed 2960 of the Mac's 3631 iterations and scored 6.108 against the Mac's 5.71.",
+  "run_id": "duckbench-rir-steps-chain-20261128-as-executed",
+  "hardware_profile": "i7-8750H 45W-mobile (6c/12t), 12 threads, no GPU, thermal ceiling ~2.4GHz after ~20min full load",
+  "segments": [
+    {
+      "name": "s2b",
+      "run_label": "omp_st_s2b",
+      "target_steps": 3631,
+      "wall_clock_minutes": 215.0,
+      "seed": 711,
+      "init_from": "duck-rl/home/runs/omp_st_s2/ckpt.pt",
+      "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+      "rate_calibration": {
+        "source_log": "scripts/rl/logs/steps_s2b_saturated.log",
+        "warmup_dropped_minutes": 20,
+        "tail_dropped_events": ["ts_eval", "final_export"],
+        "sample_window_iters": 870,
+        "p90_sec_per_iter": 4.75,
+        "concurrent_load_verified": true
+      }
+    }
+  ]
+}

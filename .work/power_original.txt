@@ -1,0 +1,22 @@
+# duckbench-rir: Windows power settings, original values, saved before the Steps chain run.
+#
+# UNITS: `powercfg /q` prints SECONDS; `powercfg /change` takes MINUTES. The originals, as
+# read from `powercfg /q SCHEME_CURRENT SUB_SLEEP` (the hex is the raw value):
+#
+#   standby-timeout-ac    0x4b0 = 1200 s = 20 min
+#   hibernate-timeout-ac  0x744 = 1860 s = 31 min
+#   hibernate-timeout-dc  0x708 = 1800 s = 30 min
+#   standby-timeout-dc    0x0   = never (left unchanged)
+#
+# Restore with (minute values!):
+#   powercfg /change standby-timeout-ac 20
+#   powercfg /change hibernate-timeout-ac 31
+#   powercfg /change hibernate-timeout-dc 30
+#
+# To disable for a long run instead (what was done for the chain):
+#   powercfg /change standby-timeout-ac 0
+#   powercfg /change standby-timeout-dc 0
+#   powercfg /change hibernate-timeout-ac 0
+#   powercfg /change hibernate-timeout-dc 0
+#
+# `.work/restore_power.sh` does the restore automatically when the chain ends.

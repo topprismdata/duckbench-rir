@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 218 · relations: 158 · types: 33
+Entities: 321 · relations: 266 · types: 33
 
 ## Claims and their evidence
 
@@ -33,6 +33,50 @@ Entities: 218 · relations: 158 · types: 33
 - **CLM:K24:01** — Accel penalty no gain *(FALSIFIED)*
   - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
   - ← RES:sprintf80 (MetricResult: sprint 2.41)
+- **CLM:K25:iowrite** — Checkpoint write load is the main cause of the slowdown (superseded) *(FALSIFIED)*
+  - ← CEX:K26:iowrite (Counterexample: Write load amortises to nothing; agent interference dominates)
+- **CLM:K25:rate** — The steps step-speed discount is 18.4x (superseded) *(FALSIFIED)*
+  - ← CEX:K26:rate (Counterexample: The 18.4x ratio was a polluted single sample)
+- **CLM:K26:01** — Steps 链可在 Windows 本机复现 *(SUPPORTED)*
+  - ← EV:omp_st_t0:8_71 (EvaluationRun: omp_st_t0 local 8-71)
+  - ← RES:omp_st_t0:8_71 (MetricResult: omp_st_t0 best-half on 8-71)
+  - ← EV:omp_st_s2:8_71 (EvaluationRun: omp_st_s2 local 8-71)
+  - ← RES:omp_st_s2:8_71 (MetricResult: omp_st_s2 best-half on 8-71)
+- **CLM:K26:02** — Six duel challenges entered for the first time (zero training) *(SUPPORTED)*
+  - ← ATT:cliff (CompetitionAttempt: cliff duel entry (first entry))
+  - ← ATT:wobbly-raft (CompetitionAttempt: wobbly-raft duel entry (first entry))
+  - ← ATT:sumo (CompetitionAttempt: sumo duel entry (first entry))
+  - ← ATT:egg-run (CompetitionAttempt: egg-run duel entry (first entry))
+  - ← ATT:seesaw-race (CompetitionAttempt: seesaw-race duel entry (first entry))
+  - ← ATT:mamas-brood (CompetitionAttempt: mamas-brood duel entry (first entry))
+  - ← ATT:saucer (CompetitionAttempt: Saucer attempt (zero-training knob sweep))
+- **CLM:K26:03** — the Steps chain reproduces on Windows and the continuation keeps paying *(SUPPORTED)*
+  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
+  - ← RES:omp_st_s2c:8_71 (MetricResult: omp_st_s2c best-half on 8-71)
+  - ← RES:omp_st_s2c:8_39 (MetricResult: omp_st_s2c best-half on 8-39)
+  - ← RES:omp_st_s2c:0_7 (MetricResult: omp_st_s2c best-half on 0-7)
+- **CLM:K26:budget** — On a slow machine, spend the budget on the hypothesis, not on re-deriving known baselines *(SUPPORTED)*
+  - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
+- **CLM:K26:citations** — the external advice's citations are real, but a quarter of its identifier strings do not resolve *(SUPPORTED)*
+  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
+  - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
+  - ← LIT:cite:bendavid2010 (LiteratureSource: A theory of learning from different domains)
+  - ← LIT:cite:saltzer1975 (LiteratureSource: The Protection of Information in Computer Systems)
+  - ← LIT:cite:meyer1992 (LiteratureSource: Applying Design by Contract)
+  - ← LIT:cite:demillo1978 (LiteratureSource: Hints on Test Data Selection: Help for the Practicing Programmer)
+  - ← LIT:cite:parnas1972 (LiteratureSource: On the Criteria To Be Used in Decomposing Systems into Modules)
+  - ← LIT:cite:humble2010 (LiteratureSource: Continuous Delivery)
+  - ← LIT:cite:pythonsignal (LiteratureSource: signal — Set handlers for asynchronous events)
+  - ← LIT:cite:intel_337344 (LiteratureSource: 8th and 9th Generation Intel Core Processor Families Datasheet, Vol. 1, 337344-005, Section 5.1.2 / 5.2)
+- **CLM:K26:interference** — On this box the agent's own evaluations are the dominant source of training slowdown *(SUPPORTED)*
+  - ← RES:rate:interference (MetricResult: worst per-iteration rate while evaluations ran)
+- **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED)*
+  - ← RES:rate:floor (MetricResult: P90 floor rate of the steps training)
+  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
+  - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
+- **CLM:K26:select** — Do not pick a checkpoint on the pool you report from *(SUPPORTED)*
+  - ← RES:select:pick (MetricResult: how much worse the 8-71-selected candidate is)
+  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -93,34 +137,34 @@ Entities: 218 · relations: 158 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 27
+- Claim: 37
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 3
-- Counterexample: 1
-- Decision: 7
+- CompetitionAttempt: 11
+- Counterexample: 3
+- Decision: 8
 - Environment: 2
-- EvaluationProtocol: 2
-- EvaluationRun: 11
-- EvidenceArtifact: 15
+- EvaluationProtocol: 7
+- EvaluationRun: 24
+- EvidenceArtifact: 28
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
 - Hypothesis: 12
-- LeaderboardSnapshot: 2
+- LeaderboardSnapshot: 10
 - Learner: 1
-- LearningActivity: 7
+- LearningActivity: 8
 - LearningObjective: 1
-- LearningResource: 4
-- LiteratureSource: 16
+- LearningResource: 7
+- LiteratureSource: 26
 - MetricDefinition: 6
-- MetricResult: 11
+- MetricResult: 24
 - Observation: 35
 - ResearchSession: 1
 - RewardVersion: 7
-- Scope: 6
+- Scope: 13
 - SeedSet: 3
-- Task: 6
-- TrainingRun: 1
+- Task: 12
+- TrainingRun: 4
 - TransferAssessment: 2

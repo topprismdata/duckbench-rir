@@ -1,0 +1,50 @@
+"""Sprint v6 — the champion chain rebuilt on this machine (Windows).
+
+Stage A (this file): raw host, `base-run-forward@2` as WARM_MLP, command vx 0.7 — the r13 "O2" recipe that reached
+3.00 s in 40 Mac-min (r13/GAP.md). The reward is K19's fixed one (dense progress clip 2.5 m/s, w_prog 2.0), which
+r20 used to turn a 2.99 s warm start into 2.59 s.
+
+Stage B: the same config with PROGRAM=programs/sprint-fast.json (walk-stand host, vx 0.19, head_pitch 0.6) and
+WARM_MLP = this run's exported policy — the r20 chain (sprintf20 -> sprintf50 -> sprintf80) that reached 2.40 s.
+
+Everything else is the kit's default; train.py --help lists the knobs.
+"""
+import numpy as np
+
+CHALLENGE = "sprint"
+PROGRAM = "programs/sprint_raw_single.json"   # one walk node `run`; a fall -> stock get_up -> run
+TRAINED_NODE = "run"
+WARM_START = "alpha_walking"   # the actor's shape; the weights come from WARM_MLP
+WARM_MLP = "base-run-forward@2"   # the library's raw runner (its card: raw host, vx 0.7)
+INIT_STD = 0.1
+LR = 1e-4
+LR_FIXED = 1e-4
+
+HOST = "raw"
+RAW_COMMAND = {"run": {"vx": 0.7}}
+
+ENV = dict(start="spawn", fall="tilt45", end_on_finish=True, act_rand=False)
+RACE_S = 30.0   # the Challenge's duration = the result of a seed that never finishes
+
+# K19's reward fix: the dense progress term's forward clip 1.0 -> 2.5 m/s and w_prog 1.0 -> 2.0.
+REWARD_PARAMS = dict(w_metric=2.0, w_prog=2.0, w_finish=5.0, w_time=0.5, fall_pen=2.0, w_head=0.5, w_smooth=0.2)
+
+
+def reward(s, p):
+    """Per-second rates over the state columns (duck_rl/env.py state_doc; torso_reach's: dist, finished, finish_now,
+    finish_t)."""
+    up = s["up32"]
+    fwd = (s["disp"][:, 0] - s["prev_disp"][:, 0]) / 0.02          # progress along the start heading, m/s
+    return {
+        "metric": p["w_metric"] * s["dmetric"] / 0.02,               # sums to w_metric x the Challenge metric reached
+        "progress": p["w_prog"] * up * np.clip(fwd, -0.5, 2.5),      # dense: the metric lags 0.5 s (its window)
+        "finish": p["w_finish"] * s["finish_now"] / 0.02,            # one-off at the line
+        "time": -p["w_time"] * (1.0 - s["finished"]),                # every second before the line costs
+        # a fall ends the training episode: charge the rest of the race (the seed's result would be 30 s at worst)
+        "fall": -(p["fall_pen"] + p["w_time"] * np.maximum(0.0, RACE_S - s["t"])) * s["fell"] / 0.02,
+        "heading": -p["w_head"] * (1.0 - np.cos(s["hdg"])),         # +x is the race's axis
+        "smooth": -p["w_smooth"] * np.sum((s["action"] - s["prev_action"]) ** 2, axis=1),
+    }
+
+
+TS_EVAL = dict(enabled=True, seeds="100-115", every_s=30.0, nice=10, select="best", final=True)

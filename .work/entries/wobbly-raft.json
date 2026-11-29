@@ -1,0 +1,106 @@
+{
+ "format": "duck-program/2",
+ "start": "seek",
+ "nodes": {
+  "hold": {
+   "skill": "stand",
+   "move": "raft-holder@1",
+   "command": {
+    "vx": 0
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "up"
+    },
+    {
+     "if": "hill_dist > 0.25",
+     "go": "seek"
+    }
+   ]
+  },
+  "seek": {
+   "skill": "walk",
+   "move": "raft-holder@1",
+   "command": {
+    "vx": 0.25,
+    "wz": 0.15
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "up"
+    },
+    {
+     "if": "hill_dist < 0.12",
+     "go": "hold"
+    },
+    {
+     "if": "hill_bearing > 0.3",
+     "go": "left"
+    },
+    {
+     "if": "hill_bearing < -0.3",
+     "go": "right"
+    }
+   ]
+  },
+  "left": {
+   "skill": "walk",
+   "move": "raft-holder@1",
+   "command": {
+    "vx": 0.25,
+    "wz": 0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "up"
+    },
+    {
+     "if": "hill_dist < 0.12",
+     "go": "hold"
+    },
+    {
+     "if": "hill_bearing < 0.1",
+     "go": "seek"
+    }
+   ]
+  },
+  "right": {
+   "skill": "walk",
+   "move": "raft-holder@1",
+   "command": {
+    "vx": 0.25,
+    "wz": -0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "up"
+    },
+    {
+     "if": "hill_dist < 0.12",
+     "go": "hold"
+    },
+    {
+     "if": "hill_bearing > -0.1",
+     "go": "seek"
+    }
+   ]
+  },
+  "up": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "seek"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "Wobbly Raft start: raft-holder@1",
+  "idea": "The RL kit's programs/wobbly-raft-medium.json with raft-holder@1 on nodes hold, seek, left, right."
+ }
+}

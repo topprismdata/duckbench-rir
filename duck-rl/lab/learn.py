@@ -576,7 +576,7 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
             # kit 1.6.2 diagnostics: the update's (of batch `upd_it`: it - 1 when overlapped) and the run's state
             ls = alg.actor.distribution.log_std_param.detach().exp()
             rec.update(std_min=round(float(ls.min()), 5), std_max=round(float(ls.max()), 5),
-                       loadavg1=round(os.getloadavg()[0], 2))
+                       loadavg1=round(os.getloadavg()[0], 2) if hasattr(os, "getloadavg") else None)
             if lr_cycle is not None:  # LR_ANNEAL "cos3": the cycle of the LR set this iteration (the record's `lr`)
                 rec["lr_cycle"] = lr_cycle
             if losses:

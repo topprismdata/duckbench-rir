@@ -43,11 +43,26 @@ cd duck-rl && uv run python train.py --config configs/e21/t1.py --label x --minu
 
 - E4-S2、T2 扩样、竞赛登录与提交、fresh seeds 40–71；下一阶段为候选研究设计，不自动启动。
 
-## Competition track (2026-11-27)
+## Competition track (2026-11-28)
 
 - **Steps v4: #1, record 5.70 s** — https://duckbench.app/challenges/steps/attempts/v1bp96ckz5uw?by=topprism&s=agent
-- **Hurdles v4: #1, record 2.03 s** — https://duckbench.app/challenges/hurdles/attempts/h8fglh80dclq?by=topprism&s=agent
-- Sprint v6: #4, **2.41 s** · Wheel v2: #4, 5.25 s · Saucer: #4, 55.44 rpm · Turntable: #3, 10.27 rpm
-- Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K11, plan, champion-program analysis)
-- Attempt archive: [`r18/PARTICIPATION.md`](r18/PARTICIPATION.md); Steps recipe: [`rb/K03`](kb/K03-steps-champion-recipe.md) / [`r14/STEPS.md`](r14/STEPS.md)
+- **Saucer v1: 55.699 rpm** (was 55.445; zero-training command-knob sweep) — attempt `uc7jcpq9fdlx`;
+  #3 at submission, **#4 of 6** on the live board at the end of the session (the leaderboard moved under us)
+- Sprint v6: #5 of 11, 2.40 s · Wheel v2: #4 of 4, 5.25 s
+- Hurdles v4 (#1, 2.03 s) and Turntable v1 (#3, 10.27 rpm) — **both challenges are now retired** (404);
+  their results stay on the profile page as history
+- **All 6 duel challenges entered for the first time** (cliff, wobbly-raft, sumo, egg-run, seesaw-race, mamas-brood);
+  their standings are ratings, not board rows — see [`kb/K25`](kb/K25-windows-training-and-knob-sweep.md)
+- Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K26, plan, champion-program analysis)
+- Attempt archive: [`r18/PARTICIPATION.md`](r18/PARTICIPATION.md); Steps recipe: [`kb/K03`](kb/K03-steps-champion-recipe.md) / [`r14/STEPS.md`](r14/STEPS.md);
+  the Windows rebuild of that chain: [`kb/K26`](kb/K26-steps-chain-rebuilt-on-windows.md)
 - Local evaluation uses `DUCKBENCH_NO_UPLOAD=1`; only ranked submissions upload.
+
+### Windows training path (2026-11-28)
+
+The RL kit now trains on Windows: `duck_rl/budget.py` (`_pid_alive`), `train.py` (`os.nice`, the `nice` prefix in
+`eval_cmd`) and `lab/learn.py` (`os.getloadavg`) needed POSIX fallbacks. The budget ledger charges wall-clock
+minutes, so the per-challenge step-speed discount decides what fits: **sprint 7.3×** (Mac 30–35k vs here 3.7–4.5k
+env-steps/s), **steps 18.4×** (Mac ~26k vs here ~1.4k) — measure it per challenge, never extrapolate.
+Details, the full port table and the budget arithmetic: [K25](kb/K25-windows-training-and-knob-sweep.md).
+
