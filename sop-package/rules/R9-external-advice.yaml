@@ -1,0 +1,27 @@
+id: R9
+title: external advice needs its original text, and its source has to be checkable
+rule_type: NormativeRule
+enforcement: at write time (scripts/kb/validate.py, rule R9-A) and at promotion time (R9-B/C, planned)
+applicability:
+  applies_to: any Claim derived from an external model's advice
+  three_gates:
+    R9-A:
+      checks: [verbatim original text under kb/external/, resource link, origin field]
+      status: IMPLEMENTED
+      on_fail: reject the write
+    R9-B:
+      checks: [applicability to the current environment, known mismatches, transfer confidence]
+      status: PLANNED
+      on_fail: mark LIMITED / UNKNOWN
+    R9-C:
+      checks: [measured in the target environment]
+      status: PLANNED
+      on_fail: may not be stated as a measured conclusion
+evidence_status:
+  mutation_tests: 1 of 8 covers this rule (removing the original-text reference)
+  observed_effects: ["10 external citations verified: 9 real, 0 fabricated, 4 identifier strings unresolvable"]
+  not_established:
+    - the gate verifies that a source EXISTS and that its identifier resolves; it does NOT verify that the source says what the advice claims
+statement: >
+  An EXTERNAL_ADVICE claim may only enter the ledger with the verbatim original text stored
+  alongside it and a resource link. Passing R9-A does not imply R9-B or R9-C.

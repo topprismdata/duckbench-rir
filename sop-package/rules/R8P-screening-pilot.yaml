@@ -1,0 +1,33 @@
+id: R8-P
+title: controlled exception -- a short screening pilot is allowed, and cannot masquerade as validation
+rule_type: NormativeRule
+enforcement: pre-launch (validator rule planned)
+applicability:
+  purpose: assess whether a hypothesis is worth a full budget, or measure a necessary precondition
+  limits:
+    max_pilots_per_hypothesis: 1
+    max_wall_clock_minutes: 15
+    counts_against_budget: true
+  preflight_required:
+    - hypothesis_id
+    - pilot_objective
+    - expected_observation
+    - stop_condition
+    - maximum_wallclock
+    - allocated_budget
+    - baseline_reference
+    - decision_owner
+    - independent_approver
+  result_labels: [SCREENING_ONLY, INCOMPLETE, INVALID]
+  forbidden:
+    - labelling a pilot as TEST_HYPOTHESIS
+    - using a pilot result as a leaderboard result or as formal evidence
+    - splitting one hypothesis into several numbered pilots to dodge the quota
+    - approving your own exception
+evidence_status:
+  mutation_tests: planned
+  not_established:
+    - the pilot quota and the 15-minute cap are engineering parameters, not validated limits
+statement: >
+  A screening pilot may run under the conditions above. Its result is never evidence that the
+  hypothesis holds; promoting it requires a formal plan that satisfies R8.

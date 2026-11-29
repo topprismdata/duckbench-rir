@@ -98,6 +98,27 @@ def main():
                 if not has_link:
                     errors.append(f"{e['id']}: EXTERNAL_ADVICE claim not linked to the resource that "
                                   f"holds the original text (LR:* --YIELDS_KNOWLEDGE--> claim)")
+            # R10: a leaderboard result is not evidence that the METHODOLOGY works. A claim about
+            # the framework's effect needs a controlled comparison, a blinded review and a defined
+            # scope; until those exist its status stays NOT_ESTABLISHED.
+            if e.get("data", {}).get("claim_type") == "METHODOLOGY_EFFECTIVENESS_CLAIM":
+                d = e["data"]
+                # `required_evidence` is the CHECKLIST (what would be needed);
+                # `evidence_provided` is what actually exists. Only the latter can support a
+                # claim of effectiveness -- a checklist is a wish, not evidence.
+                provided = set(d.get("evidence_provided") or [])
+                need = {"controlled_comparison", "blinded_review"}
+                missing = need - provided
+                if not d.get("scope"):
+                    errors.append(f"{e['id']}: METHODOLOGY_EFFECTIVENESS_CLAIM without a scope")
+                status = d.get("epistemic_status") or d.get("evidence_level")
+                if status in ("SUPPORTED", "VERIFIED", "CONFIRMED") and missing:
+                    errors.append(f"{e['id']}: METHODOLOGY_EFFECTIVENESS_CLAIM is marked {status} "
+                                  f"but evidence_provided lacks {sorted(missing)} (a rank, a single "
+                                  f"success or perfect rule compliance cannot stand in for them)")
+                if missing and status not in ("SUPPORTED", "VERIFIED", "CONFIRMED"):
+                    # not an error: an honest NOT_ESTABLISHED claim records what is still missing
+                    d.setdefault("evidence_still_missing", sorted(missing))
         if e["type"] == "Hypothesis":
             st = e["data"].get("status")
             if st in ("SUPPORTED", "FALSIFIED") and e["id"] not in tested:

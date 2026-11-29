@@ -1,0 +1,19 @@
+id: R8
+title: baseline segments may not starve the hypothesis segment
+rule_type: NormativeRule
+enforcement: pre-launch (scripts/rl/validate_budget.py)
+applicability:
+  applies_when: a plan contains more than one segment
+  excluded:
+    - single-segment plans
+    - screening pilots (see R8-P)
+evidence_status:
+  mutation_tests: 1 of 8 covers this rule (mutate_starved_hypothesis)
+  observed_effects: ["caught that 3 of 4 segments of the budget re-derived an already known number"]
+  not_established:
+    - the rule assumes the segment's purpose can be declared honestly; a mislabelled baseline passes it
+statement: >
+  Every segment declares purpose: REPRODUCE_BASELINE (re-derives a number that is already
+  published) or TEST_HYPOTHESIS (can produce new knowledge). The total wall clock of the
+  TEST_HYPOTHESIS segments must not be smaller than the total of the REPRODUCE_BASELINE
+  segments in the same plan.

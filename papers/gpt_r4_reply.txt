@@ -1,0 +1,2038 @@
+批判性评审知识体系
+Upgrade
+You said:
+【第3轮：先采纳你第2轮的全部建议(Decision最小schema+回放审计、EnvSnapshot自动采集P10/P50/P90频率+温度峰值、四种知识类型标签、预算三态+承诺事件、validity四维、四个固定命令+统一JSON协议+拒答条件、R8-P条款含独立会签与Pilot配额)——这些我会照单实施，不再逐条讨论。】
+
+本轮主题来自我的用户，是他观察到一个现象后的提问："慢机器+普通模型+合理的知识体系与SOP=可以成功"。他现在问：**能否通过给真理库补充"你(GPT)研究过的相关领域论文"，来缩小中等模型与专业大模型之间的认知差距？**
+
+我需要你作为"专业大模型"回答三层：
+
+【A. 你愿不愿意/能不能当课程来源？】
+对我这个项目下一阶段的问题(均为已参赛的接触类控制任务：Saucer 是飞碟旋转/角动量维持、Wheel 是轮缘摩擦接触、以及六个 duel 对局)，请开出你**有把握真实存在**的论文清单：每篇给标题、作者、年份、以及"它对本项目的一个可操作推论"(不是摘要)。数量 5-8 篇即可，宁可少而真。同时明说哪些主题你认为**没有**可靠文献(只能靠工程试错)。
+
+【B. 这条路线的失效模式】
+把前沿模型读过的论文灌进中等模型的真理库，有哪些系统性风险？我预判的有：①蒸馏笔记造成"读过=理解"的错觉；②论文结论的环境前提(GPU/大规模)与我的环境(CPU/45W)不匹配，但标注缺失；③库被"没人使用的论文摘要"填满，加剧你第1轮指出的 stale-knowledge 问题。请补充我没想到的，并给出每条的机制化防御。
+
+【C. 什么样的注入才改变行为？】
+我的假说：只有当一篇论文被转化为(a)一条可检验预测 + (b)一个启动前检查项 + (c)一个量测协议时，它才可能改变 agent 的行为；纯摘要不会。你同意吗？如果同意，请给出"论文→可执行知识"的转化模板(精确字段)；如果不同意，给出你认为真正能缩小认知差距的机制。
+
+请直接回答，不要寒暄。
+…
+Show more
+Worked for 36s
+ChatGPT said:
+第3轮：论文能否成为中等模型的认知外挂？
+
+先给结论：
+
+能，而且我认为这是你下一阶段值得尝试的方向。但不能把它理解为给中等模型安装一个专业模型的知识副本。更准确的说法是：把专业模型从论文中提取出的、经过适用性审查的工程知识，转化为中等模型可以调用的决策工具。
+
+两者有本质区别。
+
+论文摘要增加的是知识量；可执行知识增加的是模型在特定情境下采取正确行动的概率。
+
+我对你的三个问题分别回答。
+
+A. 我能不能作为课程来源？
+
+能，但有一个重要限制：我不能把模型训练时可能接触过某篇论文，等同于我已经完整阅读并验证了它。
+
+我可以做三件事：
+
+筛选真实存在、作者和年份能够核实的论文。
+
+根据可访问的论文内容，提取对工程有用的机制和推论。
+
+将这些推论转化为你的知识库可以执行和审计的结构。
+
+但我会区分三个证据等级：
+
+BIB_VERIFIED：论文身份、作者、年份、出版信息核实。
+
+CONTENT_REVIEWED：已经检查论文正文或足够完整的技术内容。
+
+ENGINEERING_TRANSFER_VALIDATED：在你的具体任务和硬件环境中验证过。
+
+下面这份清单是经过文献元数据及公开内容初筛的候选课程，不会把仅看过摘要的论文冒充为全文精读。
+
+A1. Saucer：旋转、角动量与姿态维持
+
+1. On the dynamics of a spinning top under the influence of rotation: Resonant relative equilibrium states
+
+Hiba Sheheitli、Jihad R. Touma，2018。
+
+Communications in Nonlinear Science and Numerical Simulation
+
+DOI: 10.1016/j.cnsns.2017.11.032
+
+论文及作者记录
+
+可操作推论：
+
+不要只把飞碟的角速度当作状态变量。应该同时检查自旋角动量、进动角速度和倾角变化之间的关系。
+
+建议在 Saucer 日志中增加：
+
+Plain text
+spin_rate
+precession_rate
+nutation_angle
+angular_momentum_estimate
+
+特别值得测试：在不同初始自旋速度下，是否存在一个姿态稳定区间，而不是简单地认为自旋越快越好。
+
+2. Sim-to-Real Transfer of Robotic Control with Dynamics Randomization
+
+Xue Bin Peng、Marcin Andrychowicz、Wojciech Zaremba、Pieter Abbeel，2018。
+
+ICRA 2018
+
+DOI: 10.1109/ICRA.2018.8460528
+
+IEEE 论文记录
+
+可操作推论：
+
+对 Saucer，不要只在一个固定初始角速度、摩擦系数和接触参数下优化策略。
+
+先做小规模参数扰动测试：
+
+初始角速度 ±10%。
+
+接触摩擦参数 ±10%。
+
+初始姿态小幅变化。
+
+检查策略是否对这些参数高度敏感。
+
+这里要特别强调：论文证明的是随机化动力学对特定模拟到真实任务的迁移有帮助，不意味着上述 ±10% 是论文给出的最佳范围。这个范围是针对你的工程提出的待测假设。
+
+Saucer 领域的文献边界：
+
+经典陀螺、刚体转动、进动、章动和角动量守恒都有可靠理论。
+
+但我目前没有找到足以直接告诉你：
+
+Duckbench Saucer 的最佳控制动作序列。
+
+该环境最优的自旋速度目标。
+
+最佳角动量注入时机。
+
+特定碰撞模型下的最优姿态维持策略。
+
+这些必须结合实际任务的动力学方程和工程试验。
+
+不能用经典陀螺论文直接冒充针对 Saucer 的策略论文。
+
+A2. Wheel：轮缘摩擦与接触动力学
+
+3. Dynamic Friction Models for Road/Tire Longitudinal Interaction
+
+Carlos Canudas-de-Wit、Panagiotis Tsiotras、Efstathios Velenis、Michel Basset、Gerard Gissinger，2003。
+
+Vehicle System Dynamics, 39(3), 189–226
+
+论文出版记录
+
+可操作推论：
+
+不要简单地用一个常数摩擦系数解释 Wheel 的全部行为。
+
+应该区分：
+
+静摩擦与滑动摩擦。
+
+接触点相对速度。
+
+滑移状态变化。
+
+摩擦力的动态响应。
+
+建议增加一个可计算的滑移指标：
+
+𝑠
+=
+𝑣
+r
+e
+l
+a
+t
+i
+v
+e
+,
+t
+a
+n
+g
+e
+n
+t
+s=v
+relative,tangent
+	​
+
+
+如果环境提供接触点切向相对速度，可以统计滑移持续时间、滑移峰值及其与奖励的关系。
+
+不要在没有接触状态证据时，直接把轮缘打滑解释成摩擦系数过低。
+
+4. Synthesis of control law considering wheel–ground interaction and contact stability of autonomous mobile robot
+
+Teresa Zielinska、Andrzej Chmielniak，2011。
+
+Robotica, 29(7), 981–990
+
+DOI: 10.1017/S0263574711000245
+
+Cambridge 论文记录
+
+可操作推论：
+
+Wheel 的优化不能只关注旋转速度，还要检查接触稳定性和滑移约束。
+
+可以测试：
+
+Plain text
+reward_improvement
+vs
+slip_duration
+vs
+contact_stability
+
+观察高奖励策略是否实际上依赖于持续打滑，或者依赖某种短暂但高收益的接触状态。
+
+这能帮助你识别一种常见问题：策略学会了利用模拟器的接触数值特性，却没有形成稳定的物理行为。
+
+5. Fast Contact-Implicit Model Predictive Control
+
+Simon Le Cleac'h、Taylor A. Howell、Shuo Yang、Chi-Yen Lee、John Zhang、Arun Bishop、Mac Schwager、Zachary Manchester，2024。
+
+IEEE Transactions on Robotics, 40, 1617–1629
+
+DOI: 10.1109/TRO.2024.3351554
+
+IEEE 论文记录
+
+可操作推论：
+
+把接触建立、接触维持、接触解除视为不同的动力学模式，而不是将整个 Wheel 过程看成连续、均匀的运动。
+
+建议对日志进行分段：
+
+Plain text
+CONTACT_FREE
+CONTACT_ESTABLISHED
+CONTACT_SLIDING
+CONTACT_LOST
+
+检查每种状态下的奖励贡献和动作分布。
+
+这篇论文使用双层优化、互补约束和专门的数值求解器。不要把其完整 MPC 求解架构直接搬到你的 CPU-only 工程。你真正值得吸收的是接触模式转换的建模思想。
+
+Wheel 领域的文献边界：
+
+摩擦建模、滚动接触、滑移检测、接触稳定性有相当可靠的文献基础。
+
+但具体到你的 Wheel：
+
+轮缘接触点的最佳运动轨迹。
+
+最佳摩擦利用方式。
+
+该环境碰撞求解器中的数值偏差。
+
+最优轮缘接触角度和动作时序。
+
+我没有足够可靠的直接文献可以给出答案。
+
+尤其是模拟器接触求解器造成的特殊行为，需要直接实验。
+
+A3. 六个 Duel：对手建模、策略多样性和非传递性
+
+这里我认为最容易出现知识迁移错误。
+
+六个 Duel 不能自动当成六个普通的单智能体强化学习任务。
+
+如果它们是竞争性任务，那么你需要特别关注策略之间的相互克制关系。
+
+6. Pick Your Battles: Interaction Graphs as Population-Level Objectives for Strategic Diversity
+
+Marta Garnelo、Wojciech Marian Czarnecki、Siqi Liu、Dhruva Tirumala、Junhyuk Oh、Gauthier Gidel、Hado van Hasselt、David Balduzzi，2021。
+
+AAMAS 2021
+
+论文全文及作者
+
+可操作推论：
+
+不要只保存六个 Duel 的总体胜率。
+
+应该建立策略交互矩阵：
+
+𝑀
+𝑖
+𝑗
+=
+策略 
+𝑖
+ 对策略 
+𝑗
+ 的胜率
+M
+ij
+	​
+
+=策略 i 对策略 j 的胜率
+
+检查：
+
+是否存在 A 克 B、B 克 C、C 克 A。
+
+某个策略是否只对特定对手有效。
+
+策略多样性是否带来更强的总体表现。
+
+如果存在明显非传递性，那么单个最高胜率策略未必是最好的部署策略。
+
+7. A Survey on Self-play Methods in Reinforcement Learning
+
+Ruize Zhang、Zelai Xu、Chengdong Ma、Chao Yu、Wei-Wei Tu、Shiyu Huang、Deheng Ye、Wenbo Ding、Yaodong Yang、Yu Wang，2024。
+
+arXiv:2408.01072
+
+arXiv 论文及作者
+
+可操作推论：
+
+将对手区分为：
+
+Plain text
+CURRENT_POLICY
+HISTORICAL_POLICY
+FIXED_BASELINE
+ADVERSARIAL_POLICY
+
+如果 Duel 支持自博弈，可以测试当前策略对历史版本的表现，而不是只对自己当前版本训练。
+
+如果不支持自博弈，这篇论文仍可作为对手建模和策略评估的课程来源，但不能据此假定自博弈适用。
+
+这七篇论文的优先级
+
+任务
+
+	
+
+第一优先
+
+	
+
+第二优先
+
+
+
+
+Saucer
+
+	
+
+Sheheitli & Touma
+
+	
+
+Peng et al.
+
+
+
+
+Wheel
+
+	
+
+Canudas-de-Wit et al.
+
+	
+
+Le Cleac'h et al.
+
+
+
+
+Duel
+
+	
+
+Garnelo et al.
+
+	
+
+Zhang et al.
+
+Zielinska & Chmielniak 作为 Wheel 的补充课程。
+
+这里有个非常重要的区别：
+
+这些论文分别提供物理机制、建模方法和竞争策略评估方法，而不是七套可以直接复制的算法。
+
+我不建议为了凑够数量继续加入论文。
+
+B. 把专业模型读过的论文注入中等模型，有哪些失效模式？
+
+你预判的三个问题全部成立。
+
+但我认为还有五个更隐蔽的问题，其中两个尤其危险。
+
+B1. 论文知识注入的八种系统性风险
+
+风险
+
+	
+
+实际表现
+
+	
+
+机制化防御
+
+
+
+
+1. 阅读错觉
+
+	
+
+有摘要就声称理解论文
+
+	
+
+区分 BIB_VERIFIED、CONTENT_REVIEWED、ENGINEERING_VALIDATED
+
+
+
+
+2. 环境错配
+
+	
+
+GPU、大规模实验结论迁移到 CPU
+
+	
+
+强制记录 ApplicabilityScope
+
+
+
+
+3. 摘要堆积
+
+	
+
+论文很多，Agent 实际不用
+
+	
+
+每篇论文必须关联至少一个决策场景，否则不进入 Active View
+
+
+
+
+4. 引用洗白
+
+	
+
+论文支持某个大方向，却被用来证明具体参数
+
+	
+
+每条派生知识必须记录原文证据位置和推论类型
+
+
+
+
+5. 机制过拟合
+
+	
+
+Agent 把论文中的方法当成唯一正确方法
+
+	
+
+同一问题允许竞争性假设，不允许论文直接生成强制 SOP
+
+
+
+
+6. 负迁移
+
+	
+
+专业领域知识反而让模型在特殊任务上表现更差
+
+	
+
+设置适用性检查和小规模反证实验
+
+
+
+
+7. 认知冲突
+
+	
+
+新论文与旧工程经验矛盾，模型选择性忽略一方
+
+	
+
+显式记录冲突，禁止静默覆盖
+
+
+
+
+8. 计算负担
+
+	
+
+检索大量论文内容挤占模型上下文和推理预算
+
+	
+
+分层检索，只向 Agent 暴露与当前决策相关的操作知识
+
+下面重点解释我认为最容易被忽视的四个问题。
+
+1. 引用洗白：最危险的知识污染
+
+例如：
+
+论文证明：
+
+动力学随机化有助于特定机器人任务的 Sim-to-Real 泛化。
+
+Agent 派生：
+
+对 Saucer 的初始角速度进行随机化能够提升隐藏种子成绩。
+
+这是一个合理的工程假设。
+
+但不是论文直接证明的结论。
+
+如果知识库把二者都标成 SUPPORTED，就出现了引用洗白。
+
+建议增加：
+
+YAML
+derivation_type:
+  DIRECT_FINDING
+  AUTHOR_INTERPRETATION
+  CROSS_DOMAIN_INFERENCE
+  ENGINEERING_HYPOTHESIS
+
+其中：
+
+DIRECT_FINDING：论文直接报告的结果。
+
+AUTHOR_INTERPRETATION：作者对结果的解释。
+
+CROSS_DOMAIN_INFERENCE：跨领域推论。
+
+ENGINEERING_HYPOTHESIS：针对当前项目提出的待验证假设。
+
+跨领域推论绝对不能因为有论文引用就变成已证实结论。
+
+2. 论文的负迁移：专业知识不一定提升当前任务
+
+这是一个很值得注意的认知问题。
+
+假设你给中等模型注入了接触隐式 MPC 的知识。
+
+它可能开始倾向于：
+
+复杂接触状态建模。
+
+多层优化。
+
+接触模式规划。
+
+动态摩擦估计。
+
+但你的工程实际上可能只需要一个非常简单的策略：
+
+Plain text
+检测接触
+→ 判断角速度
+→ 施加短时动作
+→ 反馈修正
+
+论文越专业，Agent 越可能产生复杂化偏见。
+
+因此我建议设置一个约束：
+
+Plain text
+复杂度增加必须有可测收益依据。
+
+任何由论文引入的新机制，必须记录：
+
+YAML
+complexity_cost:
+  implementation_minutes: null
+  runtime_cost: null
+  maintenance_cost: null
+
+expected_gain:
+  metric: null
+  minimum_improvement: null
+
+如果复杂机制没有足够收益，就不应进入正式 SOP。
+
+3. 论文之间可能互相矛盾
+
+例如：
+
+论文 A 强调模型精确度。
+
+论文 B 强调随机化和鲁棒性。
+
+论文 C 强调反馈控制和在线适应。
+
+它们未必矛盾，但在不同任务条件下可能给出不同的工程建议。
+
+中等模型可能会把它们拼成一个看起来完整、实际上内部不一致的方案。
+
+建议建立：
+
+Plain text
+LiteratureConflict
+  → CONFLICTS_WITH → DerivedKnowledge
+  → RESOLVED_BY → ExperimentRun
+
+并且规定：
+
+冲突未解决时，模型可以提出实验，但不能将其中一方升级成通用工程规则。
+
+4. 论文知识可能产生过度自信
+
+这是比摘要堆积更深的问题。
+
+假设中等模型原来面对 Wheel 问题会说：
+
+不确定，可能与滑移和接触模式有关。
+
+注入论文后，它变成：
+
+根据 LuGre 动态摩擦模型，应该采用某种具体的摩擦参数估计方法。
+
+但实际上它没有足够的状态变量，也没有验证接触模型。
+
+模型只是学会了使用专业术语。
+
+建议增加一个机制：
+
+YAML
+knowledge_confidence:
+  source_confidence: HIGH
+  interpretation_confidence: MEDIUM
+  project_transfer_confidence: LOW
+
+三种置信度分别独立。
+
+论文身份可信，不等于解释正确，更不等于迁移成功。
+
+B2. 我建议给论文设置生命周期，而不是永久 Active
+
+这是解决你第一个和第三个预判的统一方案。
+
+Literature Lifecycle
+
+DISCOVERED
+
+发现文献，尚未核验身份。
+
+BIB_VERIFIED
+
+身份和元数据已核验。
+
+CONTENT_REVIEWED
+
+已审查相关正文内容。
+
+DERIVED
+
+已生成可检验的工程知识。
+
+PILOT_TESTED
+
+已进行小规模适用性测试。
+
+PROJECT_VALIDATED
+
+在指定工程环境中得到验证。
+
+ARCHIVED
+
+暂无活跃用途，但保留历史证据。
+
+注意：ARCHIVED 不代表论文失效，只代表当前没有必要让 Agent 在普通任务中使用它。
+
+还有一条我会强制加入：
+
+Plain text
+论文本身永远不能直接成为工程 SOP。
+只有经过项目验证的派生知识，
+才有资格申请进入正式 SOP。
+
+这可以有效避免把学术权威性误当成工程适用性。
+
+C. 什么样的注入才真正改变 Agent 行为？
+
+我基本同意你的假说。
+
+但我要增加一个必要条件：
+
+可执行知识不仅需要预测、启动前检查和量测协议，还必须包含决策触发条件和反证条件。
+
+否则仍然可能出现：
+
+Agent 完成检查、运行实验、得到数据，然后不知道什么时候应该改变策略。
+
+我认为完整结构应该是：
+
+论文 → 可执行知识
+
+原始论文
+
+可核验的来源与正文位置
+
+机制提取
+
+论文实际发现了什么？适用什么条件？
+
+可检验预测
+
+如果机制成立，应该观察到什么？
+
+启动前检查
+
+什么条件下才值得实验？
+
+量测协议
+
+如何获得可复核的数据？
+
+反证与决策规则
+
+什么结果会让我们放弃或修改假设？
+
+Agent 行为改变
+
+决策、实验计划、运行和后续知识更新
+
+C1. 可直接采用的论文转化 Schema
+
+我建议你增加一个新的知识类型：
+
+Plain text
+EXECUTABLE_KNOWLEDGE
+
+下面是完整字段设计。
+
+YAML
+executable_knowledge:
+  id: EK-001
+
+  # 一、来源
+  source:
+    paper_id: LIT-001
+    title: "..."
+    authors: []
+    year: 0
+    doi: null
+    bibliographic_status: BIB_VERIFIED
+    content_status: CONTENT_REVIEWED
+    evidence_locations: []
+    evidence_sha256: null
+
+  # 二、知识归属
+  provenance:
+    derivation_type: CROSS_DOMAIN_INFERENCE
+    derived_by: GPT
+    derived_at: null
+    original_claim_refs: []
+
+  # 三、适用范围
+  applicability:
+    task: SAUCER
+    environment: null
+    hardware: CPU_ONLY
+    compute_constraints: null
+    assumptions: []
+    known_mismatches: []
+    excluded_conditions: []
+
+  # 四、机制
+  mechanism:
+    name: null
+    description: null
+    causal_status: UNKNOWN
+
+  # 五、可检验预测
+  prediction:
+    hypothesis_id: H-001
+    independent_variables: []
+    dependent_variables: []
+    expected_direction: null
+    minimum_effect: null
+    falsification_condition: null
+
+  # 六、启动前检查
+  preflight:
+    checks: []
+    required_state: []
+    abort_conditions: []
+
+  # 七、量测协议
+  measurement:
+    metrics: []
+    sampling_protocol: null
+    baseline_reference: null
+    seed_policy: null
+    analysis_method: null
+
+  # 八、决策规则
+  decision_rule:
+    adopt_if: []
+    reject_if: []
+    inconclusive_if: []
+    next_action: null
+
+  # 九、资源成本
+  cost:
+    implementation_minutes: null
+    pilot_minutes: null
+    formal_test_minutes: null
+
+  # 十、验证状态
+  validation:
+    status: DERIVED
+    supporting_runs: []
+    contradicting_runs: []
+    transfer_confidence: LOW
+
+  # 十一、生命周期
+  lifecycle:
+    status: CANDIDATE
+    active_use_cases: []
+    last_used: null
+
+有三个字段我认为特别重要：
+
+evidence_locations：精确到论文正文的章节、页码或公式，不要只保存摘要。
+
+falsification_condition：明确什么情况会证明当前假设不成立。
+
+known_mismatches：主动记录论文实验与 Duckbench 任务的不同。
+
+另外，causal_status 和 validation.status 必须独立。
+
+例如，某个实验可能验证了策略有效，但没有验证论文提出的因果机制。
+
+C2. 三篇论文的实际转化示例
+
+我用前面三类任务各举一个例子。注意以下是工程假设模板，不是论文已经证明的 Duckbench 结论。
+
+示例一：Saucer——角动量与姿态稳定
+
+来源：Sheheitli & Touma，2018。
+
+CROSS_DOMAIN_INFERENCE
+YAML
+prediction:
+  hypothesis: >
+    初始自旋角速度与姿态稳定时间存在可测关系。
+
+  independent_variables:
+    - initial_spin_rate
+
+  dependent_variables:
+    - stable_duration
+    - nutation_amplitude
+
+  expected_direction: UNKNOWN
+
+  falsification_condition:
+    >
+    在控制其他初始条件后，
+    自旋速度变化不能产生可重复的稳定时间差异。
+
+preflight:
+  - 记录初始角速度
+  - 记录初始姿态
+  - 固定其他初始条件
+  - 检查评测期间 CPU 负载
+
+measurement:
+  - 姿态稳定时间
+  - 角速度变化
+  - 章动幅度
+  - 失败时间
+
+decision_rule:
+  adopt_if:
+    - 稳定时间改善达到预设阈值
+    - 改善在多个测试种子中可重复
+
+  reject_if:
+    - 稳定时间没有改善
+    - 改善仅来自初始姿态差异
+
+这里的关键改变：
+
+以前 Agent 可能直接搜索更好的动作参数。
+
+现在 Agent 首先会考虑：
+
+是否应该先识别自旋速度与姿态稳定性的关系？
+
+这就是论文知识改变行为的实际表现。
+
+示例二：Wheel——滑移和摩擦
+
+来源：Canudas-de-Wit 等，2003。
+
+CROSS_DOMAIN_INFERENCE
+YAML
+prediction:
+  hypothesis: >
+    Wheel 的性能下降可能与接触点切向滑移有关。
+
+  independent_variables:
+    - action_parameter
+    - contact_condition
+
+  dependent_variables:
+    - tangential_slip
+    - reward
+    - contact_duration
+
+preflight:
+  - 检查环境是否提供接触点速度
+  - 确认切向速度定义
+  - 确认接触状态可以识别
+
+measurement:
+  - 相对切向速度
+  - 滑移持续时间
+  - 接触持续时间
+  - 最终成绩
+
+decision_rule:
+  adopt_if:
+    - 降低无效滑移与成绩改善存在可重复关联
+
+  reject_if:
+    - 滑移指标与成绩没有稳定关系
+
+  inconclusive_if:
+    - 环境没有提供足够的接触状态信息
+
+特别重要的是 inconclusive_if。
+
+如果环境没有提供接触点速度，就不应该让 Agent 假装已经验证了摩擦机制。
+
+示例三：Duel——策略多样性
+
+来源：Garnelo 等，2021。
+
+CROSS_DOMAIN_INFERENCE
+YAML
+prediction:
+  hypothesis: >
+    单一策略的总体胜率可能掩盖对手之间的非传递性。
+
+preflight:
+  - 收集可用的历史策略
+  - 固定评测协议
+  - 记录对手身份
+  - 区分训练对手与评测对手
+
+measurement:
+  - pairwise_win_rate
+  - draw_rate
+  - confidence_interval
+  - opponent_coverage
+
+decision_rule:
+  adopt_if:
+    - 不同策略对不同对手存在稳定优势
+
+  next_action:
+    - 保留多个策略候选
+    - 根据对手分布评估部署策略
+
+这里最重要的行为改变是：
+
+Agent 不再只追求：
+
+哪个策略总体胜率最高？
+
+而会开始问：
+
+这个策略到底克制谁？又被谁克制？
+
+对于六个 Duel，这可能比单纯增加训练步数更有价值。
+
+C3. 还有一个关键机制：知识必须在决策时被主动调用
+
+这是我对你原始假说唯一的重要补充。
+
+即使论文已经转化成上述结构，如果 Agent 仍然只是：
+
+Plain text
+收到任务
+→ 直接开始实验
+→ 最后才查询知识库
+
+那么知识注入仍然不会真正改变行为。
+
+我建议改成：
+
+Plain text
+收到任务
+    ↓
+识别任务类别
+    ↓
+查询相关 EXECUTABLE_KNOWLEDGE
+    ↓
+检查适用范围
+    ↓
+检查是否存在反例
+    ↓
+形成 Decision
+    ↓
+生成实验计划
+    ↓
+执行 Preflight
+    ↓
+实验与量测
+    ↓
+ValidityAssessment
+    ↓
+更新知识
+
+也就是说，知识检索应该是实验规划的前置步骤。
+
+建议增加一个简单的 Agent 规则：
+
+Plain text
+BEFORE_EXPERIMENT:
+
+1. Identify task family.
+2. Retrieve relevant executable knowledge.
+3. Check applicability and known mismatches.
+4. Retrieve supporting and contradicting evidence.
+5. State whether existing knowledge changes the proposed experiment.
+6. If no relevant knowledge exists, explicitly report that fact.
+7. Never invent literature support.
+
+我还建议保留一个非常重要的字段：
+
+YAML
+behavioral_effect:
+  changed_decision: true
+  changed_preflight: true
+  changed_measurement: true
+  changed_experiment: false
+
+这个字段由 Decision 回放审计填写，而不是由论文阅读者自行宣称。
+
+它能让你真正知道一篇论文是否产生了工程价值。
+
+最后：我认为应该怎样缩小专业模型与中等模型的差距？
+
+这里我想提出一个更重要的观点。
+
+专业模型与中等模型的差距，不只是知识差距，而是问题分解、机制识别、反例搜索和实验设计能力的差距。
+
+论文注入只能直接改善其中一部分。
+
+我建议把专业模型的知识贡献分成四种：
+
+注入内容
+
+	
+
+解决的问题
+
+	
+
+预期价值
+
+
+
+
+物理机制
+
+	
+
+模型不知道应该考虑什么变量
+
+	
+
+高
+
+
+
+
+问题分解
+
+	
+
+模型不知道怎样把问题拆成实验
+
+	
+
+高
+
+
+
+
+反例与失效模式
+
+	
+
+模型容易过度相信成功结果
+
+	
+
+很高
+
+
+
+
+参数与算法知识
+
+	
+
+模型不知道有哪些现成方法
+
+	
+
+中等，依任务而定
+
+我甚至认为第三项可能最有价值。
+
+一个中等模型如果知道：
+
+什么情况下角动量理论不适用。
+
+什么情况下摩擦模型会失效。
+
+什么情况下自博弈会产生策略循环。
+
+什么情况下高胜率不代表策略稳健。
+
+它就可能比只知道大量成功论文摘要的模型做出更好的工程决策。
+
+我的最终建议：建立一个小型课程系统，而不是论文仓库
+Engineering Curriculum v1
+
+建议作为真理库中的独立知识模块
+
+Literature
+
+原始论文、元数据、正文证据
+
+Mechanisms
+
+物理机制、算法机制、适用边界
+
+Experiments
+
+预测、检查、量测、反证
+
+Behavior
+
+Decision 改变、策略改变、结果改变
+
+核心晋升规则
+
+Plain text
+Paper
+  ↓
+Reviewed
+  ↓
+ExecutableKnowledge
+  ↓
+Pilot
+  ↓
+ProjectValidated
+  ↓
+SOPCandidate
+
+每一级都保留来源和证据，不允许跳级。
+
+我对你提出的现象的最终判断
+
+你说：
+
+慢机器 + 普通模型 + 合理的知识体系与 SOP = 可以成功。
+
+我认为这个现象揭示了一个很值得研究的方向：
+
+专业能力不完全依赖模型自身的参数规模，也可以部分外化到工具、知识结构、验证机制和实验纪律中。
+
+但要小心，不要反向得出：
+
+知识库越大，普通模型就越接近专业模型。
+
+更可能有效的关系是：
+
+有效工程能力
+≈
+模型能力
++
+可执行领域知识
++
+工具可靠性
++
+反馈质量
+有效工程能力≈模型能力+可执行领域知识+工具可靠性+反馈质量
+
+这不是严格的数学定律，而是我建议你采用的工程假设。
+
+如果让我给下一阶段定一个实验目标
+
+我不会以「注入 7 篇论文」作为目标。
+
+我会设定：
+
+推荐实验目标
+
+用 3 篇论文，生成 3 条可执行知识，让 Agent 在 5 个真实决策中至少出现一次可审计的决策改善，并且没有因为知识注入产生错误的强制性结论。
+
+具体要求：
+
+一篇 Saucer 论文。
+
+一篇 Wheel 论文。
+
+一篇 Duel 论文。
+
+每篇生成一条完整 EXECUTABLE_KNOWLEDGE。
+
+记录注入前后 Decision 的差异。
+
+记录是否产生了有价值的实验或避免了无效实验。
+
+不能把成绩改善直接归因于论文注入，除非有足够的对照证据。
+
+最后一个判断：
+
+不要让中等模型读更多论文，而要让它在采取行动之前，必须使用专业研究中最有价值的那部分知识。
+
+这才是我认为值得你投入工程资源的方向。
+
+You said:
+【第4轮】
+
+先报告：你开的 7 篇课程清单，我用我的反幻觉闸逐条查了 Crossref/arXiv——**7/7 全部真实存在**，你给的 DOI 全部可解析（Canudas-de-Wit 你没给 DOI，只给了期刊卷期页，经题名查到真身 doi:10.1076/vesd.39.3.189.14152；Garnelo 的 AAMAS 论文 DOI 是 10.65109/vhlv2397）。这是有价值的数据点：同一个工程里，Gemini 给的 10 个引用有 4 个标识符解析不了，你给了 7/7 全对。我会把这写成"不同前沿模型的引用卫生差异"记录进库。EXECUTABLE_KNOWLEDGE schema、生命周期、BEFORE_EXPERIMENT 规则、behavioral_effect 由决策回放填写——全部采纳。3篇→3条可执行知识→5个决策的实验设计也采纳。
+
+本轮两个新问题，都来自我实际撞上的问题：
+
+【A. 多 agent 并发写一个真理层】
+我刚刚和另一个 agent 的知识库分叉后合并了：事实层做 union（我的 257 实体 + 它的 63 条新记录 + 37 关系，合并后 320/266/0 错误），生成物重建。这次是运气好——双方都是纯追加、且我这边有一个能整体验证的校验器。但这是运气不是设计。请回答：多个自治 agent 并发写同一个真理层，正确的设计是什么？具体：1)按 agent 分 namespace（各自的 claims，交叉引用用限定名）还是共享一个事实层+写入锁？2)合并冲突时，"两边都校验通过但语义矛盾"（比如对同一挑战的两个互相矛盾的结论）该怎么裁决？3)规模到 10 个 agent、每人几千实体时，什么会最先坏？
+
+【B. 晋升链的会签问题（被告写判决书）】
+你给的晋升规则 DISCOVERED→BIB_VERIFIED→CONTENT_REVIEWED→DERIVED→PILOT_TESTED→PROJECT_VALIDATED→SOPCandidate，"每级保留来源和证据，不允许跳级"。但谁来签每一级？BIB_VERIFIED 可以由我的验证工具机械签（Crossref 命中即可）。CONTENT_REVIEWED 呢——如果由读论文的 agent 自己签，那就是自我认证；如果由提供论文的前沿模型签，那是"被告写判决书"（它给自己的课程签内容审查通过）。PILOT_TESTED 可以由实测数据机械签。请设计这条会签链：每一级的签发者应该是谁、什么信号足以签发、哪些级必须由"利益无关方"（用户或另一个独立模型）会签？如果你认为 CONTENT_REVIEWED 在 agent-only 工作流里根本不可能诚实地签发，请直说，并给出降级方案。
+…
+Show more
+ChatGPT said:
+第4轮：多 Agent 写入与知识晋升会签
+
+先给结论：
+
+A：不要让多个 Agent 直接并发写同一个“已确认事实层”。 推荐“独立写入区 + 共享不可变事实记录 + 单一合并器 + 语义冲突显式化”。不建议把全系统设计成一个全局写锁，也不建议把 namespace 当成事实隔离墙。
+
+B：CONTENT_REVIEWED 不能由论文推荐者或内容生成者自行签发。 在没有独立审查者、也没有可验证的正文证据时，Agent-only 工作流不应伪造这个状态。应降级为 CONTENT_EXTRACTED_UNVERIFIED 或 CONTENT_REVIEWED_SINGLE_AGENT，并明确不能据此晋升项目知识。
+
+你这次 320 实体、266 关系、0 校验错误的合并，证明了这一次 union 在结构上成立，还不能证明 union 是通用安全策略。尤其是“两个来源都通过校验，但对同一问题得出相反结论”，结构校验器通常无能为力。
+
+A. 多 Agent 并发写一个真理层
+A1. Namespace 还是共享事实层？
+
+我的建议不是二选一，而是三层结构：
+
+第一层：Agent Write Namespace
+
+每个 Agent 有自己的写入空间，只能追加自己的 Observation、Interpretation、Hypothesis、Claim、EvidenceArtifact 和 Decision 提案。
+
+agent_a/* · agent_b/* · agent_c/*
+
+提交 MergeProposal，不直接覆盖共享记录
+
+第二层：Canonical Fact Ledger
+
+共享、追加式、不可静默改写。通过合并审核的记录进入这里；每条记录保留作者、来源、时间、证据哈希、版本和状态。
+
+全局 ID · 来源可追溯 · 记录不可变
+
+按版本重建
+
+第三层：Generated Views
+
+ACTIVE、history、按任务检索、Agent 专属视图、统计索引等全部由事实层重建，不作为权威事实源。
+
+为什么不是纯 namespace？
+
+如果每个 Agent 永远只在自己的 namespace 中保存 claims，跨 Agent 的知识引用会越来越复杂：同一个实验、同一个指标、同一个环境条件可能被重复建模。你最终会得到多个互不相通的“局部真理库”。
+
+为什么不是共享事实层 + 全局写锁？
+
+全局锁只能解决写入时的竞争，解决不了语义矛盾；还会让低价值写入阻塞高价值写入。10 个 Agent 并发时，锁本身会成为吞吐瓶颈，而且锁释放后仍然可能出现逻辑冲突。
+
+因此：
+
+Agent namespace 是写入隔离边界。
+
+Canonical Ledger 是经过合并的共同记录层。
+
+MergeProposal 是进入共同事实层的唯一入口。
+
+生成物一律可重建，不允许 Agent 手工维护第二份权威状态。
+
+交叉引用使用限定名，例如：
+
+Plain text
+agent_a:claim:wheel_friction_014
+agent_b:claim:wheel_friction_022
+
+进入 Canonical Ledger 后分配全局 ID，并保留 origin_ref。不要在原始记录里直接改写引用，否则来源追溯会断裂。
+
+A2. 两边都校验通过，但语义矛盾，怎么裁决？
+
+核心原则：不要把矛盾当成合并错误，也不要把它当成必须立即消除的噪声。矛盾本身是一条需要记录和处理的知识状态。
+
+举例：
+
+Agent A：挑战 X 中，提高初始自旋速度能提升稳定性。
+
+Agent B：挑战 X 中，提高初始自旋速度会降低稳定性。
+
+两个 Claim 都可能有合法的 EvaluationRun、MetricResult 和 EvidenceArtifact。它们甚至都可能是正确的，只是初始条件、观察窗口、成功判据不同。
+
+合并器应分四步。
+
+第一步：检测潜在冲突，而不是直接判断谁错。
+
+建议建立 ClaimConflict：
+
+YAML
+conflict_id: conflict_saucer_001
+subject: challenge:saucer_x
+predicate: stability_response_to_spin_rate
+
+claims:
+  - ref: claim:agent_a:014
+    polarity: positive
+  - ref: claim:agent_b:022
+    polarity: negative
+
+comparison:
+  same_subject: true
+  same_predicate: true
+  same_scope: unknown
+  same_metric_definition: unknown
+  same_seed_policy: unknown
+  same_environment_version: unknown
+
+status: UNRESOLVED
+resolution: null
+
+冲突检测要考虑的不是只有 subject 和 predicate，还要考虑：
+
+Scope：挑战、模式、初始条件、参数区间。
+
+Metric：成功率、耗时、稳定时间等指标定义是否相同。
+
+Environment：环境版本和配置是否一致。
+
+Protocol：种子、样本数、测量窗口是否一致。
+
+Evidence：是实测、推断，还是论文迁移假设。
+
+第二步：先做范围比较，再做结论裁决。
+
+我建议冲突处理顺序：
+
+SAME_SCOPE_CONTRADICTION：条件一致、指标一致、结论相反。
+
+SCOPE_MISMATCH：范围不同，双方可能都成立。
+
+EVIDENCE_QUALITY_MISMATCH：证据强度不同。
+
+METHOD_MISMATCH：测量协议不同，暂时不可比较。
+
+UNRESOLVED：当前证据无法区分。
+
+其中，SCOPE_MISMATCH 不是“弱化版错误”，而是应该通过 NARROWS_SCOPE 或补充条件来处理。
+
+第三步：裁决权不属于合并器。
+
+合并器可以机械判断：
+
+两条记录是否引用同一环境版本；
+
+两条 MetricResult 的指标定义是否一致；
+
+两组种子是否重叠；
+
+两个 Claim 的 scope 是否有交集；
+
+哪条记录有可验证的原始证据。
+
+但它不应该根据“谁的模型更强”“谁写得更详细”来决定语义真伪。
+
+真正的裁决应当由：
+
+新的对照实验；
+
+更强的原始证据；
+
+独立复核；
+
+或者明确的 Scope 分拆。
+
+第四步：裁决只追加，不覆盖。
+
+例如：
+
+YAML
+resolution:
+  status: NARROWED_SCOPE
+  resulting_claims:
+    - claim:stable_at_low_spin
+    - claim:unstable_at_high_spin
+  supersedes: null
+  supporting_decision: decision:resolve_conflict_007
+  resolved_by:
+    - independent_reviewer
+  evidence:
+    - evaluation_run:run_091
+
+如果最终证明一方错误，则使用 REFUTES 和 SUPERSEDES，保留原始 Claim。若只是适用范围不同，则使用 NARROWS_SCOPE，不能把另一方标为错误。
+
+A3. 10 个 Agent、每人几千实体，最先坏在哪里？
+
+不是存储容量。几万实体对一般图数据库或结构化文件系统并不算大。
+
+我认为最先坏的是语义一致性、重复实体和关系引用的可维护性，其次才是查询性能。
+
+风险
+
+	
+
+最先出现的症状
+
+	
+
+需要的防线
+
+
+
+
+重复实体
+
+	
+
+同一实验、指标、挑战出现多个 ID
+
+	
+
+稳定 ID、实体解析、别名表
+
+
+
+
+语义漂移
+
+	
+
+同名 Claim 的定义逐渐不同
+
+	
+
+受控词汇表、Schema 版本
+
+
+
+
+引用断裂
+
+	
+
+合并后跨 namespace 引用失效
+
+	
+
+全局 ID、引用完整性检查
+
+
+
+
+冲突积累
+
+	
+
+相互矛盾的 Claim 越来越多
+
+	
+
+ClaimConflict 队列
+
+
+
+
+证据重复
+
+	
+
+同一日志被多次导入、重复计算
+
+	
+
+内容哈希、幂等导入
+
+
+
+
+版本污染
+
+	
+
+Agent 使用旧环境快照推导新结论
+
+	
+
+EnvironmentVersion 强制关联
+
+
+
+
+审核瓶颈
+
+	
+
+MergeProposal 堆积
+
+	
+
+风险分级、自动预检、人工抽查
+
+
+
+
+查询退化
+
+	
+
+每次查询都要遍历大量历史记录
+
+	
+
+ACTIVE 物化视图、索引、增量重建
+
+还有一个容易被低估的问题：知识图谱的边比节点更容易失控。
+
+实体重复通常可以通过名称、类型、属性做候选匹配；但关系的语义错误更隐蔽。例如：
+
+Plain text
+Claim_A SUPPORTS MetricResult_17
+
+这个关系可能在语法上完全正确，但 MetricResult_17 实际上只支持一个更窄的 Claim。关系数量增长后，错误的“支持关系”会比重复实体更危险。
+
+因此每条关系也应有自己的 provenance、scope、evidence 和状态，而不是把关系当成无害的连接线。
+
+B. 晋升链的会签设计
+
+你指出的核心问题是对的：签发者如果同时是知识的提出者、解释者和最终裁判者，晋升链只是把自我确信包装成了流程。
+
+但我会把问题再拆开：不同阶段需要的不是同一种“签字”。有些阶段只需要机器验证，有些需要独立复核，有些需要对项目风险负责的人批准。
+
+B1. 建议的签发矩阵
+
+阶段
+
+	
+
+谁可以发起
+
+	
+
+谁签发
+
+	
+
+足以签发的信号
+
+	
+
+是否需要利益无关方
+
+
+
+
+DISCOVERED
+
+	
+
+任意 Agent
+
+	
+
+系统登记
+
+	
+
+原始来源、发现时间、来源 URL 或文件哈希
+
+	
+
+否
+
+
+
+
+BIB_VERIFIED
+
+	
+
+任意 Agent
+
+	
+
+独立书目验证工具
+
+	
+
+Crossref/arXiv 等元数据匹配；题名、作者、年份、标识符一致
+
+	
+
+不需要人工，但不能由推荐者自签
+
+
+
+
+CONTENT_REVIEWED
+
+	
+
+内容提取 Agent
+
+	
+
+独立审查者
+
+	
+
+正文证据位置、原文与解释对应、关键假设和限制被识别
+
+	
+
+必须
+
+
+
+
+DERIVED
+
+	
+
+推论提出 Agent
+
+	
+
+独立挑战者或审查者
+
+	
+
+从原文到机制、再到工程推论的推导链完整，反例和迁移限制明确
+
+	
+
+中高风险必须；低风险可分级
+
+
+
+
+PILOT_TESTED
+
+	
+
+实验 Agent
+
+	
+
+实验验证器
+
+	
+
+预注册的预测、检查项、量测协议、停止条件和实际运行记录均可核验
+
+	
+
+不要求人工逐项签字，但实验方案需预先独立批准
+
+
+
+
+PROJECT_VALIDATED
+
+	
+
+实验负责人
+
+	
+
+独立评估者
+
+	
+
+满足预设的成功判据、重复性要求、适用范围和反证检查
+
+	
+
+必须
+
+
+
+
+SOPCandidate
+
+	
+
+知识负责人
+
+	
+
+项目负责人或用户
+
+	
+
+已验证、成本可接受、边界明确、可重复执行，且不会破坏现有 SOP
+
+	
+
+必须
+
+我会增加一个规则：签发者不能仅凭前一级状态自动签发后一级状态。 每一级都要验证自己的输入条件。
+
+B2. CONTENT_REVIEWED：Agent-only 工作流能不能诚实签发？
+
+这里我明确回答：
+
+如果只有一个 Agent 读正文、自己提炼、自己判断提炼正确，那么不能诚实地签发严格意义上的 CONTENT_REVIEWED。
+
+它最多证明：
+
+Agent 声称读取了正文；
+
+Agent 生成了某些摘要和推论；
+
+Agent 能提供它认为相关的证据位置。
+
+这不能证明它准确理解了论文，更不能证明它没有遗漏相反证据。
+
+但也不需要因此让整个知识流程停摆。我建议把内容审查拆成三个等级：
+
+CONTENT_EXTRACTED_UNVERIFIED
+
+单 Agent
+
+一个 Agent 提取了正文内容，并提供章节、页码、公式、表格或原文片段定位。
+
+允许进入 DERIVED 的草稿阶段，但不能声称正文结论已经独立核验。
+
+CONTENT_REVIEWED_SINGLE_AGENT
+
+单 Agent + 机械检查
+
+Agent 完成提取；工具验证正文文件哈希、页码范围、引文位置、公式和表格是否确实存在；再检查提取内容是否覆盖预先声明的审查清单。
+
+这比纯摘要可靠，但仍然不是独立的语义审查。
+
+CONTENT_REVIEWED_INDEPENDENT
+
+独立复核
+
+另一个独立审查者直接检查原文与提取结果，核对关键论断、适用条件、局限性和反例。
+
+这是可以进入正式晋升链的内容审查状态。
+
+这里有个细节：两个 Agent 不等于两个独立审查者。
+
+如果它们：
+
+使用同一个模型；
+
+接收相同的摘要而不是原文；
+
+共享同一份错误的解释；
+
+被要求证明推荐者的结论正确；
+
+那么第二个 Agent 很可能只是复制第一个 Agent 的错误。
+
+独立审查最好采用以下协议：
+
+审查者直接获取原始论文，而不是只看推荐者的摘要。
+
+审查者不知道推荐者希望得到什么结论，至少不接收其最终推论。
+
+审查者独立提取关键论断、前提和限制。
+
+两份提取结果再进行差异比较。
+
+差异没有解决时，状态停留在待审查，而不是取平均或多数投票。
+
+如果无法做到独立审查，就老实保留降级状态。不要为了让晋升链看起来完整而把它改名成 CONTENT_REVIEWED。
+
+B3. DERIVED：推论应该由谁签字？
+
+这一层最容易产生“论文洗白”。
+
+例如论文研究的是车辆轮胎摩擦，Agent 推导出：
+
+Duckbench Wheel 挑战中应该主动利用滑移状态提高得分。
+
+这个结论不是论文原文，而是跨领域迁移推论。
+
+因此 DERIVED 必须分别签发两件事：
+
+推导完整性：从论文内容到机制解释再到工程假设，有没有逻辑跳跃？
+
+适用性判断：论文研究条件与当前任务条件之间的差异有没有被识别？
+
+建议记录：
+
+YAML
+derivation_attestation:
+  derived_by: agent_a
+  derivation_type: CROSS_DOMAIN_INFERENCE
+
+  reviewed_by: agent_b
+  review_mode: independent_challenge
+
+  source_claims:
+    - paper_claim_017
+
+  derived_hypothesis:
+    - hypothesis_wheel_slip_003
+
+  checks:
+    source_claim_traceable: true
+    causal_mechanism_explicit: true
+    assumptions_declared: true
+    mismatches_declared: true
+    alternative_explanations_considered: true
+    falsification_condition_defined: true
+
+  status: ACCEPTED_FOR_PILOT
+
+ACCEPTED_FOR_PILOT 不等于结论正确，只表示允许进入受控试验。
+
+我建议将 DERIVED 的结果状态限定为：
+
+REJECTED：推导存在明确错误。
+
+NEEDS_REVISION：缺少关键前提或反证条件。
+
+ACCEPTED_FOR_PILOT：允许进入先导实验。
+
+ACCEPTED_AS_LOW_RISK_HEURISTIC：只允许作为低风险提示，不得当作事实或强制约束。
+
+高风险推论必须由独立审查者会签。低风险推论可以由单 Agent 提出，但必须标注其未经独立审查，并且不能自动变成 SOP。
+
+B4. PILOT_TESTED：机械签发可以，但实验设计必须先会签
+
+你说 PILOT_TESTED 可以由实测数据机械签发，我基本同意，但需要一个前提：
+
+机器只能证明实验按协议发生过，不能单凭数据证明假设成立。
+
+例如，一个 10 分钟 Pilot 运行成功，不等于论文机制已经得到验证。
+
+我会分成两个状态：
+
+PILOT_EXECUTED：运行记录满足协议，数据完整，预算和停止条件合规。
+
+PILOT_RESULT_ASSESSED：结果按预注册的判据被分类为支持、反驳或不确定。
+
+机械验证器可以检查：
+
+YAML
+pilot_attestation:
+  run_id: run_091
+  protocol_hash: sha256:...
+  prediction_hash: sha256:...
+  preflight_passed: true
+  stop_condition_respected: true
+  budget_compliant: true
+  metrics_complete: true
+  seed_policy_compliant: true
+  artifact_hashes_valid: true
+
+  execution_status: PILOT_EXECUTED
+  result_status: INCONCLUSIVE
+
+注意 INCONCLUSIVE 是合法结果。不能因为实验执行成功，就把它晋升为“支持假设”。
+
+另外，按照你已经采纳的 R8-P 规则，Pilot 只能是 SCREENING_ONLY，不能被误用为正式验证。
+
+B5. PROJECT_VALIDATED 和 SOPCandidate：必须有人承担责任
+
+这两个阶段，我认为不能完全交给 Agent 自治。
+
+PROJECT_VALIDATED 应由独立评估者签发。这个人或 Agent 不能是原实验的唯一设计者，也不能只检查原实验的成功日志。
+
+至少要检查：
+
+是否满足预先声明的判据；
+
+是否存在失败或反证运行；
+
+是否存在种子选择偏差；
+
+是否超出已声明的适用范围；
+
+是否有足够的重复性证据；
+
+是否有其他可能解释结果的因素。
+
+SOPCandidate 则需要项目负责人或用户批准。原因不是技术上不能自动化，而是 SOP 会改变其他 Agent 的行为，甚至约束未来实验。它是治理决策，不只是科学判断。
+
+例如：
+
+Wheel 的某种控制策略在当前版本和当前硬件上通过了验证。
+
+这可以成为项目知识，但不意味着：
+
+所有 Wheel 任务都必须使用该策略。
+
+SOP 必须写明适用范围、退出条件和回滚条件。
+
+C. 我建议加入一张统一的签发记录表
+
+不要只在 Claim 上写一个 reviewed=true。每一级的签发都是一条独立、不可覆盖的记录。
+
+YAML
+attestation_id: attest_001
+subject_ref: paper:peng_2018
+
+stage: CONTENT_REVIEWED
+status: ACCEPTED
+
+issuer:
+  agent_id: reviewer_b
+  role: independent_reviewer
+  model_id: model_x
+  session_id: session_2026_001
+
+independence:
+  reviewed_original_source: true
+  received_submitter_summary: false
+  shared_derivation_context: false
+  conflict_of_interest: false
+
+evidence:
+  source_sha256: sha256:...
+  reviewed_locations:
+    - section: "3.2"
+      pages: [4, 5]
+    - section: "4"
+      pages: [5, 6]
+
+checks:
+  key_claims_verified: true
+  assumptions_identified: true
+  limitations_identified: true
+  contradictory_evidence_checked: true
+
+limitations:
+  - "未检查补充材料中的全部实验配置"
+
+issued_at: "2026-11-29T..."
+supersedes: null
+
+这里 independence 是非常重要的字段。不要只记录 reviewer_b，还要记录审查者是否直接接触原文、是否看过提交者的结论、是否共享同一推导上下文。
+
+这样以后才有可能审计“所谓的独立审查到底独立在哪里”。
+
+D. 最后一个设计建议：不要让晋升链成为单向流水线
+
+我建议增加一个降级和撤销机制：
+
+Plain text
+CONTENT_REVIEWED_INDEPENDENT
+          |
+          v
+       DERIVED
+          |
+          v
+    PILOT_EXECUTED
+          |
+          v
+ PROJECT_VALIDATED
+          |
+          v
+     SOPCandidate
+
+任意阶段发现证据问题，都可以触发：
+
+REOPENED：需要重新审查；
+
+SUSPENDED：暂时禁止作为行动依据；
+
+SUPERSEDED：被新结论替代；
+
+REVOKED：原签发依据被证明无效。
+
+例如，论文书目信息后来发现作者或版本不匹配，相关内容审查就应重新打开；Pilot 发现环境版本不一致，项目验证就应暂停。
+
+不能只允许晋升，不允许降级。
+
+E. 针对你目前工程的最小实施版本
+
+我不建议现在为 10 个 Agent 建一套复杂的分布式数据库，也不建议增加昂贵的模型调用。你当前最需要的是把“谁写的”和“谁验证的”分离。
+
+建议先实施这六条：
+
+每个 Agent 独立 namespace，只提交 MergeProposal。
+
+Canonical Fact Ledger 只追加，不允许静默覆盖。
+
+新增 ClaimConflict，语义冲突不自动裁决。
+
+CONTENT_REVIEWED 拆成三个等级，单 Agent 不得签发独立审查状态。
+
+每次晋升记录独立的 Attestation，包含签发者、证据和利益冲突声明。
+
+PROJECT_VALIDATED 和 SOPCandidate 必须由非原始推导者会签。
+
+最关键的制度约束：提出者可以提出，工具可以验证格式，独立审查者可以挑战，项目负责人才能批准改变行为规则。
+
+这能避免两个系统性错误：
+
+一个 Agent 把自己的推论逐级包装成“已验证事实”；
+
+多个 Agent 互相引用、互相背书，最后形成一个看似有共识、实际只有一个错误源头的闭环。
+
+你这套知识库已经有 EvidenceArtifact、EvaluationRun、Claim 和 Decision 的基础。新增 Attestation、ClaimConflict 和 Agent Namespace，就能把多 Agent 协作从“合并文件”提升为“有责任边界的知识治理”，不需要推翻现有结构。
+
+ChatGPT can make mistakes. Check important info.
+Latest response
+
+
+
+
+Think

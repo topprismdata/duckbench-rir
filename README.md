@@ -1,13 +1,33 @@
-# duckbench-rir — DuckBench 机器人运动智能研究（R0–R6）
+# duckbench-rir — DuckBench 机器人运动智能研究（R0–R6）+ 长周期工程方法论
 
-研究工作区：平台取证 → 训练方差 → 知识继承 → 知识迁移 → 知识组织 → 命令条件化。
+研究工作区：平台取证 → 训练方差 → 知识继承 → 知识迁移 → 知识组织 → 命令条件化 → **可审计的方法框架**。
 
-## 当前状态（2026-11-27）
+## ⭐ 先读这四份（要复用这套方法论的 Agent 从这里开始）
 
-- **阶段：R6 SYNTHESIS**（研究档案冻结，零训练）。
+| 文档 | 面向谁 | 内容 |
+|---|---|---|
+| [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md) | **要复用本仓库的 Agent** | 规范的唯一来源在哪、四种内容的约束力、强制清单、BEFORE_EXPERIMENT 流程、拒答条件、禁止事项 |
+| [`sop-package/`](sop-package/) | 机器 | **规范的唯一来源**（manifest + `rules/*.yaml`）；正文与它冲突时以它为准 |
+| [`papers/methodology-sop.md`](papers/methodology-sop.md) | 研究者 / 审稿人 | 方法论文：约束 → 可审计知识账本 → 可执行规范 → 结果 → **如何知道我们错了** → 适用边界与失效条件 |
+| [`papers/gpt-methodology-review.md`](papers/gpt-methodology-review.md) | 研究者 | 与 GPT 的十轮批判性评审逐轮记录（含它自己被修正的两条建议，以及**本附录自身的两次采集失败**） |
+
+**当前战绩**：Steps v4 **榜 #1**（5.234 s，24 隐藏种子，attempt `po1f7ho7z8i4`），由本仓库的链在本机（i7-8750H CPU-only）重建并提交。
+**注意**：榜一**不是**方法论被验证的证据——两者在账本里是两条独立 Claim，后者状态为 `NOT_ESTABLISHED`（见方法论文 §7 的 F1–F5 证伪协议；校验器 R10 禁止用榜位单独支撑它）。
+
+## 当前状态（2026-11-29）
+
+- **阶段：方法论固化与外部评审**（十轮批判性评审完成，论文与机器包已发布）。
+- **竞赛**：Steps v4 **#1**；Saucer #4/9；Sprint #5/14；Wheel #5/7；Hurdles 与 Turntable 已下线；6 个 duel 全部首次参赛（评级制）。
+- **训练预算**：本轮链用 **1631.8 / 1717 min**（用户批准的累计上限），其中只有最后 450 min 产生新知识。
+- **知识账本**：**329 实体 / 278 关系 / 0 校验错误**；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）。
+- **机器化机制**：算力契约 R1–R8（8 个变异体全被拦）、运行时资源锁、诚实性 TTSR、外部建议政策 R9、主张分离 R10、引用真伪审计、全分布报告（尾部风险）。
+- **本轮新发现**：榜上的 best-half 口径掩盖了 **6.2% 的本地种子未完赛**（s2c，64 种子）；上一段 s2b 是 14.1%。详见 [K26 §5.2](kb/K26-steps-chain-rebuilt-on-windows.md) 与 `CLM:K26:tail`。
+- **未建立**：方法论是否真的改善了决策质量（M0/M1/M2/E 盲评对照尚未执行）。
+
+## 历史阶段（R0–R6 研究档案，2026-11-27 冻结）
+
 - 已完成：R0、R1/E1、R2、R3/E3、R4/E4、R5（E2）、R6/E2.1。
 - 累计纯训练：**205 分钟**（kit 预算账本 224.38 min，含 preflight/探针）。
-- 零登录、零竞赛提交；fresh seeds 40–71 未使用；Plant 未修改。
 
 ## 时间线
 
@@ -41,18 +61,23 @@ cd duck-rl && uv run python train.py --config configs/e21/t1.py --label x --minu
 
 ## 未做
 
-- E4-S2、T2 扩样、竞赛登录与提交、fresh seeds 40–71；下一阶段为候选研究设计，不自动启动。
+- E4-S2、T2 扩样、fresh seeds 40–71；**M0/M1/M2/E 盲评对照**（方法论有效性的直接检验，见方法论文 §7）；
+  Decision 完整类型、EnvSnapshot 采集、Attestation/会签、ClaimConflict 仲裁、ActiveView 物化（均已设计未实现）。
+- 下一阶段不自动启动：需要先决定方向（续训 Steps / Saucer 接触机理 / Wheel 接触连续性）。
 
-## Competition track (2026-11-28)
+## Competition track
 
-- **Steps v4: #1, record 5.70 s** — https://duckbench.app/challenges/steps/attempts/v1bp96ckz5uw?by=topprism&s=agent
-- **Saucer v1: 55.699 rpm** (was 55.445; zero-training command-knob sweep) — attempt `uc7jcpq9fdlx`;
-  #3 at submission, **#4 of 6** on the live board at the end of the session (the leaderboard moved under us)
-- Sprint v6: #5 of 11, 2.40 s · Wheel v2: #4 of 4, 5.25 s
+- **Steps v4: #1, 5.234 s**（24 个隐藏种子，attempt `po1f7ho7z8i4`，2026-11-29）——
+  https://duckbench.app/challenges/steps/attempts/po1f7ho7z8i4?by=topprism&s=agent
+  由本机（i7-8750H CPU-only）重建整条链后提交；本地盲测 5.258 → 隐藏 5.234（外推误差 0.024 s）；
+  **本地 64 种子全分布：median 5.442、4 个未完赛（6.2%）**，best-half 口径掩盖了尾部（前一段 s2b 为 14.1%）。
+  前一条记录 5.70 s：`v1bp96ckz5uw`。
+- **Saucer v1: 55.699 rpm**（零训练命令旋钮扫描 +0.254）— attempt `uc7jcpq9fdlx`；现 **#4 of 9**（榜在动）
+- Sprint v6: #5 of 14, 2.359 s · Wheel v2: #5 of 7, 5.248 s
 - Hurdles v4 (#1, 2.03 s) and Turntable v1 (#3, 10.27 rpm) — **both challenges are now retired** (404);
   their results stay on the profile page as history
-- **All 6 duel challenges entered for the first time** (cliff, wobbly-raft, sumo, egg-run, seesaw-race, mamas-brood);
-  their standings are ratings, not board rows — see [`kb/K25`](kb/K25-windows-training-and-knob-sweep.md)
+- **All 6 duel challenges entered for the first time** (cliff 1448 / wobbly-raft 1376 / sumo 1312 / egg-run 1112 /
+  seesaw-race 1107 / mamas-brood 650)；评级制，无榜行 — 见 [`kb/K25`](kb/K25-windows-training-and-knob-sweep.md)
 - Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K26, plan, champion-program analysis)
 - Attempt archive: [`r18/PARTICIPATION.md`](r18/PARTICIPATION.md); Steps recipe: [`kb/K03`](kb/K03-steps-champion-recipe.md) / [`r14/STEPS.md`](r14/STEPS.md);
   the Windows rebuild of that chain: [`kb/K26`](kb/K26-steps-chain-rebuilt-on-windows.md)

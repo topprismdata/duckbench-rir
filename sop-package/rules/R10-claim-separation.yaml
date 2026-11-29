@@ -1,0 +1,17 @@
+id: R10
+title: a leaderboard result may not stand in for evidence that the method works
+rule_type: NormativeRule
+enforcement: at write time (scripts/kb/validate.py)
+applicability:
+  claim_types:
+    PERFORMANCE_CLAIM: a result about this submission or run
+    METHODOLOGY_EFFECTIVENESS_CLAIM: a claim about the framework's effect
+  required_for_methodology_claims: [controlled_comparison, blinded_review, scope_definition]
+  forbidden_as_sole_support: [leaderboard_rank, single_successful_run, execution_compliance]
+evidence_status:
+  mutation_tests: covered by the validator's claim rule (not a mutation-test case yet)
+  observed_effects: ["the Steps #1 result is stored as a PERFORMANCE_CLAIM; the methodology claim exists with status NOT_ESTABLISHED"]
+statement: >
+  The two claim types may share an EvaluationRun but may not support each other. A rank, a
+  single success, or perfect rule compliance is never sufficient evidence that the framework
+  improved anything.

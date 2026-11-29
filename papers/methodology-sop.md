@@ -1,0 +1,250 @@
+# 把已观察的失败变成可审计的约束：资源受限智能体工程的方法框架与一次案例研究
+
+**版本**：v2.0（2026-11-29）　**仓库**：github.com/topprismdata/duckbench-rir
+**性质**：工程方法论文。描述一套框架，并**明确区分**哪些部分已有证据、哪些边界尚未验证。
+**评审**：本稿的十轮批判性评审记录见 [`gpt-methodology-review.md`](gpt-methodology-review.md)；本文按该评审的 Major Revision 意见改写（摘要因果主张收敛、术语更名、机制表逐行标注证据边界、补"机器可执行方法论""如何知道我们错了""适用边界"三节）。
+**案例事实**：Steps v4 评估成绩 **5.234 s**（24 个隐藏种子），排行榜 **第 1 名**；提交 `po1f7ho7z8i4`；本地复现 64 种子 median 5.442 s、**6.2% 种子未完赛**。
+
+---
+
+## 摘要
+
+本文记录并分析一套面向资源受限计算环境下长周期强化学习工程的智能体工程方法框架。该框架在一次使用 Intel i7-8750H CPU-only 笔记本与中等能力模型的工程实践中得到应用；该实践在 Steps v4 评估中取得 5.234 s 成绩并获得排行榜第一。**本文不将该成绩直接归因于所提出的方法框架，而是将其作为方法实施背景与工程案例。**
+
+框架由三部分组成：**可审计知识账本**（记录领域知识、来源、适用范围与可反驳的结论，保留历史修订轨迹）；**可执行操作规范**（将已观察到的失败模式转化为启动前约束、运行时资源管理与结果报告规则）；**外部协作纪律**（通过来源核验、原文保留与引用校验，降低未经核实的外部建议进入工程知识库的风险）。
+
+本文进一步整理了工程过程中观察到的失败模式及其对应机制，并报告部分机制的校验器测试与变异测试结果。这些测试说明相关机制能够拦截**特定的已知错误模式**，但不构成对未知错误、跨环境适用性或整体任务性能改善的证明。本文讨论该框架的适用条件、实施成本与验证局限，并提出知识注入效果、机制迁移能力与独立复刻能力的后续评估协议。
+
+本文的贡献在于描述一套可审计、可执行、且可被进一步独立检验的资源受限智能体工程实践，**而非声称已证明该框架能够普遍提高智能体性能**。
+
+**Abstract (English)** — We document and analyse an agent-engineering method framework for long-horizon reinforcement-learning work under a resource-constrained compute budget. The framework was applied in an engineering practice that used an Intel i7-8750H CPU-only laptop and a mid-tier model; that practice obtained 5.234 s and first place on the Steps v4 evaluation. **We do not attribute that result to the framework**; it serves as an implementation context and case study. The framework has three parts: an auditable knowledge ledger (domain knowledge with provenance, scope, and refutable claims, retaining revision history); an executable operating specification (observed failure modes turned into pre-launch constraints, runtime resource management, and reporting rules); and a discipline for external collaboration (source verification, verbatim retention, and citation validation). We report the validator and mutation-test results for part of the mechanism set: these show that specific known failure patterns are detected, and they are not evidence about unknown errors, cross-environment validity, or task performance in general. We state the applicability conditions, the cost of the machinery, and the limits of the evidence, and propose protocols for evaluating knowledge injection, mechanism transferability, and independent replication. The contribution is an auditable and independently testable description of resource-constrained agent engineering, not a claim that this framework generally improves agent performance.
+
+---
+
+## 1. 约束先于方法
+
+方法论要有说服力，先说清它是在什么约束下被逼出来的：
+
+| 约束 | 数值 | 对方法的直接后果 |
+|---|---|---|
+| 机器 | i7-8750H，45 W，CPU-only（无 GPU 训练） | 同配方比一台 Mac 慢 **5.5×**（1.83 vs 0.33 s/迭代）；并发负载下可劣化到 15× |
+| 预算 | 用户批准的**累计上限** 1717 min（不是"再给我多少"） | 每一段训练都在花掉不可再生资源 → 必须有算力契约与地板速率 |
+| 基线 | 冠军权重 `.mlp.bin` 不在仓库、也不可下载 | 必须从零重建整条链才能得到可续训起点 → 必须有阶段化预算与"这段是复现还是假设"的声明 |
+| 记录 | 仓库有 27+ 篇知识文档（K01–K29），但**没有权重** | "知道配方" ≠ "能跑通" → 知识与能力必须分开记录与验证 |
+| 协作 | 外部模型参与裁决 | 外部建议可能对、可能错、引用可能是幻觉 → 需要来源与原文纪律 |
+| 知识规模 | 收尾时账本 325 实体 / 275 关系 | 需要"可审计但可检索"的取舍 → 双层视图与固定查询命令 |
+
+这些约束不是障碍清单，而是方法的成因。慢机器逼出"预算＝学习量"的算术；不可再生预算逼出算力契约；知识-能力分离逼出知识账本；幻觉风险逼出反幻觉闸。
+
+## 2. 可审计知识账本
+
+### 2.1 结构与唯一纪律
+
+账本体（`kb/data/*.jsonl`，本体驱动）按记录类型分层。唯一硬规则是：**任何一条结论，读的人必须能顺着边走到"被测的文件"**。
+
+```
+Claim（结论，带 scope 与 limitations）
+  ← SUPPORTS ← MetricResult（量测）
+                 ← PRODUCES ← EvaluationRun（评测事件）
+                                ← DEPENDS_ON → EvidenceArtifact（文件，带 sha256）
+  ← YIELDS_KNOWLEDGE ← LearningActivity / LearningResource（含外部建议原文）
+  ← SUPPORTS ← LiteratureSource（文献，带可解析标识符与核实状态）
+Scope / EvaluationProtocol / Decision / Hypothesis / Attestation …
+```
+
+`scripts/kb/query.py support <id>` 打印完整溯源（claim ← RES ← EV → ART）。查询层默认只回**当前有效**的结论；`--history` 才展开被推翻的历史。**ACTIVE 不等于 VERIFIED**：未被推翻但证据不足的结论仍可返回，但必须显著标记，不得当作已证事实使用。
+
+### 2.2 三条纪律（均源于真实事故）
+
+1. **推翻而非删除**。被推翻的结论保留原记录，加 `REFUTES` 与 `SUPERSEDES` 边。**规模风险已知**：结论反复修订会造成关系膨胀、旧结论污染检索。对策是双层视图 + 状态与关系分离（`lifecycle_status` 与 `epistemic_status` 分开），这一层在本项目仍是**计划**而非既成事实。
+2. **一个量测池一个协议**。把 8-71 池的结果挂到 8-39 的协议下，是"能过校验但语义错误"的记录——校验器不抓，靠审计脚本（`scripts/kb/refresh_refs.py`，133+ 条文件引用逐条算哈希、区分"说文件没了"与"真没有"）抓。
+3. **结论必须带 scope 与 limitations**，并区分**成绩类**与**方法论有效性类**主张：前者**不得**作为后者的唯一支撑（校验器规则，见 §3 表 R10）。
+
+### 2.3 账本现状
+
+325 实体 / 275 关系 / **0 校验错误**；30+ 条证据链可从结论一路走到被测文件；一处 8 分类/229 关系的实时统计见 `kb/generated/GRAPH.md`。
+
+## 3. 可执行规范：失败 → 约束 → 反例测试
+
+原则：**教训写进文档没有用——下一轮还会踩。**把每一类**已观察到的**失败下沉为可执行约束，并用变异测试证明它真的会拦。
+下表的"验证证据"列严格区分四种不同强度：**规则存在 / 校验器能运行 / 特定测试通过 / 真实工程中减少了某类错误**。本项目只达到前三者。
+
+| # | 已观察的失败 | 约束 | 拦截时机 | 验证证据与当前验证范围 |
+|---|---|---|---|---|
+| 1 | 训练中跑批量评测，速率 3.5→15.1 s/iter | 运行时资源锁：活跃训练锁 + 只读白名单 + 默认拒绝计算 | tool_call 前 | 18 个预定义命令分类测试通过；已构造的活锁场景可识别；**尚未完成完整并发压力测试** |
+| 2 | 速率采样被自己的并发任务污染（18.4×），多排 920 min | 算力契约 R1–R4：冷机分钟、尾部事件、速率窗口、P90 必须与日志重算一致 | 启动前 | 8 个预定义变异体均被当前校验器拒绝；**仅覆盖已构造的 8 种错误模式** |
+| 3 | s2b 两次欠训（2960/3631、215 min 装 316 min 的活） | R5：墙钟 ≥ 步数 × P90 × 1.10 | 启动前 | "本轮实际执行的计划"被拒（短 101.2 min）；系数 1.10 仍是**经验参数**，未由预测误差数据验证 |
+| 4 | 基线段挤占假设段（1632 min 里只有 450 min 产生新知识） | R8：每段声明 `REPRODUCE_BASELINE`/`TEST_HYPOTHESIS`，假设段墙钟不得少于基线段 | 启动前 | "饿死假设"变异体在满足 R5 的前提下仍被 R8 拒绝（R8 是唯一能拦的那条） |
+| 5 | 门禁路径假设错误：训练成功、链却停在 rc=1 | 提交三件套在 `submissions/<label>/`，不在 `runs/<label>/`——路径单独验一次 | 门禁前 | 事故记录（K26 §4）；无自动化测试 |
+| 6 | 报"预计 X 分钟"却无可核查依据 | TTSR 诚实性规则：估算须引用已过校验的地板速率；交付须给 achieved vs target | 流式输出 | 规则命中即截断；无回归测试 |
+| 7 | 把外部模型的话当结论 | DEC:KB-POLICY-01 + 校验器 R9-A：EXTERNAL_ADVICE 的 Claim 必须带 `kb/external/` 原文引用与资源链接 | 入库时 | 变异测试：删掉原文引用即报错 |
+| 8 | LLM 引用可能是幻觉 | 反幻觉闸 `scripts/kb/verify_citations.py`：实抓 + 标题（含副标题）+ 作者双匹配；DOI 查 Crossref、ISBN 查 OpenLibrary，查不到退化为按标题查 | 入库前 | 本轮实测：Gemini 给的 10 个出处 9 真 0 假、**4 个标识符解析不了**；GPT 给的 7 个 **7/7 全真** |
+| 9 | 搬仓时"文件数一致"在活状态目录上是错判据 | 校验改为**源里每个文件都必须在目标里存在且字节数相同**；目标多出的陈旧文件只提示 | 搬仓收尾 | 自测 4 场景全过；曾出现"管道失败被吞 → 假绿灯"的空转缺陷，已修 |
+| 10 | 成绩与方法论有效性混为一谈 | 校验器规则 R10：`METHODOLOGY_EFFECTIVENESS_CLAIM` 若标为 SUPPORTED/VERIFIED，必须有 `evidence_provided` 含 controlled_comparison + blinded_review；**禁止**榜位或单次成功单独支撑 | 入库时 | 变异测试：把该主张改标 SUPPORTED → 校验器报错并点名缺失的证据类型；对应主张当前状态为 `NOT_ESTABLISHED` |
+
+**总账**：本轮 1631.8 min 预算中只有最后 450 min 产生新知识。R8 存在的意义就是让这个比例不再可能出现在下一轮。
+
+## 4. 外部协作纪律：建议如何变成（可审计的）知识
+
+用户立的规矩："以后他给你的建议和指引，必须基于专业资料或者论文，并给你原文，你需要记录到知识库作为真理。"
+
+执行时发现，规矩本身不够，要补四件事：
+
+1. **原文先行**。两轮外部建议全文（未改一字）存 `kb/external/`，登记为 `LearningResource`；派生 Claim 标 `origin=EXTERNAL_ADVICE` 并用 `YIELDS_KNOWLEDGE` 挂回资源。校验器 R9-A 强制这条边。
+2. **归因要准**。一条结论若其实来自用户的批评（"配置低，你要多动脑子"），不能因为外部模型也谈过就标成外部建议——本项目犯过一次，已改正（`CLM:K26:budget` 回归 `SELF_GENERATED`，并写明外部模型实际主张过**相反**的选项）。
+3. **引用要验证，且"作品存在"与"标识符正确"是两个断言**。反幻觉闸的结果：9 个出处 VERIFIED、**0 个编造**，但 4 个标识符串解析不了（作品真实、真身是别的 DOI/ISBN，已按真身入库并保留"它给的"字段）；Intel 手册被出版商反爬挡住，记 `UNVERIFIED_BLOCKED`——**"没查成"既不是"真"也不是"假"，必须第三种状态**。
+4. **外部建议不能直接成为工程结论**。建议只到 `CROSS_MODEL_CHALLENGED`（跨模型挑战）为止；`INDEPENDENTLY_VERIFIED` 需要可说明的独立性证据。审稿意见指出并已采纳：两个 AI 不构成两个独立证据来源（可能同源模型、同上下文、同错误来源、共享锚定）。
+
+### 4.1 论文能不能成为中等模型的"认知外挂"？
+
+十轮评审中的核心问题（第 3 轮）及其可操作结论：**论文摘要增加的是知识量，可执行知识增加的是模型在特定情境下采取正确行动的概率。**因此引入一个从论文到可执行知识的转化链，且**论文本身永远不能直接成为工程 SOP**：
+
+```
+Paper → (BIB_VERIFIED) → 内容审查 → DERIVED → PILOT_TESTED → PROJECT_VALIDATED → SOPCandidate
+```
+
+每一级保留来源与证据，不允许跳级；`derivation_type` 必须区分 `DIRECT_FINDING / AUTHOR_INTERPRETATION / CROSS_DOMAIN_INFERENCE / ENGINEERING_HYPOTHESIS`——**跨领域推论不能因为有论文引用就变成已证实结论**（"引用洗白"）。
+
+本轮外部模型给出 7 篇候选课程（Saucer 陀螺动力学与 sim-to-real 随机化；Wheel 动摩擦模型、轮地接触稳定性、接触隐式 MPC；Duel 交互图与自博弈综述），**7/7 经 Crossref/arXiv 实抓核实为真**，并明确指出 Saucer 最优动作序列、Wheel 最优接触轨迹、模拟器碰撞求解器偏差**没有可靠文献，只能靠实验**。可执行知识的骨架（来源 / 归属 / 适用范围 / 机制 / 可检验预测 / 启动前检查 / 量测协议 / 决策规则 / 成本 / 验证状态 / 生命周期）与三个完整示例见 `papers/` 与评审附录。
+
+## 5. 结果与一个被 best-half 掩盖的事实
+
+### 5.1 主结果
+
+| 段 | 本机 8-71（64 种子 best-half） | Mac 记录 | 迭代 | 性质 |
+|---|---|---|---|---|
+| t0 | 6.747 | 6.60 | 1312 | 复现（差 +0.15） |
+| s2 | 6.529 | 6.372 | 1240 | 复现（差 +0.16） |
+| s2b | 5.867 | 5.71 | 4830 | 复现（差 +0.16，与前两段同量级 → 配方被忠实执行） |
+| **s2c** | **5.257** | 未跑过 | **10520**（Mac 同段 2.9×） | **新知识：过了 5.71 之后仍有增益（又降 0.61 s）** |
+
+提交后隐藏集（24 种子）**5.234 s，榜 #1**；本地盲测池 5.258 → 隐藏 5.234，**外推误差 0.024 s**。预算 **1631.8 / 1717 min**。
+
+### 5.2 榜上那个数掩盖了什么
+
+排行榜用 best-half 口径（丢弃最差的一半）。用全分布重新量本机 64 个种子（`.work/tail_risk_report.py`）：
+
+| | 榜上 best-half | median | mean | p90 | p95 | max | **未完赛** |
+|---|---|---|---|---|---|---|---|
+| **s2c（提交的那份）** | 5.257 | 5.442 | 7.023 | 5.713 | 30.0 | 30.0 | **4/64 = 6.2%** |
+| s2b（上一段） | 5.867 | 6.019 | 9.677 | 30.0 | 30.0 | 30.0 | 9/64 = 14.1% |
+
+两个结论，方向相反都必须写进真理层：
+
+- **续训改善的不只是 best-half**：失败率从 14.1% 降到 6.2%，尾部同步改善。
+- **但这个策略不是"不会崩"**：约 **6% 的种子在 30 s 上限内没有完赛**；隐藏集里也有 1/24（29.27 s）。"它是 5.2 秒的策略"和"它偶尔彻底崩掉"同时为真。64 个种子只能给出量级，真实失败概率未知（`CLM:K26:tail`）。
+
+### 5.3 三条可迁移的方法论结论
+
+1. **预算是学习量，不是墙钟**。分配依据必须是现场实测的地板速率（P90）×安全系数，且每段设墙钟下限保证迭代数不少于参照段；实际迭代数落盘。本轮两次欠训都是"给多少分钟＝给多少学习量"未被机制化的结果。
+2. **续训的边际收益没有被探明**。"20-min 续训是跃升点"记录的是第一次跃升，不是终点；s2c 用 2.9× 迭代又拿 0.61 s，且曲线仍在下降。**真正的限制是预算，不是训练量**。
+3. **选择纪律**：候选只取 kit 自己的 best-by-TS 导出（它在从不参与排序的种子池上选）；8-71 只排段次；8-39 全程盲测。实测"用 8-71 从候选里挑"会挑到更差的策略（6.563 vs 6.529）。**榜位不是判据，两池判据才是**。
+
+### 5.4 诚实的失败清单
+
+每一条在 §3 都有对应机制：
+
+- 速率校准被自己的并发任务污染（18.4×），多排 920 min；
+- s2b 第一次欠训 18%，重跑一次；
+- 速率读数取了日志尾部（含导出与 eval），s2c 被超配 2.4×；
+- 门禁路径假设错误导致链停在 rc=1（训练已成功）；
+- 把并发评测造成的减速归因于"热墙"，被 9.4 h 稳态无衰减的长跑数据推翻；
+- 在账本里写过一条假注释（"文件已删"，实际是我的 glob 静默失败）；
+- 搬仓校验的 size 检查曾空转（`join` 不存在 + 管道失败被吞），报告假绿灯；
+- 把"用户评审"误归因为"外部模型建议"；
+- **把榜上的 5.234 当成"这个策略总是 5.3 秒"**（best-half 掩盖 6.2% 失败率）。
+
+**这份清单本身就是交付物之一**：没有失败清单的方法论是营销。
+
+## 6. 机器可执行方法论
+
+本框架同时面向人类研究者与自治 Agent，两者不共用一个阅读界面：
+
+- **论文正文（Why / When / Evidence）**：为什么需要该机制、它对应哪个失败模式、证据边界、适用条件、什么结果会推翻主张。
+- **机器可执行包（What / How / Verify）**：结构化规则、Schema、校验器、变异测试、运行时工具。**机器包是规范的唯一来源**，正文引用其版本与规则 ID——否则仓库里会存在两个版本的方法论。
+- **复现与证伪协议（Can it be reproduced?）**：如何建立环境、跑基线、做对照、判复现失败。
+
+Agent 入口见 [`AGENT_INSTRUCTIONS.md`](../AGENT_INSTRUCTIONS.md)，其第一条原则是：
+
+> **不得仅因为一条规则出现在本仓库就采用它。**先检查它的适用范围、证据状态与验证范围。
+
+因为 agent 与人的最大差别在于：**agent 会把描述性结论直接当作规范性行为**。因此正文显式区分 Observation / Interpretation / Hypothesis / Normative Rule 四种内容，每条规则附带 `rule_type`、`applicability`、`evidence_status`。
+
+已机器化的部分：`scripts/rl/`（契约 + 校验器 + 8 个变异体 + 锁脚本）、`scripts/kb/`（校验、查询、引用审计、引用核实、尾部风险报告）、`~/.omp/agent/extensions/resource-guard.ts`（运行时锁）、`~/.omp/agent/rules/`（TTSR 规则）、`~/.omp/agent/skills/long-horizon-resource-gate/`（流程与脚手架）。**尚未机器化**：Decision 完整类型、EnvSnapshot 采集、Attestation/会签、ClaimConflict 仲裁、ActiveView 物化。
+
+## 7. 如何知道我们错了
+
+本框架不假设其机制必然改善最终任务性能。核心主张是：**在适用条件满足时，结构化知识、证据追踪与受控实验流程能够改善智能体的决策行为、实验效率与结论可复现性。**该主张可被下列检验否证，**五项都不消耗训练预算**：
+
+| 编号 | 证伪信号 | 检验方法 | 推翻的主张 | 状态 |
+|---|---|---|---|---|
+| **F1** | 隐藏 SOP 后决策不变 | 取最近 5 个有完整记录的决策，隐藏 SOP 让独立审查者重评，比较行为差异 | 机制改变行为 | 协议已定，**未执行**（且历史决策为 `RECONSTRUCTED`，须标 hindsight 污染） |
+| **F2** | 流程增加但决策质量不变 | 历史运行离线分类：无效实验率、重复失败率、决策推翻率、**Useful Experiment Rate**（排除假设的失败实验也算有用） | 机制提高效率 | 协议已定，未执行 |
+| **F3** | 错误知识仍能晋升 | 注入错误知识变异体（真实 DOI 但正文被曲解、指标与结论不匹配、语义相反的双 Claim、环境版本不一致、Pilot 冒充正式验证），统计检出率与误报率 | 知识治理有效 | **部分实现**：现有 8 变异体只覆盖结构与规则层，不覆盖语义层 |
+| **F4** | 其他 Agent 无法独立复刻 | 盲复刻：固定材料 + 未见任务 + 90 min 上限 + 盲评评分表 + 4 道 R8 情境题；失败按四类归因（应用错误 / 规范歧义 / 规范缺项 / 正文与机器规则冲突） | 方法可迁移 | 协议已定，未执行 |
+| **F5** | 开销超过收益 | 净工程价值核算：节省的实验分钟、无效运行减少、重复错误减少 vs 维护分钟、每次决策额外开销 | 适合资源受限环境 | 协议已定，未执行 |
+
+另需区分**三层不可互换的主张**：机制成立（按设计执行）/ 工程方法成立（提高实验质量与可复现性）/ 性能方法成立（稳定提高成绩）。**本案只提供第一层与部分第二层的证据；第三层没有证据。**
+
+## 8. 适用边界与失效条件
+
+按三个维度判断可迁移性：**可观测性**（指标是否可测、误差相对效应量多小）、**可控性**（实验能否重复、初始条件与环境版本能否固定）、**可归因性**（变量是否可控、对照是否成立）。
+
+| 任务 | 适用性 | 理由 | 本框架应重点保护 |
+|---|---|---|---|
+| Steps（本次案例） | 较高 | 指标明确、64 种子可重复、隐藏集独立 | 地板速率、选择纪律、尾部风险 |
+| Saucer / Wheel | 较高，但依赖接触量测 | 状态量可形成量测协议 | 接触模式、摩擦假设、证据归因 |
+| 六个 Duel | 需逐项评估 | 取决于对手是否固定、可重复、是否适应 | 对手分类、非传递性、时间窗口 |
+| 对手在线学习的对局 | 较低至中等 | 对手分布漂移，历史经验快速失效 | 对手行为建模、分布漂移检测 |
+| 量测噪声 ≥ 效应量的任务 | 较低 | 不确定性掩盖真实效应 | 误差模型、最小可检测效应 |
+| 决策窗口极短的实时任务 | 低 | 额外检查开销不可承受 | — |
+
+**本框架明确不保证**下列情形得到更高最终性能：目标指标无法可靠测量；量测噪声与效应量同量级；环境或对手持续变化导致历史经验快速失效；无法建立有效对照或重复实验；成功高度依赖不可观测因素或偶然事件；知识治理成本超过其减少的实验浪费；决策时间极短无法承受检查开销。
+
+失效边界不等于不能使用——它意味着**不能未经调整就照搬完整规范**（例如活人对局仍可用 Decision 记录与证据追踪，但不适用固定策略对照与静态环境假设）。
+
+**分层报告要求**：多个赛事的结果必须按机制层 / 知识层 / 决策层 / 工程层 / 性能层 / 复现层分别报告，不得折算为单一成功率；**若框架本身导致性能退化，该案例必须保留为方法论失败案例**，不得解释为"执行不到位"。
+
+## 9. 最小复刻路径
+
+1. 建账本：本体 + 四个 jsonl + 校验器 + 构建脚本 + 查询脚本。**校验器必须在第一次写入之前就存在**。
+2. 列出你领域里"会咬人的错误"，每条配一个启动前校验规则与**一个能证明它真的会拦的反例**；没有反例的规则等于没有规则。
+3. 长任务用包装脚本落"活跃锁"，agent 侧装 hook 默认拒绝并发计算（留 `OMP_ALLOW_CONCURRENT=1` 逃生舱并留痕）。
+4. 外部建议：原文入库 → 派生 Claim 标 origin → 校验器强制链接 → 引用逐条实抓核实；**查不到要分三种状态**。
+5. 量测纪律：**报全分布，不报 best-half**；榜位不是判据；选��池与盲测池分离，判据在开跑前写进仓库。
+6. 收尾三件套：引用真伪审计 → 校验 0 errors → 生成图与文档；再跑一次尾部风险报告。
+7. 外部模型只作"跨模型挑战"，不作为独立验证；等级按 §4。
+
+## 10. 局限
+
+- 方法论在**单机、单 agent、有预算上限**的设定下验证；多 agent 并发写同一账本只做过一次 union 合并（320/266/0 错误），**语义冲突的裁决尚未有过真实案例**。
+- 本体与校验器手写，规则之间没有元一致性检查（规则本身会不会错？）。
+- 反幻觉闸只验证"出处存在且标识符可解析"，**不验证原文真的说过那句话**；逐句 grep 原文是下一步。
+- 财务意义上的"净工程价值"（F5）未核算；85 min 的取舍裁决是工程判断，不是优化结果。
+- 记录以中文为主，对非中文 agent 的可复用性打折（本文的英文摘要即为此补）。
+- 十轮评审是一次方法设计过程的记录，**不是十轮独立验证**；其作用是透明性材料，不是方法论有效性的证据。
+
+## 11. 复现
+
+```bash
+git clone https://github.com/topprismdata/duckbench-rir && cd duckbench-rir
+PY=duck-rl/.venv/Scripts/python.exe
+$PY scripts/kb/validate.py                 # 账本校验：期望 0 errors
+$PY scripts/kb/query.py support CLM:K26:03 # 结论 → 证据 → 文件
+$PY scripts/rl/test_budget_gates.py        # 8 个变异体必须全被拦
+$PY scripts/kb/refresh_refs.py --dry       # 引用真伪审计：missing 应为 0
+$PY .work/tail_risk_report.py .work/gate_omp_st_s2c_8_71.json   # 全分布，不只 best-half
+$PY scripts/kb/verify_citations.py          # 需要网络：出处核实
+```
+
+## 参考文献（本文引用的、且已核实的外部工作）
+
+1. Sheheitli, H.; Touma, J. R. (2018). *On the dynamics of a spinning top under the influence of rotation: Resonant relative equilibrium states.* Communications in Nonlinear Science and Numerical Simulation. DOI `10.1016/j.cnsns.2017.11.032` — 已核实（Crossref）。
+2. Peng, X. B.; Andrychowicz, M.; Zaremba, W.; Abbeel, P. (2018). *Sim-to-Real Transfer of Robotic Control with Dynamics Randomization.* ICRA 2018. DOI `10.1109/ICRA.2018.8460528` — 已核实。
+3. Canudas-de-Wit, C. R.; Tsiotras, P.; Velenis, E.; Basset, M.; Gissinger, G. (2003). *Dynamic Friction Models for Road/Tire Longitudinal Interaction.* Vehicle System Dynamics 39(3), 189–226. DOI `10.1076/vesd.39.3.189.14152` — 已核实（题名查询）。
+4. Zielinska, T.; Chmielniak, A. (2011). *Synthesis of control law considering wheel–ground interaction and contact stability of autonomous mobile robot.* Robotica 29(7), 981–990. DOI `10.1017/S0263574711000245` — 已核实。
+5. Le Cleac'h, S.; Howell, T. A.; Yang, S.; Lee, C.-Y.; Zhang, J.; Bishop, A.; Schwager, M.; Manchester, Z. (2024). *Fast Contact-Implicit Model Predictive Control.* IEEE Transactions on Robotics 40, 1617–1629. DOI `10.1109/TRO.2024.3351554` — 已核实。
+6. Garnelo, M.; Czarnecki, W. M.; Liu, S.; Tirumala, D.; Oh, J.; Gidel, G.; van Hasselt, H.; Balduzzi, D. (2021). *Pick Your Battles: Interaction Graphs as Population-Level Objectives for Strategic Diversity.* AAMAS 2021. DOI `10.65109/vhlv2397` — 已核实（题名查询）。
+7. Zhang, R.; Xu, Z.; Ma, C.; Yu, C.; Tu, W.-W.; Huang, S.; Ye, D.; Ding, W.; Yang, Y.; Wang, Y. (2024). *A Survey on Self-play Methods in Reinforcement Learning.* arXiv:2408.01072 — 已核实。
+
+> 这些文献在本项目中的角色是**候选课程**（可检验预测的来源），不是已验证的工程结论：其中任何一条进入正式规范，都须先经 §4.1 的转化链并满足 P90 等前置检查。

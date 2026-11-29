@@ -1,0 +1,24 @@
+id: R5
+title: wall-clock must be able to buy the target iterations
+rule_type: NormativeRule
+enforcement: pre-launch (scripts/rl/validate_budget.py)
+applicability:
+  hardware: any
+  runtime: any
+  performance_model:
+    metric: wallclock_per_step_p90
+    requires_recalibration_after: [hardware change, environment change, sustained-load change]
+  assumptions:
+    - the P90 rate is measured on an idle machine and over a window that excludes the export tail
+    - no other compute-heavy task runs during the measurement
+evidence_status:
+  mutation_tests: 1 of 8 covers this rule (mutate_under_budget)
+  observed_effects: ["rejected a real plan that was short by 101.2 min"]
+  not_established:
+    - the 1.10 safety factor is an engineering parameter, not a validated statistical margin
+    - it has not been shown to prevent under-training in general, only in the constructed case
+statement: >
+  A segment's wall clock must be at least target_steps * P90_seconds_per_iter * 1.10.
+  If it is not, the segment cannot deliver its target and must be resized or dropped.
+exception:
+  policy: sop-package/rules/R8P-screening-pilot.yaml

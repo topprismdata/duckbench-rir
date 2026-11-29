@@ -1,0 +1,20 @@
+id: R-tail
+title: report the distribution, not the best half
+rule_type: NormativeRule
+enforcement: at reporting time (.work/tail_risk_report.py)
+applicability:
+  applies_to: any performance number reported to a human or a leaderboard
+  required_metrics: [mean, median, p90, p95, max, failure_rate]
+  forbidden: reporting the best-half mean as if it were the distribution
+  sample_size_reporting: mandatory
+  seed_set_rules:
+    - different seed sets may not be compared directly
+    - local seeds, hidden seeds and a retained independent set are different roles
+evidence_status:
+  observed_effects: ["the submitted Steps policy has 4 of 64 local seeds unfinished (6.2%), invisible in the 5.257 best-half number"]
+  not_established:
+    - 64 seeds bound the order of magnitude of the tail, not its probability
+    - the hidden set's 1 of 24 slow seed has not been diagnosed
+statement: >
+  Any performance claim must be accompanied by the full distribution over all predeclared seeds,
+  the failure rate, and the sample size. A ranking metric is not a risk metric.

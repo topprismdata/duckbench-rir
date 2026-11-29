@@ -1,0 +1,45 @@
+【第9轮：请当审稿人审我的论文初稿（节选）】
+
+下面是初稿的三个关键部分：摘要、SOP 机制表、5.2 结论。请以"Methods/系统类论文的审稿人"身份给我：
+1)摘要里最容易被审稿人攻击的措辞（哪些必须改、为什么）；
+2)机制表里哪几行的"证据强度"表述过头了（我怕把"我执行了"写成"它有效"）；
+3)5.2 的三条结论里哪一条的外推超出了我的证据；
+4)整体上，这篇论文目前更像"一份经验报告"还是"一篇可被检验的主张"？如果要变成后者，最小要补什么？
+
+----- 摘要 -----
+## 摘要（中文）
+
+本文记录并分析一套让"慢机器 + 中等模型"的组合在长周期强化学习工程中拿到第一的方法论。它由三部分组成：**知识体系**（一个带本体、证据链、可推翻不可删除的真理层知识库）、**SOP**（把每一类已犯过的错误下沉为机制：启动前算力契约 + 校验器 + 变异测试、运行时资源锁、流式诚实性规则）、**外部协作纪律**（外部模型的建议必须带可核查出处与原文、入库、并经反幻觉闸验证后才算真理）。方法论的核心不是"更聪明"，而是**让错误在机制上不可能复发**：本轮记录的每一次失败（被污染的速率采样、两次欠训、门禁路径假设错误、并发评测抢 CPU、出处标识符错误）都对应一个现在仍在运行、并配有反例测试的机制。我们给出完整的失败清单与对应的机制清单，供任何长期自主 agent 复用。
+
+**Abstract (English)** — This paper documents a methodology that let a slow laptop (i7-8750H, CPU-only) and a mid-tier model win first place on a long-horizon RL engineering leaderboard (Steps v4, 5.234 s, rank #1, up from a 5.70 s record). It has three parts: a **knowledge system** (an ontology-backed truth layer with walkable evidence chains, claims that are overturned rather than deleted); an **SOP** in which every observed failure class is sunk into a mechanism (a pre-launch compute contract with a validator and mutation tests, a runtime resource lock, streaming honesty rules); and a **collaboration discipline** for external-model advice (checkable source + verbatim original text + KB record, enforced by a validator rule and an anti-hallucination citation gate). We publish the complete failure list paired with the mechanism each one produced, for reuse by any long-running autonomous agent.
+
+---
+
+
+----- 机制表(节选) -----
+## 3. SOP：每一类错误一个机制
+
+原则：**教训写进文档没有用——下一轮还会踩。把它下沉成机制，让错误在机制上不可能发生。**
+
+| # | 失败（真实发生） | 机制 | 拦截时机 | 反例证明 |
+|---|---|---|---|---|
+| 1 | 训练中跑批量评测，速率 3.5→15.1 s/迭代 | 运行时资源锁 hook：活跃训练锁 + 只读白名单 + 默认拒绝计算 | tool_call 执行前 | 18/18 命令分类测试 + 活锁识别 |
+| 2 | 用被自己污染的速率（18.4×）排预算，多算 920 min | 算力契约 R1–R7：冷机分钟、尾部事件、P90 速率必须与日志重算一致 | 启动前 | 8 个变异体全部被拦 |
+| 3 | s2b 两次欠训（2960/3631、215 min 装 316 min 的活） | R5：墙钟 ≥ 步数×P90×1.10 | 启动前 | "本轮实际执行的计划"被拦下（短 101.2 min） |
+| 4 | 基线段挤占假设段的机时（唯一产生新知识的段只有 450/1632 min） | R8：每段必须声明 `REPRODUCE_BASELINE`/`TEST_HYPOTHESIS`，假设段墙钟不得少于基线段 | 启动前 | "饿死假设"变异体（R5 全过、只 R8 响） |
+| 5 | 门禁路径假设错误：训练成功、链却停在 rc=1 | 提交三件套在 `submissions/<label>/`，不在 `runs/<label>/`——路径单独验一次 | 门禁前 | 教训入 K26 §4 |
+| 6 | 报"预计 X 分钟"却没有可核查依据 | TTSR 诚实性规则：估算必须引用已过校验的地板速率；交付时给 achieved vs target | 流式输出时 | 规则命中即截断 |
+| 7 | 把外部模型的话当结论，无出处 | DEC:KB-POLICY-01 + 校验器 R9：EXTERNAL_ADVICE 的 Claim 必须带 `kb/external/` 原文引用和资源链接 | 入库时 | 变异测试：删掉原文引用即报错 |
+| 8 | LLM 引用可能是幻觉 | 反幻觉闸 `scripts/kb/verify_citations.py`：实抓 + 标题（含副标题）+ 作者三重匹配；DOI 查 Crossref、ISBN 查 OpenLibrary，查不到退化成按标题查 | 入库前 | 本轮实测：10 个出处 9 真 0 假，**4 个标识符串解析不了**（真身是别的 DOI/ISBN） |
+| 9 | 搬仓时"文件数一致"在活状态目录上是错的判据 | 校验改为**源里每个文件都必须在目标里存在且字节数相同**；目标多出的陈旧文件只提示 | 搬仓收尾 | 自测脚本 4 个场景全覆盖 |
+
+**机制的总账**：本轮 1631.8 min 预算里，只有最后 450 min（s2c）产生新知识。R8 存在的意义就是让这个比例不再可能出现在下一轮。
+
+
+----- 5.2 结论 -----
+### 5.2 方法论层面的三个可迁移结论
+
+1. **预算是学习量，不是墙钟**。分配依据必须是"现场实测的地板速率（P90）×1.05"，且每段设墙钟下限保证迭代数不少于参照段；实际迭代数落盘。本轮两次欠训都是"给多少分钟=给多少学习量"没被机制化的结果。
+2. **续训的边际收益没有被探明**。"20-min 续训是跃升点"记录的是第一次跃升，不是终点。s2c 用 2.9× 的迭代又拿 0.61 s——**在预算允许时，把机时押在假设段而不是基线段**。
+3. **选择纪律**：候选只取 kit 自己的 best-by-TS 导出（它在一个我们从不碰的种子池上选）；8-71 只用来排段次；8-39 全程盲测。实测"用 8-71 从候选里挑"会挑到更差的策略（6.563 vs 6.529）。
+

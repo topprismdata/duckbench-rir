@@ -1,0 +1,3005 @@
+批判性评审知识体系
+Upgrade
+You said:
+【第5轮：方法论如何被"学习"——以及它如何被证伪】
+
+背景：用户要求我把这套东西写成论文提交 GitHub，让**其他 agent 可以学习**。我的初稿已写（papers/methodology-sop.md，中文，含英文摘要），结构是：约束→知识体系→SOP 机制表→外部协作→结果→失败清单→最小复刻路径→局限。每条失败配一个机制和反例测试。
+
+【A. 论文应该为"机器读者"还是"人类读者"写？】
+我的读者主要是 agent。agent 学习一个方法论的方式和人不一样：它们会把 SOP 直接装进自己的行为约束、把机制表复制成本地校验器、把失败清单当作先验。请回答：一篇给 agent 读的方法论论文，结构上应该和人读的有什么不同？具体建议：需不需要一个"机器可执行的 SOP 包"（manifest+校验器+变异体+锁脚本，拿来就能跑，而不是读了再自己实现）？论文正文和这个包的关系怎么安排（正文讲为什么，包讲怎么做）？
+
+【B. 这套方法论如何被证伪？】
+你第1轮说"机制保证假设被执行，不保证假设正确"。同理：**这套知识体系+SOP 本身也是一个假设**——"慢机器+普通模型+合理知识体系/SOP=可以成功"。请给出它的证伪条件：什么观察能说明这套东西其实没用（成绩来自运气/模型/其它因素）？我需要 3-5 条可操作的证伪信号，每条配一个我能在不消耗训练预算的情况下做的检验。这会写进论文的"如何知道我们错了"一节——我认为一篇拒绝给出自己证伪条件的方法论论文不可信。
+
+【C. 幸存者偏差】
+我只跑成了一个 Steps。如果这套方法论在 5 个赛事里 3 个失败，它还成立吗？请帮我把"成立"的边界条件写清楚：哪些任务特征下这套方法有效（接触类控制/有明确量测/预算以分钟计），哪些特征下它会失效（比如对手是活人对局的 duel、量测噪声大于效应量的任务）？
+…
+Show more
+ChatGPT said:
+
+这一轮我认为有一个比前几轮更重要的转变：你不再只是把工程方法论写成一份可供其他 Agent 参考的经验总结，而是在尝试把它变成一种可执行、可审计、可复现、可被证伪的工程方法。
+
+这会直接改变论文的写法。
+
+先给三个判断：
+
+论文应该同时面向机器和人类，但不能把两者混成一个阅读界面。 正文负责解释因果逻辑、适用边界和证据；机器包负责提供可以运行的实现。机器读者不应该依赖自然语言摘要来重新发明 SOP。
+
+这套方法论必须接受反事实检验。 你现在有一个成功案例，最多证明它在这个案例中可行，不能证明成功是由方法论造成的。
+
+方法论是否成立，不应以赛事胜率定义，而应以它是否在明确边界内改善了决策质量、实验效率和结果可复现性定义。
+
+下面分别展开。
+
+A. 面向 Agent 的方法论文应该怎么写？
+A1. 人类读者和机器读者的学习方式不同
+
+人类读者通常需要：
+
+理解问题背景；
+
+理解为什么采取某种设计；
+
+判断方法是否值得采用；
+
+根据自己的情况调整实现。
+
+Agent 的行为则可能完全不同。
+
+它读到：
+
+实验前必须检查运行时资源锁。
+
+可能直接把这句话变成一个行为约束。
+
+它读到：
+
+失败实验必须保留证据。
+
+可能直接复制成一个校验器规则。
+
+它读到：
+
+论文必须经过内容审查。
+
+可能把它变成一条晋升条件。
+
+这里有一个危险：Agent 可以正确复制规则，却错误地复制规则的适用范围。
+
+例如，它可能把：
+
+CPU-only 接触控制任务中，运行时资源锁有助于提高实验可复现性。
+
+错误学习成：
+
+所有 Agent 系统都必须在任何任务前锁定全部资源。
+
+这就是机器读者与人类读者最大的区别之一：机器可能把描述性结论直接转化为规范性行为。
+
+所以，论文必须显式区分四种内容：
+
+内容类型
+
+	
+
+含义
+
+	
+
+Agent 应如何处理
+
+
+
+
+Observation
+
+	
+
+实际观察到的现象
+
+	
+
+可以引用，不自动泛化
+
+
+
+
+Interpretation
+
+	
+
+对现象的解释
+
+	
+
+可以作为分析依据
+
+
+
+
+Hypothesis
+
+	
+
+尚待检验的机制假设
+
+	
+
+需要实验或反证
+
+
+
+
+Normative Rule
+
+	
+
+明确要求执行的规则
+
+	
+
+只有在适用范围内执行
+
+建议每一条 SOP 规则都附带 rule_type、applicability、evidence_status，避免 Agent 把实验观察误当成普遍规则。
+
+A2. 我赞成建立机器可执行的 SOP 包
+
+而且我认为它不应该只是论文附件，而应该是论文的一个正式组成部分。
+
+建议仓库结构：
+
+Plain text
+methodology/
+│
+├── README.md
+├── papers/
+│   └── methodology-sop.md
+│
+├── sop-package/
+│   ├── manifest.yaml
+│   ├── schema/
+│   │   ├── claim.schema.json
+│   │   ├── decision.schema.json
+│   │   ├── evidence.schema.json
+│   │   └── attestation.schema.json
+│   │
+│   ├── rules/
+│   │   ├── R1-resource-lock.yaml
+│   │   ├── R5-wallclock-budget.yaml
+│   │   ├── R8-experiment-budget.yaml
+│   │   └── R9-external-advice.yaml
+│   │
+│   ├── validators/
+│   │   ├── validate_schema.py
+│   │   ├── validate_references.py
+│   │   ├── validate_budget.py
+│   │   └── validate_claims.py
+│   │
+│   ├── runtime/
+│   │   ├── resource-lock.sh
+│   │   └── environment-snapshot.sh
+│   │
+│   ├── mutations/
+│   │   ├── remove-resource-lock/
+│   │   ├── bypass-budget-check/
+│   │   ├── fabricate-evidence-reference/
+│   │   └── skip-preflight/
+│   │
+│   ├── tests/
+│   │   ├── test_valid_cases.py
+│   │   ├── test_invalid_cases.py
+│   │   └── test_mutation_detection.py
+│   │
+│   └── examples/
+│       ├── minimal-project/
+│       └── sample-evaluation/
+│
+└── experiments/
+    ├── reproduction-protocol.md
+    └── falsification-protocol.md
+
+其中我尤其重视 mutations/。
+
+普通校验器测试回答的是：
+
+合法输入能不能通过？非法输入能不能被拒绝？
+
+变异测试回答的是：
+
+如果有人故意破坏这个机制，系统能不能发现？
+
+这两者差别很大。
+
+例如：
+
+变异体
+
+	
+
+预期检测结果
+
+
+
+
+删除资源锁
+
+	
+
+运行前检查失败
+
+
+
+
+将 P90 替换成平均耗时
+
+	
+
+R5 校验失败
+
+
+
+
+将 Pilot 伪装成正式验证
+
+	
+
+晋升校验失败
+
+
+
+
+删除 EvidenceArtifact 哈希
+
+	
+
+证据完整性校验失败
+
+
+
+
+将未审查论文标成 CONTENT_REVIEWED
+
+	
+
+会签校验失败
+
+
+
+
+将失败 Claim 直接删除
+
+	
+
+历史完整性校验失败
+
+如果一个变异体成功绕过所有检查，说明这个 SOP 的防护机制并没有实现它声称的功能。
+
+不过这里要明确一个限制：
+
+变异测试通过，不等于方法论正确。
+
+它只能证明实现确实检测了预期的违规行为，不能证明这些规则能提升任务成绩。
+
+A3. 正文与机器包的关系
+
+我建议采用双层结构，而不是把正文写成 YAML 说明书。
+
+论文正文：Why + When + Evidence
+
+为什么需要这个机制？
+
+它解决什么失败模式？
+
+有哪些实测证据？
+
+哪些情况下不适用？
+
+什么结果会推翻作者的主张？
+
+机器包：What + How + Verify
+
+规则具体是什么？
+
+输入输出 Schema 是什么？
+
+如何执行？
+
+如何检测违规？
+
+如何测试实现是否失效？
+
+复现协议：Can It Be Reproduced?
+
+如何建立相同环境？
+
+如何执行基线？
+
+如何运行对照实验？
+
+如何保存结果？
+
+如何判断复现失败？
+
+三者必须通过版本和哈希绑定。
+
+例如：
+
+YAML
+methodology:
+  id: constrained-agent-engineering
+  version: 0.1.0
+
+paper:
+  path: papers/methodology-sop.md
+  sha256: "..."
+
+sop_package:
+  path: sop-package/
+  version: 0.1.0
+  sha256: "..."
+
+reproduction_protocol:
+  path: experiments/reproduction-protocol.md
+  sha256: "..."
+
+evidence:
+  successful_runs:
+    - run_001
+  failed_runs:
+    - run_002
+
+status: EXPERIMENTAL
+
+这里还有一个重要要求：
+
+论文中的规则不能与机器包中的规则分别维护。
+
+如果正文写 R5 要求 1.10 倍 P90 墙钟余量，而校验器实际要求 1.05 倍，那么这个仓库就有两个版本的方法论。
+
+最好让机器包中的规则成为可执行的规范来源，论文正文引用其版本和规则 ID。
+
+A4. 我建议额外增加一个 Agent 学习入口
+
+在仓库根目录放一个 AGENT_INSTRUCTIONS.md，但它不能只是摘要。
+
+它应该告诉 Agent：
+
+哪些文件是规范来源；
+
+哪些规则是强制规则，哪些只是经验建议；
+
+如何识别适用范围；
+
+如何运行校验器；
+
+如何报告不适用和无法执行的规则；
+
+不得把论文中的假设直接当作事实；
+
+不得在没有证据时宣称方法已验证。
+
+尤其要有一句：
+
+Do not adopt a rule solely because it appears in this repository. Check its applicability, evidence status, and validation scope before incorporating it into operational behavior.
+
+我认为这句话应该成为整个项目的机器学习入口原则。
+
+B. 如何证伪这套方法论？
+
+这里需要非常严格地区分两个主张。
+
+主张一：机制正确执行。
+
+例如资源锁确实执行了，预算校验确实阻止了超预算实验，EvidenceArtifact 确实能够追溯。
+
+这是软件验证问题。
+
+主张二：机制改善了工程结果。
+
+例如使用知识体系和 SOP 后，Agent 是否真的做出了更好的决策，是否减少了无效实验，是否提高了复现成功率。
+
+这是经验科学问题。
+
+你可以把第一类验证得非常完善，但第二类仍然可能完全不成立。
+
+我建议论文明确写出以下五条证伪信号。
+
+B1. 证伪信号一：移除方法论后，成绩没有显著变化
+强证伪信号
+
+假设： 知识体系和 SOP 对成功结果有实际贡献。
+
+如果同一个 Agent、同一个模型、同一套环境，在没有知识库和 SOP 的情况下，也能获得相近成绩，那么方法论对成绩的贡献就值得怀疑。
+
+检验方法：不消耗训练预算，使用已有运行记录做离线反事实回放。
+
+步骤：
+
+选最近 5 个有完整记录的 Decision。
+
+隐藏当时的 SOP 和知识库建议。
+
+让独立审查者只根据当时可获得的信息，重新评估决策。
+
+比较原决策和反事实决策。
+
+统计哪些决策确实因为 SOP 改变。
+
+记录：
+
+YAML
+decision_replay:
+  decision_id: decision_005
+
+  original:
+    used_sop: true
+    selected_action: "..."
+
+  counterfactual:
+    sop_hidden: true
+    selected_action: "..."
+
+  behavioral_difference:
+    changed_decision: false
+    changed_preflight: true
+    changed_measurement: false
+    changed_experiment: false
+
+这里需要注意：回放不能证明真实反事实成绩，因为你无法真正观察另一条历史轨迹。
+
+但它可以检验一个更基础的问题：
+
+SOP 到底有没有改变 Agent 的实际决策？
+
+如果 5 个决策中，SOP 只改变了格式，却没有改变决策、检查、量测或实验行为，那么至少说明当前知识注入方式没有产生预期的行为效果。
+
+B2. 证伪信号二：SOP 增加了流程，却没有提高决策质量
+强证伪信号
+
+假设： SOP 可以减少无效实验和错误归因。
+
+可能出现的反例：
+
+Agent 花更多时间填写 Decision；
+
+每次实验前都生成大量检查记录；
+
+记录越来越完整；
+
+但实验选择质量没有提高；
+
+无效实验数量没有下降；
+
+决策错误也没有减少。
+
+这说明你可能只是建立了一个更复杂的记录系统。
+
+检验方法：对历史 EvaluationRun 做离线分类。
+
+指标
+
+	
+
+观察问题
+
+
+
+
+Invalid Experiment Rate
+
+	
+
+是否减少了因资源、协议或环境错误导致的实验？
+
+
+
+
+Repeated Failure Rate
+
+	
+
+是否减少了重复犯同一种错误？
+
+
+
+
+Decision Reversal Rate
+
+	
+
+是否减少了被新证据推翻的决策？
+
+
+
+
+Evidence Completeness
+
+	
+
+证据链是否完整？
+
+
+
+
+Experiment Selection Quality
+
+	
+
+实验是否更有区分能力？
+
+尤其建议定义：
+
+Useful Experiment Rate
+=
+产生可用于决策的信息的实验数
+总实验数
+Useful Experiment Rate=
+总实验数
+产生可用于决策的信息的实验数
+	​
+
+
+这里的“有用”不等于成功。
+
+一个失败实验如果明确排除了某个假设，也是有用实验。
+
+反过来，一个成绩很高但无法解释原因、不能复现的实验，可能并没有提供足够的知识价值。
+
+B3. 证伪信号三：知识库无法阻止错误知识晋升
+机制失效
+
+假设： 本体、证据链、会签和晋升规则可以防止错误结论被当成事实。
+
+检验方法：构造一组离线错误知识变异体。
+
+例如：
+
+一个有合法 DOI，但正文结论被错误解释的论文；
+
+一个真实 EvaluationRun，但 MetricResult 与 Claim 不匹配；
+
+两个都通过结构校验、但语义相反的 Claim；
+
+一个环境版本不一致的实验；
+
+一个 Pilot 被伪装成 PROJECT_VALIDATED 的记录。
+
+然后将这些记录输入当前知识库校验器。
+
+统计：
+
+Mutation Detection Rate
+=
+成功检测的违规变异体
+全部注入的违规变异体
+Mutation Detection Rate=
+全部注入的违规变异体
+成功检测的违规变异体
+	​
+
+
+还要统计误报率。
+
+如果校验器只能发现缺字段，却发现不了语义冲突和证据不匹配，那么它只能称为结构完整性校验器，不能声称它实现了知识正确性验证。
+
+这是一个很重要的论文措辞问题。
+
+Schema Validity ≠ Semantic Validity ≠ Empirical Validity。
+
+这三个层次不要混为一谈。
+
+B4. 证伪信号四：方法论不能跨 Agent 复现
+泛化失效
+
+假设： 其他中等能力 Agent 能通过机器包学习这套方法论，并获得相似的工程纪律。
+
+如果只有原作者 Agent 能正确使用，而其他 Agent：
+
+无法理解规则适用范围；
+
+频繁误用 SOP；
+
+不能运行校验器；
+
+把 Hypothesis 当成 Claim；
+
+不能正确处理失败实验；
+
+产生大量无效的知识记录；
+
+那么方法论可能只是原 Agent 的隐性知识外化，而不是一个可迁移的工程系统。
+
+检验方法：做一个完全离线的盲复刻。
+
+给另一个 Agent：
+
+仓库；
+
+机器包；
+
+一份虚构但完整的项目数据；
+
+一组合法和非法记录；
+
+不提供原作者的口头解释。
+
+让它完成：
+
+建立知识库；
+
+识别错误记录；
+
+执行 SOP；
+
+生成 Decision；
+
+输出验证报告。
+
+检查它能否独立完成。
+
+不需要运行真实竞赛，也不需要训练。
+
+如果它只有在原作者不断解释时才能正确执行，那么“其他 Agent 可以学习”这个主张就尚未得到支持。
+
+B5. 证伪信号五：收益无法超过额外复杂度和成本
+效率性证伪
+
+假设： 这套方法论适合低算力、有限预算环境。
+
+如果它带来的收益不足以覆盖：
+
+建库时间；
+
+维护时间；
+
+查询时间；
+
+审核时间；
+
+校验器运行时间；
+
+Agent 因额外规则产生的推理开销；
+
+那么它可能不适合资源受限的工程环境。
+
+检验方法：完全从现有日志、时间记录和运行产物中统计。
+
+定义：
+
+Net Engineering Value
+=
+Avoided Waste
++
+Decision Improvement
+−
+Methodology Overhead
+Net Engineering Value=Avoided Waste+Decision Improvement−Methodology Overhead
+
+这是一个概念性指标，实际计算前必须定义三项的量化口径，不能随意把不同单位相加。
+
+更实用的做法是同时报告：
+
+节省的实验分钟数；
+
+减少的无效运行数；
+
+减少的重复错误数；
+
+方法论维护分钟数；
+
+每次决策的额外开销。
+
+如果方法论维护成本不断增加，收益却没有增长，那么应当删减机制，而不是继续给系统加流程。
+
+B6. 汇总：论文可以直接采用的证伪表
+
+编号
+
+	
+
+证伪信号
+
+	
+
+零训练预算检验
+
+	
+
+推翻的主张
+
+
+
+
+F1
+
+	
+
+隐藏 SOP 后决策不变
+
+	
+
+5 个历史决策回放
+
+	
+
+SOP 改变行为
+
+
+
+
+F2
+
+	
+
+流程增加但决策质量不变
+
+	
+
+历史运行离线审计
+
+	
+
+SOP 提高效率
+
+
+
+
+F3
+
+	
+
+错误知识仍能晋升
+
+	
+
+变异体注入
+
+	
+
+知识治理有效
+
+
+
+
+F4
+
+	
+
+其他 Agent 无法独立复刻
+
+	
+
+盲复刻
+
+	
+
+方法可迁移
+
+
+
+
+F5
+
+	
+
+方法开销超过收益
+
+	
+
+历史日志成本核算
+
+	
+
+适合资源受限环境
+
+我建议论文把这五项全部列出来，并明确：
+
+F1/F2 检验行为和工程效果；
+
+F3 检验机制防护能力；
+
+F4 检验迁移能力；
+
+F5 检验经济合理性。
+
+不要用一个总分把它们混在一起。
+
+另外，这五项检验不需要消耗你那 1717 分钟的训练预算。它们主要利用已有日志、已有产物和离线测试数据。若未来要做真实的性能因果验证，才需要额外的对照运行预算。
+
+C. 一个 Steps 成功，五个赛事三个失败，方法论还成立吗？
+
+我的答案是：可能成立，但不能再声称它是一个普遍有效的竞赛优化方法。
+
+关键是你要定义“成立”到底指什么。
+
+至少有三个不同层次：
+
+机制成立：资源锁、预算检查、证据链、晋升规则等按设计执行。
+
+工程方法成立：它在某类任务中提高了实验质量、可复现性或资源利用率。
+
+性能方法成立：它能稳定提高任务成绩。
+
+这三者不能互相替代。
+
+例如：
+
+5 个赛事中，3 个成绩失败；
+
+但 5 个赛事中，错误归因都减少；
+
+实验预算浪费都减少；
+
+失败都能被定位；
+
+成功的 2 个赛事能复现。
+
+那么工程方法可能仍然成立，但“提高竞赛成绩”的主张必须收缩。
+
+反过来，如果 5 个赛事中 3 个失败，且失败来自 SOP 导致的错误决策，那么方法论本身就可能需要修订。
+
+C1. 先定义任务适用性，而不是先定义成功率
+
+我建议你把方法论的适用条件分成三个维度。
+
+第一维：可观测性
+
+高适用性
+
+有明确的目标指标；
+
+能记录关键状态；
+
+能区分成功、失败和不确定；
+
+量测误差相对效应量较小。
+
+低适用性
+
+量测噪声大于预期效应；
+
+关键状态无法观测；
+
+结果高度依赖主观判断；
+
+无法建立可靠的失败判据。
+
+第二维：可控性
+
+高适用性
+
+可以重复相同实验；
+
+可以控制初始条件；
+
+可以固定环境版本；
+
+可以控制资源和运行时间。
+
+低适用性
+
+对手是动态的人类；
+
+环境持续变化；
+
+其他参与者会适应你的策略；
+
+实验无法重复。
+
+第三维：可归因性
+
+高适用性
+
+单次实验的变量数量可控；
+
+能够建立合理的对照；
+
+可以区分机制作用和偶然波动。
+
+低适用性
+
+多种因素同时变化；
+
+反馈延迟严重；
+
+多个 Agent 同时影响结果；
+
+无法判断哪个决策造成了结果。
+
+这三个维度比“任务是不是接触控制”更根本。
+
+接触控制只是一个可能具有较高可控性和可观测性的任务类别，并不是自动满足这些条件。
+
+C2. 对你当前任务的适用性判断
+
+任务类型
+
+	
+
+适用性
+
+	
+
+原因
+
+	
+
+方法论应重点保护什么
+
+
+
+
+Saucer
+
+	
+
+较高
+
+	
+
+状态量和控制行为有机会被量化
+
+	
+
+动力学假设、状态观测、参数适用范围
+
+
+
+
+Wheel
+
+	
+
+较高，但依赖接触量测
+
+	
+
+接触、滑移和速度等状态可形成量测协议
+
+	
+
+接触模式、摩擦假设、证据归因
+
+
+
+
+六个 Duel
+
+	
+
+不确定，需逐项评估
+
+	
+
+取决于对手是否固定、是否可重复、策略是否会适应
+
+	
+
+对手类别、胜率矩阵、非传递性
+
+
+
+
+活人对局
+
+	
+
+较低至中等
+
+	
+
+对手会学习、策略分布漂移，无法简单重复
+
+	
+
+对手行为建模、时间窗口、分布漂移
+
+
+
+
+高噪声任务
+
+	
+
+较低
+
+	
+
+量测不确定性可能掩盖真实效应
+
+	
+
+误差模型、置信区间、最小可检测效应
+
+特别说明一下 Duel：
+
+Duel 不应整体归类为低适用性。
+
+如果六个 Duel 中的对手是固定策略、固定初始条件、可重复运行，那么这套方法论仍然可能非常适用。
+
+但如果对手是活人，或对手策略会根据你的行为在线调整，那么你需要额外引入：
+
+对手策略分布；
+
+时间窗口；
+
+行为漂移；
+
+对手适应性；
+
+训练与评估对手分离。
+
+这时，静态的胜率矩阵就可能不足以描述实际表现。
+
+C3. 我建议明确列出方法论的失效边界
+
+论文中可以直接写：
+
+本方法论不保证以下任务获得更高的最终性能：
+
+目标指标本身无法可靠测量的任务。
+
+量测噪声与预期效果量同量级或更大的任务。
+
+环境和对手持续变化，导致历史经验快速失效的任务。
+
+无法进行有效对照或重复实验的任务。
+
+成功高度依赖不可观测因素、偶然事件或外部资源的任务。
+
+额外知识治理成本超过其减少的实验浪费的任务。
+
+决策时间极短、无法承受额外检查开销的实时任务。
+
+但要注意：
+
+失效边界不意味着这些任务完全不能使用知识体系。
+
+它意味着不能未经调整就照搬完整 SOP。
+
+例如，活人对局可能仍然受益于 Decision 记录、对手分类、证据追踪，但不适合使用固定策略对照和静态环境假设。
+
+所以应该允许：
+
+YAML
+methodology_profile:
+  task_type: adaptive_opponent_duel
+
+  applicable_components:
+    - decision_tracking
+    - evidence_provenance
+    - budget_accounting
+    - opponent_classification
+
+  restricted_components:
+    - fixed_opponent_assumption
+    - static_win_rate_generalization
+
+  required_extensions:
+    - opponent_distribution_tracking
+    - temporal_validation
+    - policy_drift_detection
+
+  status: PARTIALLY_APPLICABLE
+
+这比强行把所有任务塞进同一套 SOP 更诚实。
+
+C4. 五个赛事三个失败，应该如何报告？
+
+不要简单报告：
+
+5 个赛事，2 个成功，3 个失败，所以方法论成功率 40%。
+
+这会把不同任务、不同难度、不同测量条件混为一谈。
+
+建议使用分层结果：
+
+层次
+
+	
+
+每个赛事分别报告
+
+
+
+
+机制层
+
+	
+
+SOP 是否正确执行
+
+
+
+
+知识层
+
+	
+
+是否检索到相关知识，是否发生错误迁移
+
+
+
+
+决策层
+
+	
+
+是否改善了实验选择和错误识别
+
+
+
+
+工程层
+
+	
+
+是否减少了无效运行和预算浪费
+
+
+
+
+性能层
+
+	
+
+最终成绩是否改善
+
+
+
+
+复现层
+
+	
+
+成绩和结论能否重复
+
+这样可能出现：
+
+赛事 A：性能改善，复现成功。
+
+赛事 B：性能没有改善，但实验效率提高。
+
+赛事 C：性能失败，发现适用性假设错误。
+
+赛事 D：SOP 导致过度检查，反而降低表现。
+
+赛事 E：任务不可观测，方法论无法有效应用。
+
+这五个结果比一个成功率更有研究价值。
+
+尤其是赛事 D：如果 SOP 本身导致性能退化，就应该保留为方法论失败案例，而不是把它解释成“Agent 执行不够好”。
+
+D. 建议直接加入论文的三个章节
+
+你当前论文结构已经有：
+
+约束 → 知识体系 → SOP 机制表 → 外部协作 → 结果 → 失败清单 → 最小复刻路径 → 局限。
+
+我建议增加三个章节，而不是推翻现有结构。
+
+1. Machine-Executable Methodology
+
+可以写：
+
+本方法论同时面向人类研究者和自治 Agent。自然语言论文用于解释设计动机、因果假设、证据和适用范围；机器可执行包用于提供结构化规则、Schema、校验器、变异测试和运行时工具。机器可执行包是规范实现，论文正文是其设计依据和证据说明。任何 Agent 在采用规则前，都必须检查规则的适用范围和证据状态，不得将观察结果、研究假设和规范性规则混为一谈。
+
+2. How to Know We Are Wrong
+
+可以写：
+
+本方法论并不假设其机制必然改善最终任务性能。其核心主张是：在适用条件满足时，结构化知识、证据追踪和受控实验流程能够改善 Agent 的决策行为、实验效率和结论可复现性。该主张可以通过历史决策反事实回放、错误知识变异测试、跨 Agent 盲复刻和方法论成本核算进行检验。如果这些检验无法显示预期改善，或者方法论产生的额外成本超过其收益，则应缩小适用范围、修改机制或拒绝该方法论。
+
+3. Applicability and Failure Boundaries
+
+可以写：
+
+本方法论优先适用于具有明确量测指标、可控实验条件、可追溯运行记录和有限计算预算的工程任务。对于高噪声、不可重复、强交互、对手持续适应或关键状态不可观测的任务，必须进行适用性评估和机制裁剪。方法论在一个任务上的成功不能直接外推到其他任务；不同任务的结果应分别报告机制执行、决策质量、工程效率、最终性能和可复现性。
+
+E. 最后，我认为论文最重要的主张需要改写
+
+你现在的初始表达是：
+
+慢机器 + 普通模型 + 合理知识体系/SOP = 可以成功。
+
+这个表达有三个问题：
+
+“可以成功”没有定义；
+
+它容易把相关性误认为因果关系；
+
+它没有声明适用边界。
+
+我建议改成：
+
+建议的核心研究主张
+
+在计算资源受限、任务具有可观测反馈且实验条件具有一定可控性的工程环境中，结构化领域知识、可执行 SOP、证据追踪和受控实验管理，可能帮助中等能力 Agent 更有效地利用有限计算预算，并提高决策过程的可审计性与结果的可复现性。
+
+该方法不保证最终性能提升，其有效性取决于任务可观测性、可控性、可归因性和方法论自身的维护成本。
+
+这个版本不如原来的口号有冲击力，但更像一篇能够经受同行质疑的论文。
+
+我还会增加一个很重要的研究原则
+
+不要只报告方法论成功时它做对了什么，还要报告它在失败时有没有正确地告诉你自己不知道。
+
+对于你这个项目，最有价值的结果未必永远是 5.234 秒。
+
+也可能是：
+
+一个原本会被错误晋升的 Claim 被挡住；
+
+一个错误的外部引用没有进入知识库；
+
+一个预算不足的实验被提前终止；
+
+一个看似成功的 Pilot 被正确标记为不确定；
+
+一个不适用的论文推论没有被强行迁移到 Wheel；
+
+一个 Agent 承认它没有足够证据给出结论。
+
+这些结果不会直接提高竞赛成绩，却是工程系统可靠性的组成部分。
+
+我的最终建议：把论文定位为“资源受限自治 Agent 的可审计工程方法”，而不是“用知识库让普通模型打败专业模型”。
+
+前者可以通过多任务复现、反事实回放、变异测试和成本核算逐步积累证据；后者目前只有一个成功案例支撑，主张过强。
+
+如果你准备正式发布，我建议把 sop-package 做成独立版本化目录，并让论文中的每项关键主张都指向一个可运行测试或一条实际证据记录。这样其他 Agent 才是在学习一套经过边界声明的方法，而不是盲目复制一组规则。
+
+You said:
+【第6轮：机制的维护成本与退役——知识体系怎么"变老"】
+
+你的 F5(开销超过收益)直指一个我还没回答的问题：**机制本身会老化**。我的资源锁、契约校验器、R9、反幻觉闸、会签矩阵——每个都有维护成本，而且会随环境变化失效（比如我换 GPU 机器后"CPU-only 假设"的地板速率规则全部失准）。请回答：
+
+【A. 机制的生命周期】
+规则和知识一样需要生命周期。请设计：1)一个机制(R5/R8/R9/锁)的退役条件——什么信号说明它该删或改（比如"N 个运行周期内零触发"是好事还是坏事？零触发可能说明风险消失了，也可能说明机制已经不被绕过检测——怎么区分？）；2)机制的"适用范围漂移"检测（环境变了但规则还按旧假设拦人）；3)变异体测试的维护——变异体本身会不会过时？
+
+【B. 知识库的修剪】
+第1轮你说历史错误要退出默认认知路径。现在更具体：库里 320 实体，一年后可能 3000。请给出修剪策略：哪些东西**永不删**（原始证据？外部建议原文？被推翻的结论？）；哪些**定期归档**；哪些该在写入时就防止产生（比如重复的实体）；以及"活跃视图"的物化策略（每次查询现算 vs 定期重建）。
+
+【C. 85 分钟实施清单的审查】
+我打算按你的清单实施：Decision 最小 schema+回放(15min)、EnvSnapshot 自动采集(20min)、四种知识类型标签(10min)、预算三态(10min)、validity 四维(10min)、四个固定查询命令+JSON协议(15min)、R8-P 条款(5min)。两个具体问题：1) EnvSnapshot 在 Windows 上自动采集频率/温度——powercfg /q 能给频率吗？温度用什么拿（很多消费级 CPU 没有可编程温度传感器接口，WMI MSAcpi_ThermalZoneTemperature 经常不可用或恒值）？如果采不到，你的"记 UNKNOWN 不要推测"原则怎么落实？2) 四个固定命令(budget/decision/validity/claim)里，decision 命令依赖 Decision 记录存在——但历史上我的决策都在散文里，回放审计产生的 5 个 Decision 是"事后补录"。事后补录的 Decision 和事前记录的 Decision 可信度差多少？schema 里要不要有 provenance: RECONSTRUCTED vs RECORDED_AT_DECISION_TIME？这个区分不诚实标注的话，决策回放的证伪力(F1)就是假的。请给出你的精确设计。
+…
+Show more
+Worked for 44s
+ChatGPT said:
+第6轮：机制老化、知识修剪与85分钟实施审查
+
+这一轮我会先修正一个容易被忽略的设计缺陷：不能只给 Claim 和论文设置生命周期，必须给“产生、验证、约束 Agent 行为的机制”也设置生命周期。
+
+否则系统会出现一种很危险的情况：知识库不断更新，SOP 却停留在旧环境；校验器仍然严格执行旧规则，于是系统越运行越规范，却越来越不适用。
+
+我建议把整个系统分成三种生命周期：
+
+Knowledge Lifecycle：事实、假设、证据和结论如何产生、验证、修正、归档。
+
+Mechanism Lifecycle：规则、校验器、锁、查询协议如何部署、监测、修改、退役。
+
+Environment Lifecycle：硬件、软件、运行时、任务定义和资源条件如何变化。
+
+三者必须关联。机制不能只记录“当前启用”，还必须记录“它依据哪个环境假设、保护哪个风险、最近一次证明自己仍然有效是什么时候”。
+
+A. 机制的生命周期
+A1. 先区分机制的四种状态
+
+我不建议只用 ACTIVE/ARCHIVED。机制需要比知识更细的状态，因为一个机制可能仍然有价值，但当前环境不允许它执行。
+
+状态
+
+	
+
+含义
+
+	
+
+对 Agent 的行为
+
+
+
+
+ACTIVE
+
+	
+
+当前适用且启用
+
+	
+
+正常执行
+
+
+
+
+DEGRADED
+
+	
+
+有效性或适用性存在疑问
+
+	
+
+降级执行，增加检查或警告
+
+
+
+
+SUSPENDED
+
+	
+
+当前环境下不应继续强制执行
+
+	
+
+停止阻断，保留安全替代措施
+
+
+
+
+RETIRED
+
+	
+
+已被明确废弃
+
+	
+
+不再执行，只供历史审计
+
+另加一个 SUPERSEDED 关系，记录被哪个新机制替代。
+
+注意：RETIRED 不等于删除。机制本身的定义、版本、测试结果和退役理由都应该保留。
+
+A2. 什么条件应该触发机制退役或修改？
+
+这里最重要的是不要把“没有触发”当作单一指标。
+
+例如 R5 在过去 100 次运行中没有阻止过任何实验。它可能有两种完全不同的解释：
+
+机制有效：Agent 已经学会了在预算范围内规划实验。
+
+机制失效：Agent 绕过了检查，或实际运行时间统计已经不再可靠。
+
+因此我建议每个机制至少跟踪四类指标：
+
+指标
+
+	
+
+问题
+
+	
+
+示例
+
+
+
+
+Exposure
+
+	
+
+机制有多少次机会发挥作用？
+
+	
+
+有多少次实验接近预算边界？
+
+
+
+
+Trigger
+
+	
+
+机制实际触发了多少次？
+
+	
+
+R5 拒绝了多少次运行？
+
+
+
+
+Bypass
+
+	
+
+有多少次应该触发但没触发？
+
+	
+
+实际墙钟超出预测却未拦截
+
+
+
+
+Benefit
+
+	
+
+机制避免了多少损失？
+
+	
+
+避免超预算运行的次数和分钟数
+
+特别是 Exposure。没有暴露机会的零触发，不能说明机制好，也不能说明机制坏。
+
+零触发的判读
+
+零触发 + 高暴露 + 无绕过 + 低维护成本
+
+可能健康
+
+说明机制可能已经成为稳定的预防措施。不要因为没有触发就删除。
+
+零触发 + 低暴露
+
+证据不足
+
+说明机制可能只是暂时没有遇到需要保护的情况。
+
+零触发 + 高暴露 + 存在漏检或绕过
+
+机制失效
+
+应暂停强制依赖，修复机制或增加检测。
+
+零触发 + 环境变化 + 原始假设失效
+
+适用性失效
+
+应进入 DEGRADED 或 SUSPENDED，重新验证。
+
+建议的退役触发条件
+
+我会使用以下规则：
+
+环境前提失效：机制依赖的硬件、运行时或任务条件已经变化。
+
+保护目标消失：机制保护的风险已不存在，且有证据证明风险不再适用。
+
+替代机制更优：新机制覆盖相同风险，维护成本更低，且通过对照测试。
+
+长期无净收益：维护成本持续存在，但在充分暴露条件下没有发现可测的风险降低或决策改善。
+
+系统性误拦截：机制持续阻止合法、有效的工作。
+
+不可验证：机制依赖的测量来源失效，无法证明其判断可靠。
+
+不要规定“连续 20 次零触发就退役”这样的固定阈值。应根据风险严重程度、暴露次数和检测能力决定观察窗口。
+
+尤其是资源锁和预算校验这类保护机制，触发次数很少也可能是合理的。它们不应该只靠触发频率决定生死。
+
+A3. 机制适用范围漂移：不能等出错后才发现
+
+机制必须绑定一个 ApplicabilityContract，而不是只写一句“适用于 CPU-only”。
+
+例如，旧机器上的 R5 可能依赖以下条件：
+
+YAML
+applicability:
+  hardware:
+    cpu_architecture: x86_64
+    accelerator: none
+    power_limit_watts: 45
+
+  runtime:
+    os: Windows
+    execution_mode: CPU_ONLY
+
+  performance_model:
+    metric: wallclock_per_step_p90
+    calibration_run_count: 20
+
+  assumptions:
+    - "同一任务负载下运行时频率分布相对稳定"
+    - "测量期间无其他高负载任务"
+
+换成 GPU 机器后，不应简单地把 accelerator: none 改成 accelerator: present，然后继续使用原来的速率地板。
+
+应该触发：
+
+Plain text
+Environment change
+       |
+       v
+Applicability check
+       |
+       +-- All assumptions still valid --> ACTIVE
+       |
+       +-- Some assumptions uncertain --> DEGRADED
+       |
+       +-- Critical assumption invalid --> SUSPENDED
+       |
+       v
+Recalibration / revalidation
+       |
+       v
+New mechanism version
+我建议增加三个漂移检测层
+
+层次
+
+	
+
+检查什么
+
+	
+
+触发动作
+
+
+
+
+环境指纹漂移
+
+	
+
+CPU、GPU、OS、驱动、运行时、任务版本变化
+
+	
+
+重新评估适用性
+
+
+
+
+统计漂移
+
+	
+
+P50/P90、温度、运行时长、错误率变化
+
+	
+
+重新校准阈值
+
+
+
+
+语义漂移
+
+	
+
+规则保护的风险、任务目标或协议变化
+
+	
+
+重新审查规则本身
+
+不要仅依赖硬件名称。比如同一颗 CPU 在不同电源模式、散热状态、BIOS 设置下，实际表现也可能不同。
+
+建议每次运行保存：
+
+硬件型号、逻辑核心数、内存；
+
+加速器类型和驱动版本；
+
+OS 和运行时版本；
+
+电源计划；
+
+实际可获得的频率统计；
+
+温度读数及传感器来源；
+
+任务和环境版本；
+
+测量时间与采样间隔。
+
+重要：环境变化不等于自动重写规则
+
+例如换成 GPU 后，CPU-only 的 R5 地板速率失效。这只能证明旧规则的适用范围发生变化，不能自动推出一个新 GPU 规则。
+
+正确操作是：
+
+旧规则进入 DEGRADED 或 SUSPENDED。
+
+保留旧规则及其原始校准数据。
+
+在新硬件上重新采集基线。
+
+建立新版本的性能模型。
+
+通过预先定义的验证条件后再启用。
+
+旧机制的退役和新机制的启用，是两个独立的决策。
+
+A4. 变异体本身也会老化
+
+会，而且这是一个很容易被忽略的二阶问题。
+
+假设你的 R5 变异体是“把 P90 替换成平均值”。一年后 R5 改成了另一种预算模型，这个变异体可能已经不再测试真正的风险。
+
+所以变异体也要有生命周期：
+
+Plain text
+MUTANT_CREATED
+      |
+      v
+MUTANT_VALIDATED
+      |
+      v
+ACTIVE_REGRESSION_TEST
+      |
+      +---- Mechanism changed ----> REASSESSMENT_REQUIRED
+      |
+      +---- No longer represents risk --> RETIRED
+
+每个变异体应记录：
+
+YAML
+mutant_id: mutant_r5_001
+target_mechanism: R5
+target_version: 1.2.0
+
+mutation:
+  description: "Replace P90 with arithmetic mean"
+
+expected_detection:
+  validator: budget_validator
+  expected_result: REJECT
+
+risk_model:
+  protected_failure: "Underestimating long-tail runtime"
+
+coverage:
+  mechanism_branch: runtime_estimation
+  failure_class: statistical_underestimation
+
+status: ACTIVE
+last_validated_against: R5-1.2.0
+
+维护时做三件事：
+
+机制版本变化时，重新运行相关变异体。
+
+真实故障发生时，新增能够重现该故障的变异体。
+
+变异体被退役时，必须记录它为什么不再代表当前风险。
+
+我还建议引入 MUTANT_SURVIVED：变异体成功绕过校验器。它不应该被简单记成测试失败，而应成为一个真实的机制缺陷事件。
+
+另一个原则：变异体不能只覆盖代码分支，还要覆盖风险假设。例如：
+
+R5：低估长尾耗时；
+
+R8：把筛选实验伪装成正式验证；
+
+R9：把外部建议的来源存在误认为内容适用；
+
+锁机制：两个 Agent 同时取得资源使用权；
+
+会签矩阵：提交者伪装成独立审查者。
+
+这样，测试覆盖的是机制要保护的风险，而不只是实现细节。
+
+B. 知识库的修剪：保留证据，收缩默认认知
+
+我建议你把知识库分成三种存储视图：
+
+Immutable Evidence Store：原始证据和历史事实记录。
+
+Canonical Knowledge Ledger：当前有效、被反驳、被替代的知识关系。
+
+Materialized Active View：Agent 默认能检索到的活跃知识。
+
+关键原则：
+
+修剪默认认知，不修剪历史证据。
+
+B1. 哪些东西永不删？
+
+这里的“永不删”指正常知识治理流程中不可因过时而删除；不代表违反隐私、法律或安全删除要求时也不能删除。
+
+内容
+
+	
+
+是否保留
+
+	
+
+原因
+
+
+
+
+原始 EvaluationArtifact
+
+	
+
+永久保留
+
+	
+
+结论可重新分析
+
+
+
+
+原始日志、测量数据
+
+	
+
+永久保留
+
+	
+
+复核和重新计算的基础
+
+
+
+
+外部建议原文
+
+	
+
+永久保留
+
+	
+
+防止转述后失去来源
+
+
+
+
+原始 Claim
+
+	
+
+永久保留
+
+	
+
+即使被推翻也有审计价值
+
+
+
+
+REFUTES / SUPERSEDES 关系
+
+	
+
+永久保留
+
+	
+
+解释知识如何变化
+
+
+
+
+Decision 原始记录
+
+	
+
+永久保留
+
+	
+
+重建当时的决策依据
+
+
+
+
+EnvironmentSnapshot
+
+	
+
+永久保留
+
+	
+
+判断结论是否依赖旧环境
+
+
+
+
+Attestation
+
+	
+
+永久保留
+
+	
+
+审查责任与证据链
+
+有一个重要补充：原始证据应该是不可变的，但不一定要永久放在主数据库里。
+
+例如，大型日志可以放在压缩归档存储，主库只保留：
+
+URI 或 artifact locator；
+
+SHA-256；
+
+字节大小；
+
+创建时间；
+
+内容类型；
+
+关联 EvaluationRun；
+
+保留策略。
+
+这样可以控制主库规模，又不丢失证据追溯能力。
+
+B2. 哪些应该定期归档？
+
+我建议按“是否仍然改变当前决策”来决定，而不是按记录年龄机械删除。
+
+对象
+
+	
+
+归档条件
+
+	
+
+归档后的处理
+
+
+
+
+旧 Hypothesis
+
+	
+
+已被验证、否定或长期未使用
+
+	
+
+保留状态与证据，不进入默认检索
+
+
+
+
+已被替代 Claim
+
+	
+
+有明确 SUPERSEDES 关系
+
+	
+
+保留历史链，默认只显示当前替代项
+
+
+
+
+旧环境下的 SOP
+
+	
+
+环境版本不再适用
+
+	
+
+进入历史机制视图
+
+
+
+
+已结束 Decision
+
+	
+
+决策已完成，后续不再需要行动
+
+	
+
+仍可按时间和项目检索
+
+
+
+
+过时外部建议
+
+	
+
+已被验证不适用或失效
+
+	
+
+保留原文与评估结果
+
+
+
+
+旧变异体
+
+	
+
+已不代表当前风险
+
+	
+
+归档测试历史和退役原因
+
+
+
+
+重复 EvaluationRun
+
+	
+
+完全相同的输入和产物
+
+	
+
+保留运行身份，允许共享内容对象
+
+不建议“超过 90 天就归档”作为唯一标准。
+
+时间可以作为候选条件，但真正的归档标准应该是：
+
+当前是否仍适用；
+
+是否仍然被引用；
+
+是否有未解决冲突；
+
+是否仍影响 SOP；
+
+是否有未完成的验证或复核。
+
+例如，一个两年前的失败 Claim 可能仍然是重要的反证；一个上周的无关外部建议反而可以立即退出默认视图。
+
+B3. 哪些应该在写入时就防止产生？
+
+这是最值得投资的部分。事后修剪重复实体，通常比写入时阻止重复要贵得多。
+
+我建议至少增加六个写入闸门：
+
+闸门
+
+	
+
+检查内容
+
+	
+
+处理
+
+
+
+
+Entity Resolution
+
+	
+
+是否已存在同一实体
+
+	
+
+复用 ID 或创建别名
+
+
+
+
+Idempotency
+
+	
+
+同一事件是否重复导入
+
+	
+
+返回已有记录
+
+
+
+
+Schema Validation
+
+	
+
+必填字段、类型、枚举是否合法
+
+	
+
+拒绝或进入隔离区
+
+
+
+
+Reference Validation
+
+	
+
+引用的实体和证据是否存在
+
+	
+
+拒绝
+
+
+
+
+Scope Validation
+
+	
+
+Claim 是否声明适用范围
+
+	
+
+不完整时禁止晋升
+
+
+
+
+Provenance Validation
+
+	
+
+来源、作者、时间、证据哈希是否完整
+
+	
+
+进入待审核状态
+
+特别是实体去重，不应该简单按名称匹配。
+
+比如：
+
+Plain text
+Wheel
+Wheel Challenge
+Wheel Contact Task
+
+可能是同一个任务的不同别名，也可能是三个不同层级的实体。
+
+建议使用：
+
+YAML
+entity_identity:
+  canonical_id: task:wheel
+  entity_type: Challenge
+  canonical_name: Wheel
+  aliases:
+    - Wheel Challenge
+  identity_basis:
+    - environment_id
+    - challenge_id
+    - source_definition_hash
+
+优先使用稳定的环境 ID、源定义哈希和实体类型；名称只是候选匹配信号。
+
+如果无法确定是否重复，不要强行合并。 可以创建 POSSIBLE_DUPLICATE 关系，等待解析。
+
+B4. 活跃视图应该每次查询现算，还是定期重建？
+
+我的建议是混合策略：
+
+写入时做增量更新；
+
+定期做完整重建；
+
+查询时读取物化视图；
+
+高风险查询回查 Canonical Ledger。
+
+不要每次让 Agent 遍历 3000 个实体和全部历史关系来计算 ACTIVE。
+
+也不要完全依赖物化视图，因为物化视图可能过期。
+
+写入阶段
+
+新记录 → Schema 检查 → 去重 → 冲突检测 → Canonical Ledger
+
+增量阶段
+
+仅更新受影响的 ACTIVE 索引和关系视图
+
+定期阶段
+
+全量重建 ACTIVE View → 与增量视图对账 → 检查差异
+
+查询阶段
+
+默认读取 ACTIVE View；涉及冲突、晋升、审计、历史回放时查询原始 Ledger
+
+建议物化视图带上：
+
+YAML
+active_view:
+  generated_at: "..."
+  source_ledger_version: 320_266
+  source_ledger_hash: sha256:...
+  view_version: 1.4.0
+  unresolved_conflicts_excluded: true
+  stale: false
+
+source_ledger_version 最好使用真正的单调递增提交序号，而不只是实体/关系数量。数量相同不代表内容相同。
+
+重建策略：
+
+每次成功合并后，增量更新。
+
+每日或每 N 次合并，做完整重建。
+
+每次完整重建后，检查增量视图与全量结果是否一致。
+
+一旦发现不一致，暂时将视图标记 STALE，高风险查询直接回查 Ledger。
+
+以你目前的 320/266 规模，不必过度工程化。先实现可重建、可对账，比引入复杂数据库优化更重要。
+
+C. 85 分钟实施清单审查
+
+先说总判断：清单的总量合理，但 85 分钟只能交付最小可用版本，不能交付完整、经过验证的机制。
+
+尤其是 EnvSnapshot 和 Decision 回放：这两个地方最容易因为“看起来有数据”而制造虚假的确定性。
+
+C1. Windows 上的 CPU 频率和温度
+1. powercfg /q 不能提供实时 CPU 频率
+
+你的判断方向是对的。
+
+powercfg /query 查询的是电源方案及其设置，例如处理器电源管理相关的策略值；它不是实时硬件遥测接口。它可以帮助你记录当前电源计划和相关配置，但不能拿它的结果冒充运行时实际频率。
+Microsoft Learn
+
+所以应该拆开：
+
+数据
+
+	
+
+推荐来源
+
+	
+
+记录含义
+
+
+
+
+电源计划
+
+	
+
+powercfg /getactivescheme
+
+	
+
+当前使用的电源计划
+
+
+
+
+电源设置
+
+	
+
+powercfg /query
+
+	
+
+OS 配置的策略
+
+
+
+
+CPU 使用率
+
+	
+
+Windows Performance Counters
+
+	
+
+系统观测到的负载
+
+
+
+
+CPU 频率相关指标
+
+	
+
+Performance Counters，若可用
+
+	
+
+OS 报告的频率/性能指标
+
+
+
+
+CPU 温度
+
+	
+
+硬件传感器工具，若可用
+
+	
+
+传感器报告的温度
+
+2. 频率：优先用 Windows Performance Counters，但不要假定每台机器都有相同计数器
+
+可以先在 PowerShell 里检查：
+
+powershell
+$sets = Get-Counter -ListSet *
+
+$sets |
+  Where-Object {
+    $_.CounterSetName -match "Processor Information"
+  } |
+  Select-Object -ExpandProperty Paths |
+  Where-Object {
+    $_ -match "Frequency|Performance|Utility"
+  }
+
+这里的目的是发现当前系统实际提供的计数器路径，而不是硬编码一个路径。
+
+如果发现了合适的频率相关计数器，再采集：
+
+powershell
+Get-Counter `
+  -Counter "\Processor Information(_Total)\% Processor Performance" `
+  -SampleInterval 2 `
+  -MaxSamples 30
+
+上面只是示例路径，必须先检查本机的 Paths 是否确实存在；不同 Windows 版本、语言和计数器集可能不同。Get-Counter 可以枚举计数器并按指定间隔采样，微软文档也明确说明计数器名称会随系统语言变化。
+Microsoft Learn
+
+有两个重要限制：
+
+% Processor Performance、% Processor Utility 等是性能指标，不能不加说明就当成实际 MHz。
+
+如果要得到 MHz，必须确认对应计数器的定义和测量语义，而不是只看名称中有 Frequency 就直接使用。
+
+Windows 的频率相关计数器也可能反映 OS 请求的频率，而非实际达到的频率。微软 PIX 对 CPU Requested Frequency 的说明就明确区分了请求频率和实际频率。
+Microsoft Learn
+
+因此我建议：
+
+能可靠取得实际 MHz：记录 actual_frequency_mhz。
+
+只能取得 OS 请求频率或性能百分比：分别记录为 requested_frequency_mhz 或 processor_performance_pct。
+
+只有 Win32_Processor.CurrentClockSpeed：可以记录为 reported_clock_speed_mhz，但不能冒充每次实验期间的动态频率。
+
+不要把不同语义的指标混成一个 cpu_frequency 字段。
+
+3. 温度：不要依赖 MSAcpi_ThermalZoneTemperature 作为唯一来源
+
+你指出的 WMI 问题确实值得认真对待。
+
+MSAcpi_ThermalZoneTemperature 是 ACPI 热区接口，不保证暴露 CPU 核心或封装的真实温度。可能出现：
+
+查询不到；
+
+返回固定值；
+
+返回的温度与 CPU 核心温度无关；
+
+传感器更新不及时。
+
+因此不应把它作为所有 Windows 机器的统一温度来源。
+
+我建议优先尝试：
+
+LibreHardwareMonitor
+
+可以作为 Windows 消费级硬件传感器的候选采集器。它能读取支持的 CPU 传感器，并提供 WMI 接口 root\LibreHardwareMonitor。但具体传感器是否可用仍取决于硬件、驱动和权限。
+GitHub
++1
+
+项目地址：LibreHardwareMonitor
+
+建议先启动 LibreHardwareMonitor，再测试：
+
+powershell
+Get-CimInstance `
+  -Namespace root\LibreHardwareMonitor `
+  -ClassName Sensor |
+  Where-Object {
+    $_.SensorType -eq "Temperature"
+  } |
+  Select-Object Name, Identifier, Value, SensorType
+
+如果本机版本没有提供 Sensor 这个类，先枚举 namespace 下实际存在的类，不要把查询失败当成温度为零。
+
+我会要求温度记录至少带：
+
+sensor_name
+
+sensor_identifier
+
+sensor_type
+
+value_celsius
+
+source
+
+sample_timestamp
+
+sensor_available
+
+quality_status
+
+例如：
+
+YAML
+temperature:
+  status: AVAILABLE
+  source: LibreHardwareMonitor
+  sensor: CPU Package
+  value_celsius: 78.0
+  sampled_at: "..."
+  quality_status: VALID
+
+如果传感器读数长期完全不变，应该触发 STALE 检查，而不是继续把固定读数当作真实温度。
+
+4. 如果采不到，UNKNOWN 应该怎么实现？
+
+我建议把 UNKNOWN 做成明确的数据状态，而不是一个空值。
+
+YAML
+cpu_temperature:
+  status: UNKNOWN
+  value: null
+  unit: celsius
+
+  reason: SENSOR_UNAVAILABLE
+  attempted_sources:
+    - MSAcpi_ThermalZoneTemperature
+    - LibreHardwareMonitor
+
+  observed_at: "..."
+
+推荐的状态枚举：
+
+状态
+
+	
+
+含义
+
+
+
+
+AVAILABLE
+
+	
+
+成功取得且通过基本质量检查
+
+
+
+
+UNSUPPORTED
+
+	
+
+当前硬件或接口不支持
+
+
+
+
+UNAVAILABLE
+
+	
+
+接口存在，但当前无法读取
+
+
+
+
+STALE
+
+	
+
+有读数，但超过允许的新鲜度窗口
+
+
+
+
+INVALID
+
+	
+
+值域或传感器状态异常
+
+
+
+
+UNKNOWN
+
+	
+
+还没有足够信息判断
+
+尤其要注意：
+
+温度 UNKNOWN 不应该阻断所有实验。
+
+如果温度不是当前实验的硬性安全前提，可以继续运行，但要明确环境状态不完整；如果实验依赖温度阈值或热降频判断，则应拒绝做出该判断，必要时停止实验。
+
+频率、温度、负载也应该分开。没有温度读数，不等于没有热降频；有频率读数，也不等于知道降频原因。
+
+5. EnvSnapshot 的最小可行实现
+
+我建议 20 分钟内先实现：
+
+硬件与 OS 静态信息；
+
+当前电源计划；
+
+能发现的 CPU 性能计数器；
+
+能发现的温度传感器；
+
+采集失败原因；
+
+每个数据项独立的状态。
+
+暂时不要求每个字段都取得真实数值。
+
+采样频率方面，Performance Counters 适合诊断性、周期性采集，不适合高频 profiling；微软文档建议不要以高于每秒一次的频率使用它们。
+Microsoft Learn
+ 因此对你的实验环境，1–2 秒一次已经足够作为运行期间的环境快照，不需要追求毫秒级。
+
+C2. 事后补录的 Decision，可信度到底差多少？
+
+这是本轮最重要的问题。
+
+我的答案是：
+
+事后补录的 Decision 可以用于历史审计，但不能冒充事前决策记录，也不能用来证明当时 Agent 因为 SOP 改变了行为。
+
+我建议明确区分：
+
+RECORDED_AT_DECISION_TIME
+
+RECONSTRUCTED
+
+PARTIALLY_RECONSTRUCTED
+
+不能只写一个 provenance 字符串，还要记录它依据什么材料、什么时候补录、哪些字段是推断的。
+
+1. 精确区分三种来源
+
+来源
+
+	
+
+定义
+
+	
+
+可支持的主张
+
+
+
+
+RECORDED_AT_DECISION_TIME
+
+	
+
+决策前或决策发生时已形成不可变记录
+
+	
+
+当时明确记录了什么
+
+
+
+
+RECONSTRUCTED
+
+	
+
+事后根据散文、日志、运行记录重建
+
+	
+
+现有材料能支持怎样的历史解释
+
+
+
+
+PARTIALLY_RECONSTRUCTED
+
+	
+
+部分字段来自原始记录，部分字段事后补全
+
+	
+
+哪些信息有同期证据，哪些是后补推断
+
+关键不在于记录的创建时间，而在于它是否能证明当时确实记录了那个决策。
+
+例如：
+
+运行前保存的 Decision JSON：RECORDED_AT_DECISION_TIME。
+
+运行后从聊天记录还原决策：RECONSTRUCTED。
+
+原始日志有运行参数，但没有记录为什么选择这些参数：参数可标为同期记录，理由应标为事后重建。
+
+不要把整条 Decision 的所有字段都标成同一个可信等级。
+
+2. 建议的 Decision Schema
+YAML
+decision_id: decision_005
+
+provenance:
+  record_status: RECONSTRUCTED
+
+  decision_event_time:
+    earliest: "2026-09-20T06:00:00"
+    latest: "2026-09-20T06:30:00"
+    precision: TIME_WINDOW
+
+  record_created_at: "2026-11-29T..."
+  reconstruction_method: CHAT_AND_RUN_LOG_REVIEW
+
+  source_artifacts:
+    - artifact: chat_log_009
+      supports:
+        - selected_action
+        - stated_reason
+
+    - artifact: run_091
+      supports:
+        - executed_parameters
+        - actual_outcome
+
+  field_provenance:
+    selected_action: DIRECT_CONTEMPORANEOUS_EVIDENCE
+    stated_reason: RECONSTRUCTED_FROM_CHAT
+    expected_outcome: UNKNOWN
+    alternatives_considered: UNKNOWN
+    sop_consulted: UNKNOWN
+
+  hindsight_contamination:
+    status: POSSIBLE
+    notes:
+      - "重建者已知实验结果"
+
+注意两个字段：
+
+decision_event_time：决策实际发生的时间，可以是不确定时间窗。
+
+record_created_at：这个记录真正被创建的时间。
+
+禁止为了让数据整齐而把事后补录的记录伪装成同期记录。
+
+3. 事后补录与事前记录的可信度不是简单的 0.8 和 0.5
+
+我不建议给它们打一个总分，因为可信度取决于具体字段。
+
+例如：
+
+字段
+
+	
+
+事后重建的可信度
+
+
+
+
+实际执行了什么参数
+
+	
+
+如果运行日志完整，可以很高
+
+
+
+
+最终得到了什么结果
+
+	
+
+如果产物完整，可以很高
+
+
+
+
+当时为什么选择这个方案
+
+	
+
+可能较低
+
+
+
+
+当时考虑过哪些替代方案
+
+	
+
+通常较低
+
+
+
+
+当时是否查阅过某条 SOP
+
+	
+
+没有访问日志就无法确认
+
+
+
+
+当时预期会发生什么
+
+	
+
+没有同期记录就无法可靠恢复
+
+特别是“当时是否使用了 SOP”，不能根据最终行动与 SOP 一致就推断为 true。
+
+这正是你担心的事后合理化。
+
+4. F1 必须拆成两个检验
+
+前一轮我给出的 F1 是：
+
+隐藏 SOP 后，历史决策是否发生变化？
+
+现在必须修正。
+
+你手头的五个历史 Decision 都是事后补录，因此它们不能承担完整的 F1 证伪任务。
+
+建议拆成：
+
+F1a：历史可解释性审计
+
+使用事后重建记录，检查：
+
+当时做了什么；
+
+能否找到原始证据；
+
+决策理由是否可以追溯；
+
+是否存在明显的 hindsight contamination。
+
+这可以用你现有五条记录完成。
+
+F1b：前瞻性行为影响审计
+
+从下一次真实决策开始，必须在执行前记录：
+
+当前任务和环境；
+
+检索到的知识；
+
+使用的 SOP；
+
+决策与备选方案；
+
+预期结果；
+
+不确定性；
+
+预算；
+
+事前停止条件。
+
+随后才能比较：
+
+SOP 是否改变决策；
+
+是否改变 Preflight；
+
+是否改变量测；
+
+是否改变实验选择。
+
+只有 F1b 才能用于支持“SOP 改变了 Agent 的实际行为”这个主张。
+
+因此你论文里应该写：
+
+五个历史决策的事后重建用于检查历史决策的可追溯性，不作为 SOP 导致行为改变的因果证据。行为影响的评估从 Decision-Time Recording 启用后开始，使用前瞻性记录。
+
+这是一个很重要的证据等级修正。
+
+C3. 四个固定命令应该如何处理历史 Decision？
+
+不要让 decision 命令把“没有同期记录”和“没有 Decision”混为一谈。
+
+我建议它返回三个层次：
+
+JSON
+{
+  "query": "decision",
+  "result_status": "PARTIAL",
+  "record_counts": {
+    "recorded_at_decision_time": 0,
+    "reconstructed": 5,
+    "partially_reconstructed": 0
+  },
+  "coverage": {
+    "historical_decisions": "RECONSTRUCTED",
+    "prospective_decision_logging": "NOT_STARTED"
+  },
+  "limitations": [
+    "Cannot establish whether SOP was consulted at decision time",
+    "Cannot establish alternatives considered unless contemporaneous evidence exists",
+    "Cannot use reconstructed records as causal evidence of SOP behavioral impact"
+  ]
+}
+
+建议 decision 命令支持：
+
+Plain text
+decision --recent 5
+decision --provenance reconstructed
+decision --provenance recorded
+decision --audit
+
+默认输出应明确区分同期记录和事后重建，不要把两类记录混在同一个列表里。
+
+另外，claim 命令也应遵循类似原则：如果 Claim 的依据来自事后重建的 Decision，就要显示这一来源，不能因为 Claim 本身有合法 Schema 就把它变成同期证据。
+
+C4. 从下一次决策开始，如何确保真正同期记录？
+
+我建议把 Decision 记录变成实验启动前的必经步骤：
+
+Plain text
+任务到达
+   |
+   v
+检索知识与 SOP
+   |
+   v
+创建 Decision 草稿
+   |
+   v
+完成 alternatives / expected outcome / budget
+   |
+   v
+写入不可变 Decision 记录
+   |
+   v
+获得 decision_id
+   |
+   v
+允许启动实验
+   |
+   v
+EvaluationRun 关联 decision_id
+   |
+   v
+实验结束后追加结果，不覆盖原始 Decision
+
+这里有一个硬约束：
+
+实验开始后，不允许修改事前 Decision 的原始内容。
+
+如果实验中途改变了方案，应创建新的 Decision，关联 supersedes 或 continues_from，并记录变更原因。
+
+例如：
+
+YAML
+decision_id: decision_006
+provenance:
+  record_status: RECORDED_AT_DECISION_TIME
+  record_created_at: "..."
+  immutable: true
+
+decision:
+  objective: "Test wheel contact stability"
+  selected_action: "..."
+  alternatives:
+    - "..."
+  expected_observation: "..."
+  stop_condition: "..."
+  allocated_budget_minutes: 10
+
+execution:
+  status: PENDING
+  evaluation_run: null
+
+实验结束后追加：
+
+YAML
+execution:
+  status: COMPLETED
+  evaluation_run: run_092
+  outcome: INCONCLUSIVE
+  completed_at: "..."
+
+这套机制能让你以后区分：
+
+Agent 当时真的预期了什么；
+
+Agent 实际执行了什么；
+
+结果出来后又如何解释。
+
+这比事后写一份非常漂亮的 Decision 报告有价值。
+
+D. 对你的 85 分钟清单做最终调整
+
+你的时间分配总和确实是 85 分钟。但我建议调整一下验收标准，而不是增加时间。
+
+项目
+
+	
+
+原计划
+
+	
+
+我的验收标准
+
+
+
+
+Decision Schema + 回放
+
+	
+
+15 分钟
+
+	
+
+5 条历史记录明确标为 RECONSTRUCTED
+
+
+
+
+EnvSnapshot
+
+	
+
+20 分钟
+
+	
+
+采集成功与失败都可记录，不强求温度可用
+
+
+
+
+四种知识类型
+
+	
+
+10 分钟
+
+	
+
+Observation / Interpretation / Hypothesis / Claim 有明确边界
+
+
+
+
+Budget 三态
+
+	
+
+10 分钟
+
+	
+
+planned / committed / actual 能分别查询
+
+
+
+
+Validity 四维
+
+	
+
+10 分钟
+
+	
+
+四维有独立状态，不能用总分掩盖缺失
+
+
+
+
+四个固定查询命令
+
+	
+
+15 分钟
+
+	
+
+JSON 协议稳定，缺失信息显式报告
+
+
+
+
+R8-P
+
+	
+
+5 分钟
+
+	
+
+SCREENING_ONLY 与正式验证不能混淆
+
+保留85分钟预算
+
+我会再加两个不额外消耗训练预算的验收检查：
+
+用一条故意缺少温度传感器的 EnvSnapshot 测试，确认系统输出 UNKNOWN，没有伪造数值。
+
+用一条 RECONSTRUCTED Decision 测试，确认查询和 F1 报告不会把它算作事前行为证据。
+
+如果这两条过不了，相关机制就不算完成。
+
+E. 我建议这轮新增的三个核心 Schema
+
+不用立即建一个庞大的机制治理子系统。先把三个对象建起来。
+
+1. MechanismRecord
+
+记录机制的版本、目的、适用范围、风险、触发情况、维护成本、最近验证时间和退役状态。
+
+2. MechanismMutation
+
+记录机制的变异体、预期检测结果、实际结果、目标风险和退役原因。
+
+3. DecisionProvenance
+
+记录 Decision 是同期记录、部分重建还是事后重建，以及每个字段的证据来源。
+
+我会把它们与现有对象这样连接：
+
+Plain text
+MechanismRecord
+   ├── PROTECTS ──> FailureMode
+   ├── VALIDATED_BY ──> MechanismMutation
+   ├── APPLIES_TO ──> EnvironmentSnapshot
+   └── SUPERSEDED_BY ──> MechanismRecord
+
+Decision
+   ├── HAS_PROVENANCE ──> DecisionProvenance
+   ├── USES ──> MechanismRecord
+   ├── PRODUCES ──> EvaluationRun
+   └── JUSTIFIED_BY ──> Claim
+
+最后有一个我认为非常重要的原则：
+
+知识库的增长不是进步，机制数量的增加也不是进步。
+
+一个成熟的系统应该允许：
+
+旧 Claim 被反驳；
+
+旧 SOP 被暂停；
+
+旧校验器被替代；
+
+旧变异体被退役；
+
+旧环境假设被宣布失效；
+
+一条曾经重要的知识退出 ACTIVE View。
+
+甚至应该把“成功退役一个不再适用的机制”视为一次正向的工程维护事件。
+
+你的系统下一阶段不应追求从 320 个实体增长到 3000 个实体，而应该追求：在知识规模增长时，Agent 的默认认知路径仍然短、准确、可追溯，而且不会被旧规则绑架。
+
+这才是这套方法论真正需要解决的长期问题。
+
+ChatGPT can make mistakes. Check important info.
+Latest response
+
+
+
+
+Think

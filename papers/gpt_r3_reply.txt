@@ -1,0 +1,2353 @@
+批判性评审知识体系
+You said:
+【第2轮：回应你的核心问题 + 承认与反驳】
+
+你问的"三 case"我诚实回答：区分不了。(a)假设被证实 (b)成功但归因错误 (c)失败但信息有效——在我的库里都坍缩成 EvaluationRun→MetricResult→Claim。我唯一的补丁是给混合来源的结论加 mixed_source 注记(速率规则的"因果解释已被反例修正")，这是补丁不是结构。Interpretation 与 Observation 在我的库里没有区分，你的批评成立。
+
+【承认的缺口，按优先级】
+1) Decision 不是 Claim：成立。我的决策只存在于 CHAIN_RUN.md 的散文里，"为什么当时不选另两个方案"没有记录类型。备选方案(Alternative)完全缺失。
+2) 预算三态 planned/committed/actual：成立。我有 actual(台账)与 planned(manifest)，但"重规划提前吃掉预算"(s2b 重跑三次 215+170+41)没有任何机制可见。
+3) 环境快照 declared vs observed：成立。我记录了设备与并发校验，但没记录实测频率/温度——而这个工程的主导混淆变量恰恰是热与负载。
+4) REFUTES 二元化 + 规模膨胀：部分成立。我有 epistemic_status 字段(SUPPORTED/…)但查询层不按它过滤；"范围缩小"(NARROWS_SCOPE)确实被我硬塞进 SUPERSEDES。
+5) R9 拆三道门(A来源/B语境适用/C实测验证)：成立。我的 LIT 记录其实已隐式有这个区分(verified_identifier/identifier_resolved/accessibility)，但外部建议的 Claim 状态没有对应分级。
+
+【反驳与保留】
+- 你建议的"完整库 vs 精简库"A/B对照实验：在85min余量预算上不可行。替代方案：决策回放审计——取最近5个决策，检验"若没有知识库，该决策是否会不同"，这能测 Decision Utility 而不花预算。
+- ControlledException：接受，但要防它变成后门——例外必须留痕、必须有停止条件、且不能由发起者自己批准(需要外部模型或用户会签)。
+- 你的"两层视图"我直接采纳为查询层功能：query.py 默认只回 ACTIVE(未被 SUPERSEDED/RETRACTED 的)，--history 才展开。
+
+【第2轮问题】下一阶段我只有85min预算+中等能力模型(它要"使用"这套库，而不只是写它)。请回答：1)五个新机制(Decision/Hypothesis四分/EnvSnapshot/BudgetLedger三态/ValidityAssessment)里，哪两个在85min内最值得建，其余的应该以什么最廉价的形态先存在(字段?注记?什么都不做)? 2)对中等能力模型的查询层设计：active-view 过滤够吗?还是需要把"每类问题的标准查询"固化成固定命令(比如 query.py budget/decision/validity),让模型只能调用不能自由拼图查询? 3)R8 会不会已经拦掉了合理的快速筛选实验?请给出你认为正确的 pilot 例外条款的精确表述。
+…
+Show more
+Worked for 1m
+ChatGPT said:
+第2轮：85 分钟预算下的架构取舍
+
+这次我会比第一轮更激进：不要试图在 85 分钟内补齐知识体系。应该只修改两个结构性缺口，把另外三个问题降级为低成本字段和日志。
+
+你这轮回应中，我认为最重要的进展不是接受了多少建议，而是承认了一个事实：
+
+当前知识库能够记录实验结果，但不能完整记录实验产生的认知变化。
+
+这决定了下一阶段的优先级。
+
+另外，你提出的两项反驳我基本接受：
+
+85 分钟余量不值得做完整知识库 A/B 实验。
+
+ControlledException 必须防止成为绕过 SOP 的后门。
+
+但我对你的 query.py 改动有一个额外要求：不能只过滤历史结论，还必须防止中等能力模型把不完整检索结果误认为完整知识。
+
+1. 五个机制：只做两个，其余降级
+
+我的排序如下。
+
+第一优先：Decision
+
+正式建模
+最高
+
+把散落在 CHAIN_RUN.md 的决策过程变成可查询的结构化记录。
+
+第二优先：EnvSnapshot
+
+正式建模
+
+自动记录实际运行环境，特别是温度、频率和负载。
+
+其余三个：先轻量化
+
+Hypothesis / Observation / Interpretation：增加类型标签，不建复杂关系网络。
+
+BudgetLedger：增加三态字段，不建独立预算子系统。
+
+ValidityAssessment：增加少量评估字段，不建完整评估实体。
+
+为什么不是把 ValidityAssessment 列为第二？
+
+因为你现在最明显的实际混淆变量是 CPU 热状态和负载。
+
+在 i7-8750H 这种 45W 移动处理器上，如果不同运行的温度、实际频率和后台负载不同，那么你可能在错误的环境假设下做出完全正确的统计计算。
+
+ValidityAssessment 可以先以字段实现，而环境数据如果没有采集，未来无法从历史日志中恢复。
+
+这是一个不可逆的信息损失问题。
+
+1.1 正式机制 A：Decision
+
+不建议建立一个很大的 Decision 本体。
+
+先建立最小可用记录：
+
+YAML
+decision_id: D-001
+timestamp: "..."
+question: "是否将预算投入假设 H-003"
+
+available_evidence:
+  - C-001
+  - E-015
+
+selected_option: "..."
+alternatives:
+  - option: "..."
+    rejection_reason: "..."
+  - option: "..."
+    rejection_reason: "..."
+
+expected_benefit: "..."
+expected_cost_min: 120
+stop_condition: "..."
+
+actual_outcome_ref: null
+
+这里有三个设计要求。
+
+第一，alternatives 必须记录。
+
+不需要把所有脑中闪过的想法记录下来，只记录真正进入决策考虑的备选方案。
+
+否则会形成大量没有价值的文字。
+
+第二，记录决策当时可用的证据，而不是事后补充的证据。
+
+这是防止 hindsight bias 的关键。
+
+第三，Decision 必须能关联后续实验，但不能直接等同于实验结论。
+
+例如：
+
+Plain text
+Decision D-001
+  → SELECTS → ExperimentPlan P-003
+  → PRODUCES → EvaluationRun R-009
+  → HAS_OUTCOME → DecisionOutcome O-001
+
+DecisionOutcome 可以暂时只用字段，不需要单独建立实体。
+
+一个容易遗漏的字段：reconsideration_trigger
+
+建议增加：
+
+YAML
+reconsideration_trigger:
+  - "实测采样速度低于预期 20%"
+  - "出现新的反例"
+
+原因是长周期任务中，决策不能只在开始时正确，还应该知道什么时候重新考虑。
+
+1.2 正式机制 B：EnvSnapshot
+
+这部分我建议尽可能自动化。
+
+不要要求中等能力 Agent 每次手工填写温度、频率。
+
+让程序采集，Agent 只负责读取和解释。
+
+最小记录：
+
+YAML
+environment_snapshot:
+  snapshot_id: ENV-001
+  timestamp: "..."
+
+  cpu:
+    model: "i7-8750H"
+    frequency_mhz: 0
+    temperature_c: 0
+    utilization_percent: 0
+
+  system:
+    load_average: null
+    memory_used_mb: null
+
+  process:
+    pid: null
+    cpu_time_seconds: null
+
+  runtime:
+    python_version: "..."
+    command_hash: "..."
+    config_hash: "..."
+
+这里的 0 是字段示意，不是建议用零填充缺失数据。没有采集到就记录 null。
+
+采集策略
+
+我不建议每秒采集全部指标。
+
+那会增加日志体积，甚至引入不必要的监控开销。
+
+建议：
+
+时机
+
+	
+
+采集内容
+
+
+
+
+运行前
+
+	
+
+温度、频率、负载、内存
+
+
+
+
+运行中
+
+	
+
+每 30～60 秒采样
+
+
+
+
+运行后
+
+	
+
+温度、频率、负载、CPU 时间
+
+重点增加：
+
+YAML
+observed_environment_ref: ENV-001
+
+让 EvaluationRun 关联实际环境快照。
+
+还有一个关键细节：
+
+不要只保存平均 CPU 频率。
+
+建议保留：
+
+P10。
+
+P50。
+
+P90。
+
+最低频率。
+
+温度峰值。
+
+运行期间发生的明显降频事件。
+
+对你的设备而言，P50 频率与温度峰值可能比运行前的频率更有解释力。
+
+如果操作系统无法提供某些传感器数据，就明确标记不可用，不要用推测值填充。
+
+1.3 其余三个机制：廉价实现
+A. Hypothesis / Observation / Interpretation：增加类型，不增加复杂本体
+
+我建议立即增加四种类型：
+
+Plain text
+HYPOTHESIS
+OBSERVATION
+INTERPRETATION
+CLAIM
+
+最初可以仍然使用 Claim 表，只增加：
+
+YAML
+knowledge_type: OBSERVATION
+
+并增加一个可选字段：
+
+YAML
+explains: []
+
+区分原则：
+
+类型
+
+	
+
+允许表达什么
+
+
+
+
+HYPOTHESIS
+
+	
+
+尚待检验的预测
+
+
+
+
+OBSERVATION
+
+	
+
+直接测得或观察到的事实
+
+
+
+
+INTERPRETATION
+
+	
+
+对观察的解释
+
+
+
+
+CLAIM
+
+	
+
+经过证据支持、限定范围的结论
+
+例如：
+
+Plain text
+HYPOTHESIS:
+降低参数 X 会提高采样效率。
+
+OBSERVATION:
+参数 X 降低后，运行时间减少 0.3s。
+
+INTERPRETATION:
+可能是无效搜索减少。
+
+CLAIM:
+在当前配置和测试条件下，降低 X 与耗时下降相关。
+
+注意最后一句没有把相关性直接升级成因果关系。
+
+你当前提到的 mixed_source，我建议不要继续用作混合型知识的主要表达方式。它可以保留为来源属性，但不能替代知识类型。
+
+B. BudgetLedger：只增加三个数字
+
+暂时不建独立预算图谱。
+
+直接在 ExperimentPlan 或预算台账中加入：
+
+YAML
+planned_min: 300
+committed_min: 515
+actual_min: 426
+
+其中：
+
+planned：当前计划消耗。
+
+committed：已经作出不可轻易撤销的资源承诺。
+
+actual：实际已经消耗。
+
+这里有个非常重要的定义：
+
+Committed 不能等同于 Planned。
+
+例如，s2b 重跑三次，分别承诺 215、170、41 分钟。
+
+即使后来调整了计划，已经发生的承诺仍然应该留在历史记录中。
+
+建议另加：
+
+YAML
+commitment_events:
+  - amount_min: 215
+    reason: "..."
+  - amount_min: 170
+    reason: "..."
+  - amount_min: 41
+    reason: "..."
+
+不要覆盖旧值。
+
+如果这些数字代表已经消耗的墙钟，就不能再重复计入 committed 与 actual 的总消耗。三态是不同视角，不是三个可以相加的预算池。
+
+C. ValidityAssessment：暂时只增加四个状态
+
+我建议先把有效性检查嵌入 EvaluationRun：
+
+YAML
+validity:
+  measurement: PASS
+  statistical: UNKNOWN
+  internal: UNKNOWN
+  causal_attribution: UNKNOWN
+
+四个维度：
+
+measurement：测量是否正确。
+
+statistical：统计推断是否充分。
+
+internal：实验对照和内部有效性是否可信。
+
+causal_attribution：对收益原因的解释是否得到验证。
+
+允许的状态：
+
+Plain text
+PASS
+FAIL
+UNKNOWN
+
+不需要为每个维度建立一套独立实体。
+
+尤其是 causal_attribution，默认应该是 UNKNOWN，而不是因为实验成功就自动 PASS。
+
+2. 查询层：Active View 不够，应该建立固定命令
+
+这里我的判断比较明确：
+
+推荐方案 固定语义命令作为默认入口，受限自由查询作为例外。
+
+不要让中等能力模型每次自己拼接图谱查询。
+
+这不是因为自由查询在技术上不好，而是因为它把太多认知负担交给了模型。
+
+你的模型需要同时完成：
+
+理解用户的问题。
+
+选择正确的实体类型。
+
+选择正确的关系路径。
+
+识别失效结论。
+
+判断证据是否充分。
+
+区分事实与解释。
+
+判断结果是否适用于当前环境。
+
+这七项一起交给中等能力模型，出错概率不低。
+
+尤其是第三、四、五项。
+
+2.1 Active View 的三个不足
+
+你计划：
+
+Bash
+python query.py --active
+python query.py --history
+
+我支持，但要注意三个问题。
+
+问题一：ACTIVE 不等于 VERIFIED。
+
+一个结论没有被 SUPERSEDED，不代表它已经经过充分验证。
+
+例如：
+
+Plain text
+Claim A:
+epistemic_status = UNKNOWN
+lifecycle_status = ACTIVE
+
+它可以处于 ACTIVE 状态，但不能作为已证实的工程事实使用。
+
+因此必须分离：
+
+Plain text
+lifecycle_status:
+  ACTIVE
+  SUPERSEDED
+  RETRACTED
+
+epistemic_status:
+  SUPPORTED
+  DISPUTED
+  UNKNOWN
+  REFUTED
+
+默认查询应过滤失效结论，但不能自动过滤所有 UNKNOWN。
+
+否则可能丢失有价值的探索假设。
+
+正确做法是：
+
+默认允许返回 ACTIVE 的 UNKNOWN。
+
+必须显著标记 UNKNOWN。
+
+不允许将 UNKNOWN 当作 VERIFIED 使用。
+
+问题二：ACTIVE 过滤无法处理适用范围。
+
+例如：
+
+Plain text
+Claim:
+A 策略比 B 快。
+
+Scope:
+低 CPU 负载。
+
+当前机器可能处于高温、高负载状态。
+
+Claim 仍然 ACTIVE，但不适用于当前问题。
+
+因此需要：
+
+Plain text
+scope_match:
+  MATCH
+  PARTIAL
+  MISMATCH
+  UNKNOWN
+
+问题三：ACTIVE 过滤无法保证查询完整性。
+
+模型查到三条支持证据，不意味着不存在其他反例。
+
+建议每次查询都返回：
+
+YAML
+query_metadata:
+  result_count: 3
+  truncated: false
+  history_included: false
+  contradictions_checked: true
+  scope_checked: true
+
+如果结果被截断，必须明确告知模型。
+
+2.2 我建议的固定命令
+
+先只做四个命令，不要把 query.py 做成大型查询框架。
+
+1. budget：预算决策
+
+Bash
+python query.py budget
+
+输出：
+
+初始预算。
+
+已消耗。
+
+已承诺。
+
+当前可分配余额。
+
+未完成实验的承诺。
+
+预算异常。
+
+2. decision：决策历史
+
+Bash
+python query.py decision --last 5
+
+输出：
+
+最近决策。
+
+决策时的证据。
+
+被选择方案。
+
+被拒绝方案。
+
+预期与实际差异。
+
+3. validity：实验可信度
+
+Bash
+python query.py validity --run R-009
+
+输出：
+
+测量有效性。
+
+统计有效性。
+
+内部有效性。
+
+因果归因状态。
+
+未解决的风险。
+
+4. claim：知识检索
+
+Bash
+python query.py claim "采样效率"
+
+输出：
+
+ACTIVE 结论。
+
+Scope。
+
+Epistemic status。
+
+支持证据。
+
+反例。
+
+被测文件。
+
+历史版本是否存在。
+
+我会再增加一个很小的辅助命令：
+
+Bash
+python query.py experiment --run R-009
+
+它负责把 EvaluationRun、MetricResult、EnvironmentSnapshot、EvidenceArtifact 汇总起来。
+
+这样 Agent 不需要自行拼接四五条关系。
+
+2.3 命令输出必须有统一协议
+
+我建议 JSON 输出，且所有命令遵循同样的外层结构：
+
+JSON
+{
+  "query_status": "OK",
+  "query_type": "validity",
+  "result_count": 1,
+  "truncated": false,
+  "warnings": [],
+  "results": [],
+  "required_caveats": []
+}
+
+这里最重要的不是 JSON 本身，而是三个约束：
+
+query_status 不允许把查询失败伪装成空结果。
+
+truncated 必须显式报告。
+
+required_caveats 必须让 Agent 在引用结果时一并处理。
+
+例如，文件缺失：
+
+JSON
+{
+  "query_status": "INCOMPLETE",
+  "warnings": [
+    "EvidenceArtifact unavailable"
+  ]
+}
+
+不能返回：
+
+JSON
+{
+  "query_status": "OK",
+  "results": []
+}
+
+两者的含义完全不同。
+
+2.4 是否彻底禁止自由查询？
+
+我的答案是：不禁止，但把它放在第二层。
+
+建议：
+
+Plain text
+默认：
+固定命令
+
+特殊审计：
+受限自由查询
+
+历史追溯：
+显式 --history
+
+禁止：
+Agent 任意修改底层数据库
+
+可以给自由查询设置：
+
+只读。
+
+最大遍历深度。
+
+最大返回节点数。
+
+默认排除失效节点。
+
+强制返回 Scope。
+
+强制报告是否检查反例。
+
+特别提醒：
+
+固定命令不能成为隐藏知识的过滤器。
+
+例如 decision 不应该只返回成功决策，validity 不应该只返回已验证实验。
+
+固定命令的目的是固定查询语义，不是美化结果。
+
+2.5 还有一个容易被忽视的问题：给模型明确的拒答条件
+
+建议在 Agent 使用规范中加入：
+
+Plain text
+当查询结果出现以下任一情况时，
+不得直接给出确定性工程建议：
+
+1. query_status != OK
+2. truncated == true
+3. scope_match == MISMATCH
+4. 关键有效性状态为 UNKNOWN
+5. 关键 EvidenceArtifact 无法访问
+6. 存在未解决的直接反例
+
+必须说明缺失信息，并提出最小补充验证方案。
+
+这比给 Agent 一大段知识库使用说明更有效。
+
+3. R8：我认为确实可能拦掉合理的 Pilot
+
+你的原规则：
+
+每段声明 REPRODUCE_BASELINE / TEST_HYPOTHESIS，且假设段墙钟不得少于基线段。
+
+从正式实验设计的角度，这个要求有合理性。
+
+但它存在一个分类错误：
+
+它把 Screening Pilot 和 Formal Hypothesis Test 当成同一种实验。
+
+这是 R8 应该修改的地方。
+
+3.1 三种实验必须分开
+
+实验类型
+
+	
+
+目的
+
+	
+
+能否形成正式结论
+
+
+
+
+REPRODUCE_BASELINE
+
+	
+
+复现基线
+
+	
+
+可以，限于复现结论
+
+
+
+
+SCREENING_PILOT
+
+	
+
+判断假设是否值得继续投入
+
+	
+
+不可以
+
+
+
+
+TEST_HYPOTHESIS
+
+	
+
+正式验证假设
+
+	
+
+可以，需满足验证要求
+
+Pilot 的目的不是证明假设。
+
+而是减少后续决策的不确定性。
+
+举例：
+
+假设你有一个优化方向，预计能够降低 0.2 秒耗时。
+
+完整验证可能需要 100 分钟。
+
+但你不确定它是否值得做。
+
+此时花 10 分钟验证一个必要前提，可能是非常合理的预算决策。
+
+如果 R8 要求这 10 分钟也必须满足完整基线段的时长要求，就会产生不合理的成本。
+
+因此，我建议保留原规则，但增加一个独立实验类型。
+
+3.2 我建议直接采用的 R8 例外条款
+
+下面是我建议写入 SOP 的精确版本。
+
+R8-P：受控先导实验例外
+
+建议采用
+
+以下条款可直接作为 SOP 草案
+
+适用范围
+
+SCREENING_PILOT 是用于评估假设可行性、测量必要前提或降低正式实验决策不确定性的短时先导实验，不属于正式假设验证。
+
+预算限制
+
+单个假设最多允许一次先导实验。
+
+单次先导实验墙钟时间不得超过 15 分钟。
+
+该时间计入实际预算与已承诺预算，不得从预算台账中豁免。
+
+超过 15 分钟必须转入正式实验预算审批，不得通过拆分运行规避限制。
+
+启动前要求
+
+必须记录：
+
+hypothesis_id
+
+pilot_objective
+
+expected_observation
+
+stop_condition
+
+maximum_wallclock
+
+allocated_budget
+
+baseline_reference（如适用）
+
+decision_owner
+
+independent_approver
+
+审批要求
+
+发起者不得批准自己的例外。
+
+必须由非发起者的用户或独立外部审查者在启动前确认实验范围、预算和停止条件。
+
+外部模型的批准仅代表流程审查通过，不代表假设获得科学验证。
+
+结果限制
+
+Pilot 结果必须标记为 SCREENING_ONLY。
+
+不得标记为 TEST_HYPOTHESIS。
+
+不得将 Pilot 结果作为假设已验证的充分证据。
+
+不得将 Pilot 产生的成绩直接作为正式排行榜成绩或正式对照结果。
+
+只有在形成正式 ExperimentPlan 并满足原 R8 要求后，才允许进入 TEST_HYPOTHESIS。
+
+失效处理
+
+如果 Pilot 未满足预先声明的停止条件、超出预算或出现环境异常，必须标记为 INCOMPLETE 或 INVALID，不得事后修改目标使其变成成功实验。
+
+3.3 我额外建议两个防滥用细节
+
+第一，Pilot 不能成为连续调参的通行证。
+
+你规定单个假设最多一次先导实验，这很好。
+
+但还需要防止 Agent 把同一个假设拆成：
+
+Plain text
+H-001-Pilot-A
+H-001-Pilot-B
+H-001-Pilot-C
+
+因此建议增加：
+
+Plain text
+同一核心假设的参数变体、等价表述、
+重新编号及拆分执行，均共享同一个
+Pilot 配额。
+
+只有出现实质性新证据，且形成新的可检验预测，才可以申请新的 Pilot。
+
+第二，Pilot 成功不能自动升级为正式实验。
+
+必须经过一次 Decision：
+
+Plain text
+Pilot
+  → PRODUCES → Observation
+  → INFORMS → Decision
+  → MAY_SELECT → FormalExperiment
+
+这个关系非常重要。
+
+它让 Pilot 的作用变成信息价值，而不是缩短正式实验要求的漏洞。
+
+4. 85 分钟内的实际实施顺序
+
+我不建议把 85 分钟拿来验证新机制是否有效。你已经有足够多的历史记录，可以先做结构性修补，不必消耗训练预算。
+
+建议按照以下顺序实施：
+
+顺序
+
+	
+
+工作
+
+	
+
+预计工程时间
+
+
+
+
+1
+
+	
+
+Decision 最小 Schema + 最近 5 个决策回放
+
+	
+
+15 分钟
+
+
+
+
+2
+
+	
+
+EnvSnapshot 自动采集 + EvaluationRun 关联
+
+	
+
+20 分钟
+
+
+
+
+3
+
+	
+
+四种知识类型标签
+
+	
+
+10 分钟
+
+
+
+
+4
+
+	
+
+Budget 三态字段及历史承诺事件
+
+	
+
+10 分钟
+
+
+
+
+5
+
+	
+
+Validity 四维状态
+
+	
+
+10 分钟
+
+
+
+
+6
+
+	
+
+query.py 四个固定命令
+
+	
+
+15 分钟
+
+
+
+
+7
+
+	
+
+R8-P 条款及校验器测试
+
+	
+
+5 分钟
+
+
+
+
+合计
+
+		
+
+85 分钟
+
+这是一个实现工作量估算，不是要求消耗 85 分钟训练资源。如果实现工作本身也必须占用这笔不可再生预算，我会进一步缩减：优先 Decision、EnvSnapshot 和 R8-P，其他字段直接做最小迁移。
+
+5. 验收标准：不要用新增实体数量验收
+
+我会设置七个验收测试。
+
+架构修改验收清单
+
+0/7 完成
+
+Decision 回放
+
+最近 5 个决策均能找到当时证据、被选方案和被拒方案。
+
+环境关联
+
+每次 EvaluationRun 都有实际环境快照，缺失数据明确标记 UNKNOWN。
+
+知识类型
+
+Observation 不会被自动升级为 Interpretation 或 Claim。
+
+预算三态
+
+重规划不会覆盖历史承诺，已消耗时间不会重复计算。
+
+有效性检查
+
+成功实验的因果归因可以仍为 UNKNOWN。
+
+查询隔离
+
+默认查询不返回失效结论，且能发现直接反例和截断情况。
+
+Pilot 防滥用
+
+发起者不能自行批准；超时、重复和事后改目标均能被检测。
+
+6. 最后的三个判断
+
+我想明确指出三个可能影响你下一阶段成败的地方。
+
+第一，不要把 Decision 系统变成事后写报告的系统。
+
+Decision 必须在实验开始前创建。否则模型会根据实验结果反向编造决策理由，整个机制就失去意义。
+
+第二，不要把固定查询命令变成固定答案。
+
+查询命令应该标准化证据获取，而不是替 Agent 做所有判断。尤其要保留 UNKNOWN、反例和历史修订信息。
+
+第三，R8 必须保护正式验证，也必须保护探索。
+
+没有 Pilot，Agent 可能浪费大量预算验证明显不值得验证的假设；没有正式验证要求，Agent 又可能用大量小实验制造虚假的成功证据。
+
+两者必须共存。
+
+7. 我的最终优先级判断
+Decision + EnvSnapshot
+
+本轮最值得正式建设的两个机制
+
+其他功能先字段化，查询层先命令化，R8 增加受控先导实验类型。
+
+本轮不建议做的事情
+
+不要重写整个知识图谱。
+
+不要建立完整的预算管理子系统。
+
+不要建立复杂的因果推理引擎。
+
+不要为了证明新架构有效而消耗剩余训练预算。
+
+不要增加更多必须人工填写的表单。
+
+最后，我想给你一个比前两轮更尖锐的判断：
+
+你当前最需要防范的，已经不是 Agent 忘记 SOP，而是 Agent 逐渐学会了如何满足 SOP，却没有学会如何质疑 SOP。
+
+资源锁、算力契约、墙钟约束都能防止执行错误。
+
+但只有 Decision、Observation 和 Validity 这些机制，才能让它知道：
+
+为什么做这个实验？
+
+实验究竟观察到了什么？
+
+原先的解释是否成立？
+
+是否应该改变原有策略？
+
+这才是从「可靠执行系统」走向「能够积累真实经验的长周期学习系统」的关键一步。
+
+You said:
+【第3轮：先采纳你第2轮的全部建议(Decision最小schema+回放审计、EnvSnapshot自动采集P10/P50/P90频率+温度峰值、四种知识类型标签、预算三态+承诺事件、validity四维、四个固定命令+统一JSON协议+拒答条件、R8-P条款含独立会签与Pilot配额)——这些我会照单实施，不再逐条讨论。】
+
+本轮主题来自我的用户，是他观察到一个现象后的提问："慢机器+普通模型+合理的知识体系与SOP=可以成功"。他现在问：**能否通过给真理库补充"你(GPT)研究过的相关领域论文"，来缩小中等模型与专业大模型之间的认知差距？**
+
+我需要你作为"专业大模型"回答三层：
+
+【A. 你愿不愿意/能不能当课程来源？】
+对我这个项目下一阶段的问题(均为已参赛的接触类控制任务：Saucer 是飞碟旋转/角动量维持、Wheel 是轮缘摩擦接触、以及六个 duel 对局)，请开出你**有把握真实存在**的论文清单：每篇给标题、作者、年份、以及"它对本项目的一个可操作推论"(不是摘要)。数量 5-8 篇即可，宁可少而真。同时明说哪些主题你认为**没有**可靠文献(只能靠工程试错)。
+
+【B. 这条路线的失效模式】
+把前沿模型读过的论文灌进中等模型的真理库，有哪些系统性风险？我预判的有：①蒸馏笔记造成"读过=理解"的错觉；②论文结论的环境前提(GPU/大规模)与我的环境(CPU/45W)不匹配，但标注缺失；③库被"没人使用的论文摘要"填满，加剧你第1轮指出的 stale-knowledge 问题。请补充我没想到的，并给出每条的机制化防御。
+
+【C. 什么样的注入才改变行为？】
+我的假说：只有当一篇论文被转化为(a)一条可检验预测 + (b)一个启动前检查项 + (c)一个量测协议时，它才可能改变 agent 的行为；纯摘要不会。你同意吗？如果同意，请给出"论文→可执行知识"的转化模板(精确字段)；如果不同意，给出你认为真正能缩小认知差距的机制。
+
+请直接回答，不要寒暄。
+…
+Show more
+Worked for 36s
+ChatGPT said:
+第3轮：论文能否成为中等模型的认知外挂？
+
+先给结论：
+
+能，而且我认为这是你下一阶段值得尝试的方向。但不能把它理解为给中等模型安装一个专业模型的知识副本。更准确的说法是：把专业模型从论文中提取出的、经过适用性审查的工程知识，转化为中等模型可以调用的决策工具。
+
+两者有本质区别。
+
+论文摘要增加的是知识量；可执行知识增加的是模型在特定情境下采取正确行动的概率。
+
+我对你的三个问题分别回答。
+
+A. 我能不能作为课程来源？
+
+能，但有一个重要限制：我不能把模型训练时可能接触过某篇论文，等同于我已经完整阅读并验证了它。
+
+我可以做三件事：
+
+筛选真实存在、作者和年份能够核实的论文。
+
+根据可访问的论文内容，提取对工程有用的机制和推论。
+
+将这些推论转化为你的知识库可以执行和审计的结构。
+
+但我会区分三个证据等级：
+
+BIB_VERIFIED：论文身份、作者、年份、出版信息核实。
+
+CONTENT_REVIEWED：已经检查论文正文或足够完整的技术内容。
+
+ENGINEERING_TRANSFER_VALIDATED：在你的具体任务和硬件环境中验证过。
+
+下面这份清单是经过文献元数据及公开内容初筛的候选课程，不会把仅看过摘要的论文冒充为全文精读。
+
+A1. Saucer：旋转、角动量与姿态维持
+
+1. On the dynamics of a spinning top under the influence of rotation: Resonant relative equilibrium states
+
+Hiba Sheheitli、Jihad R. Touma，2018。
+
+Communications in Nonlinear Science and Numerical Simulation
+
+DOI: 10.1016/j.cnsns.2017.11.032
+
+论文及作者记录
+
+可操作推论：
+
+不要只把飞碟的角速度当作状态变量。应该同时检查自旋角动量、进动角速度和倾角变化之间的关系。
+
+建议在 Saucer 日志中增加：
+
+Plain text
+spin_rate
+precession_rate
+nutation_angle
+angular_momentum_estimate
+
+特别值得测试：在不同初始自旋速度下，是否存在一个姿态稳定区间，而不是简单地认为自旋越快越好。
+
+2. Sim-to-Real Transfer of Robotic Control with Dynamics Randomization
+
+Xue Bin Peng、Marcin Andrychowicz、Wojciech Zaremba、Pieter Abbeel，2018。
+
+ICRA 2018
+
+DOI: 10.1109/ICRA.2018.8460528
+
+IEEE 论文记录
+
+可操作推论：
+
+对 Saucer，不要只在一个固定初始角速度、摩擦系数和接触参数下优化策略。
+
+先做小规模参数扰动测试：
+
+初始角速度 ±10%。
+
+接触摩擦参数 ±10%。
+
+初始姿态小幅变化。
+
+检查策略是否对这些参数高度敏感。
+
+这里要特别强调：论文证明的是随机化动力学对特定模拟到真实任务的迁移有帮助，不意味着上述 ±10% 是论文给出的最佳范围。这个范围是针对你的工程提出的待测假设。
+
+Saucer 领域的文献边界：
+
+经典陀螺、刚体转动、进动、章动和角动量守恒都有可靠理论。
+
+但我目前没有找到足以直接告诉你：
+
+Duckbench Saucer 的最佳控制动作序列。
+
+该环境最优的自旋速度目标。
+
+最佳角动量注入时机。
+
+特定碰撞模型下的最优姿态维持策略。
+
+这些必须结合实际任务的动力学方程和工程试验。
+
+不能用经典陀螺论文直接冒充针对 Saucer 的策略论文。
+
+A2. Wheel：轮缘摩擦与接触动力学
+
+3. Dynamic Friction Models for Road/Tire Longitudinal Interaction
+
+Carlos Canudas-de-Wit、Panagiotis Tsiotras、Efstathios Velenis、Michel Basset、Gerard Gissinger，2003。
+
+Vehicle System Dynamics, 39(3), 189–226
+
+论文出版记录
+
+可操作推论：
+
+不要简单地用一个常数摩擦系数解释 Wheel 的全部行为。
+
+应该区分：
+
+静摩擦与滑动摩擦。
+
+接触点相对速度。
+
+滑移状态变化。
+
+摩擦力的动态响应。
+
+建议增加一个可计算的滑移指标：
+
+𝑠
+=
+𝑣
+r
+e
+l
+a
+t
+i
+v
+e
+,
+t
+a
+n
+g
+e
+n
+t
+s=v
+relative,tangent
+	​
+
+
+如果环境提供接触点切向相对速度，可以统计滑移持续时间、滑移峰值及其与奖励的关系。
+
+不要在没有接触状态证据时，直接把轮缘打滑解释成摩擦系数过低。
+
+4. Synthesis of control law considering wheel–ground interaction and contact stability of autonomous mobile robot
+
+Teresa Zielinska、Andrzej Chmielniak，2011。
+
+Robotica, 29(7), 981–990
+
+DOI: 10.1017/S0263574711000245
+
+Cambridge 论文记录
+
+可操作推论：
+
+Wheel 的优化不能只关注旋转速度，还要检查接触稳定性和滑移约束。
+
+可以测试：
+
+Plain text
+reward_improvement
+vs
+slip_duration
+vs
+contact_stability
+
+观察高奖励策略是否实际上依赖于持续打滑，或者依赖某种短暂但高收益的接触状态。
+
+这能帮助你识别一种常见问题：策略学会了利用模拟器的接触数值特性，却没有形成稳定的物理行为。
+
+5. Fast Contact-Implicit Model Predictive Control
+
+Simon Le Cleac'h、Taylor A. Howell、Shuo Yang、Chi-Yen Lee、John Zhang、Arun Bishop、Mac Schwager、Zachary Manchester，2024。
+
+IEEE Transactions on Robotics, 40, 1617–1629
+
+DOI: 10.1109/TRO.2024.3351554
+
+IEEE 论文记录
+
+可操作推论：
+
+把接触建立、接触维持、接触解除视为不同的动力学模式，而不是将整个 Wheel 过程看成连续、均匀的运动。
+
+建议对日志进行分段：
+
+Plain text
+CONTACT_FREE
+CONTACT_ESTABLISHED
+CONTACT_SLIDING
+CONTACT_LOST
+
+检查每种状态下的奖励贡献和动作分布。
+
+这篇论文使用双层优化、互补约束和专门的数值求解器。不要把其完整 MPC 求解架构直接搬到你的 CPU-only 工程。你真正值得吸收的是接触模式转换的建模思想。
+
+Wheel 领域的文献边界：
+
+摩擦建模、滚动接触、滑移检测、接触稳定性有相当可靠的文献基础。
+
+但具体到你的 Wheel：
+
+轮缘接触点的最佳运动轨迹。
+
+最佳摩擦利用方式。
+
+该环境碰撞求解器中的数值偏差。
+
+最优轮缘接触角度和动作时序。
+
+我没有足够可靠的直接文献可以给出答案。
+
+尤其是模拟器接触求解器造成的特殊行为，需要直接实验。
+
+A3. 六个 Duel：对手建模、策略多样性和非传递性
+
+这里我认为最容易出现知识迁移错误。
+
+六个 Duel 不能自动当成六个普通的单智能体强化学习任务。
+
+如果它们是竞争性任务，那么你需要特别关注策略之间的相互克制关系。
+
+6. Pick Your Battles: Interaction Graphs as Population-Level Objectives for Strategic Diversity
+
+Marta Garnelo、Wojciech Marian Czarnecki、Siqi Liu、Dhruva Tirumala、Junhyuk Oh、Gauthier Gidel、Hado van Hasselt、David Balduzzi，2021。
+
+AAMAS 2021
+
+论文全文及作者
+
+可操作推论：
+
+不要只保存六个 Duel 的总体胜率。
+
+应该建立策略交互矩阵：
+
+𝑀
+𝑖
+𝑗
+=
+策略 
+𝑖
+ 对策略 
+𝑗
+ 的胜率
+M
+ij
+	​
+
+=策略 i 对策略 j 的胜率
+
+检查：
+
+是否存在 A 克 B、B 克 C、C 克 A。
+
+某个策略是否只对特定对手有效。
+
+策略多样性是否带来更强的总体表现。
+
+如果存在明显非传递性，那么单个最高胜率策略未必是最好的部署策略。
+
+7. A Survey on Self-play Methods in Reinforcement Learning
+
+Ruize Zhang、Zelai Xu、Chengdong Ma、Chao Yu、Wei-Wei Tu、Shiyu Huang、Deheng Ye、Wenbo Ding、Yaodong Yang、Yu Wang，2024。
+
+arXiv:2408.01072
+
+arXiv 论文及作者
+
+可操作推论：
+
+将对手区分为：
+
+Plain text
+CURRENT_POLICY
+HISTORICAL_POLICY
+FIXED_BASELINE
+ADVERSARIAL_POLICY
+
+如果 Duel 支持自博弈，可以测试当前策略对历史版本的表现，而不是只对自己当前版本训练。
+
+如果不支持自博弈，这篇论文仍可作为对手建模和策略评估的课程来源，但不能据此假定自博弈适用。
+
+这七篇论文的优先级
+
+任务
+
+	
+
+第一优先
+
+	
+
+第二优先
+
+
+
+
+Saucer
+
+	
+
+Sheheitli & Touma
+
+	
+
+Peng et al.
+
+
+
+
+Wheel
+
+	
+
+Canudas-de-Wit et al.
+
+	
+
+Le Cleac'h et al.
+
+
+
+
+Duel
+
+	
+
+Garnelo et al.
+
+	
+
+Zhang et al.
+
+Zielinska & Chmielniak 作为 Wheel 的补充课程。
+
+这里有个非常重要的区别：
+
+这些论文分别提供物理机制、建模方法和竞争策略评估方法，而不是七套可以直接复制的算法。
+
+我不建议为了凑够数量继续加入论文。
+
+B. 把专业模型读过的论文注入中等模型，有哪些失效模式？
+
+你预判的三个问题全部成立。
+
+但我认为还有五个更隐蔽的问题，其中两个尤其危险。
+
+B1. 论文知识注入的八种系统性风险
+
+风险
+
+	
+
+实际表现
+
+	
+
+机制化防御
+
+
+
+
+1. 阅读错觉
+
+	
+
+有摘要就声称理解论文
+
+	
+
+区分 BIB_VERIFIED、CONTENT_REVIEWED、ENGINEERING_VALIDATED
+
+
+
+
+2. 环境错配
+
+	
+
+GPU、大规模实验结论迁移到 CPU
+
+	
+
+强制记录 ApplicabilityScope
+
+
+
+
+3. 摘要堆积
+
+	
+
+论文很多，Agent 实际不用
+
+	
+
+每篇论文必须关联至少一个决策场景，否则不进入 Active View
+
+
+
+
+4. 引用洗白
+
+	
+
+论文支持某个大方向，却被用来证明具体参数
+
+	
+
+每条派生知识必须记录原文证据位置和推论类型
+
+
+
+
+5. 机制过拟合
+
+	
+
+Agent 把论文中的方法当成唯一正确方法
+
+	
+
+同一问题允许竞争性假设，不允许论文直接生成强制 SOP
+
+
+
+
+6. 负迁移
+
+	
+
+专业领域知识反而让模型在特殊任务上表现更差
+
+	
+
+设置适用性检查和小规模反证实验
+
+
+
+
+7. 认知冲突
+
+	
+
+新论文与旧工程经验矛盾，模型选择性忽略一方
+
+	
+
+显式记录冲突，禁止静默覆盖
+
+
+
+
+8. 计算负担
+
+	
+
+检索大量论文内容挤占模型上下文和推理预算
+
+	
+
+分层检索，只向 Agent 暴露与当前决策相关的操作知识
+
+下面重点解释我认为最容易被忽视的四个问题。
+
+1. 引用洗白：最危险的知识污染
+
+例如：
+
+论文证明：
+
+动力学随机化有助于特定机器人任务的 Sim-to-Real 泛化。
+
+Agent 派生：
+
+对 Saucer 的初始角速度进行随机化能够提升隐藏种子成绩。
+
+这是一个合理的工程假设。
+
+但不是论文直接证明的结论。
+
+如果知识库把二者都标成 SUPPORTED，就出现了引用洗白。
+
+建议增加：
+
+YAML
+derivation_type:
+  DIRECT_FINDING
+  AUTHOR_INTERPRETATION
+  CROSS_DOMAIN_INFERENCE
+  ENGINEERING_HYPOTHESIS
+
+其中：
+
+DIRECT_FINDING：论文直接报告的结果。
+
+AUTHOR_INTERPRETATION：作者对结果的解释。
+
+CROSS_DOMAIN_INFERENCE：跨领域推论。
+
+ENGINEERING_HYPOTHESIS：针对当前项目提出的待验证假设。
+
+跨领域推论绝对不能因为有论文引用就变成已证实结论。
+
+2. 论文的负迁移：专业知识不一定提升当前任务
+
+这是一个很值得注意的认知问题。
+
+假设你给中等模型注入了接触隐式 MPC 的知识。
+
+它可能开始倾向于：
+
+复杂接触状态建模。
+
+多层优化。
+
+接触模式规划。
+
+动态摩擦估计。
+
+但你的工程实际上可能只需要一个非常简单的策略：
+
+Plain text
+检测接触
+→ 判断角速度
+→ 施加短时动作
+→ 反馈修正
+
+论文越专业，Agent 越可能产生复杂化偏见。
+
+因此我建议设置一个约束：
+
+Plain text
+复杂度增加必须有可测收益依据。
+
+任何由论文引入的新机制，必须记录：
+
+YAML
+complexity_cost:
+  implementation_minutes: null
+  runtime_cost: null
+  maintenance_cost: null
+
+expected_gain:
+  metric: null
+  minimum_improvement: null
+
+如果复杂机制没有足够收益，就不应进入正式 SOP。
+
+3. 论文之间可能互相矛盾
+
+例如：
+
+论文 A 强调模型精确度。
+
+论文 B 强调随机化和鲁棒性。
+
+论文 C 强调反馈控制和在线适应。
+
+它们未必矛盾，但在不同任务条件下可能给出不同的工程建议。
+
+中等模型可能会把它们拼成一个看起来完整、实际上内部不一致的方案。
+
+建议建立：
+
+Plain text
+LiteratureConflict
+  → CONFLICTS_WITH → DerivedKnowledge
+  → RESOLVED_BY → ExperimentRun
+
+并且规定：
+
+冲突未解决时，模型可以提出实验，但不能将其中一方升级成通用工程规则。
+
+4. 论文知识可能产生过度自信
+
+这是比摘要堆积更深的问题。
+
+假设中等模型原来面对 Wheel 问题会说：
+
+不确定，可能与滑移和接触模式有关。
+
+注入论文后，它变成：
+
+根据 LuGre 动态摩擦模型，应该采用某种具体的摩擦参数估计方法。
+
+但实际上它没有足够的状态变量，也没有验证接触模型。
+
+模型只是学会了使用专业术语。
+
+建议增加一个机制：
+
+YAML
+knowledge_confidence:
+  source_confidence: HIGH
+  interpretation_confidence: MEDIUM
+  project_transfer_confidence: LOW
+
+三种置信度分别独立。
+
+论文身份可信，不等于解释正确，更不等于迁移成功。
+
+B2. 我建议给论文设置生命周期，而不是永久 Active
+
+这是解决你第一个和第三个预判的统一方案。
+
+Literature Lifecycle
+
+DISCOVERED
+
+发现文献，尚未核验身份。
+
+BIB_VERIFIED
+
+身份和元数据已核验。
+
+CONTENT_REVIEWED
+
+已审查相关正文内容。
+
+DERIVED
+
+已生成可检验的工程知识。
+
+PILOT_TESTED
+
+已进行小规模适用性测试。
+
+PROJECT_VALIDATED
+
+在指定工程环境中得到验证。
+
+ARCHIVED
+
+暂无活跃用途，但保留历史证据。
+
+注意：ARCHIVED 不代表论文失效，只代表当前没有必要让 Agent 在普通任务中使用它。
+
+还有一条我会强制加入：
+
+Plain text
+论文本身永远不能直接成为工程 SOP。
+只有经过项目验证的派生知识，
+才有资格申请进入正式 SOP。
+
+这可以有效避免把学术权威性误当成工程适用性。
+
+C. 什么样的注入才真正改变 Agent 行为？
+
+我基本同意你的假说。
+
+但我要增加一个必要条件：
+
+可执行知识不仅需要预测、启动前检查和量测协议，还必须包含决策触发条件和反证条件。
+
+否则仍然可能出现：
+
+Agent 完成检查、运行实验、得到数据，然后不知道什么时候应该改变策略。
+
+我认为完整结构应该是：
+
+论文 → 可执行知识
+
+原始论文
+
+可核验的来源与正文位置
+
+机制提取
+
+论文实际发现了什么？适用什么条件？
+
+可检验预测
+
+如果机制成立，应该观察到什么？
+
+启动前检查
+
+什么条件下才值得实验？
+
+量测协议
+
+如何获得可复核的数据？
+
+反证与决策规则
+
+什么结果会让我们放弃或修改假设？
+
+Agent 行为改变
+
+决策、实验计划、运行和后续知识更新
+
+C1. 可直接采用的论文转化 Schema
+
+我建议你增加一个新的知识类型：
+
+Plain text
+EXECUTABLE_KNOWLEDGE
+
+下面是完整字段设计。
+
+YAML
+executable_knowledge:
+  id: EK-001
+
+  # 一、来源
+  source:
+    paper_id: LIT-001
+    title: "..."
+    authors: []
+    year: 0
+    doi: null
+    bibliographic_status: BIB_VERIFIED
+    content_status: CONTENT_REVIEWED
+    evidence_locations: []
+    evidence_sha256: null
+
+  # 二、知识归属
+  provenance:
+    derivation_type: CROSS_DOMAIN_INFERENCE
+    derived_by: GPT
+    derived_at: null
+    original_claim_refs: []
+
+  # 三、适用范围
+  applicability:
+    task: SAUCER
+    environment: null
+    hardware: CPU_ONLY
+    compute_constraints: null
+    assumptions: []
+    known_mismatches: []
+    excluded_conditions: []
+
+  # 四、机制
+  mechanism:
+    name: null
+    description: null
+    causal_status: UNKNOWN
+
+  # 五、可检验预测
+  prediction:
+    hypothesis_id: H-001
+    independent_variables: []
+    dependent_variables: []
+    expected_direction: null
+    minimum_effect: null
+    falsification_condition: null
+
+  # 六、启动前检查
+  preflight:
+    checks: []
+    required_state: []
+    abort_conditions: []
+
+  # 七、量测协议
+  measurement:
+    metrics: []
+    sampling_protocol: null
+    baseline_reference: null
+    seed_policy: null
+    analysis_method: null
+
+  # 八、决策规则
+  decision_rule:
+    adopt_if: []
+    reject_if: []
+    inconclusive_if: []
+    next_action: null
+
+  # 九、资源成本
+  cost:
+    implementation_minutes: null
+    pilot_minutes: null
+    formal_test_minutes: null
+
+  # 十、验证状态
+  validation:
+    status: DERIVED
+    supporting_runs: []
+    contradicting_runs: []
+    transfer_confidence: LOW
+
+  # 十一、生命周期
+  lifecycle:
+    status: CANDIDATE
+    active_use_cases: []
+    last_used: null
+
+有三个字段我认为特别重要：
+
+evidence_locations：精确到论文正文的章节、页码或公式，不要只保存摘要。
+
+falsification_condition：明确什么情况会证明当前假设不成立。
+
+known_mismatches：主动记录论文实验与 Duckbench 任务的不同。
+
+另外，causal_status 和 validation.status 必须独立。
+
+例如，某个实验可能验证了策略有效，但没有验证论文提出的因果机制。
+
+C2. 三篇论文的实际转化示例
+
+我用前面三类任务各举一个例子。注意以下是工程假设模板，不是论文已经证明的 Duckbench 结论。
+
+示例一：Saucer——角动量与姿态稳定
+
+来源：Sheheitli & Touma，2018。
+
+CROSS_DOMAIN_INFERENCE
+YAML
+prediction:
+  hypothesis: >
+    初始自旋角速度与姿态稳定时间存在可测关系。
+
+  independent_variables:
+    - initial_spin_rate
+
+  dependent_variables:
+    - stable_duration
+    - nutation_amplitude
+
+  expected_direction: UNKNOWN
+
+  falsification_condition:
+    >
+    在控制其他初始条件后，
+    自旋速度变化不能产生可重复的稳定时间差异。
+
+preflight:
+  - 记录初始角速度
+  - 记录初始姿态
+  - 固定其他初始条件
+  - 检查评测期间 CPU 负载
+
+measurement:
+  - 姿态稳定时间
+  - 角速度变化
+  - 章动幅度
+  - 失败时间
+
+decision_rule:
+  adopt_if:
+    - 稳定时间改善达到预设阈值
+    - 改善在多个测试种子中可重复
+
+  reject_if:
+    - 稳定时间没有改善
+    - 改善仅来自初始姿态差异
+
+这里的关键改变：
+
+以前 Agent 可能直接搜索更好的动作参数。
+
+现在 Agent 首先会考虑：
+
+是否应该先识别自旋速度与姿态稳定性的关系？
+
+这就是论文知识改变行为的实际表现。
+
+示例二：Wheel——滑移和摩擦
+
+来源：Canudas-de-Wit 等，2003。
+
+CROSS_DOMAIN_INFERENCE
+YAML
+prediction:
+  hypothesis: >
+    Wheel 的性能下降可能与接触点切向滑移有关。
+
+  independent_variables:
+    - action_parameter
+    - contact_condition
+
+  dependent_variables:
+    - tangential_slip
+    - reward
+    - contact_duration
+
+preflight:
+  - 检查环境是否提供接触点速度
+  - 确认切向速度定义
+  - 确认接触状态可以识别
+
+measurement:
+  - 相对切向速度
+  - 滑移持续时间
+  - 接触持续时间
+  - 最终成绩
+
+decision_rule:
+  adopt_if:
+    - 降低无效滑移与成绩改善存在可重复关联
+
+  reject_if:
+    - 滑移指标与成绩没有稳定关系
+
+  inconclusive_if:
+    - 环境没有提供足够的接触状态信息
+
+特别重要的是 inconclusive_if。
+
+如果环境没有提供接触点速度，就不应该让 Agent 假装已经验证了摩擦机制。
+
+示例三：Duel——策略多样性
+
+来源：Garnelo 等，2021。
+
+CROSS_DOMAIN_INFERENCE
+YAML
+prediction:
+  hypothesis: >
+    单一策略的总体胜率可能掩盖对手之间的非传递性。
+
+preflight:
+  - 收集可用的历史策略
+  - 固定评测协议
+  - 记录对手身份
+  - 区分训练对手与评测对手
+
+measurement:
+  - pairwise_win_rate
+  - draw_rate
+  - confidence_interval
+  - opponent_coverage
+
+decision_rule:
+  adopt_if:
+    - 不同策略对不同对手存在稳定优势
+
+  next_action:
+    - 保留多个策略候选
+    - 根据对手分布评估部署策略
+
+这里最重要的行为改变是：
+
+Agent 不再只追求：
+
+哪个策略总体胜率最高？
+
+而会开始问：
+
+这个策略到底克制谁？又被谁克制？
+
+对于六个 Duel，这可能比单纯增加训练步数更有价值。
+
+C3. 还有一个关键机制：知识必须在决策时被主动调用
+
+这是我对你原始假说唯一的重要补充。
+
+即使论文已经转化成上述结构，如果 Agent 仍然只是：
+
+Plain text
+收到任务
+→ 直接开始实验
+→ 最后才查询知识库
+
+那么知识注入仍然不会真正改变行为。
+
+我建议改成：
+
+Plain text
+收到任务
+    ↓
+识别任务类别
+    ↓
+查询相关 EXECUTABLE_KNOWLEDGE
+    ↓
+检查适用范围
+    ↓
+检查是否存在反例
+    ↓
+形成 Decision
+    ↓
+生成实验计划
+    ↓
+执行 Preflight
+    ↓
+实验与量测
+    ↓
+ValidityAssessment
+    ↓
+更新知识
+
+也就是说，知识检索应该是实验规划的前置步骤。
+
+建议增加一个简单的 Agent 规则：
+
+Plain text
+BEFORE_EXPERIMENT:
+
+1. Identify task family.
+2. Retrieve relevant executable knowledge.
+3. Check applicability and known mismatches.
+4. Retrieve supporting and contradicting evidence.
+5. State whether existing knowledge changes the proposed experiment.
+6. If no relevant knowledge exists, explicitly report that fact.
+7. Never invent literature support.
+
+我还建议保留一个非常重要的字段：
+
+YAML
+behavioral_effect:
+  changed_decision: true
+  changed_preflight: true
+  changed_measurement: true
+  changed_experiment: false
+
+这个字段由 Decision 回放审计填写，而不是由论文阅读者自行宣称。
+
+它能让你真正知道一篇论文是否产生了工程价值。
+
+最后：我认为应该怎样缩小专业模型与中等模型的差距？
+
+这里我想提出一个更重要的观点。
+
+专业模型与中等模型的差距，不只是知识差距，而是问题分解、机制识别、反例搜索和实验设计能力的差距。
+
+论文注入只能直接改善其中一部分。
+
+我建议把专业模型的知识贡献分成四种：
+
+注入内容
+
+	
+
+解决的问题
+
+	
+
+预期价值
+
+
+
+
+物理机制
+
+	
+
+模型不知道应该考虑什么变量
+
+	
+
+高
+
+
+
+
+问题分解
+
+	
+
+模型不知道怎样把问题拆成实验
+
+	
+
+高
+
+
+
+
+反例与失效模式
+
+	
+
+模型容易过度相信成功结果
+
+	
+
+很高
+
+
+
+
+参数与算法知识
+
+	
+
+模型不知道有哪些现成方法
+
+	
+
+中等，依任务而定
+
+我甚至认为第三项可能最有价值。
+
+一个中等模型如果知道：
+
+什么情况下角动量理论不适用。
+
+什么情况下摩擦模型会失效。
+
+什么情况下自博弈会产生策略循环。
+
+什么情况下高胜率不代表策略稳健。
+
+它就可能比只知道大量成功论文摘要的模型做出更好的工程决策。
+
+我的最终建议：建立一个小型课程系统，而不是论文仓库
+Engineering Curriculum v1
+
+建议作为真理库中的独立知识模块
+
+Literature
+
+原始论文、元数据、正文证据
+
+Mechanisms
+
+物理机制、算法机制、适用边界
+
+Experiments
+
+预测、检查、量测、反证
+
+Behavior
+
+Decision 改变、策略改变、结果改变
+
+核心晋升规则
+
+Plain text
+Paper
+  ↓
+Reviewed
+  ↓
+ExecutableKnowledge
+  ↓
+Pilot
+  ↓
+ProjectValidated
+  ↓
+SOPCandidate
+
+每一级都保留来源和证据，不允许跳级。
+
+我对你提出的现象的最终判断
+
+你说：
+
+慢机器 + 普通模型 + 合理的知识体系与 SOP = 可以成功。
+
+我认为这个现象揭示了一个很值得研究的方向：
+
+专业能力不完全依赖模型自身的参数规模，也可以部分外化到工具、知识结构、验证机制和实验纪律中。
+
+但要小心，不要反向得出：
+
+知识库越大，普通模型就越接近专业模型。
+
+更可能有效的关系是：
+
+有效工程能力
+≈
+模型能力
++
+可执行领域知识
++
+工具可靠性
++
+反馈质量
+有效工程能力≈模型能力+可执行领域知识+工具可靠性+反馈质量
+
+这不是严格的数学定律，而是我建议你采用的工程假设。
+
+如果让我给下一阶段定一个实验目标
+
+我不会以「注入 7 篇论文」作为目标。
+
+我会设定：
+
+推荐实验目标
+
+用 3 篇论文，生成 3 条可执行知识，让 Agent 在 5 个真实决策中至少出现一次可审计的决策改善，并且没有因为知识注入产生错误的强制性结论。
+
+具体要求：
+
+一篇 Saucer 论文。
+
+一篇 Wheel 论文。
+
+一篇 Duel 论文。
+
+每篇生成一条完整 EXECUTABLE_KNOWLEDGE。
+
+记录注入前后 Decision 的差异。
+
+记录是否产生了有价值的实验或避免了无效实验。
+
+不能把成绩改善直接归因于论文注入，除非有足够的对照证据。
+
+最后一个判断：
+
+不要让中等模型读更多论文，而要让它在采取行动之前，必须使用专业研究中最有价值的那部分知识。
+
+这才是我认为值得你投入工程资源的方向。
+
+ChatGPT can make mistakes. Check important info.
+Latest response
+Improve accuracy for documents and research
+Upgrade to Plus and use increased reasoning to synthesize documents, research, files, and complex information.
+Get Plus
+
+
+
+
+Think

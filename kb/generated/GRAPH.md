@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 320 · relations: 266 · types: 33
+Entities: 329 · relations: 278 · types: 33
 
 ## Claims and their evidence
 
@@ -55,6 +55,8 @@ Entities: 320 · relations: 266 · types: 33
   - ← RES:omp_st_s2c:8_71 (MetricResult: omp_st_s2c best-half on 8-71)
   - ← RES:omp_st_s2c:8_39 (MetricResult: omp_st_s2c best-half on 8-39)
   - ← RES:omp_st_s2c:0_7 (MetricResult: omp_st_s2c best-half on 0-7)
+  - ← RES:tail:s2c (MetricResult: the full distribution of the submitted policy, not its best half)
+  - ← RES:tail:s2b (MetricResult: the same full distribution for the previous stage (s2b))
 - **CLM:K26:budget** — On a slow machine, spend the budget on the hypothesis, not on re-deriving known baselines *(SUPPORTED)*
   - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
 - **CLM:K26:citations** — the external advice's citations are real, but a quarter of its identifier strings do not resolve *(SUPPORTED)*
@@ -70,6 +72,8 @@ Entities: 320 · relations: 266 · types: 33
   - ← LIT:cite:intel_337344 (LiteratureSource: 8th and 9th Generation Intel Core Processor Families Datasheet, Vol. 1, 337344-005, Section 5.1.2 / 5.2)
 - **CLM:K26:interference** — On this box the agent's own evaluations are the dominant source of training slowdown *(SUPPORTED)*
   - ← RES:rate:interference (MetricResult: worst per-iteration rate while evaluations ran)
+- **CLM:K26:methodology** — does this framework actually improve agent decision quality? *(UNKNOWN)*
+- **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED)*
 - **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED)*
   - ← RES:rate:floor (MetricResult: P90 floor rate of the steps training)
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
@@ -77,6 +81,9 @@ Entities: 320 · relations: 266 · types: 33
 - **CLM:K26:select** — Do not pick a checkpoint on the pool you report from *(SUPPORTED)*
   - ← RES:select:pick (MetricResult: how much worse the 8-71-selected candidate is)
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
+- **CLM:K26:tail** — the leaderboard's best-half metric hides that the submitted policy fails about 6% of seeds *(SUPPORTED)*
+  - ← ART:tail:s2c (EvidenceArtifact: the full seed distribution of the s2c policy (64 seeds))
+  - ← RES:tail:s2c (MetricResult: the full distribution of the submitted policy, not its best half)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -137,7 +144,7 @@ Entities: 320 · relations: 266 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 37
+- Claim: 40
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -146,8 +153,8 @@ Entities: 320 · relations: 266 · types: 33
 - Decision: 8
 - Environment: 2
 - EvaluationProtocol: 7
-- EvaluationRun: 24
-- EvidenceArtifact: 28
+- EvaluationRun: 25
+- EvidenceArtifact: 29
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
@@ -156,10 +163,10 @@ Entities: 320 · relations: 266 · types: 33
 - Learner: 1
 - LearningActivity: 8
 - LearningObjective: 1
-- LearningResource: 7
+- LearningResource: 9
 - LiteratureSource: 26
 - MetricDefinition: 6
-- MetricResult: 24
+- MetricResult: 26
 - Observation: 34
 - ResearchSession: 1
 - RewardVersion: 7

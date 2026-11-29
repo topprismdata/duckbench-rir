@@ -1,0 +1,55 @@
+# The normative source for this method framework.
+# The paper (papers/methodology-sop.md) explains WHY; this package says WHAT and HOW.
+# If they disagree, this package wins -- and the disagreement is a defect to report.
+methodology:
+  id: constrained-agent-engineering
+  version: 0.2.0
+  status: EXPERIMENTAL
+
+paper:
+  path: papers/methodology-sop.md
+  sha256: null            # refreshed by scripts/kb/refresh_refs.py
+
+review:
+  path: papers/gpt-methodology-review.md
+  sha256: null
+
+agent_entry:
+  path: AGENT_INSTRUCTIONS.md
+  sha256: null
+
+components:
+  knowledge_ledger:
+    path: kb/data
+    validator: scripts/kb/validate.py
+    auditor: scripts/kb/refresh_refs.py
+    query: scripts/kb/query.py
+  citation_gate:
+    path: scripts/kb/verify_citations.py
+  tail_report:
+    path: .work/tail_risk_report.py
+  compute_contract:
+    path: scripts/rl/run_manifest.json
+    validator: scripts/rl/validate_budget.py
+    mutation_tests: scripts/rl/test_budget_gates.py
+    lock_wrapper: scripts/rl/run_with_lock.sh
+  runtime_lock:
+    path: ~/.omp/agent/extensions/resource-guard.ts
+  honesty_rules:
+    path: ~/.omp/agent/rules/enforce-budget-contract.md
+    path2: ~/.omp/agent/rules/external-advice-sourcing.md
+
+content_types: [Observation, Interpretation, Hypothesis, NormativeRule]
+review_identities: [SELF_REVIEWED, CROSS_MODEL_CHALLENGED, INDEPENDENTLY_VERIFIED]
+claim_types: [PERFORMANCE_CLAIM, METHODOLOGY_EFFECTIVENESS_CLAIM]
+evidence_states: [AVAILABLE, UNSUPPORTED, UNAVAILABLE, STALE, INVALID, UNKNOWN]
+
+# What the framework has NOT established. Keep this honest and in the same file as the
+# rules, so nobody reads the rules without reading the limits.
+not_established:
+  - claim: "the framework improves agent performance in general"
+    status: NOT_ESTABLISHED
+    falsification: papers/methodology-sop.md#7
+  - claim: "injected literature changes decisions for the better"
+    status: NOT_ESTABLISHED
+    falsification: F1/M0-M1-M2-E protocol, not yet run
