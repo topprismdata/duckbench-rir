@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 330 · relations: 544 · types: 33
+Entities: 334 · relations: 547 · types: 33
 
 ## Claims and their evidence
 
@@ -136,6 +136,9 @@ Entities: 330 · relations: 544 · types: 33
 - **CLM:K26:tail** — the leaderboard's best-half metric hides that the submitted policy fails about 6% of seeds *(SUPPORTED)*
   - ← ART:tail:s2c (EvidenceArtifact: the full seed distribution of the s2c policy (64 seeds))
   - ← RES:tail:s2c (MetricResult: the full distribution of the submitted policy, not its best half)
+- **CLM:K26:two-instantiations** — the method was instantiated twice, independently, and both instances produced isomorphic failures *(SUPPORTED)*
+  - ← ART:r29:verdicts (EvidenceArtifact: the archived GPT verdicts of the second instantiation)
+  - ← ART:r29:literature (EvidenceArtifact: the verified literature pages of the second instantiation)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -214,7 +217,7 @@ Entities: 330 · relations: 544 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 40
+- Claim: 41
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -224,7 +227,7 @@ Entities: 330 · relations: 544 · types: 33
 - Environment: 2
 - EvaluationProtocol: 7
 - EvaluationRun: 25
-- EvidenceArtifact: 29
+- EvidenceArtifact: 31
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
@@ -233,7 +236,7 @@ Entities: 330 · relations: 544 · types: 33
 - Learner: 1
 - LearningActivity: 8
 - LearningObjective: 1
-- LearningResource: 9
+- LearningResource: 10
 - LiteratureSource: 26
 - MetricDefinition: 6
 - MetricResult: 26

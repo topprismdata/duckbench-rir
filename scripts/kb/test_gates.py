@@ -42,5 +42,35 @@ cases.append(("assessment without evidence", lambda kb: edit(kb / "data/relation
 cases.append(("learning activity without performer", lambda kb: edit(kb / "data/relations.jsonl",
     lambda ls: ls.__setitem__(slice(None), [r for r in ls if not (r["from"] == "LA:read-literature" and r["relation"] == "PERFORMED_BY")]))))
 
+# R10 (claim separation): a methodology-effectiveness claim may not be marked supported without a
+# controlled comparison and a blinded review. This case was a one-off bash mutation before; it is
+# a standing test now, so a future change to validate.py cannot quietly turn R10 into a no-op.
+def _mark_methodology_supported(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "CLM:K26:methodology":
+                e["data"]["epistemic_status"] = "SUPPORTED"
+                e["data"]["evidence_level"] = "SUPPORTED"
+    edit(kb / "data/knowledge.jsonl", fn)
+
+
+cases.append(("methodology claim marked supported without a controlled comparison / blinded review",
+              _mark_methodology_supported))
+
+# and the other half: claiming the evidence exists when it does not (dangling evidence ids)
+def _fake_evidence_ids(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "CLM:K26:methodology":
+                e["data"]["epistemic_status"] = "SUPPORTED"
+                e["data"]["evidence_level"] = "SUPPORTED"
+                e["data"]["evidence_provided"] = ["controlled_comparison", "blinded_review"]
+                e["data"]["controlled_comparison_id"] = "CLM:does-not-exist"
+                e["data"]["blinded_review_id"] = "CLM:also-does-not-exist"
+    edit(kb / "data/knowledge.jsonl", fn)
+
+
+cases.append(("methodology claim cites evidence ids that do not exist", _fake_evidence_ids))
+
 ok = all(run_case(n, m) for n, m in cases)
 sys.exit(0 if ok else 1)

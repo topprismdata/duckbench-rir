@@ -116,6 +116,16 @@ def main():
                     errors.append(f"{e['id']}: METHODOLOGY_EFFECTIVENESS_CLAIM is marked {status} "
                                   f"but evidence_provided lacks {sorted(missing)} (a rank, a single "
                                   f"success or perfect rule compliance cannot stand in for them)")
+                # naming evidence is not the same as having it: the cited ids must exist
+                if status in ("SUPPORTED", "VERIFIED", "CONFIRMED"):
+                    for key in ("controlled_comparison_id", "blinded_review_id"):
+                        ref = d.get(key)
+                        if not ref:
+                            errors.append(f"{e['id']}: METHODOLOGY_EFFECTIVENESS_CLAIM is marked "
+                                          f"{status} but names no {key}")
+                        elif ref not in ids:
+                            errors.append(f"{e['id']}: {key} points at {ref}, which does not exist "
+                                          f"in the ledger")
                 if missing and status not in ("SUPPORTED", "VERIFIED", "CONFIRMED"):
                     # not an error: an honest NOT_ESTABLISHED claim records what is still missing
                     d.setdefault("evidence_still_missing", sorted(missing))
