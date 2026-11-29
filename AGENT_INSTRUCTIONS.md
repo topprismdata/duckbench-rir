@@ -59,14 +59,19 @@
 
 | 账本 | 记什么 | 谁是权威 |
 |---|---|---|
-| **MLflow**（`mlruns/`，`scripts/rl/track_run.py`） | **运行账本**：每段训练的 params（config/seed/init/purpose/target_steps）、metrics（iters、墙钟、速率 P50/P90、三池 best-half 与全分布）、artifacts（训练日志、门禁 JSON、submission） | 运行的**事实**：跑了什么、参数是什么、结果多少 |
-| **知识账本**（`kb/data/*.jsonl`） | **真理层**：结论、证据链、适用范围、可反驳关系、内容哈希、验证状态 | **知识**的权威：什么被主张了、证据在哪、能外推多远 |
+| **MLflow**（`mlflow.db`，SQLite 后端；`scripts/rl/track_run.py` 写入） | **运行账本**：每段训练的 params（config/seed/init/purpose/target_steps）、metrics（iters、墙钟、速率 P50/P90、三池 best-half 与全分布）、artifacts（训练日志、门禁 JSON、submission） | 运行的**事实**：跑了什么、参数是什么、结果多少 |
+| **知识账本**（`kb/data/*.jsonl`） | **可审计知识账本**：结论、证据链、适用范围、可反驳关系、内容哈希、验证状态 | **知识**的权威：什么被主张了、证据在哪、能外推多远 |
 
 **边界规则**：
 1. MLflow 里**不放 Claim**。它记数字与文件，不记结论。
 2. 知识账本把 MLflow 的 `run_id`（和 `uri`）当作**又一个 artifact 引用**记下来——两个账本由这一条边相连。
 3. **墙钟的权威仍是预算台账**（`duck-rl/budget-ledger.jsonl`），MLflow 的 runtime 只是信息。
 4. 比较两段训练用 `python scripts/rl/track_run.py --compare <labelA> <labelB>`：它打印 **best-half 与全分布并排**（因为榜位口径会藏住尾部）。
+5. 每个 MLflow run 还带**产生它的代码版本**（commit SHA / 分支 / 脚本名），因为脚本在 `import mlflow` 之前设了 `GIT_PYTHON_GIT_EXECUTABLE`。
+
+> **环境变更（跨 agent）**：MLflow 已进 `duck-rl/pyproject.toml` 的依赖（`mlflow==3.18.0`）并锁进 `duck-rl/uv.lock`。
+> 也就是说**你跑 `uv sync` 会一并装上它**（这会改变你的 venv 体积，属预期）。
+> 如果你在别处重建环境：`uv sync` 之后 `python -c "import mlflow"` 应当成功；若被裁剪过，重新 `uv pip install --python duck-rl/.venv/Scripts/python.exe "mlflow==3.18.0"`。
 
 ## 5. 做实验之前（BEFORE_EXPERIMENT，强制）
 

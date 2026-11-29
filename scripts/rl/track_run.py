@@ -28,9 +28,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import sys
+
+# GitPython (used by mlflow to stamp the code version onto every run) needs to be told which
+# git executable to trust on this machine, and it must be set BEFORE mlflow is imported.
+# Without it every run logs "Bad git executable" and the run carries no commit SHA -- i.e. the
+# run ledger would not know which code produced the numbers.
+_GIT_DIR = r"C:\Program Files\Git\cmd"
+if os.path.isdir(_GIT_DIR):
+    os.environ["GIT_PYTHON_GIT_EXECUTABLE"] = os.path.join(_GIT_DIR, "git.exe")
+    os.environ["PATH"] = _GIT_DIR + os.pathsep + os.environ.get("PATH", "")
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORK = ROOT / ".work"
