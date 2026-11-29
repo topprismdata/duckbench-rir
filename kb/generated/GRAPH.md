@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 211 · relations: 155 · types: 33
+Entities: 217 · relations: 158 · types: 33
 
 ## Claims and their evidence
 
@@ -99,11 +99,11 @@ Entities: 211 · relations: 155 · types: 33
 - Competition: 1
 - CompetitionAttempt: 3
 - Counterexample: 1
-- Decision: 6
+- Decision: 7
 - Environment: 2
 - EvaluationProtocol: 2
 - EvaluationRun: 11
-- EvidenceArtifact: 14
+- EvidenceArtifact: 15
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
@@ -113,10 +113,10 @@ Entities: 211 · relations: 155 · types: 33
 - LearningActivity: 7
 - LearningObjective: 1
 - LearningResource: 4
-- LiteratureSource: 13
+- LiteratureSource: 16
 - MetricDefinition: 6
 - MetricResult: 11
-- Observation: 33
+- Observation: 34
 - ResearchSession: 1
 - RewardVersion: 7
 - Scope: 6
