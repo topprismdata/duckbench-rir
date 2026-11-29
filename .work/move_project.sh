@@ -98,13 +98,23 @@ src_list=$(mktemp); dst_list=$(mktemp)
 
 missing=$(comm -23 <(cut -f2 "$src_list") <(cut -f2 "$dst_list") | wc -l)
 extra=$(comm -13 <(cut -f2 "$src_list") <(cut -f2 "$dst_list") | wc -l)
-# same path, different size
-mismatched=$(join -t"$(printf '\t')" -1 2 -2 2 "$src_list" "$dst_list" 2>/dev/null \
-	| awk -F"$(printf '\t')" '$1 != $3 {n++} END {print n+0}')
+# same path, different size. This is done in ONE awk pass over both lists: `join` is not
+# available in this bash, and a pipeline that silently produces nothing makes the check
+# vacuous -- the previous version reported "0 mismatches" while comparing nothing at all.
+mismatched=$(awk -F"$(printf '\t')" '
+	FNR == NR { src[$2] = $1; next }
+	{ if (($2 in src) && src[$2] != $1) n++ }
+	END { print n+0 }
+' "$src_list" "$dst_list")
+mismatched_paths=$(awk -F"$(printf '\t')" '
+	FNR == NR { src[$2] = $1; next }
+	{ if (($2 in src) && src[$2] != $1) print $2 }
+' "$src_list" "$dst_list" | head -20)
 echo "[move] check  : missing=$missing size-mismatched=$mismatched (extra files at the destination: $extra)"
 if [ "$missing" != "0" ] || [ "$mismatched" != "0" ]; then
 	echo "[move] VERIFY FAILED -- source left intact" >&2
 	comm -23 <(cut -f2 "$src_list") <(cut -f2 "$dst_list") | head -20 | sed 's/^/[move]   missing: /'
+	[ -n "$mismatched_paths" ] && echo "$mismatched_paths" | sed 's/^/[move]   size differs: /'
 	exit 1
 fi
 rm -f "$src_list" "$dst_list"
@@ -118,13 +128,18 @@ VENV_PY="$DEST/duck-rl/.venv/Scripts/python.exe"
 if [ -f "$VENV_PY" ]; then
 	# a Windows venv resolves its base from the neighbouring pyvenv.cfg, so it usually survives a
 	# move; the activate scripts do NOT (they hardcode VIRTUAL_ENV) -- we never use them.
-	if "$VENV_PY" -c "import sys; print('    venv ok:', sys.prefix)" >/tmp/venv_check.txt 2>&1; then
-		echo "[move] venv: $(cat /tmp/venv_check.txt)"
+	# NOTE: do not use /tmp for the scratch file here: in this bash /tmp is not a stable path
+	# across processes, so the file the interpreter wrote was not readable afterwards and the
+	# check silently produced an empty result.
+	venv_out=$(mktemp)
+	if "$VENV_PY" -c "import sys; print('    venv ok:', sys.prefix)" > "$venv_out" 2>&1; then
+		echo "[move] venv: $(cat "$venv_out")"
 	else
 		echo "[move] WARNING: the venv does not run at the new location; rebuild it there:"
 		echo "         cd $DEST/duck-rl && uv sync   (the base python stays on C:)"
-		cat /tmp/venv_check.txt
+		cat "$venv_out"
 	fi
+	rm -f "$venv_out"
 else
 	echo "[move] note: no .venv at the destination (was the source missing one too?)"
 fi

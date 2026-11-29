@@ -17,11 +17,14 @@
 #     Passing the raw second counts would set a 20-HOUR sleep timer instead of 20 minutes.
 
 # --- resolve the repo (relative first: proven to work in the detached shell) ---
+# The project moved to D: on 2026-11-29, so the old C: fallback is dead -- but the
+# relative path is resolved first and is the one that matters.
 REPO=""
 for cand in "$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)" \
+            "/mnt/d/duckbench-rir" \
             "/mnt/c/Users/ghb/projects/duckbench-rir" \
             "$(pwd)"; do
-  [ -n "$cand" ] && [ -f "$cand/.work/chain.out" ] && { REPO="$cand"; break; }
+  [ -n "$cand" ] && [ -f "$cand/.work/chain_progress.json" ] && { REPO="$cand"; break; }
 done
 if [ -z "$REPO" ]; then
   echo "[restore] FAILED to locate the repo (.work/chain.out not found); nothing restored" >&2
@@ -29,6 +32,23 @@ if [ -z "$REPO" ]; then
 fi
 cd "$REPO" || exit 1
 CHAIN_OUT="$REPO/.work/chain.out"
+PROGRESS="$REPO/.work/chain_progress.json"
+
+# --- how do we know the chain is over? ---
+# NOT by grepping chain.out for "chain finished": the driver was restarted mid-chain and its
+# stdout never reached that file, so that marker never appears and the waiter would sit for
+# its full 20-hour budget. The reliable signals are the ones the driver writes itself:
+# the progress file gets the last stage, and the three gate files appear.
+chain_ended() {
+	grep -qE "chain finished|stopping the chain" "$CHAIN_OUT" 2>/dev/null && return 0
+	[ -f "$PROGRESS" ] && grep -q '"omp_st_s2c"' "$PROGRESS" 2>/dev/null && return 0
+	local f
+	for f in "$REPO/.work/gate_omp_st_s2c_8_71.json" "$REPO/.work/gate_omp_st_s2c_8_39.json" \
+	         "$REPO/.work/gate_omp_st_s2c_0_7.json"; do
+		[ -f "$f" ] || return 1
+	done
+	return 0
+}
 
 # --- resolve powercfg (fallback chain; the first that runs wins) ---
 PC=""
@@ -48,12 +68,12 @@ if [ -z "$PC" ]; then
 fi
 echo "[restore] self-check: powercfg runs here ->"
 "$PC" /q SCHEME_CURRENT SUB_SLEEP STANDBYIDLE 2>&1 | tail -3
-echo "[restore] self-check: chain.out readable -> $(grep -cE 'chain finished|stopping the chain' "$CHAIN_OUT" 2>/dev/null) end-markers (0 = still running)"
+echo "[restore] self-check: chain signals -> $(grep -cE 'chain finished|stopping the chain' "$CHAIN_OUT" 2>/dev/null) end-markers in chain.out, last stage in the progress file: $(grep -c '"omp_st_s2c"' "$PROGRESS" 2>/dev/null)"
 echo "[restore] waiting for the chain to end..."
 
 # --- wait for the chain to end, either way ---
 for i in $(seq 1 1200); do
-  grep -qE "chain finished|stopping the chain" "$CHAIN_OUT" 2>/dev/null && break
+  chain_ended && break
   sleep 60
 done
 
@@ -72,7 +92,9 @@ HAC=$( "$PC" /q SCHEME_CURRENT SUB_SLEEP HIBERNATEIDLE 2>&1 | grep -oE '0x[0-9a-
 HDC=$( "$PC" /q SCHEME_CURRENT SUB_SLEEP HIBERNATEIDLE 2>&1 | grep -oE '0x[0-9a-f]{8}' | tail -1 )
 echo "[restore] readback: standby-ac=$AC (want 0x000004b0=1200s)  hibernate-ac=$HAC (want 0x00000744=1860s)  hibernate-dc=$HDC (want 0x00000708=1800s)"
 if [ "$RC" -eq 0 ] && [ "$AC" = "0x000004b0" ] && [ "$HAC" = "0x00000744" ] && [ "$HDC" = "0x00000708" ]; then
-  echo "[restore] OK: power settings restored at $(date +%Y-%m-%d %H:%M:%S)"
+  # quote the format: an unquoted "%Y-%m-%d %H:%M:%S" is split by the shell and date then
+  # complains "extra operand" -- which is what happened the first time this ran
+  echo "[restore] OK: power settings restored at $(date "+%Y-%m-%d %H:%M:%S")"
 else
   echo "[restore] FAILED: rc=$RC, readback did not match the originals (AC=$AC HAC=$HAC HDC=$HDC)" >&2
   exit 1
