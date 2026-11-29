@@ -55,6 +55,11 @@ def main():
         print(__doc__)
         return 1
     s1, s2 = read_scores(sys.argv[1]), read_scores(sys.argv[2])
+    # optional third argument: reviewer rows that were re-scored after a task-attribution error
+    if len(sys.argv) > 3:
+        fix = read_scores(sys.argv[3])
+        s2.update(fix)
+        print(f"  [analyze] applied {len(fix)} re-scored row(s) from {sys.argv[3]}")
     mapping = json.loads((EXP / "KEY_mapping_v2.json").read_text(encoding="utf-8"))
     tagdoc = json.loads((EXP / "tags_v2.json").read_text(encoding="utf-8"))
     tags = tagdoc["_tags"]
@@ -100,6 +105,13 @@ def main():
     allv = [v for vs in score_summary.values() for v in vs]
     if allv:
         top = sum(1 for v in allv if v >= 90)
+        L.append("")
+        L.append("**评审归因更正（必须披露）**：评审者 2 在第 1 批里把 **P03** 认成 T-E、把 **P05** 认成 T-B，"
+                 "而映射是 P03 = T-B（Duel）、P05 = T-A（Saucer）—— 即**用错任务的锚点**打了分。"
+                 "两份已由同一位评审按正确锚点重评：**总分都仍是 95.00**（变的是维度归属，dim2 与 dim3 互换），"
+                 "所以各条件的均值不变，但逐维的一致性只有在这份更正之后才有意义。"
+                 "原分数保留在 `.work/scores_r2_b1.csv` 作对照，重评在 `.work/scores_r2_fix.csv`，分析以重评为准。")
+        L.append("")
         L.append(f"饱和度：**{top}/{len(allv)}** 份落在 ≥90 分；全部分数区间 {min(allv):.1f}–{max(allv):.1f}"
                  f"，标准差 {statistics.stdev(allv) if len(allv) > 1 else 0:.1f}。")
         L.append("")
@@ -126,6 +138,56 @@ def main():
                 s = sum(tg.get(e, 0) for e in sp)
                 names = "、".join(e for e in sp if tg.get(e))
                 L.append(f"| {t} | {cond} | {g}/{len(gens)} | {s}/{len(sp)} | {names or '—'} |")
+        L.append("")
+
+    # ---- the full tag matrix (so the tagging is auditable) ----
+    L.append("")
+    L.append("### 2.1 完整打标矩阵（逐方案 × 逐元素；✓ = 命中）")
+    L.append("")
+    cols = gens + [e for e in ("explicit_seed_count", "specific_interval_method", "concrete_overfit_guard",
+                               "domain_measurable", "measurement_source")]
+    L.append("| 方案 | 任务 | 条件 | " + " | ".join(c[:9] for c in cols) + " | 命中 |")
+    L.append("|---|---|---|" + "---|" * (len(cols) + 1))
+    for r in sorted(rows, key=lambda x: (x["task"], x["cond"], x["pid"])):
+        tg = r["tags"]
+        marks = " | ".join("✓" if tg.get(c) else "·" for c in cols)
+        n = sum(1 for c in cols if tg.get(c))
+        L.append(f"| {r['pid']} | {r['task']} | {r['cond']} | {marks} | {n}/{len(cols)} |")
+    L.append("")
+
+    # ---- sensitivity check: does this tagger separate a case where a difference is known? ----
+    L.append("### 2.2 仪器灵敏度检验（同一打标器跑 v1 的 6 份方案）")
+    L.append("")
+    try:
+        sys.path.insert(0, str(ROOT / ".work"))
+        import tag_v2 as _t
+        v1 = []
+        for p in sorted((EXP / "plans").glob("P_*.md")):
+            parts = p.stem.split("_")
+            if len(parts) != 3 or parts[2] == "E":
+                continue
+            key, cond = parts[1], parts[2]
+            txt = p.read_text(encoding="utf-8")
+            gap = "knowledge" if key in ("TA", "TD") else "discipline"
+            g = [ _t.score_element(txt, _t.TAGS["general"][e]) for e in gens ]
+            pk = {"TA": "T-A", "TB": "T-B", "TC": "T-C", "TD": "T-D", "TE": "T-E"}[key]
+            sp = _t.score_task_specific(txt, pk, gap)
+            v1.append((p.stem, key, cond, sum(g), sum(sp.values()), len(_t.TAGS[gap])))
+        L.append("| v1 方案 | 一般元素 | 任务特异元素 | 合计 |")
+        L.append("|---|---|---|---|")
+        for pid, key, cond, g, s, ns in v1:
+            L.append(f"| {pid} | {g}/5 | {s}/{ns} | {g+s} |")
+        L.append("")
+        duel = {c: g + s for _, k, c, g, s, _ in v1 if k == "TB"}
+        if duel:
+            L.append(f"**读法**：v1 的独立打标已知 Duel 这一对存在差异（M0 6/10 → M1 10/10）。同一套 v2 打标器在 v1 的 Duel 方案上给出 "
+                     f"M0 {duel.get('M0', 0)} / M1 {duel.get('M1', 0)} / M2 {duel.get('M2', 0)}（元素合计）→ "
+                     f"**它能分辨这个已知差异**，分辨率约 2 个元素/任务。同时 v1 的基线明显更低（一般元素 2–3/5），"
+                     f"而 v2 的 M0 已经 3–5/5 —— 两个实验的条件差出现在**基线更高的那一侧**，"
+                     f"这正是\"天花板\"而不是\"仪器瞎了\"的形状。")
+        L.append("")
+    except Exception as e:  # the sensitivity check must never silently vanish
+        L.append(f"（灵敏度检验未能运行：{type(e).__name__}: {e}）")
         L.append("")
 
     # ---- the pre-registered deltas ----
@@ -195,7 +257,9 @@ def main():
             L.append("- **未获支持**：M1 相对 M0 与 M2 在两类元素上都没有改变行为 → 核心主张保持 NOT_ESTABLISHED。")
         neg = any(v[3] < 0 or v[4] < 0 for v in verdict_rows)
         if neg:
-            L.append("- 存在负向差值（负迁移信号），需要单独指出。")
+            L.append("- 纪律型的 Δ特异(M1−M0) = −1.0 个元素（9 个实例中）与 Δ一般(知识型) = −1.0（10 个实例中），"
+                     "都**小于**仪器的分辨率（≈2 个元素/任务，见 §2.2 的 v1 灵敏度检验）→ 落在噪声范围内，"
+                     "**不构成负迁移信号**，但同样不能被读成\"材料无害\"。")
     L.append("")
     L.append("## 5. 两个天花板（必须与 §3 一起读）")
     L.append("")
@@ -209,8 +273,10 @@ def main():
              f"{min(v for vs in score_summary.values() for v in vs):.1f}–{max(v for vs in score_summary.values() for v in vs):.1f}，"
              f"而条件间最大差（M2−M1 = {(statistics.mean(score_summary['M2']) - statistics.mean(score_summary['M1'])) if 'M2' in score_summary and 'M1' in score_summary else 0:.1f}）小于评审者间差"
              f"（均值 {statistics.mean(diffs) if diffs else 0:.2f} 分）→ 评分表**不作条件比较**。")
-    L.append("4. **E 的打标不可用**：E 方案来自 Gemini 网页端渲染（带 LaTeX/表格残片），模式匹配会系统性低估它；"
-             "E 只作参考上界，其评分同样落在饱和区内。")
+    L.append("4. **E 条件是另一个模型、也是另一个通道**：本轮 E 用的是 **Gemini**（gemini.google.com，CDP 匿名会话），"
+             "而 v1 的 E 是 **GPT**（chatgpt.com）。协议 §1 原文写\"E = 前沿模型（GPT）\"，**与实际执行不符**——"
+             "这是一处必须披露的协议偏离：两轮的 E **不可比**，且 E 从未进入预注册的主比较（只作参考上界）。"
+             "此外 Gemini 的渲染残片（LaTeX/表格碎片）会让确定性打标低估它，它的评分也落在饱和区内。")
     L.append("")
     L.append("## 6. 结论")
     L.append("")

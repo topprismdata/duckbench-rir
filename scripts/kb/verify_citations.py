@@ -30,6 +30,57 @@ import urllib.request
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 CITATIONS = [
+    # --- the four citations absorbed from the r19 branch (2026-11-29) ---
+    # Two of the identifiers as recorded pointed somewhere else or were unregistered, so
+    # each of those is checked twice: once as given, once against the identifier that
+    # actually resolves to the work.
+    {
+        "key": "henderson2018",
+        "claim": "hyperparameter sensitivity and the reporting of run counts",
+        "url": "https://arxiv.org/abs/1709.06560",
+        "doi": "10.1609/aaai.v32i1.11694",
+        "expect_title": "Deep Reinforcement Learning that Matters",
+        "expect_author": "Henderson",
+        "expect_year": "2018",
+    },
+    {
+        "key": "agarwal2021_as_given",
+        "claim": "the DOI as recorded in the absorbed record (must FAIL if it points elsewhere)",
+        "url": "https://doi.org/10.52202/079017-0081",
+        "doi": "10.52202/079017-0081",
+        "expect_title": "Deep Reinforcement Learning at the Edge of the Statistical Precipice",
+        "expect_author": "Agarwal",
+    },
+    {
+        "key": "agarwal2021_arxiv",
+        "claim": "the work itself, at the identifier that actually resolves",
+        "url": "https://arxiv.org/abs/2108.13264",
+        "expect_title": "Deep Reinforcement Learning at the Edge of the Statistical Precipice",
+        "expect_author": "Agarwal",
+        "expect_year": "2021",
+    },
+    {
+        "key": "pineau2021_as_given",
+        "claim": "the DOI as recorded in the absorbed record (unregistered in Crossref)",
+        "url": "https://doi.org/10.5555/3546258.3546422",
+        "doi": "10.5555/3546258.3546422",
+        "expect_title": "Improving Reproducibility in Machine Learning Research",
+        "expect_author": "Pineau",
+    },
+    {
+        "key": "pineau2021_arxiv",
+        "claim": "the work itself, at the identifier that actually resolves",
+        "url": "https://arxiv.org/abs/2003.12206",
+        "expect_title": "Improving Reproducibility in Machine Learning Research",
+        "expect_author": "Pineau",
+        "expect_year": "2021",
+    },
+    {
+        "key": "prov_dm_2013",
+        "claim": "the provenance model (entity/activity/agent/derivation)",
+        "url": "https://www.w3.org/TR/prov-dm",
+        "expect_title": "PROV-DM: The PROV Data Model",
+    },
     {
         "key": "prechelt1998",
         "claim": "early stopping needs a validation split of its own",
