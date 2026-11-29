@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]   # scripts/kb/refresh_refs.py -> the repo root
@@ -47,6 +48,73 @@ def resolve(rel: str):
         if cand.is_file():
             return cand
     return None
+
+
+MANIFEST = ROOT / "sop-package/manifest.yaml"
+
+
+def dir_digest(path: pathlib.Path) -> str:
+    """content hash of a directory: sha256 over the sorted (relpath, filehash) list."""
+    h = hashlib.sha256()
+    for f in sorted(p for p in path.rglob("*") if p.is_file()):
+        h.update(str(f.relative_to(path)).encode("utf-8"))
+        h.update(sha256(f).encode("ascii"))
+    return "dir:" + h.hexdigest()
+
+
+def path_digest(rel: str):
+    """-> (digest, kind) for a manifest path; (None, 'external') for paths outside the repo."""
+    if rel.startswith("~"):
+        return None, "external"
+    p = (ROOT / rel)
+    if p.is_file():
+        return sha256(p), "file"
+    if p.is_dir():
+        return dir_digest(p), "dir"
+    return None, "missing"
+
+
+def refresh_manifest() -> tuple[int, int]:
+    """Keep the SOP package manifest's hashes true.
+
+    The manifest is the normative single source and binds the paper, the review record and
+    the agent entry point by hash -- but a comment promising "refreshed by
+    scripts/kb/refresh_refs.py" is a promise the tool has to keep. This walks the manifest
+    line by line (no yaml module here) and rewrites the sha256 that follows each path.
+    """
+    if not MANIFEST.exists():
+        return 0, 0
+    lines = MANIFEST.read_text(encoding="utf-8").splitlines()
+    updated = 0
+    unresolved = 0
+    for i, line in enumerate(lines):
+        m = re.match(r"^(\s*)path:\s*(\S+)\s*$", line)
+        if not m:
+            continue
+        indent, rel = m.group(1), m.group(2)
+        # find the next sha256 line at the same indent
+        for j in range(i + 1, min(i + 5, len(lines))):
+            m2 = re.match(r"^(\s*)sha256:\s*(\S.*)$", lines[j])
+            if not m2:
+                continue
+            if m2.group(1) != indent:
+                break
+            digest, kind = path_digest(rel)
+            if digest is None:
+                if kind == "external":
+                    lines[j] = f"{indent}sha256: external          # outside the repo: not hashed here"
+                else:
+                    lines[j] = f"{indent}sha256: MISSING          # {rel} does not exist"
+                    unresolved += 1
+                break
+            new = f"{indent}sha256: {digest}"
+            if new != lines[j]:
+                lines[j] = new
+                updated += 1
+            break
+    if updated and not DRY:
+        MANIFEST.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return updated, unresolved
 
 
 def main() -> int:
@@ -115,6 +183,10 @@ def main() -> int:
         print("  references whose file is not in the repo:")
         for eid, path in missing:
             print(f"     {eid}  ->  {path}")
+    m_updated, m_unresolved = refresh_manifest()
+    print(f"  manifest hashes refreshed: {m_updated}   unresolved: {m_unresolved}")
+    if m_unresolved:
+        print("  (a manifest path does not exist -- the normative package would point at nothing)")
     return 0
 
 

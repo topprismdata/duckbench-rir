@@ -170,7 +170,16 @@ Agent 入口见 [`AGENT_INSTRUCTIONS.md`](../AGENT_INSTRUCTIONS.md)，其第一�
 
 因为 agent 与人的最大差别在于：**agent 会把描述性结论直接当作规范性行为**。因此正文显式区分 Observation / Interpretation / Hypothesis / Normative Rule 四种内容，每条规则附带 `rule_type`、`applicability`、`evidence_status`。
 
-已机器化的部分：`scripts/rl/`（契约 + 校验器 + 8 个变异体 + 锁脚本）、`scripts/kb/`（校验、查询、引用审计、引用核实、尾部风险报告）、`~/.omp/agent/extensions/resource-guard.ts`（运行时锁）、`~/.omp/agent/rules/`（TTSR 规则）、`~/.omp/agent/skills/long-horizon-resource-gate/`（流程与脚手架）。**尚未机器化**：Decision 完整类型、EnvSnapshot 采集、Attestation/会签、ClaimConflict 仲裁、ActiveView 物化。
+已机器化的部分：`scripts/rl/`（契约 + 校验器 + 8 个变异体 + 锁脚本 + **运行账本适配器**）、`scripts/kb/`（校验、查询、引用审计、引用核实、尾部风险报告）、`~/.omp/agent/extensions/resource-guard.ts`（运行时锁）、`~/.omp/agent/rules/`（TTSR 规则）、`~/.omp/agent/skills/long-horizon-resource-gate/`（流程与脚手架）。**尚未机器化**：Decision 完整类型、EnvSnapshot 采集、Attestation/会签、ClaimConflict 仲裁、ActiveView 物化。
+
+**两本账的分工**（这是引入 MLflow 后最需要说清的一件事）：
+
+| | 记什么 | 谁是权威 |
+|---|---|---|
+| **MLflow**（`mlflow.db`，SQLite 后端；`scripts/rl/track_run.py` 写入） | **运行账本**：每段训练的 params、metrics（迭代数、墙钟、速率 P50/P90、三池 best-half **与全分布**）、artifacts（训练日志、门禁 JSON、submission） | 运行的**事实** |
+| **知识账本**（`kb/data/*.jsonl`） | **真理层**：结论、证据链、适用范围、可反驳关系、内容哈希、验证状态 | **知识**的权威 |
+
+规则：**MLflow 里不放 Claim**；知识账本把 `run_id` 当作又一个 artifact 引用（两个账本由这一条边相连）；**墙钟的权威仍是预算台账**。引入 MLflow 的直接收益是可比较性：`track_run.py --compare A B` 把两段的 **best-half 与全分布并排**打印——本链四段的对比立刻暴露了一件 best-half 永远看不到的事：**每一段都有没跑完的种子**（t0 2/64、s2 4/64、s2b 9/64、s2c 4/64），而不是只有最后一段。
 
 ## 7. 如何知道我们错了
 

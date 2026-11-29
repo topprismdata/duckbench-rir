@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 334 · relations: 547 · types: 33
+Entities: 340 · relations: 555 · types: 33
 
 ## Claims and their evidence
 
@@ -227,7 +227,7 @@ Entities: 334 · relations: 547 · types: 33
 - Environment: 2
 - EvaluationProtocol: 7
 - EvaluationRun: 25
-- EvidenceArtifact: 31
+- EvidenceArtifact: 35
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
@@ -236,7 +236,7 @@ Entities: 334 · relations: 547 · types: 33
 - Learner: 1
 - LearningActivity: 8
 - LearningObjective: 1
-- LearningResource: 10
+- LearningResource: 11
 - LiteratureSource: 26
 - MetricDefinition: 6
 - MetricResult: 26
@@ -246,5 +246,5 @@ Entities: 334 · relations: 547 · types: 33
 - Scope: 13
 - SeedSet: 3
 - Task: 12
-- TrainingRun: 4
+- TrainingRun: 5
 - TransferAssessment: 2
