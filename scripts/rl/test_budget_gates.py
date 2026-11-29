@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Mutation tests for the compute-contract gate: prove it actually blocks.
+
+A gate that only passes is worthless. Each mutant below breaks the contract in exactly one of
+the ways that actually happened in duckbench-rir (2026-11-28), and the test asserts that
+validate_budget.py REJECTS it. The unmutated manifest must pass.
+
+Mutants (8):
+  cold_start           warmup_dropped_minutes = 0        -> a cold machine's speed sizes a hot run
+  tail_polluted        tail_dropped_events = []           -> the post-training tail is read as speed
+  under_budget         wall_clock below the P90 arithmetic -> the stage cannot deliver its steps
+  missing_init         init_from points at nothing       -> the chain cannot resume
+  rate_lying           p90_sec_per_iter does not match the log -> the declared floor rate is invented
+  loaded_sample        concurrent_load_verified = false   -> a rate measured under load is not a floor
+  missing_purpose      purpose is empty                  -> the plan says what a stage is FOR
+  starved_hypothesis   hypothesis gets less wall clock than the baseline reproduction ->
+                        R8: on a slow machine, re-deriving an already-known baseline is how the
+                        whole budget gets spent on nothing new (this mutant satisfies R5, so R8
+                        is the only thing that can catch it)
+
+Usage: python test_budget_gates.py
+"""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+
+from validate_budget import validate  # noqa: E402
+
+MANIFEST = HERE / "run_manifest.json"
+
+
+def mutate_cold_start(m):
+    for s in m["segments"]:
+        s["rate_calibration"]["warmup_dropped_minutes"] = 0
+    return "warmup_dropped_minutes=0 (cold-machine speed)"
+
+
+def mutate_tail_polluted(m):
+    for s in m["segments"]:
+        s["rate_calibration"]["tail_dropped_events"] = []
+    return "tail_dropped_events=[] (the export tail is sampled as speed)"
+
+
+def mutate_under_budget(m):
+    seg = m["segments"][2]  # s2b
+    cal = seg["rate_calibration"]
+    seg["wall_clock_minutes"] = round(seg["target_steps"] * cal["p90_sec_per_iter"] / 60.0 * 0.9, 1)
+    return f"s2b wall_clock={seg['wall_clock_minutes']}min (below the P90 arithmetic)"
+
+
+def mutate_missing_init(m):
+    m["segments"][3]["init_from"] = "duck-rl/home/runs/does_not_exist/ckpt.pt"
+    return "s2c init_from -> a checkpoint that does not exist"
+
+
+def mutate_rate_lying(m):
+    m["segments"][2]["rate_calibration"]["p90_sec_per_iter"] = 1.2
+    return "s2b declares p90=1.2 while its source log yields 4.75"
+
+
+def mutate_loaded_sample(m):
+    m["segments"][2]["rate_calibration"]["concurrent_load_verified"] = False
+    return "s2b rate measured while something else was running"
+
+
+def mutate_starved_hypothesis(m):
+    # the classic way to waste a slow machine: spend it re-deriving numbers you already know.
+    # Every segment still satisfies R5 (more wall clock than the arithmetic needs), so the ONLY
+    # thing wrong with this plan is that the hypothesis is starved -- that must be what catches it.
+    for s in m["segments"]:
+        if s.get("purpose") == "TEST_HYPOTHESIS":
+            s["wall_clock_minutes"] = 450.0
+        elif s.get("purpose") == "REPRODUCE_BASELINE":
+            s["wall_clock_minutes"] = 900.0
+    return "the hypothesis gets 450 min while the baseline reproduction gets 2700 (all of R5 still hold)"
+
+
+def mutate_missing_purpose(m):
+    for s in m["segments"]:
+        s.pop("purpose", None)
+    return "a segment does not declare whether it tests a hypothesis or re-derives a baseline"
+
+
+MUTANTS = [
+    mutate_cold_start,
+    mutate_tail_polluted,
+    mutate_under_budget,
+    mutate_missing_init,
+    mutate_rate_lying,
+    mutate_loaded_sample,
+    mutate_starved_hypothesis,
+    mutate_missing_purpose,
+]
+
+
+def main() -> int:
+    base = json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+    errs = validate(base, REPO)
+    if errs:
+        print("FAIL: the legal manifest was rejected:")
+        for e in errs:
+            print("  - " + e)
+        return 1
+    print("ok   legal manifest accepted")
+
+    caught = 0
+    for fn in MUTANTS:
+        m = copy.deepcopy(base)
+        why = fn(m)
+        errs = validate(m, REPO)
+        if errs:
+            caught += 1
+            print(f"ok   mutant rejected [{fn.__name__}]: {why}")
+            print(f"       -> {errs[0]}")
+        else:
+            print(f"FAIL mutant ACCEPTED [{fn.__name__}]: {why}")
+
+    total = len(MUTANTS)
+    print(f"\n{caught}/{total} mutants rejected")
+
+    # regression fixture: the plan AS EXECUTED on 2026-11-28 must be rejected (it under-allocated s2b)
+    fixture = HERE / "fixtures" / "plan_as_executed.json"
+    if fixture.exists():
+        f = json.loads(fixture.read_text(encoding="utf-8"))
+        errs = validate(f, REPO)
+        if errs:
+            print(f"ok   regression: the plan as executed is rejected -> {errs[0]}")
+        else:
+            print("FAIL regression: the plan as executed was ACCEPTED (the real bug would pass the gate)")
+            return 1
+    else:
+        print("FAIL regression fixture missing")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

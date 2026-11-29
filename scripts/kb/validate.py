@@ -70,6 +70,34 @@ def main():
         if e["type"] == "Claim":
             if e["id"] not in sups and not e.get("source_refs"):
                 errors.append(f"{e['id']}: claim has no SUPPORTS edge and no source_refs")
+            # R9 (policy DEC:KB-POLICY-01): a claim taken from an external model must carry the
+            # ORIGINAL TEXT of that advice (under kb/external/) and a link from the resource that
+            # holds it -- "the model said so" is not evidence.
+            if e.get("data", {}).get("origin") == "EXTERNAL_ADVICE":
+                refs = e.get("source_refs", [])
+                has_text = any(str(s.get("path", "")).startswith("kb/external/") for s in refs)
+                # the link may come from the resource that holds the text, or from the activity
+                # that used that resource (LA --USES_RESOURCE--> LR)
+                ext_resources = {
+                    ent["id"] for ent in ents
+                    if ent.get("type") == "LearningResource"
+                    and str(ent.get("data", {}).get("artifact_ref", "")).startswith("kb/external/")
+                }
+                via_activity = {
+                    r["from"] for r in rels
+                    if r["relation"] == "USES_RESOURCE" and r["to"] in ext_resources
+                }
+                has_link = any(
+                    r["to"] == e["id"] and r["relation"] == "YIELDS_KNOWLEDGE"
+                    and (r["from"] in ext_resources or r["from"] in via_activity)
+                    for r in rels
+                )
+                if not has_text:
+                    errors.append(f"{e['id']}: EXTERNAL_ADVICE claim without the original text under "
+                                  f"kb/external/ (policy DEC:KB-POLICY-01)")
+                if not has_link:
+                    errors.append(f"{e['id']}: EXTERNAL_ADVICE claim not linked to the resource that "
+                                  f"holds the original text (LR:* --YIELDS_KNOWLEDGE--> claim)")
         if e["type"] == "Hypothesis":
             st = e["data"].get("status")
             if st in ("SUPPORTED", "FALSIFIED") and e["id"] not in tested:

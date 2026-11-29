@@ -1540,7 +1540,9 @@ class TsEval:
         """The niced eval.ts command line: the program with `bind` (the trained nodes' weights, else nothing: their stock
         skills) and the fixed moves, the opponents, the eval seeds; its summary to <d>/summary.json."""
         opp = [x for o in self.opponents for x in ("--opponent", o)]
-        return ["nice", "-n", str(int(self.cfg["nice"])), *bridge.ts_argv("eval"), "--challenge", self.challenge,
+        # `nice` is a POSIX binary: on Windows there is no such executable, so drop the prefix.
+        nice = ["nice", "-n", str(int(self.cfg["nice"]))] if os.name != "nt" else []
+        return [*nice, *bridge.ts_argv("eval"), "--challenge", self.challenge,
                 "--program", str(self.program), *bind, *self.fixed, *opp, "--seeds", str(self.cfg["seeds"]), *save, "--out",
                 str(d / "summary.json"), "--quiet"]
 
@@ -2127,7 +2129,11 @@ def main() -> int:
     if a.per_worker is None:
         a.per_worker = max(1, round(device.BATCH_ENVS / a.workers))
     if a.nice > 0:
-        os.nice(a.nice)  # inherited by the env workers, the learner and the TS eval
+        # os.nice is POSIX-only (Windows has no per-process nice level).
+        if hasattr(os, "nice"):
+            os.nice(a.nice)  # inherited by the env workers, the learner and the TS eval
+        else:
+            print(f"[duck-rl] nice {a.nice} requested: skipped (not available on {os.name})")
     a.layout = f"{a.workers}x{a.per_worker} envs ({layout}), nice {a.nice}"
     load_note(a.workers)
     if a.learner == "cpu":

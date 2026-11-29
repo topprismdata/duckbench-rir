@@ -26,4 +26,27 @@
 
 ## 当前规模
 
-88 实体 / 32 关系；claims 13；hypotheses 6；exclusions 3；champions：Steps 5.70、Hurdles 2.03（Sprint 2.40 #4）。
+175 实体 / 155 关系；claims 19；hypotheses 7；exclusions 3；
+champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Saucer 55.70 #4、Wheel 5.25 #4、Turntable 10.27 #3。
+
+## 最新的 K 文档
+
+| 文件 | 内容 |
+|---|---|
+| [K25](K25-windows-training-and-knob-sweep.md) | Windows 上把 duck-rl kit 跑通 + 零训练旋钮扫描拿到 Saucer 升名次 + 两条训练链的预算算术 |
+| [K26](K26-steps-chain-rebuilt-on-windows.md) | Steps 链在本机重建并跑到 s2c（t0/s2 已复现）+ **把这一类错误下沉成三层机制** |
+
+## 长时资源受限任务的算力契约（本仓侧）
+
+`scripts/rl/` —— 长训启动前必须过契约校验，否则拒绝启动：
+
+| 文件 | 作用 |
+|---|---|
+| `run_manifest.json` | 每段声明目标步数 / 墙钟 / seed / init / 门禁种子集 / **速率来源**（源日志、冷机丢弃、尾部丢弃、P90 速率） |
+| `validate_budget.py` | 七条门禁 R1–R7（冷机速率、尾部污染、窗口太小、谎报速率、欠分配、init 不存在、负载下采样） |
+| `test_budget_gates.py` | 变异测试：6 个变异体必须全被拦，且**本轮实际执行的计划**作为回归样本也必须被拦 |
+| `run_with_lock.sh` | 运行时资源锁包装器（`~/.omp/run-locks/<pid>.json`），配合 harness 侧的 `resource-guard.ts` hook |
+
+通用部分在用户级 harness：`~/.omp/agent/extensions/resource-guard.ts`、
+`~/.omp/agent/rules/enforce-budget-contract.md`、
+`~/.omp/agent/skills/long-horizon-resource-gate/`。

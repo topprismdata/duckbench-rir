@@ -1,0 +1,95 @@
+{
+  "run_id": "duckbench-rir-steps-chain-20261128",
+  "hardware_profile": "i7-8750H 45W-mobile (6c/12t), 12 threads, no GPU, thermal ceiling ~2.4GHz after ~20min full load",
+  "notes": "The compute contract for the Steps v4 chain (kb/K03 recipe) rebuilt on this box. Each segment declares the steps it must deliver, the wall clock it is allowed, and WHERE the rate came from -- the validator re-derives the rate from the source log and refuses the launch if the numbers do not hold. Rates are P90 floor rates (the slow tail), not means and not cold-machine numbers. Each segment declares its purpose: REPRODUCE_BASELINE (a number we already know) or TEST_HYPOTHESIS (the one that can teach us something). On a slow machine the hypothesis must not be starved by baseline reproduction -- the validator enforces it (R8).",
+  "segments": [
+    {
+      "name": "t0",
+      "target_steps": 1091,
+      "wall_clock_minutes": 40.5,
+      "seed": 202,
+      "init_from": "none",
+      "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+      "rate_calibration": {
+        "source_log": "scripts/rl/logs/steps_s2_complete.log",
+        "warmup_dropped_minutes": 20,
+        "tail_dropped_events": [
+          "ts_eval",
+          "final_export"
+        ],
+        "sample_window_iters": 590,
+        "p90_sec_per_iter": 2.0,
+        "concurrent_load_verified": true,
+        "why": "t0 is the first segment (head 0.6 from the library move); s2's completed log is the cleanest comparable run."
+      },
+      "run_label": "omp_st_t0",
+      "purpose": "REPRODUCE_BASELINE"
+    },
+    {
+      "name": "s2",
+      "target_steps": 971,
+      "wall_clock_minutes": 38.3,
+      "seed": 702,
+      "init_from": "duck-rl/home/runs/omp_st_t0/ckpt.pt",
+      "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+      "rate_calibration": {
+        "source_log": "scripts/rl/logs/steps_s2_complete.log",
+        "warmup_dropped_minutes": 20,
+        "tail_dropped_events": [
+          "ts_eval",
+          "final_export"
+        ],
+        "sample_window_iters": 590,
+        "p90_sec_per_iter": 2.0,
+        "concurrent_load_verified": true
+      },
+      "run_label": "omp_st_s2",
+      "purpose": "REPRODUCE_BASELINE"
+    },
+    {
+      "name": "s2b",
+      "target_steps": 3631,
+      "wall_clock_minutes": 319.0,
+      "seed": 711,
+      "init_from": "duck-rl/home/runs/omp_st_s2/ckpt.pt",
+      "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+      "rate_calibration": {
+        "source_log": "scripts/rl/logs/steps_s2b_saturated.log",
+        "warmup_dropped_minutes": 20,
+        "tail_dropped_events": [
+          "ts_eval",
+          "final_export"
+        ],
+        "sample_window_iters": 870,
+        "p90_sec_per_iter": 4.75,
+        "concurrent_load_verified": true,
+        "why": "the long segment runs thermally saturated, so it must be sized from a saturated log. The P90 here also carries the agent-interference spikes -- sizing from a saturated P90 is the conservative choice."
+      },
+      "run_label": "omp_st_s2b",
+      "purpose": "REPRODUCE_BASELINE"
+    },
+    {
+      "name": "s2c",
+      "target_steps": 5100,
+      "wall_clock_minutes": 450.0,
+      "seed": 721,
+      "init_from": "duck-rl/home/runs/omp_st_s2b/ckpt.pt",
+      "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+      "rate_calibration": {
+        "source_log": "scripts/rl/logs/steps_s2b_saturated.log",
+        "warmup_dropped_minutes": 20,
+        "tail_dropped_events": [
+          "ts_eval",
+          "final_export"
+        ],
+        "sample_window_iters": 870,
+        "p90_sec_per_iter": 4.75,
+        "concurrent_load_verified": true
+      },
+      "run_label": "omp_st_s2c",
+      "_note": "5100 = what 450 min can deliver at the P90 floor rate (450*60/(4.75*1.1) = 5167), so it stays a superset of the Mac's 3631 while the contract still holds at the floor rate",
+      "purpose": "TEST_HYPOTHESIS",
+      "_purpose_note": "the only segment that can produce NEW knowledge: does a continuation past the record (5.71) keep helping? the other three only re-derive a number that is already published (K03) -- they are the price of having local weights at all, because the Mac's weights are not in the repo and are not downloadable"
+    }
+  ]
+}
