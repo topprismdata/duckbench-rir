@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 340 · relations: 555 · types: 33
+Entities: 344 · relations: 561 · types: 33
 
 ## Claims and their evidence
 
@@ -119,6 +119,10 @@ Entities: 340 · relations: 555 · types: 33
 - **CLM:K26:interference** — On this box the agent's own evaluations are the dominant source of training slowdown *(SUPPORTED)*
   - ← RES:rate:interference (MetricResult: worst per-iteration rate while evaluations ran)
   - ← RES:rate:interference (MetricResult: worst per-iteration rate while evaluations ran)
+- **CLM:K26:knowledge-gap** — the value of executable knowledge is discipline-shaped, and the rubric that should have detected it had no range *(SUPPORTED)*
+  - ← RES:exp:m0m1m2e (MetricResult: scores and behavioural tags by condition)
+  - ← ART:exp:m0m1m2e (EvidenceArtifact: the M0/M1/M2/E knowledge-injection experiment)
+  - ← EV:exp:m0m1m2e (EvaluationRun: blind scoring of the eight plans)
 - **CLM:K26:methodology** — does this framework actually improve agent decision quality? *(UNKNOWN)*
 - **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED)*
 - **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED)*
@@ -217,7 +221,7 @@ Entities: 340 · relations: 555 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 41
+- Claim: 42
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -226,8 +230,8 @@ Entities: 340 · relations: 555 · types: 33
 - Decision: 8
 - Environment: 2
 - EvaluationProtocol: 7
-- EvaluationRun: 25
-- EvidenceArtifact: 35
+- EvaluationRun: 26
+- EvidenceArtifact: 36
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
@@ -239,7 +243,7 @@ Entities: 340 · relations: 555 · types: 33
 - LearningResource: 11
 - LiteratureSource: 26
 - MetricDefinition: 6
-- MetricResult: 26
+- MetricResult: 27
 - Observation: 35
 - ResearchSession: 1
 - RewardVersion: 7

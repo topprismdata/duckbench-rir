@@ -1,0 +1,166 @@
+{
+ "records": [
+  {
+   "id": "ART:exp:m0m1m2e",
+   "type": "EvidenceArtifact",
+   "schema_version": "0.1.0",
+   "label": "the M0/M1/M2/E knowledge-injection experiment",
+   "recorded_at": "2026-11-29T06:20:00Z",
+   "created_by": "agent",
+   "origin": "SELF_GENERATED",
+   "source_refs": [
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/PROTOCOL.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    },
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/RESULTS.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    }
+   ],
+   "data": {
+    "path": "papers/experiments/m0m1m2e",
+    "sha256": null,
+    "verification": "UNVERIFIED",
+    "contents": [
+     "PROTOCOL.md (frozen before running, sha256 d195b784f7723964)",
+     "materials_m1_*.md / materials_m2_*.md (length-matched control: 0.937 / 0.950)",
+     "plans/ (8 plans: 6 subagent + 2 frontier-model)",
+     "plans_blind.md (randomised P01-P08)",
+     "ANCHORS.md",
+     "RESULTS.md"
+    ],
+    "condition_mapping": "kept OUTSIDE the experiment folder (.work/m0m1m2e_key_mapping.json) so the blind reviewers could not read it"
+   }
+  },
+  {
+   "id": "EV:exp:m0m1m2e",
+   "type": "EvaluationRun",
+   "schema_version": "0.1.0",
+   "label": "blind scoring of the eight plans",
+   "recorded_at": "2026-11-29T06:20:00Z",
+   "created_by": "agent",
+   "origin": "SELF_GENERATED",
+   "source_refs": [
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/PROTOCOL.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    },
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/RESULTS.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    }
+   ],
+   "data": {
+    "run_key": "m0m1m2e",
+    "evaluation_role": "BLIND_REVIEW",
+    "sample_count": 8,
+    "valid_count": 8,
+    "execution_status": "COMPLETED",
+    "design": "2 tasks x 4 conditions (M0 no knowledge / M1 executable knowledge / M2 length-matched plain summary / E frontier model), 1 plan per cell, 2 independent blind model scorers",
+    "scorer_agreement": "mean absolute difference 2.4 points on the 0-100 total; per-dimension 0.00-0.25",
+    "instrument_failure": "the rubric saturated: all eight plans scored 86-100 and six of them 100, so the primary metric had no discriminating power (a finding about the instrument, not about the conditions)"
+   }
+  },
+  {
+   "id": "RES:exp:m0m1m2e",
+   "type": "MetricResult",
+   "schema_version": "0.1.0",
+   "label": "scores and behavioural tags by condition",
+   "recorded_at": "2026-11-29T06:20:00Z",
+   "created_by": "agent",
+   "origin": "SELF_GENERATED",
+   "source_refs": [
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/RESULTS.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    }
+   ],
+   "data": {
+    "value": 100.0,
+    "unit": "points (rubric, 0-100; the M1 condition mean)",
+    "n_total": 8,
+    "n_valid": 8,
+    "verification_status": "VERIFIED",
+    "metric_name": "condition means of the blinded rubric (M0/M1/M2/E)",
+    "note": "M0 96.9 / M1 100.0 / M2 98.8 / E 89.7 -- the frontier model scored LOWEST. G_closure undefined (S_E <= S_M0). Behavioural tagging (deterministic): T-B M0 6/10 -> M1 10/10 -> M2 9/10; T-A M0 10/11 -> M1 8/11."
+   }
+  },
+  {
+   "id": "CLM:K26:knowledge-gap",
+   "type": "Claim",
+   "schema_version": "0.1.0",
+   "label": "the value of executable knowledge is discipline-shaped, and the rubric that should have detected it had no range",
+   "recorded_at": "2026-11-29T06:20:00Z",
+   "created_by": "agent",
+   "origin": "SELF_GENERATED",
+   "source_refs": [
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/RESULTS.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    },
+    {
+     "kind": "REPOSITORY_FILE",
+     "path": "papers/experiments/m0m1m2e/PROTOCOL.md",
+     "sha256": null,
+     "verification": "UNVERIFIED"
+    }
+   ],
+   "data": {
+    "statement": "M0/M1/M2/E 实验（8 份方案，2 位盲评）给出的结论是负面的：主指标(量表)饱和(八份全在 86-100，六份满分)，因此'可执行结构优于等长上下文'未获支持。行为打标(确定性)显示知识的作用取决于缺口类型：T-B(评测纪律缺口) 6→10/10，补上的全是程序性要素(平局率/置信区间/对手覆盖度/训练评测对手分离)，而等长叙述版只到 9/10；T-A(物理机制缺口) M0 自己就有 10/11，给了材料反而降到 8/11。另一条反直觉结果：前沿模型(E)得分最低(89.7)——量表奖励操作性完整性，会把'讲得更透但没给平局率/CI'判成更差。",
+    "scope": "本实验的两个任务(Saucer 机制诊断、Duel 对手建模)、中等能力子代理、单次采样",
+    "evidence_level": "SUPPORTED",
+    "limitations": "n 极小(2 任务×1 份/条件)，分数差异都在量表分辨率内，不得当作结论；评审者是模型且量表未独立验证(高一致性可能只是同样宽松)；任务与材料同源这一无法排除；未跑重复采样因此无方差；E 的生成条件与其它条件不同；本实验不能支持也不能否定'可执行知识改善决策'，只能说明本次测量不了",
+    "origin": "SELF_GENERATED",
+    "form": "DECLARATIVE",
+    "acquisition": "EXPERIENCE",
+    "epistemic_status": "SUPPORTED",
+    "why_it_matters": "一个所有样本都满分的量表不是测量；而'用自研量表比较不同风格的模型'会把形式差异读成能力差异"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "from": "EV:exp:m0m1m2e",
+   "relation": "PRODUCES",
+   "to": "RES:exp:m0m1m2e"
+  },
+  {
+   "from": "RES:exp:m0m1m2e",
+   "relation": "EVALUATED_ON",
+   "to": "EPR:local-8-71"
+  },
+  {
+   "from": "EV:exp:m0m1m2e",
+   "relation": "DEPENDS_ON",
+   "to": "ART:exp:m0m1m2e"
+  },
+  {
+   "from": "RES:exp:m0m1m2e",
+   "relation": "SUPPORTS",
+   "to": "CLM:K26:knowledge-gap"
+  },
+  {
+   "from": "ART:exp:m0m1m2e",
+   "relation": "SUPPORTS",
+   "to": "CLM:K26:knowledge-gap"
+  },
+  {
+   "from": "EV:exp:m0m1m2e",
+   "relation": "SUPPORTS",
+   "to": "CLM:K26:knowledge-gap"
+  }
+ ]
+}

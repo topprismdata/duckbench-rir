@@ -43,34 +43,42 @@ cases.append(("learning activity without performer", lambda kb: edit(kb / "data/
     lambda ls: ls.__setitem__(slice(None), [r for r in ls if not (r["from"] == "LA:read-literature" and r["relation"] == "PERFORMED_BY")]))))
 
 # R10 (claim separation): a methodology-effectiveness claim may not be marked supported without a
-# controlled comparison and a blinded review. This case was a one-off bash mutation before; it is
-# a standing test now, so a future change to validate.py cannot quietly turn R10 into a no-op.
-def _mark_methodology_supported(kb):
-    def fn(ls):
-        for e in ls:
-            if e.get("id") == "CLM:K26:methodology":
-                e["data"]["epistemic_status"] = "SUPPORTED"
-                e["data"]["evidence_level"] = "SUPPORTED"
-    edit(kb / "data/knowledge.jsonl", fn)
+# controlled comparison and a blinded review.
+#
+# NOTE: these cases used to mutate CLM:K26:methodology. They no longer can: that claim now
+# legitimately carries a controlled comparison and a blinded review (the M0/M1/M2/E experiment),
+# so flipping its status to SUPPORTED is no longer a violation -- the mutation became valid
+# because the record became valid. The cases now INJECT a claim in a violating state, which
+# tests the rule rather than the state of one record.
+def _inject_fake_methodology_claim(with_ids: bool):
+    def make(kb):
+        def fn(ls):
+            data = {
+                "statement": "injected claim used by the R10 negative test",
+                "scope": "SCP:steps:v4",
+                "evidence_level": "SUPPORTED",
+                "epistemic_status": "SUPPORTED",
+                "claim_type": "METHODOLOGY_EFFECTIVENESS_CLAIM",
+                "required_evidence": ["controlled_comparison", "blinded_review"],
+                "evidence_provided": ["controlled_comparison", "blinded_review"],
+                "origin": "NATIVE", "form": "DECLARATIVE", "acquisition": "EXPERIENCE",
+                "limitations": "injected by the negative test",
+            }
+            if with_ids:
+                data["controlled_comparison_id"] = "CLM:does-not-exist"
+                data["blinded_review_id"] = "CLM:also-does-not-exist"
+            ls.append({"id": "CLM:test:r10-injected", "type": "Claim", "schema_version": "0.1.0",
+                       "label": "injected for the R10 negative test",
+                       "recorded_at": "2026-11-29T00:00:00Z", "created_by": "agent",
+                       "origin": "NATIVE", "source_refs": [], "data": data})
+        edit(kb / "data/knowledge.jsonl", fn)
+    return make
 
 
-cases.append(("methodology claim marked supported without a controlled comparison / blinded review",
-              _mark_methodology_supported))
-
-# and the other half: claiming the evidence exists when it does not (dangling evidence ids)
-def _fake_evidence_ids(kb):
-    def fn(ls):
-        for e in ls:
-            if e.get("id") == "CLM:K26:methodology":
-                e["data"]["epistemic_status"] = "SUPPORTED"
-                e["data"]["evidence_level"] = "SUPPORTED"
-                e["data"]["evidence_provided"] = ["controlled_comparison", "blinded_review"]
-                e["data"]["controlled_comparison_id"] = "CLM:does-not-exist"
-                e["data"]["blinded_review_id"] = "CLM:also-does-not-exist"
-    edit(kb / "data/knowledge.jsonl", fn)
-
-
-cases.append(("methodology claim cites evidence ids that do not exist", _fake_evidence_ids))
+cases.append(("methodology claim marked supported without naming any evidence",
+              _inject_fake_methodology_claim(False)))
+cases.append(("methodology claim cites evidence ids that do not exist",
+              _inject_fake_methodology_claim(True)))
 
 ok = all(run_case(n, m) for n, m in cases)
 sys.exit(0 if ok else 1)
