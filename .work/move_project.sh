@@ -79,17 +79,35 @@ else
 	cp -a "$SRC_POSIX/." "$DEST/" || { echo "[move] cp failed" >&2; exit 1; }
 fi
 
-# --- verify: file count and total bytes on both sides ---
+# --- verify: every file of the SOURCE must exist in the destination with the same size ---
+# Note the direction: the destination may legitimately hold EXTRA files (a previous copy
+# of files that have since been deleted in the source -- the CLI's staging area does that).
+# What must never happen is a file missing or truncated at the destination, so that is what
+# is checked. An exact count comparison is the wrong test here: it fails on stale leftovers
+# and on any file the source writes while the copy runs.
 count_files() { find "$1" -type f 2>/dev/null | wc -l; }
 bytes() { find "$1" -type f -printf '%s\n' 2>/dev/null | awk '{s+=$1} END {print s+0}'; }
 sc=$(count_files "$SRC_POSIX"); dc=$(count_files "$DEST")
 sb=$(bytes "$SRC_POSIX"); db=$(bytes "$DEST")
 echo "[move] files  : source=$sc dest=$dc"
 echo "[move] bytes  : source=$sb dest=$db"
-if [ "$sc" != "$dc" ] || [ "$sb" != "$db" ]; then
-	echo "[move] VERIFY FAILED (counts or sizes differ) -- source left intact" >&2
+
+src_list=$(mktemp); dst_list=$(mktemp)
+( cd "$SRC_POSIX" && find . -type f -printf '%s\t%P\n' 2>/dev/null | sort -t"$(printf '\t')" -k2 ) > "$src_list"
+( cd "$DEST" && find . -type f -printf '%s\t%P\n' 2>/dev/null | sort -t"$(printf '\t')" -k2 ) > "$dst_list"
+
+missing=$(comm -23 <(cut -f2 "$src_list") <(cut -f2 "$dst_list") | wc -l)
+extra=$(comm -13 <(cut -f2 "$src_list") <(cut -f2 "$dst_list") | wc -l)
+# same path, different size
+mismatched=$(join -t"$(printf '\t')" -1 2 -2 2 "$src_list" "$dst_list" 2>/dev/null \
+	| awk -F"$(printf '\t')" '$1 != $3 {n++} END {print n+0}')
+echo "[move] check  : missing=$missing size-mismatched=$mismatched (extra files at the destination: $extra)"
+if [ "$missing" != "0" ] || [ "$mismatched" != "0" ]; then
+	echo "[move] VERIFY FAILED -- source left intact" >&2
+	comm -23 <(cut -f2 "$src_list") <(cut -f2 "$dst_list") | head -20 | sed 's/^/[move]   missing: /'
 	exit 1
 fi
+rm -f "$src_list" "$dst_list"
 
 # --- git sanity + the venv must still work at the new location ---
 if command -v git >/dev/null 2>&1; then
