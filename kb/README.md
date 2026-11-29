@@ -24,10 +24,52 @@
 3. 结论被推翻不删，新增 CEX/REFUTES 与 `supersedes` 边。
 4. 提交 champion 前，`query.py support <CLM>` 必须能列出到 ATT/LB/EV 的证据链。
 
-## 当前规模
+## 当前规模（2026-11-29，HEAD cb6b6ab）
 
-175 实体 / 155 关系；claims 19；hypotheses 7；exclusions 3；
-champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Saucer 55.70 #4、Wheel 5.25 #4、Turntable 10.27 #3。
+380 实体 / 326 关系 / 0 errors / 1 pre-existing warning（OBS:T1:bank，Turntable 历史问题，非阻塞）。
+
+| 类型 | 数量 |
+|---|---|
+| Claim | 71 |
+| EvidenceArtifact | 36 |
+| Observation | 35 |
+| LiteratureSource | 30 |
+| MetricResult | 26 |
+| EvaluationRun | 25 |
+| Hypothesis | 12 |
+| Task | 12 |
+| Experiment | 12 |
+| Scope | 13 |
+| LearningResource | 10 |
+| LeaderboardSnapshot | 10 |
+| LearningActivity | 8 |
+| RewardVersion | 8 |
+| EvaluationProtocol | 7 |
+| MetricDefinition | 6 |
+| SeedSet | 4 |
+| TransferAssessment | 3 |
+| CompetencyAssessment | 3 |
+| AssessmentSpec | 3 |
+| Competency | 3 |
+| Exclusion | 3 |
+| TrainingRun | 4 |
+| Counterexample | 4 |
+| Decision | 9 |
+| CompetitionAttempt | 11 |
+| Competition | 1 |
+| Environment | 2 |
+| HostContract | 2 |
+| PolicyAsset | 1 |
+| ProgramAsset | 1 |
+| ResearchSession | 1 |
+| Learner | 1 |
+| LearningObjective | 1 |
+| BudgetAllocation | 2 |
+
+champions：Steps 5.234 s #1（po1f7ho7z8i4）、Hurdles 2.03（赛事已下线）；Sprint 2.40 #4、Saucer 55.699 #3、Wheel 5.25 #4、Turntable 10.27 #3。
+
+> 历史快照（2026-11-28）：175 实体 / 155 关系；claims 19；hypotheses 7；exclusions 3。
+> 历史统计不代表当前状态，仅供对比。
 
 ## 最新的 K 文档
 
