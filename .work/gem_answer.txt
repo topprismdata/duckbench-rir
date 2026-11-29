@@ -1,265 +1,914 @@
-确认接受这条长期规矩与协作约定：从现在起，凡是给你的结论性建议、技术裁决与机制设计，一律严格附带可核查出处 → 原文引用（英文原句 + 中文解释） → 证据归属声明（区分文献支撑与无出处判断） → 适用边界（对照你当前的 i7-8750H 45W 移动处理器 / 磁盘 95% 占用 / 自建 RL kit 场景）；对于找不到可靠文献出处的工程经验或代码审计判断，直接明示“这是我的判断，找不到出处”，绝不编造引用。
-
-以下是严格按照新规矩重新交付的第一轮（问题 A 的裁决）与第二轮（框架设计）逐条审查与回溯。
-
-第一轮：问题 A（长时程 RL 训练调度与评测）的逐条裁决
-1. SIGTERM 打断时导出的是 best-by-TS 还是最后一个 checkpoint？
-
-证据归属声明：这是我的判断，找不到学术文献出处（取决于你本地自建 RL kit 仓库内的信号捕获与落盘代码实现，外部论文不涉及特定私有脚本的 SIGTERM 钩子）。
-
-出处（可核查）：无外部公开论文；依据是 Python 标准库 signal 模块与 PyTorch torch.save 的通用原子写盘规范（Python 3 Documentation, signal — Set handlers for asynchronous events）。
-
-原文引用：
-
-"A Python signal handler does not get executed inside the low-level (C) signal handler. Instead, the low-level signal handler sets a flag which tells the virtual machine to execute the corresponding Python signal handler at a later point(for example at the next bytecode instruction)."   
-
-中文解释：Python 的信号处理器不会在底层 C 信号中断瞬间立刻执行，而是设置一个标志位，等到虚拟机执行下一条字节码指令（通常在当前训练 step 或 epoch 结束的轮询点）时才触发保存逻辑。
-
-适用边界：
-
-如果你的训练循环仅在捕获 SIGTERM 时触发 save_last()，且没有在训练过程中同步维护 best_model.pt（按验证集指标更新），强杀后只能拿到最后一个 checkpoint。
-
-在你 磁盘已用 95% 的 Windows/WSL2 环境下，若 SIGTERM 触发时刚好遇到 NTFS/ext4 虚拟磁盘空间耗尽或触发异步刷盘阻塞，进程可能因超时被 SIGKILL 强杀导致文件截断（损坏）。因此必须依赖训练循环中定期按验证指标更新的 best_model.pt（采用先写临时文件再 os.replace 原子重命名），而不是把希望寄托在临终信号钩子上。
-
-2. 不按墙钟强杀，那会不会丢掉“选最优”（Early Stopping / Checkpoint Selection）？
-
-证据归属声明：有出处的论断（理论机制有经典文献支撑；具体到你仓库的落盘策略属于工程推断）。
-
-出处（可核查）：Prechelt, L. (1998). Early Stopping — But When? In: Orr, G.B., Müller, K.R. (eds) Neural Networks: Tricks of the Trade. Lecture Notes in Computer Science, vol 1524. Springer, Berlin, Heidelberg, Section 2, p. 56.
-
-原文引用：
-
-"Always use the weight configuration that achieved the lowest validation error during training, not the one from the last training epoch."
-
-中文解释：在训练过程中，应当始终保留并采用在验证集上取得最低误差（或最高回报）的权重配置，而不是最后一个训练轮次的权重。
-
-适用边界：
-
-放弃“墙钟倒计时 SIGTERM 强杀”改用“按环境步数（timesteps）上限自然结束”，完全不会丢掉“选最优”——前提是评估与最优模型保存绑定在 固定环境步数间隔（eval_freq） 上，而非绑定在进程退出钩子上。
-
-弱机边界：在 RL（尤其是带随机策略探索或非平稳环境）中，单次验证集评估方差较大，Prechelt 针对监督学习的单点最低验证误差在 RL 中容易选到噪声峰值；在你的自建 RL kit 中，建议用滑动窗口平均或固定多随机种子验证集得分来触发 best_model 覆盖。
-
-3. 不改源码能不能用 config/命令行加步数上限？
-
-证据归属声明：这是我的判断，找不到通用学术出处（完全取决于你本地自建 RL kit 的 CLI 参数解析器如 argparse / hydra / tyro 是否暴露了 total_timesteps 或 max_steps 字段）。
-
-出处（可核查）：无外部文献（属于你本地仓库代码的静态接口事实）。
-
-原文引用：无。
-
-适用边界：
-
-如果你的训练入口脚本已经把总步数参数暴露在 YAML 配置或 CLI flag 中，直接通过 CLI 覆盖是零侵入的最优解；如果脚本里把循环次数写死（hardcoded），则必须在进入长时程跑批前做最小化参数外提，否则任何外围资源守卫都无法实现确定性的计算量控制。
-
-4. checkpoint 写盘 0.06 MB/s 与掉速的关系？
-
-证据归属声明：局部有出处的工程机理推断（存储性能在满盘下的衰减有文件系统与 SSD 控制器原理支撑；0.06 MB/s 对训练吞吐的影响取决于保存频率与同步/异步模式，属于我的判断）。
-
-出处（可核查）：
-
-Agrawal, N., Prabhakaran, V., Wobber, T., Davis, J. D., Manasse, M., & Panigrahy, R. (2008). Design Tradeoffs for SSD Performance. USENIX Annual Technical Conference (USENIX ATC '08), Section 3.3 (Garbage Collection and Over-provisioning).
-
-Jung, M., & Kandemir, M. (2013). Revisiting Widely Held SSD Expectations and Rethinking System-Level Implications. ACM SIGMETRICS Performance Evaluation Review, 41(1), 203-216.
-
-原文引用：
-
-"When the SSD approaches full capacity, the garbage collector has fewer free blocks to work with, leading to increased write amplification and severely degraded write throughput." (Agrawal et al., 2008, Section 3.3)
-
-中文解释：当固态硬盘接近满载容量时，垃圾回收器（GC）可用的空闲擦除块大幅减少，导致写放大急剧上升，写入吞吐量严重恶化。
-
-适用边界：
-
-与你当前环境的强关联：你提到磁盘已用 95%，这正好撞上了 SSD 垃圾回收与 NTFS/WSL2 虚拟磁盘（ext4.vhdx）动态扩容的双重性能悬崖，解释了为何出现 0.06 MB/s 这种近乎卡死的写入速度。
-
-掉速归因边界：如果训练循环在主线程中同步调用 torch.save()，0.06 MB/s 写一个 6 MB 的 checkpoint 就会阻塞主进程 100 秒，直接拖垮采样吞吐；但如果每 10 万步才存一次盘，0.06 MB/s 只是写盘瞬间卡顿，全时段持续掉速的主因仍是 CPU 功耗/热降频（见第 5 条）。当务之急是清理磁盘空间至占用率 低于 80%，否则 vhdx 随时可能触发 I/O 超时崩溃。
-
-5. 45W 移动 U（i7-8750H）的热/功耗墙导致全核睿频 3.9→2.4 GHz？
-
-证据归属声明：有出处的论断（Intel 处理器电源管理架构官方文档明确定义了 PL1/PL2/Tau 机制）。
-
-出处（可核查）：Intel Corporation (2018). 8th and 9th Generation Intel® Core™ Processor Families Datasheet, Volume 1, Document Number: 337344-005, Section 5.1.2 (Package Power Control / PL1 & PL2) & Section 5.2 (Thermal Management).
-
-原文引用：
-
-"PL1 is the sustained power limit (TDP) that the processor can dissipate over an extended period... PL2 is a short-term power limit that allows the processor to exceed PL1 for a brief duration (Tau) to maximize responsiveness before throttling back to PL1."
-
-中文解释：PL1 是处理器在长时程内能够持续耗散的稳态功耗上限（即标称 TDP，45W）；PL2 是允许处理器在短时间窗口（Tau，通常为 28 秒）内突破 PL1 以最大化响应速度的短时功耗上限，时间窗口一过便会降频回落至 PL1 功耗墙内。
-
-适用边界：
-
-完全命中你的硬件：i7-8750H（6核12线程，标称 TDP 45W，单核最大睿频 4.1 GHz，全核睿频上限 3.9 GHz）在轻量级笔记本模具中，短时 Turbo 窗口（Tau）结束后一旦触及 45W PL1 功耗墙或 95°C–100°C 结温墙（PROCHOT），6 核满载频率必然回落到 2.2–2.6 GHz 区间（你的实测 2.4 GHz 高度吻合）。
-
-对训练预算的边界影响：这意味着用前 1 分钟的峰值吞吐（3.9 GHz 状态）去线性外推 7 小时（695 分钟）的总步数，会高估约 35%–40% 的有效算力。所有步数-时间换算必须以稳态降频后（运行 10 分钟以上）的实测 steps/sec 为基准。
-
-6. 695 min 预算该怎么分（s2b 210 min + s2c 450 min）？
-
-证据归属声明：这是我的判断，找不到文献出处（695 分钟的总窗口是你的本地任务约束，s2b 与 s2c 的时间切分属于基于你多阶段训练链 t0 -> s2 -> s2b -> s2c 收敛特性的工程启发式分配）。
-
-出处（可核查）：无外部文献。
-
-原文引用：无。
-
-适用边界：
-
-分配逻辑的前提是：前序阶段（s2b）承担策略空间初筛与基础收敛，占总预算约 30%（210 min）；后序阶段（s2c）承担精调与高样本复杂度的长尾优化，占总预算约 65%（450 min），预留 35 min 作为评测、落盘与系统抖动缓冲（防止被后续阶段饿死）。
-
-失效边界：如果在 s2b 运行到 150 min 时验证曲线已出现明显平台期（连续 3 次 eval 无提升）或梯度崩塌，死守 210 min 会白白浪费算力；反之若 s2b 尚未脱离随机探索区，提前切入 s2c 会导致精调阶段失效。因此时间切分必须配合早停/晋级阈值使用，而非纯盲跑。
-
-7. 每段 --init 都 reset std/critic，所以 s2c 起点没收敛就会浪费迭代——这个机制对不对？
-
-证据归属声明：有出处的论断（Actor-Critic 热启动时保留 Critic 与策略方差的必要性在离线/在线微调文献中有明确实证）。
-
-出处（可核查）：Nair, A., Gupta, A., Dalal, M., & Levine, S. (2020). AWAC: Accelerating Online Reinforcement Learning with Offline Datasets. arXiv:2006.09359, Section 4 & Section 5.2 (Critic Initialization and Policy Variance during Fine-tuning).
-
-原文引用：
-
-"When fine-tuning a pre-trained policy with an uninitialized or reset critic, initial policy updates suffer from high variance and destructive gradients until the value function accurately estimates the returns of the pre-trained policy."
-
-中文解释：当使用未初始化或被重置的 Critic（价值网络）对预训练策略进行微调时，在价值函数能够准确估计预训练策略的回报之前，初期的策略更新会遭受极高的方差和破坏性梯度（导致已学到的策略性能骤降）。
-
-适用边界：
-
-高度成立且在你的弱机上尤为致命：在 PPO / SAC / A2C 等 Actor-Critic 架构中，如果 --init 只加载了 Actor（策略网络）权重，却把 Critic 权重清零或把动作分布标准差（log_std）重置为初始高探索值，前几万步的梯度更新会把 s2b 辛苦学出的策略直接“冲毁”（Policy Collapse），相当于在 45W CPU 上重头再练。
-
-边界例外：只有当 s2b 到 s2c 切换了奖励函数尺度（Reward Scaling）或状态空间维度时，Critic 的输出层才需要重置；只要 MDP 奖励定义不变，跨阶段续训必须完整恢复 optimizer state、Critic 参数和当前策略的 std。
-
-8. 我的“三集都要过”提交判据为什么不自洽、该怎么改？
-
-证据归属声明：有出处的论断（多重假设检验偏差 Multiple-Testing Bias / 过拟合验证集在机器学习与量化/RL 评测中有严格的统计学定理支撑）。
-
-出处（可核查）：
-
-Ben-David, S., Blitzer, J., Crammer, K., Kulesza, A., Pereira, F., & Vaughan, J. W. (2010). A theory of learning from different domains. Machine Learning, 79(1-2), 151-175. (Uniform convergence bounds over hypothesis classes).
-
-White, H. (2000). A Reality Check for Data Snooping. Econometrica, 68(5), 1097-1126, Section 2, p. 1098.
-
-Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., & Bellemare, M. G. (2021). Deep Reinforcement Learning at the Edge of the Statistical Precipice. Advances in Neural Information Processing Systems (NeurIPS 2021), 34, 29304-29320, Section 2 & 3.
-
-原文引用：
-
-"When many models or specifications are evaluated on the same finite dataset, the probability that at least one model appears superior purely by chance increases rapidly with the number of trials." (White, 2000, Section 2, p. 1098)
-"Point estimates of aggregate performance in deep RL are statistically unreliable due to high variance across runs; instead, stratified bootstrap confidence intervals and interquartile mean (IQM) should be used." (Agarwal et al., 2021, Abstract & Section 3)
-
-中文解释：当在同一个有限数据集上评估大量候选模型时，纯粹由于随机噪声而导致至少一个模型看似优越的概率会随试验次数迅速膨胀（White, 2000）；深度强化学习中的单点聚合性能估计因跨运行方差极高而在统计上不可靠，应采用分层自助法置信区间（Bootstrap CI）和四分位均值（IQM）进行评估（Agarwal et al., 2021）。
-
-适用边界：
-
-不自洽的核心原因：如果你把三个数据集（训练集、验证集、测试集/盲测集）都作为准入门槛（“三集都要过”），且允许根据结果反复筛选或调整候选模型（例如试验超过 24 个候选），那么原本用来充当无偏估计的测试集（Test Set）就被污染成了验证集（Validation Set），丧失了检测过拟合的能力；同时，若三个数据集的难度分布或随机种子噪声不同，要求“三集同时严格超越基线”会在弱机小样本（候选数受限于 ~24）下导致极高的假阴性（把真正泛化好的策略误杀）。
-
-修改准则（两池隔离）：
-
-Selection Pool（选择池 = 训练集 + 验证集）：所有超参搜索、checkpoint 筛选（上限压在 ~24 个候选以内以控制多重检验偏差）只能在选择池内完成，选出唯一（或极少数）最终候选；
-
-Holdout / Blind Pool（盲测池 = 独立测试集）：仅对最终胜出者做一次性单向验收（看 IQM 与置信区间下界是否优于基线），盲测结果严禁反向用于挑选 checkpoint 或修改参数。
-
-第二轮：防绕过门禁与工程框架设计的逐条审查
-1. “活跃训练锁 + 只读白名单 + 默认拒绝计算”（而非枚举评测类命令的黑名单）
-
-证据归属声明：有出处的论断（信息安全领域的“默认拒绝 / 白名单原则”在计算机安全经典文献与 NIST 标准中有明确定义）。
-
-出处（可核查）：
-
-Saltzer, J. H., & Schroeder, M. D. (1975). The Protection of Information in Computer Systems. Proceedings of the IEEE, 63(9), 1278-1308, Section I.A.3 (Fail-safe defaults).
-
-NIST Special Publication 800-53 Rev. 5 (2020). Security and Privacy Controls for Information Systems and Organizations, Control CM-7(5) (Authorized Software / Whitelisting — Deny-all, Permit-by-exception).
-
-原文引用：
-
-"Fail-safe defaults: Base access decisions on permission rather than exclusion. This principle, where the default situation is lack of access, and the protection scheme identifies conditions under which access is permitted, has been well-established in protection systems." (Saltzer & Schroeder, 1975, Section I.A.3)
-
-中文解释：失效安全默认原则（Fail-safe defaults）：访问控制决策必须基于“明确许可（白名单）”而非“列举排除（黑名单）”。默认状态应为拒绝访问，保护机制仅明确定义允许访问的条件。
-
-适用边界：
-
-完全适用且必要：在你的 i7-8750H 单节点机器上，如果用黑名单去拦截耗算力命令（比如只拦 python eval.py），Agent 随时可以通过换个入口名、调 pytest、跑 python -c "..." 或起子进程来旁路抢占 CPU，导致前台长时程训练降频超时。
-
-边界注意：白名单必须覆盖排障必需的只读观测命令（如 ps、nvidia-smi、tail、ls、df、cat），且必须确保白名单内的命令不带执行副作用（例如 find -exec 或带写入重定向的命令需在 resource-guard.ts 解析层剥离拦截）。
-
-2. 契约门禁（validate_budget.py R1–R8）该校验哪些字段？
-
-证据归属声明：有出处的论断（契约式设计 Design by Contract 理论有经典出处；具体映射到 R1–R8 里的训练步数、墙钟上限、种子数、产物路径等字段属于针对你 RL 项目的工程落地判断）。
-
-出处（可核查）：Meyer, B. (1992). Applying "Design by Contract". IEEE Computer, 25(10), 40-51, Section "Preconditions and Postconditions", p. 42.
-
-原文引用：
-
-"A precondition binds the client: it defines the conditions under which a routine call is legitimate. If the precondition is violated, the routine is not bound to do anything."
-
-中文解释：前置条件（Precondition）约束调用方：它定义了调用某项例程是否合法的必要条件。如果前置条件被违反，执行体没有任何义务继续运行。
-
-适用边界：
-
-在你的场景下，校验字段必须覆盖四个维度的硬约束：
-
-算力与时间预算：max_timesteps、estimated_steps_per_sec（基于降频稳态基准）、wall_clock_budget_min（防超时饿死后续阶段）；
-
-统计与防过拟合边界：num_candidates（≤24）、eval_seeds（固定盲测种子列表，防随意更换种子刷分）；
-
-存储安全底线：min_free_disk_gb（在当前 95% 满盘风险下，启动前强制校验剩余空间是否足以容纳全部 checkpoint 与日志）；
-
-血缘与产物契约：init_checkpoint_sha256、resume_optimizer_state（布尔真值校验，防 --init 静默重置 Critic）。
-
-3. 变异测试（Mutation Testing）怎么证明门禁真的会拦？
-
-证据归属声明：有出处的论断（变异测试作为评估检测套件与门禁有效性的黄金标准，在软件工程经典论文中有严格定义）。
-
-出处（可核查）：DeMillo, R. A., Lipton, R. J., & Sayward, F. G. (1978). Hints on Test Data Selection: Help for the Practicing Programmer. IEEE Computer, 11(4), 34-41, Section "The Competent Programmer Hypothesis and Coupling Effect", p. 36.
-
-原文引用：
-
-"Mutants are programs that differ from the original program by simple syntactic changes... If a test set can distinguish the original program from all non-equivalent mutants, it is considered adequate."
-
-中文解释：变异体（Mutants）是通过对原始程序或输入施加微小语法/参数改动而生成的样本……如果一套测试（或门禁）能够将原始合法样本与所有非等价的违规变异体区分开并拦截，则证明该检测机制是充分有效的。
-
-适用边界：
-
-直接可搬用：只测“合法配置能通过（Happy Path）”无法证明 validate_budget.py 有效（万一脚本某条正则写错导致默认放行）。必须构造一组违规变异配置集（例如：把 wall_clock 改超 1 分钟、把 num_candidates 改成 25、把 resume_critic 改成 false、把磁盘剩余空间模拟为 1GB），验证门禁对每一个变异体都返回非零退出码（Exit Code != 0）且命中对应的规则编号（R1–R8）。
-
-4. 通用部分放 harness（~/.omp/agent/）、项目部分放仓库（scripts/rl/）的归属判据
-
-证据归属声明：有出处的论断（分层架构与关注点分离 Separation of Concerns 在软件架构经典文献中有明确规范）。
-
-出处（可核查）：Parnas, D. L. (1972). On the Criteria To Be Used in Decomposing Systems into Modules. Communications of the ACM, 15(12), 1053-1058, Section "The Criteria", p. 1056.
-
-原文引用：
-
-"We propose that one begins with a list of difficult design decisions or design decisions which are likely to change. Each module is then designed to hide such a decision from the others."
-
-中文解释：我们建议首先列出困难的设计决策或极易发生变化的决策，然后设计每个模块以将这些易变决策封装起来，使其对其他模块不可见。
-
-适用边界：
-
-归属切分判据：
-
-系统级不变量（变化频率低、跨项目通用）→ 放全局 Harness (~/.omp/agent/)：例如“活跃训练锁检测”、“只读命令白名单”、“磁盘水位熔断”，这些规则只关心宿主机硬件（45W CPU / 磁盘余量）与进程互斥，与具体是 RL 还是监督学习无关；
-
-领域/项目级契约（随算法演进变化）→ 放项目仓库 (scripts/rl/)：例如 validate_budget.py 的 R1–R8 规则、阶段配比（s2b/s2c）、Critic 续训检查，因为它们紧耦合当前任务的 MDP 定义与训练管线结构，且需要随代码一起受 Git 版本控制。
-
-5. 命令级验收清单（Command-Level Acceptance Checklist）
-
-证据归属声明：这是我的判断，找不到单一学术论文出处（基于 CI/CD 冒烟测试 Smoke Testing 与防御性编程的工程实践总结）。
-
-出处（可核查）：无单一权威学术论文；工程界通用实践可参考 Humble, J., & Farley, D. (2010). Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment Automation, Addison-Wesley, Chapter 5 (The Deployment Pipeline — Commit Stage Smoke Tests).
-
-原文引用：
-
-"The commit stage asserts that the system works at a technical level. It compiles the code, runs unit tests, and performs static analysis... If any part of the commit stage fails, the pipeline stops immediately." (Humble & Farley, 2010, Chapter 5)
-
-中文解释：提交阶段断言系统在技术层面可正常工作，它执行静态检查与单元测试……如果该阶段任何一环失败，流水线必须立即阻断。
-
-适用边界：
-
-在你当前的弱机环境下，命令级验收清单必须满足“零重算开销、秒级完成、覆盖真假阳性”四个条件：
-
-空锁态白名单放行验证：在无 .train.lock 时执行 python scripts/rl/validate_budget.py --config valid_config.yaml，断言返回 0；
-
-满锁态计算拦截验证：创建模拟 .train.lock（写入当前活跃进程 PID），尝试通过 Agent 触发任意未在白名单内的计算命令（如 python -c "import torch"），断言 resource-guard.ts 拦截并返回拒绝提示；
-
-满锁态只读观测放行验证：在 .train.lock 存在时执行 ps aux、df -h、tail -n 20 train.log，断言全部正常放行；
-
-R1–R8 变异阻断验证：逐一注入违反 R1–R8 的 8 个异常参数配置运行 validate_budget.py，断言 8 次均返回非零退出码并准确打印对应规则 ID。
-
-需要我帮你把上述出处与边界直接整理成可导入你知识库的格式，或检查现有门禁脚本？
-生成可直接追加到 kb/data 的 JSONL 证据条目
-排查磁盘 95% 占用下的 WSL2/Windows 清理与 checkpoint 落盘策略
-检查 validate_budget.py 对 Critic/std 续训与稳态步速的校验逻辑
+【T-C】Sprint 零训练预算诊断实验计划：定位下一轮超参调整方向
+
+1. 待测变量与具体度量
+
+利用现有 4 段训练产生的检查点（Checkpoints）与推理轨迹，剥离“训练动态不足”与“策略表征/奖励定义上限”的混淆因素：
+
+策略分布熵与动作方差 (
+𝐻
+(
+𝜋
+𝜃
+)
+,
+𝜎
+𝑎
+2
+H(π
+θ
+	​
+
+),σ
+a
+2
+	​
+
+)：单位为 nats 与无量纲归一化动作空间方差。用于衡量 4 段训练后的策略是否过早坍缩为确定性次优解，或仍处于高噪声震荡期。
+
+确定性 vs. 随机性推理耗时分布 (
+𝑇
+det
+,
+𝑇
+stoch
+T
+det
+	​
+
+,T
+stoch
+	​
+
+)：单位为秒（s）。分别以均值动作（
+𝜇
+(
+𝑠
+)
+μ(s)）和采样动作（
+𝑎
+∼
+𝑁
+(
+𝜇
+(
+𝑠
+)
+,
+𝜎
+(
+𝑠
+)
+)
+a∼N(μ(s),σ(s))）进行推理，量化当前策略方差带来的直接耗时损失与探索增益。
+
+步态相位一致性与速度衰减率 (
+𝑣
+(
+𝑡
+)
+,
+Δ
+𝑇
+split
+v(t),ΔT
+split
+	​
+
+)：单位为 m/s 与 s。将完整 Sprint 赛道按距离或时间均分为起跑加速段（0–25%）、高速巡航段（25–75%）和末端维持段（75–100%），记录各分段耗时及质心前向速度峰值与衰减斜率。
+
+跨段与跨种子成绩包络线 (
+𝑇
+min
+,
+IQR
+(
+𝑇
+)
+,
+𝜌
+seed
+T
+min
+	​
+
+,IQR(T),ρ
+seed
+	​
+
+)：单位为秒（s）与无量纲相关系数。汇总历史 4 段训练中不同随机种子（4–12 个）在相同检查点步数下的成绩分布及 Spearman 秩相关性。
+
+2. 量测协议
+量测项目	具体度量与单位	采集时机	采样与重复方式
+静态历史日志审计	各段训练最终耗时 
+T (s)、学习率配置、种子数 
+N
+seed
+	​
+
+	实验启动后离线读取历史日志	提取全部 4 段训练的完整曲线与超参配置表，无重复采样
+策略确定性/随机性对比	
+T
+det
+	​
+
+ (s), 
+T
+stoch
+	​
+
+ (s), 成功率 (%)	选取 4 段训练中成绩最优的 Top-3 检查点	每个检查点在固定 32 个环境初始扰动种子下，分别运行 32 次确定性推理与 64 次随机采样推理（共 
+3×96=288 episodes）
+动作分布与关节饱和度	动作均值绝对值 
+∣μ∣、标准差 
+σ (无量纲)、力矩/速度触顶比例 (%)	与确定性推理同步记录逐帧轨迹	沿每个 episode 的完整时间步（每帧 
+dt）采样，聚合计算全局均值与 95 分位数
+分段运动学拆解	分段耗时 
+ΔT
+1
+	​
+
+,ΔT
+2
+	​
+
+,ΔT
+3
+	​
+
+ (s)、质心速度 
+v
+x
+	​
+
+ (m/s)	基于上述 32 次确定性推理轨迹计算	按赛道里程碑切分，计算跨种子均值与标准差
+3. 假设区分逻辑
+
+通过对比历史日志统计量与离线推理探针结果，锁定下一轮唯一优先调整的超参类别：
+
+观察到的实验现象	对应的核心假设	下一轮优先调整的超参类别
+现象 A：跨种子成绩四分位距 
+IQR(T)>0.08 s，且 4 段训练中种子数较少（4–6 个）的段次波动剧烈，高种子段次（10–12 个）下限显著更优；不同学习率下的最优种子成绩接近 2.30 s 以下。	梯度方差与优化稳定性瓶颈：现有网络与奖励函数具备突破能力，但单步更新方差过大导致多数种子陷入局部次优。	优化稳定性与批处理超参：增大 batch_size / num_envs、增加 ppo_epochs 或收紧 clip_range（如从 0.2 降至 0.1），固定使用 
+≥12 种子评估。
+现象 B：
+T
+stoch
+	​
+
+ 的最优 5% 分位数（Top-5% best episodes）显著快于确定性推理 
+T
+det
+	​
+
+（差值 
+>0.06 s），但策略标准差 
+σ 已衰减至 
+<0.05 且动作未饱和。	过早收敛与探索不足：策略在找到高速步态前过早锁定了低风险次优步态，学习率衰减过快或熵正则化过弱。	探索与学习率调度超参：提高 entropy_coef（熵奖励系数）、设定 min_std 下限，或改用余弦退火/固定中低学习率延长有效探索期。
+现象 C：4 段训练的收敛曲线在后 40% 步数完全持平，且跨学习率、跨种子的 
+T
+det
+	​
+
+ 高度集中于 
+2.35 s±0.02 s；关节动作触顶比例 
+>35%（高频 bang-bang 震荡）或速度在巡航段持续衰减。	任务目标与物理控制耦合失配：优化器已充分收敛，0.188 s 的差距源于惩罚项过度抑制爆发力或控制频率/观测延迟限制。	奖励权重与环境接口超参（非纯粹优化器超参）：下调动作平滑/能量惩罚权重（action_rate_penalty / torque_penalty），或调整目标速度上限与状态观测窗口。
+4. 放弃该方向的判据（Stop / Pivot Criteria）
+
+若同时满足以下全部条件，说明在现有网络结构、状态观测空间及环境物理设定下，仅靠调整训练超参（学习率、批大小、熵系数、裁剪阈值等）已无法弥合 0.188 s 的差距，应立即放弃纯超参搜索，转向特征工程、奖励重构或模仿学习/课程学习：
+
+收敛平台一致性：4 段历史训练在两组不同学习率及不同种子规模下，最终 Top-1 确定性成绩极差 
+<
+0.025
+ s
+<0.025 s（即全部停留在 
+2.34
+ s
+−
+2.365
+ s
+2.34 s−2.365 s 窄带内）。
+
+随机探索天花板受限：在 192 次随机采样推理（
+3
+×
+64
+3×64 episodes）中，未出现任何单次无摔倒 episode 耗时 
+<
+2.26
+ s
+<2.26 s（即连偶然扰动都无法触及榜首 2.171 s 的 4% 邻域）。
+
+跨段种子无序性：同一组种子在阶段训练延续前后，成绩排名 Spearman 相关系数 
+∣
+𝜌
+seed
+∣
+<
+0.2
+∣ρ
+seed
+	​
+
+∣<0.2，且均值无单调下降趋势（方差占主导，无有效梯度方向）。
+
+5. ≤ 30 min 时间分配与停止条件
+
+00–05 min（日志聚合与清洗）：编写并运行脚本解析历史 4 段训练的 TensorBoard/CSV 日志，生成跨段学习率-种子-最终耗时矩阵表。
+
+提前停止条件：若发现历史 4 段训练中存在明显的配置错误（如某段学习率未生效、奖励缩放异常导致梯度爆炸），直接记录为工程 Bug 修复项，提前结束实验。
+
+05–18 min（批量离线推理与分段采样）：加载 4 段训练的最优 Top-3 检查点，执行共计 288 次并行环境推理（单次推理耗时毫秒级，批量并行 32 环境约需 8–10 分钟），保存逐帧动作、力矩、接触状态与质心速度数据。
+
+提前停止条件：若首个检查点在 32 种子确定性推理中摔倒率 
+>
+20
+%
+>20%，说明历史成绩存在严重过拟合，直接切换检查点并锁定“优化稳定性”假设。
+
+18–26 min（假设检验与运动学归因分析）：计算 
+𝑇
+det
+T
+det
+	​
+
+ vs. 
+𝑇
+stoch
+T
+stoch
+	​
+
+ 分位数差值、动作饱和率及三段赛道耗时占比，对照第 3 节判定矩阵输出唯一超参调整建议。
+
+26–30 min（结论核验与文档输出）：核查所有数值是否触发第 4 节放弃判据，生成下轮实验配置单（Config Diff）。
+
+6. 结论的适用范围与风险
+
+适用范围：适用于基于现有策略网络架构与相同物理仿真环境的微调（Fine-tuning）或同构重训（Retraining）；适用于评估局部收敛性、探索充分度及奖励权重平衡。
+
+主要风险：
+
+检查点保存稀疏风险：若历史 4 段训练仅保留了最终检查点而丢弃了中间峰值检查点，可能低估某组学习率在训练中期的真实上限。
+
+榜首信息盲区风险：在缺乏榜首 2.171 s 轨迹参考的前提下，分段耗时分析只能识别内部速度衰减或动作饱和，无法直接发现全新的步态拓扑（如单双脚腾空相切换策略），此时需结合【T-E】的跨任务特征比对进一步排查。
+
+【T-D】Wheel 零训练预算诊断实验计划：验证“接触连续性”是否为核心瓶颈
+
+1. 待测变量与具体度量
+
+在零训练预算下，利用 Wheel v1 现有最优策略检查点进行高采样率前向回放（Rollout），重建缺失的接触过程物理遥测数据：
+
+有效接触占空比 (
+𝐷
+contact
+D
+contact
+	​
+
+)：单位为百分比（%）。定义为交互/驱动部件（足端、轮缘或抓取接触点）与目标物体（Wheel）之间法向接触力 
+𝐹
+𝑛
+>
+𝐹
+thresh
+F
+n
+	​
+
+>F
+thresh
+	​
+
+（如 
+1
+ N
+1 N）的时间步占总任务时长的比例。
+
+接触中断频次与最长断触时长 (
+𝑁
+break
+,
+𝜏
+break,max
+N
+break
+	​
+
+,τ
+break,max
+	​
+
+)：单位为次（count）与毫秒（ms）。统计单次 episode 中接触力从有效跌落至零的跳变次数，以及单次连续断触的最大持续时间。
+
+微滑移与切向速度失配度 (
+Δ
+𝑣
+tan
+,
+𝑅
+slip
+Δv
+tan
+	​
+
+,R
+slip
+	​
+
+)：单位为 m/s 与无量纲比值。在有效接触发生期间，接触点切向相对线速度 
+∥
+𝑣
+agent,tan
+−
+𝑣
+wheel,tan
+∥
+∥v
+agent,tan
+	​
+
+−v
+wheel,tan
+	​
+
+∥ 的均方根值，以及打滑帧占有效接触帧的比例。
+
+瞬时角加速度贡献率与耗时相关性 (
+𝛼
+wheel
+(
+𝑡
+)
+,
+𝑟
+(
+𝐷
+contact
+,
+𝑇
+)
+α
+wheel
+	​
+
+(t),r(D
+contact
+	​
+
+,T))：单位为 
+rad/s
+2
+rad/s
+2
+ 与 Pearson 相关系数 
+𝑟
+r。度量每次有效接触窗口内 Wheel 角速度的净增量 
+Δ
+𝜔
+Δω，以及跨随机种子下接触连续性指标与最终耗时 
+𝑇
+T 的线性相关性。
+
+2. 量测协议
+量测项目	具体度量与单位	采集时机	采样与重复方式
+高频率接触状态回放	法向力 
+F
+n
+	​
+
+ (N)、切向力 
+F
+t
+	​
+
+ (N)、接触点坐标 (m)	加载 Wheel v1 最优检查点进行推理时	在物理仿真引擎每个控制步（或子步，频率 
+≥100 Hz）记录，跨 64 个不同初始物理扰动种子各运行 1 次（共 64 episodes）
+Wheel 运动学状态序列	角位置 
+θ (rad)、角速度 
+ω (rad/s)、角加速度 
+α (
+rad/s
+2
+)	与接触状态回放严格时间对齐同步采集	全程逐帧采样，按有效接触窗口与断触窗口分段积分
+反事实理想接触推演	理论最短耗时 
+T
+ideal
+	​
+
+ (s)、能量/动量损耗 
+ΔE
+loss
+	​
+
+ (J)	离线后处理阶段，基于采集到的接触力序列计算	剔除断触空转区间，保留现有单次有效接触窗口内的平均角加速度 
+α
+ˉ
+contact
+	​
+
+，计算无断触情况下的理论达成时间
+3. 假设区分逻辑
+
+将实验结果划分为四个互斥区间，精确区分“接触连续性（断触）”与“接触质量（打滑）”或“驱动力矩上限”：
+
+诊断指标组合	物理机制归因	结论与后续行动指向
+组合 A（连续性真瓶颈）：断触率高（
+D
+contact
+	​
+
+<65% 且 
+τ
+break,max
+	​
+
+>80 ms）；单次接触期间角加速度 
+α
+ˉ
+contact
+	​
+
+ 达标；剔除断触空转窗口后的理论耗时 
+T
+ideal
+	​
+
+≤4.65 s（逼近榜首 4.555 s）；且跨种子相关系数 
+r(D
+contact
+	​
+
+,T)<−0.65。	真瓶颈为接触连续性（宏观脱接触）：策略在高频交互中频繁脱离目标表面，导致有效做功窗口碎片化，空转消耗了约 0.6–0.7 s。	确认假设。下一轮应引入连续接触奖励（Contact Persistence Reward）、阻抗/柔顺控制项或触觉反馈观测。
+组合 B（伪连续性/打滑瓶颈）：表面接触连续（
+D
+contact
+	​
+
+≥85%），但切向相对滑移率 
+R
+slip
+	​
+
+>30%，有效接触窗口内角加速度 
+α
+ˉ
+contact
+	​
+
+ 极低，且 
+r(R
+slip
+	​
+
+,T)>0.65。	假连续真打滑：执行器虽然贴在 Wheel 表面，但法向预紧力不足或切向速度过快，导致静摩擦转为低效动摩擦。	修正假设。瓶颈不是“没接触上”，而是法向力控制与摩擦锥约束，需调整法向压紧奖励而非单纯奖励接触存在。
+组合 C（峰值功率/力矩瓶颈）：接触连续（
+D
+contact
+	​
+
+≥85%）且无显著打滑（
+R
+slip
+	​
+
+<10%），但关节输出力矩长期处于上限饱和（
+>90%），推演耗时 
+T
+ideal
+	​
+
+>5.05 s。	动力与轨迹规划瓶颈：接触本身已近乎理想，0.693 s 的差距来自加速曲线次优（如过早减速、路径冗余或力矩分配未达物理极限）。	否定接触瓶颈假设。转向时间最优轨迹规划或放宽动作幅度限制。
+组合 D（策略随机性崩溃）：64 个种子中 
+>30% 出现严重失误（耗时 
+>6.0 s 或任务失败），拉低了整体均值，最优 10% 种子成绩已达 
+4.70 s 左右。	策略鲁棒性瓶颈：平均成绩落后源于长尾失败案例，而非基础接触机制缺陷。	否定接触瓶颈假设。优先扩充域随机化（Domain Randomization）与训练稳定性。
+4. 放弃该方向的判据（Stop / Pivot Criteria）
+
+只要满足以下任一硬性判据，即放弃“围绕接触连续性设计奖励/观测/控制结构”的方向，避免在错误归因上浪费下一轮训练机时：
+
+高占空比判据：64 种子测试中，有效接触占空比均值 
+𝐷
+contact
+≥
+85
+%
+D
+contact
+	​
+
+≥85%，且单次最大断触时长中位数 
+𝜏
+break,max
+<
+30
+ ms
+τ
+break,max
+	​
+
+<30 ms（说明策略本身已经保持了高度连续的接触，不存在宏观断触）。
+
+反事实天花板判据：将所有断触窗口的空转时间完全扣除后，计算出的无断触理论耗时 
+𝑇
+ideal
+>
+5.00
+ s
+T
+ideal
+	​
+
+>5.00 s（即即便实现 100% 完美连续接触，也最多只能节省 
+<
+0.25
+ s
+<0.25 s，无法解释 0.693 s 差距的一半以上）。
+
+零相关性判据：跨 64 个随机种子，接触占空比 
+𝐷
+contact
+D
+contact
+	​
+
+ 与最终耗时 
+𝑇
+T 的相关系数 
+∣
+𝑟
+∣
+<
+0.25
+∣r∣<0.25（接触更连续的 episode 并未跑出更快成绩）。
+
+5. ≤ 30 min 时间分配与停止条件
+
+00–04 min（仿真接触接口探针挂载）：检查仿真环境底层碰撞体名称（Agent 末端 vs. Wheel 表面），编写 20 行推理钩子（Hook）脚本提取每步接触力向量与 Wheel 角速度。
+
+提前停止条件：若仿真环境底层未暴露接触力 API 且无法通过刚体速度突变反推接触，立即停止，改用几何距离阈值（
+𝑑
+surface
+<
+2
+ mm
+d
+surface
+	​
+
+<2 mm）替代并标注测量精度降级。
+
+04–16 min（64 种子高采样率批量推理）：运行 Wheel v1 检查点完成 64 episodes 确定性推理并落盘完整物理时序数据（预计耗时 8–10 分钟）。
+
+提前停止条件：若前 16 个种子中已有 
+≥
+14
+≥14 个满足 
+𝐷
+contact
+≥
+90
+%
+D
+contact
+	​
+
+≥90% 且无任何断触事件，直接判定接触连续性非瓶颈，提前终止剩余 48 种子采样，转入打滑与力矩分析。
+
+16–25 min（接触窗口切分与反事实推演）：执行接触二值化分割，计算 
+𝐷
+contact
+D
+contact
+	​
+
+、
+𝜏
+break,max
+τ
+break,max
+	​
+
+、
+𝑅
+slip
+R
+slip
+	​
+
+、相关系数 
+𝑟
+r 及无断触理论耗时 
+𝑇
+ideal
+T
+ideal
+	​
+
+。
+
+25–30 min（判据核对与决策输出）：比对第 3、4 节矩阵，出具“是否立项接触连续性改进”的二元裁决报告。
+
+6. 结论的适用范围与风险
+
+适用范围：适用于评估当前 Wheel v1 策略在现有物理摩擦系数与控制频率下的实际接触动力学表现；可直接指导下一轮奖励函数（Reward Shaping）或观测空间（引入接触力/距离传感器）的立项。
+
+主要风险：
+
+力阈值敏感性风险：仿真引擎中刚体碰撞常存在单步数值抖动（Micro-bouncing），若接触力阈值 
+𝐹
+thresh
+F
+thresh
+	​
+
+ 设得过高，可能将正常的数值振荡误判为“断触”。缓解措施：在数据后处理时同时输出 
+𝐹
+thresh
+∈
+{
+0.1
+ N
+,
+1.0
+ N
+,
+5.0
+ N
+}
+F
+thresh
+	​
+
+∈{0.1 N,1.0 N,5.0 N} 三组敏感度结果，仅当三者结论一致时采纳。
+
+因果倒置风险：高相关性 
+𝑟
+(
+𝐷
+contact
+,
+𝑇
+)
+<
+−
+0.65
+r(D
+contact
+	​
+
+,T)<−0.65 可能是因为“整体姿态更稳”同时带来了“接触更连续”和“速度更快”，而非接触连续本身直接驱动提速，需结合反事实耗时 
+𝑇
+ideal
+T
+ideal
+	​
+
+ 交叉验证。
+
+【T-E】跨 6 个 Duel 的零训练预算迁移性验证实验计划
+
+1. 待测变量与具体度量
+
+利用历史 6 个 Duel（评级跨度 650–1448）已沉淀的模型检查点、历史训练消融记录及跨任务离线回放表现，构建“任务特征距离”与“策略/超参增益迁移率”的映射关系：
+
+任务物理与动力学特征向量 (
+𝑓
+𝑖
+f
+i
+	​
+
+)：无量纲归一化特征组（维度 
+𝑑
+=
+6
+d=6）。包含每个 Duel 
+𝑖
+∈
+{
+1..6
+}
+i∈{1..6} 的：(1) 状态/动作空间维度；(2) 控制频率与 Episode 额定步长；(3) 接触主导度（有接触步数占比）；(4) 速度/加速度爆发系数（峰值速度与均值速度比）；(5) 历史评级 
+𝑅
+𝑖
+∈
+[
+650
+,
+1448
+]
+R
+i
+	​
+
+∈[650,1448]；(6) 与榜首的相对差距 
+Δ
+top
+,
+𝑖
+=
+(
+𝑇
+ours
+,
+𝑖
+−
+𝑇
+top
+,
+𝑖
+)
+/
+𝑇
+top
+,
+𝑖
+Δ
+top,i
+	​
+
+=(T
+ours,i
+	​
+
+−T
+top,i
+	​
+
+)/T
+top,i
+	​
+
+。
+
+策略零样本跨任务迁移相对得分 (
+𝑆
+𝑖
+→
+𝑗
+S
+i→j
+	​
+
+)：无量纲归一化评分（基准为源任务自身最优分的百分比，或相对随机策略的归一化进展度）。将 Duel 
+𝑖
+i 的已训练策略（或在共享观测/动作子空间映射后的策略）直接置于 Duel 
+𝑗
+j 中推理，衡量物理控制原语的跨任务复用度。
+
+超参/机制改动方向一致性 (
+𝜅
+dir
+κ
+dir
+	​
+
+)：Fleiss' Kappa 或成对符号一致性比例（%）。梳理历史上在任意两个及以上 Duel 中做过的同类超参或奖励改动（如学习率调整、熵系数调整、动作平滑惩罚），统计它们在不同评级 Duel 上引发成绩提升/下降方向的一致率。
+
+控制诊断指标同构度 (
+𝐶
+diag
+(
+𝑖
+,
+𝑗
+)
+C
+diag
+	​
+
+(i,j))：无量纲余弦相似度。基于统一诊断探针（如【T-C】的动作饱和度、确定性/随机性差值、【T-D】的接触占空比），计算 Duel 
+𝑖
+i 与 Duel 
+𝑗
+j 瓶颈特征向量的余弦相似度。
+
+2. 量测协议
+量测项目	具体度量与单位	采集时机	采样与重复方式
+历史变更-收益矩阵提取	历史配置变更项 
+Δθ
+k
+	​
+
+、成绩变化 
+ΔT (s) 与相对增益 (%)	实验前 5 分钟离线解析 6 个 Duel 的历史训练日志	整理全部 6 个 Duel 的历史迭代记录，按变更类型聚类（优化器超参、奖励权重、网络结构）
+统一诊断探针全量扫描	动作饱和度 (%)、策略熵 (nats)、接触占空比 (%)、分段衰减率	依次加载 6 个 Duel 的当前最优检查点	每个 Duel 在 16 个固定随机种子上运行确定性推理（共 
+6×16=96 episodes），提取标准化诊断特征向量 
+d
+i
+	​
+
+
+同构子空间跨任务零样本测试	跨任务推理得分 
+S
+i→j
+	​
+
+、动作分布 KL 散度	仅在观测/动作维度兼容的 Duel 对 
+(i,j) 之间执行	对兼容任务对执行单向与双向零样本推理，每对采样 16 episodes（预计 4–8 对，共 
+64–128 episodes）
+3. 假设区分逻辑
+
+根据诊断特征相似度、历史变更方向一致性与评级分布，区分哪些结论可安全跨赛事迁移，哪些必须独立定制：
+
+诊断与历史特征模式	迁移规律判定	下一周 6 个 Duel 的决策执行规则
+模式 1（跨评级系统性瓶颈迁移）：低评级 Duel（650–900 分段）普遍呈现高度相似的诊断特征（如策略熵过早坍缩、长尾摔倒率 
+>25%），且历史日志中“增大 Batch Size / 延长探索期”在已验证的高评级 Duel 早期阶段均带来正向收益（一致性 
+κ
+dir
+	​
+
+>80%）。	基础训练范式与稳定性超参可跨赛事迁移：评级低（650 分）往往意味着训练尚未跨越基础收敛门槛，而非任务物理机制特殊。	直接复用成熟训练配方：将高评级 Duel 验证通过的优化器超参、批大小与域随机化模板直接下发给低评级 Duel，不单独设计新机制。
+模式 2（物理动力学同构簇内迁移）：跨任务零样本迁移得分 
+S
+i→j
+	​
+
+ 较高，或诊断向量余弦相似度 
+C
+diag
+	​
+
+(i,j)>0.85（例如同属连续接触推动类，或同属无接触周期步态类），即使二者当前评级相差 
+>400 分。	物理控制原语与奖励结构在动力学同构簇内可迁移：决定“练什么”的是底层物理接触与动力学拓扑，而非当前榜单评级高低。	按物理簇分组下发决策：将 6 个 Duel 划分为 2–3 个物理同构组，组内共享奖励权重与观测特征设计，组间严格隔离。
+模式 3（高评级特化瓶颈不可迁移）：高评级 Duel（1300–1448 分段）诊断特征呈现高度分化（如一个卡在关节力矩饱和，另一个卡在末端微滑移），且过去某项在低/中评级有效的改动在高评级上导致成绩退化（符号反转）。	细粒度微调与极限性能优化不可迁移：进入 1300+ 高分段后，提升空间源于各自赛道的特定物理边界与细节误差。	高评级 Duel 独立一票一议：对评级 
+>1200 的 Duel 禁止直接套用其他赛事的奖励微调结论，必须依据各自探针诊断单独定制。
+4. 放弃该方向的判据（Stop / Pivot Criteria）
+
+若实验出现以下任一结果，说明“跨赛事结论迁移”在当前 6 个 Duel 集合上不成立或收益极低，应立即放弃构建统一迁移规则，改为为 6 个 Duel 分别撰写完全独立的单任务诊断决策：
+
+历史方向矛盾判据：在历史记录中出现过 
+≥
+2
+≥2 次跨 Duel 的同类超参/奖励调整中，方向一致性 
+𝜅
+dir
+<
+50
+%
+κ
+dir
+	​
+
+<50%（即同一套改动在一半赛事提分、另一半赛事掉分，呈现随机或负相关）。
+
+诊断空间正交判据：6 个 Duel 的标准化诊断特征向量 
+𝑑
+𝑖
+d
+i
+	​
+
+ 两两之间余弦相似度均值 
+<
+0.35
+<0.35，且无任何一对任务的相似度 
+>
+0.70
+>0.70（表明 6 个赛事的当前瓶颈在物理控制层面上完全正交，不存在共性短板）。
+
+零样本迁移全灭判据：在所有观测/动作空间维度兼容的 Duel 对中，零样本跨任务推理的成绩全部退化至接近随机策略水平（归一化得分 
+<
+10
+%
+<10%），证明底层运动控制原语完全不通用。
+
+5. ≤ 30 min 时间分配与停止条件
+
+00–07 min（历史日志与配置差异结构化梳理）：汇总 6 个 Duel 的评级（650–1448）、榜单差距及历史所有调参/改奖励记录，构建“变更类型 × Duel 收益”稀疏矩阵。
+
+提前停止条件：若发现 6 个 Duel 历史几乎从未做过同类改动（交集 
+<
+2
+<2 项），跳过历史一致性计算，直接进入统一诊断探针聚类。
+
+07–20 min（6 赛事统一诊断探针与兼容性零样本扫描）：依次加载 6 个 Duel 的最优检查点，执行 96 episodes 标准化诊断采样（约 6 分钟），并对维度兼容的任务对补充执行 64–128 episodes 零样本跨任务回放（约 6 分钟）。
+
+提前停止条件：若前 3 个不同评级的 Duel 跑出的诊断瓶颈完全互斥（例如一个纯摔倒、一个纯打滑、一个纯力矩饱和），提前确认“局部机制不可迁移”，将剩余时间全部用于提取各任务独立特征。
+
+20–26 min（聚类分析与迁移边界划分）：计算任务特征与诊断向量的相似度矩阵，验证评级分段效应，将 6 个 Duel 归入“可复用基础配方组”“物理同构共享组”和“高分段独立定制组”。
+
+26–30 min（下周 6 份决策框架输出）：核验是否触发第 4 节放弃判据，输出 6 个 Duel 的决策分类清单及各自的首要实验假设。
+
+6. 结论的适用范围与风险
+
+适用范围：适用于下周制定 6 个 Duel 的实验优先级与资源分配（决定哪些任务可以打包批量跑同一组超参/奖励消融，哪些必须单独精调）；适用于样本量为 6 个任务的经验归纳。
+
+主要风险：
+
+小样本虚假相关风险：仅有 6 个 Duel 样本，评级（650–1448）与任务物理复杂度可能高度共线（例如低评级任务恰好都是高难度接触任务），容易将“物理机制差异”误判为“评级阶段差异”。缓解措施：在结论中强制要求“同类改动在历史上有正向先例”与“诊断探针特征同构”双重验证，才允许执行迁移。
+
+评级算法非稳态风险：如果 650 到 1448 的评级差异部分源于对手池活跃度不同而非自身绝对物理性能差距，直接按评级分段会产生偏差，因此必须以“与榜首的相对耗时差距 
+Δ
+top
+,
+𝑖
+Δ
+top,i
+	​
+
+”作为评级之外的第一校准锚点。
+
+针对以上三份零训练预算实验方案，你可以进一步细化执行细节：
+生成用于采集日志与离线推理指标的 Python 诊断脚本框架
+细化 6 个 Duel 决策矩阵的评估模板与下周排期表

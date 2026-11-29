@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 355 · relations: 568 · types: 33
+Entities: 360 · relations: 574 · types: 33
 
 ## Claims and their evidence
 
@@ -126,6 +126,10 @@ Entities: 355 · relations: 568 · types: 33
   - ← RES:exp:m0m1m2e (MetricResult: scores and behavioural tags by condition)
   - ← ART:exp:m0m1m2e (EvidenceArtifact: the M0/M1/M2/E knowledge-injection experiment)
   - ← EV:exp:m0m1m2e (EvaluationRun: blind scoring of the eight plans)
+- **CLM:K26:knowledge-gap-v2** — the v2 experiment (5 tasks, 18 plans) found no detectable increment of executable knowledge, and the experiment itself is limited by two ceilings *(SUPPORTED)*
+  - ← RES:exp:m0m1m2e:v2 (MetricResult: v2: behavioural element hit rates and rubric means by condition)
+  - ← ART:exp:m0m1m2e:v2 (EvidenceArtifact: the v2 experiment folder: protocol, anchors, materials, plans, tags and results)
+  - ← EV:exp:m0m1m2e:v2 (EvaluationRun: blind scoring of the 18 v2 plans (5 tasks x M0/M1/M2 + 3 frontier-model))
 - **CLM:K26:methodology** — does this framework actually improve agent decision quality? *(UNKNOWN)*
 - **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED)*
 - **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED)*
@@ -232,7 +236,7 @@ Entities: 355 · relations: 568 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 47
+- Claim: 48
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -240,9 +244,9 @@ Entities: 355 · relations: 568 · types: 33
 - Counterexample: 3
 - Decision: 9
 - Environment: 2
-- EvaluationProtocol: 7
-- EvaluationRun: 26
-- EvidenceArtifact: 36
+- EvaluationProtocol: 8
+- EvaluationRun: 27
+- EvidenceArtifact: 37
 - Exclusion: 3
 - Experiment: 12
 - HostContract: 2
@@ -254,7 +258,7 @@ Entities: 355 · relations: 568 · types: 33
 - LearningResource: 11
 - LiteratureSource: 30
 - MetricDefinition: 6
-- MetricResult: 28
+- MetricResult: 29
 - Observation: 35
 - ResearchSession: 1
 - RewardVersion: 7
