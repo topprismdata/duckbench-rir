@@ -72,5 +72,40 @@ def _fake_evidence_ids(kb):
 
 cases.append(("methodology claim cites evidence ids that do not exist", _fake_evidence_ids))
 
+# G1/G3: a competency promoted to validated-transfer without >=2 distinct POSITIVE transfers.
+def _promote_without_evidence(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "SKL:reward-audit":
+                e["data"]["lifecycle_status"] = "validated-transfer"
+    edit(kb / "data/learning.jsonl", fn)
+
+
+cases.append(("competency promoted to validated-transfer without >=2 positive transfers",
+              _promote_without_evidence))
+
+# G2: a K-plane competency claiming authority (authority_level) must be rejected.
+def _claim_authority(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "SKL:reward-audit":
+                e["data"]["authority_level"] = "POLICY"
+    edit(kb / "data/learning.jsonl", fn)
+
+
+cases.append(("competency claims authority_level (K-plane must not claim authority)",
+              _claim_authority))
+
+# G1: a disputed competency must carry contradicting evidence.
+def _disputed_without_contradiction(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "SKL:reward-audit":
+                e["data"]["lifecycle_status"] = "disputed"
+    edit(kb / "data/learning.jsonl", fn)
+
+
+cases.append(("disputed competency without contradicting evidence",
+              _disputed_without_contradiction))
 ok = all(run_case(n, m) for n, m in cases)
 sys.exit(0 if ok else 1)
