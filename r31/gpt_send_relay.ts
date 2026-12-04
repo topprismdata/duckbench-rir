@@ -60,7 +60,8 @@ const pending = new Map<number, (v: unknown) => void>();
 ws.onmessage = (m: MessageEvent<string>) => {
 	const parsed: unknown = JSON.parse(m.data);
 	if (typeof parsed === "object" && parsed !== null && "id" in parsed && typeof parsed.id === "number" && pending.has(parsed.id)) {
-		pending.get(parsed.id)!(parsed);
+		const p = parsed as { result?: unknown };
+		pending.get(parsed.id)!(p.result !== undefined ? p.result : parsed);
 		pending.delete(parsed.id);
 	}
 };

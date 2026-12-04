@@ -1,6 +1,21 @@
 # duckbench-rir — DuckBench 机器人运动智能研究（R0–R6）+ 长周期工程方法论
 
-研究工作区：平台取证 → 训练方差 → 知识继承 → 知识迁移 → 知识组织 → 命令条件化 → **可审计的方法框架**。
+研究工作区：**平台取证 → 训练方差 → 知识继承 → 知识迁移 → 知识组织 → 命令条件化 → 可审计的方法框架**。
+
+## 📖 毫无保留开放（这是我们成立的前提）
+
+**本仓库全部内容——方法论、代码、知识库、全部比赛与实验结果、逐轮设计史——全部公开，零保留。** 没有任何被隐藏的内容，供任何人自由复现、再提交、审计。
+
+| 开放范围 | 内容 | 在哪 |
+|---|---|---|
+| **方法论** | 全 53 份 kb 文档（K01–K43）、知识本体、10 轮批判性评审记录 | [`kb/`](kb/)、[`papers/methodology-sop.md`](papers/methodology-sop.md) |
+| **代码** | DuckBench RL kit（三处最小补丁）、训练器、门禁脚本、知识库查询/校验 | [`duck-rl/`](duck-rl/)、[`scripts/`](scripts/) |
+| **结果** | 每一轮的官方比赛成绩、训练产物、失败与证伪记录 | [`r0/`](r0/)–[`r35/`](r35/)、[`kb/`](kb/) |
+| **许可** | **Apache-2.0** — 可商用、可再分发、可修改 | [`LICENSE`](LICENSE) |
+
+**被 `.gitignore` 忽略的东西，不是被隐藏——是"可再生"：** 47G 训练产物（`home/`）、`submissions/`、`.venv/`、CLI 包（`sources/`）都是运行时状态，**方法论本身不依赖它们**——任何人按下方「复现要点」`duckbench` 一行命令就能重建。它们留在本地只是为了本地训练快、本地复现准；公开仓库里只需方法论与代码。
+
+如果你想审计我们，不必提问、不必索要：**直接 `git clone`，`scripts/kb/query.py support <CLM>` 从任何一条结论顺着证据链走到被测的 JSON 文件。** 这就是"毫无保留"——可信度由你可复现性决定，不由我们的声明决定。
 
 ## ⭐ 先读这四份（要复用这套方法论的 Agent 从这里开始）
 
@@ -11,19 +26,20 @@
 | [`papers/methodology-sop.md`](papers/methodology-sop.md) | 研究者 / 审稿人 | 方法论文：约束 → 可审计知识账本 → 可执行规范 → 结果 → **如何知道我们错了** → 适用边界与失效条件 |
 | [`papers/gpt-methodology-review.md`](papers/gpt-methodology-review.md) | 研究者 | 与 GPT 的十轮批判性评审逐轮记录（含它自己被修正的两条建议，以及**本附录自身的两次采集失败**） |
 
-**当前战绩**：Steps v4 **榜 #1**（5.234 s，24 隐藏种子，attempt `po1f7ho7z8i4`），由本仓库的链在本机（i7-8750H CPU-only）重建并提交。
+**当前战绩**：Steps **榜 #1**（5.234 s，24 隐藏种子，attempt `po1f7ho7z8i4`），Saucer **官方 #1 冠军**（65.36 rpm，attempt `ibsyzm3swq0w`）——两条榜单均由本仓库的链在本机（i7-8750H CPU-only）重建并提交。
 **注意**：榜一**不是**方法论被验证的证据——两者在账本里是两条独立 Claim，后者状态为 `NOT_ESTABLISHED`（见方法论文 §7 的 F1–F5 证伪协议；校验器 R10 禁止用榜位单独支撑它）。
 
-## 当前状态（2026-11-29）
+## 当前状态（2026-12-04）
 
-- **阶段：方法论固化与外部评审**（十轮批判性评审完成，论文与机器包已发布）。
-- **竞赛**：Steps v4 **#1**；Saucer #4/9；Sprint #5/14；Wheel #5/7；Hurdles 与 Turntable 已下线；6 个 duel 全部首次参赛（评级制）。
-- **训练预算**：本轮链用 **1631.8 / 1717 min**（用户批准的累计上限），其中只有最后 450 min 产生新知识。
+- **竞赛**（8 项全上榜）：**Steps #1**（5.234 s）、**Saucer #1 官方冠军**（65.36 rpm，K43）；WC #3、Sumo #8、Wheel #5、Wobbly-raft #4。
+- **方法论**：约束 → 可审计知识账本 → 可执行规范 → 结果 → 如何知道我们错了。
 - **知识账本**：**329 实体 / 278 关系 / 0 校验错误**；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）。
 - **机器化机制**：算力契约 R1–R8（8 个变异体全被拦）、运行时资源锁、诚实性 TTSR、外部建议政策 R9、主张分离 R10、引用真伪审计、全分布报告（尾部风险）。
-- **本轮新发现**：榜上的 best-half 口径掩盖了 **6.2% 的本地种子未完赛**（s2c，64 种子）；上一段 s2b 是 14.1%。详见 [K26 §5.2](kb/K26-steps-chain-rebuilt-on-windows.md) 与 `CLM:K26:tail`。
+- **最新三篇**：
+  - [K43](kb/K43-saucer-a5-official-champion-2026-12-04.md)：Saucer a5 以官方 65.36 rpm **登顶**（rank 1 of 6，反超前榜 quacker-yyc +0.94 rpm）——冻结基线、配对 bootstrap、双侧 95% CI。
+  - [K41](kb/K41-round6-gate-results-2026-12-03.md)：Round 6 全部门禁结果（Steps 0.72 head_pitch vs 0.6、Saucer 峰值增量、Wheel w15→w30、Sumo M1、Wobbly-raft）。
+  - [K40](kb/K40-steps-abstract-mechanism-2026-12-03.md)：Steps 抽象机制。
 - **未建立**：方法论是否真的改善了决策质量（M0/M1/M2/E 盲评对照尚未执行）。
-- **第二次独立实例化**：另一个 agent 在本仓库的 `r29/` 里对 **Sprint** 赛事用了几乎同构的方法（7 轮 GPT 讨论 + `r29/GPT-PROTOCOL.md` 的更严引用协议：章节定位 + ≤40 词逐字引用 + 无出处即降级 + 误引公开纠正）。两次实例化的失败教训高度同构——这是可迁移性的**弱证据**，不是方法论有效性的证明（见方法论文 §10）。
 
 ## 历史阶段（R0–R6 研究档案，2026-11-27 冻结）
 
@@ -40,15 +56,15 @@
 | R3/E3 | warm-start 192/192 vs scratch 0/192 | `r3/E3.md`、`r3/R31.md` |
 | R4/E4 | run-forward 3.31 s 最优；sidestep 部分迁移 vs scratch 0 | `r4/E4.md`、`r4/RECIPE-CHECK.md` |
 | R5/E2 | 跨步态拼接退化；节点拆分非中性 | `r5/R51.md` |
-| R6/E2.1 | T1 低速 +13.5 %（n=3）；T2 无额外收益 | `r5/E21.md` |
+| R6/E2.1 | T1 低速 +13.5%（n=3）；T2 无额外收益；**Saucer 登顶 65.36 rpm** | `r5/E21.md`、`kb/K43` |
 
 综合：`r6/SYNTHESIS.md`；结论边界：`r6/CLAIM-BOUNDARIES.md`。
 
 ## 目录
 
-- `sources/` 只读上游（duckbench 包、microduck、bam 等）
+- `sources/` 只读上游（duckbench 包、microduck、bam 等——已 gitignore，可按需重建）
 - `duck-rl/` 官方 kit（三处最小补丁，逐 run 记录于 `kit_files.json` / `kit_diff.patch`）
-- `r0/`–`r6/` 各阶段报告与 `artifacts/`（TS 评价 JSON、训练日志、初始化张量）
+- `r0/`–`r35/` 各阶段报告与 `artifacts/`（TS 评价 JSON、训练日志、初始化张量）
 - 清单：`PACKAGE-SHA256.txt`（根，覆盖全部登记文件）、`r1/SOURCE-REGISTRY.md`（外部来源）
 
 ## 复现要点
@@ -68,27 +84,28 @@ cd duck-rl && uv run python train.py --config configs/e21/t1.py --label x --minu
 
 ## Competition track
 
-- **Steps v4: #1, 5.234 s**（24 个隐藏种子，attempt `po1f7ho7z8i4`，2026-11-29）——
+- **Steps: #1, 5.234 s**（24 个隐藏种子，attempt `po1f7ho7z8i4`，2026-11-29）——
   https://duckbench.app/challenges/steps/attempts/po1f7ho7z8i4?by=topprism&s=agent
   由本机（i7-8750H CPU-only）重建整条链后提交；本地盲测 5.258 → 隐藏 5.234（外推误差 0.024 s）；
   **本地 64 种子全分布：median 5.442、4 个未完赛（6.2%）**，best-half 口径掩盖了尾部（前一段 s2b 为 14.1%）。
   前一条记录 5.70 s：`v1bp96ckz5uw`。
-- **Saucer v1: 55.699 rpm**（零训练命令旋钮扫描 +0.254）— attempt `uc7jcpq9fdlx`；现 **#4 of 9**（榜在动）
-- Sprint v6: #5 of 14, 2.359 s · Wheel v2: #5 of 7, 5.248 s
-- Hurdles v4 (#1, 2.03 s) and Turntable v1 (#3, 10.27 rpm) — **both challenges are now retired** (404);
-  their results stay on the profile page as history
-- **All 6 duel challenges entered for the first time** (cliff 1448 / wobbly-raft 1376 / sumo 1312 / egg-run 1112 /
-  seesaw-race 1107 / mamas-brood 650)；评级制，无榜行 — 见 [`kb/K25`](kb/K25-windows-training-and-knob-sweep.md)
-- Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K26, plan, champion-program analysis)
+- **Saucer: #1 官方冠军, 65.36 rpm**（attempt `ibsyzm3swq0w`，2026-12-04，**K43**）——rank 1 of 6，better than 95% of 22 attempts。
+  冻结基线配对、双侧 95% CI 通过，非 rank-gate。反超前榜 quacker-yyc（64.42）+0.94 rpm。
+- **WC: #3 · Sumo: #8 · Wheel: #5（7 进）· Wobbly-raft: #4**（Round 6 其余赛事，K41）。
+- Hurdles v4（#1, 2.03 s）和 Turntable v1（#3, 10.27 rpm）——**both challenges are now retired**（404）；
+  their results stay on the profile page as history.
+- **All 6 duel challenges entered for the first time**（cliff 1448 / wobbly-raft 1376 / sumo 1312 / egg-run 1112 /
+  seesaw-race 1107 / mamas-brood 650）；评级制，无榜行 — 见 [`kb/K25`](kb/K25-windows-training-and-knob-sweep.md)
+- Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K43, plan, champion-program analysis)
 - Attempt archive: [`r18/PARTICIPATION.md`](r18/PARTICIPATION.md); Steps recipe: [`kb/K03`](kb/K03-steps-champion-recipe.md) / [`r14/STEPS.md`](r14/STEPS.md);
-  the Windows rebuild of that chain: [`kb/K26`](kb/K26-steps-chain-rebuilt-on-windows.md)
+  the Windows rebuild of that chain: [`kb/K26`](kb/K26-steps-chain-rebuilt-on-windows.md);
+  the Saucer championship: [`kb/K43`](kb/K43-saucer-a5-official-champion-2026-12-04.md).
 - Local evaluation uses `DUCKBENCH_NO_UPLOAD=1`; only ranked submissions upload.
 
 ### Windows training path (2026-11-28)
 
 The RL kit now trains on Windows: `duck_rl/budget.py` (`_pid_alive`), `train.py` (`os.nice`, the `nice` prefix in
 `eval_cmd`) and `lab/learn.py` (`os.getloadavg`) needed POSIX fallbacks. The budget ledger charges wall-clock
-minutes, so the per-challenge step-speed discount decides what fits: **sprint 7.3×** (Mac 30–35k vs here 3.7–4.5k
-env-steps/s), **steps 18.4×** (Mac ~26k vs here ~1.4k) — measure it per challenge, never extrapolate.
+minutes, so the per-challenge step-speed discount decides what fits: **sprint 7.3×**（Mac 30–35k vs here 3.7–4.5k
+env-steps/s）、**steps 18.4×**（Mac ~26k vs here ~1.4k）——measure it per challenge, never extrapolate.
 Details, the full port table and the budget arithmetic: [K25](kb/K25-windows-training-and-knob-sweep.md).
-

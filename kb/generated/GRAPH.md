@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 334 · relations: 281 · types: 33
+Entities: 444 · relations: 365 · types: 34
 
 ## Claims and their evidence
 
@@ -11,6 +11,10 @@ Entities: 334 · relations: 281 · types: 33
   - ← LIT:rudin2022 (LiteratureSource: Rudin et al. 2022 Learning to Walk in Minutes)
   - ← CLM:PLATEAU:01 (Claim: Flat-start arms read null by construction)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
+- **CLM:CROSS:01** — 方法论有效：奖励隐性上限审计 + 长续训 *(STRONG)*
+  - ← ATT:hurdles (CompetitionAttempt: Hurdles champion attempt)
+  - ← LB:hurdles (LeaderboardSnapshot: Hurdles LB)
+  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
 - **CLM:K03:01** — Steps recipe *(STRONG)*
   - ← EV:s2b:server (EvaluationRun: steps champion hidden)
   - ← ATT:steps (CompetitionAttempt: Steps champion attempt)
@@ -87,6 +91,42 @@ Entities: 334 · relations: 281 · types: 33
 - **CLM:K26:two-instantiations** — the method was instantiated twice, independently, and both instances produced isomorphic failures *(SUPPORTED)*
   - ← ART:r29:verdicts (EvidenceArtifact: the archived GPT verdicts of the second instantiation)
   - ← ART:r29:literature (EvidenceArtifact: the verified literature pages of the second instantiation)
+- **CLM:K32:01** — Sprint r31_L4 marginal improvement *(REPLICATED)*
+  - ← ATT:sprint:r31_L4 (CompetitionAttempt: Sprint r31_L4 2.31 attempt)
+- **CLM:K32:02** — Saucer r31_saucer30 improvement *(REPLICATED)*
+  - ← ATT:saucer:r31_saucer30 (CompetitionAttempt: Saucer r31_saucer30 57.19 attempt)
+- **CLM:K32:03** — Wheel r31_wheel_fast20 negative result *(FALSIFIED)*
+  - ← ATT:wheel:r31_wheel_fast20 (CompetitionAttempt: Wheel r31_wheel_fast20 negative result)
+  - ← OBS:wheel:dense-reward (Observation: Wheel dense reward 10min fails)
+- **CLM:K33:01** — DuckBench training monitoring: built-in JSONL, no wandb/tensorboard *(REPLICATED)*
+- **CLM:K33:02** — Robot simulation knowledge system beyond DuckBench *(REPLICATED)*
+- **CLM:K34:01** — Cliff cliff1 PPO training negative result *(REPLICATED)*
+  - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
+- **CLM:K34:02** — Wobbly-raft wobbly-raft1 PPO training improvement *(REPLICATED)*
+  - ← ATT:wobbly-raft:wobbly-raft1 (CompetitionAttempt: Wobbly-raft wobbly-raft1 1600 attempt)
+- **CLM:K34:03** — Sumo house-hard baseline beats v2 entry *(REPLICATED)*
+  - ← ATT:sumo:sumo-hard (CompetitionAttempt: Sumo house-hard 1425 attempt)
+- **CLM:K34:04** — Mamas-brood house-hard baseline beats v2 entry *(REPLICATED)*
+  - ← ATT:mamas-brood:mamas-brood-hard (CompetitionAttempt: Mamas-brood house-hard 1480 attempt)
+- **CLM:K34:05** — Egg-run house-hard baseline beats v2 entry *(REPLICATED)*
+  - ← ATT:egg-run:egg-run-hard (CompetitionAttempt: Egg-run house-hard 1299 attempt)
+- **CLM:K34:06** — Seesaw-race house-hard baseline beats v1 entry *(REPLICATED)*
+  - ← ATT:seesaw-race:seesaw-race-hard (CompetitionAttempt: Seesaw-race house-hard 1265 attempt)
+- **CLM:K35:01** — PPO training knowledge: best checkpoint in first 12% of run *(REPLICATED)*
+- **CLM:K35:02** — PPO warm_start 已 100% 时不需训练 *(REPLICATED)*
+  - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
+- **CLM:K35:03** — PPO best checkpoint selection *(REPLICATED)*
+  - ← ATT:wobbly-raft:wobbly-raft1 (CompetitionAttempt: Wobbly-raft wobbly-raft1 1600 attempt)
+- **CLM:K37:01** — Saucer resume append breaks plateau *(STRONG)*
+  - ← EV:saucer:a2a-resume:hf (EvaluationRun: Saucer resume append H/F eval)
+  - ← RES:saucer:a2a-resume:official (MetricResult: Saucer resume append official 60.27 rpm)
+  - ← EXP:saucer:a2a-resume (Experiment: Saucer resume append 20 min)
+  - ← CLM:K37:02 (Claim: Saucer H/F improved by resume append)
+- **CLM:K37:02** — Saucer H/F improved by resume append *(STRONG)*
+  - ← EXP:saucer:a2a-resume (Experiment: Saucer resume append 20 min)
+- **CLM:K38:01** — GPT KB v3.0 verdict: keep 3-layer, add deterministic inference runtime *(EXPLORATORY)*
+  - ← LR:gpt-kb-verdict-2026-12-02 (LearningResource: GPT KB v3.0 verdict (clean text))
+  - ← LA:kb-gpt-verdict (LearningActivity: GPT review of KB v3.0 design)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -121,18 +161,40 @@ Entities: 334 · relations: 281 · types: 33
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
+- **CLM:raft:hard:competitiveness** — Wobbly-raft competitiveness *(ANECDOTAL)*
+- **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY)*
+  - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
+- **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL)*
+- **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG)*
+  - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
+- **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
+- **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG)*
+  - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
+- **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG)*
+  - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
+- **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
+- **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
+  - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
+- **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG)*
+  - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 
 ## Hypotheses
 
 - HYP:A2 [PARTIAL] 接触半径/力矩臂可提升 saucer rpm
 - HYP:A2b [FALSIFIED] 冠军的 'exact clones' 来自在三节点结构内训练的 base：单策略绑全部三节点（TRAINED_NODE 列表）训练 10 min，若 ≤2.38 则结构成本可被适应抵消，之后专门化才有 fair base；若 >2.38 则冠军 base 来自结构外配方
 - HYP:H1 [SUPPORTED] 奖励的参考节奏约束是 Hurdles 瓶颈
+- HYP:K37:01 [OPEN] 在多比赛上，--resume（保留 Adam/critic/LR）优于 --init（新开 optimizer）的续训收益
+- HYP:K37:02 [OPEN] --resume 保留 Adam 二阶矩 + critic 状态使续训收益提升的机制是优化器状态的因果效应，而非训练步数或学习率
+- HYP:K37:03 [OPEN] --resume（保留 Adam/critic/LR）在 Sprint/Wheel/Steps 上也优于 --init（新开 optimizer）的续训收益
 - HYP:PPO:ADAPTIVE [TESTABLE] 固定 lr 1e-4 + clip_frac 0.325 的持续搅动构成伪平台;DKL=0.01 自适应可释放精修空间(H-P1')
 - HYP:PPO:EXPLORATION [TESTABLE] 当前 std 0.0895 探索过保守;温和恢复至 0.12(保持维度比例)改善局部搜索
 - HYP:RUN2:CEILING [TESTABLE] base-run-forward@2 的优化上限低于 hfw@1 平台(2.376)
 - HYP:S1 [FALSIFIED] 前 2 s 加速不足是 Sprint 差距主因
 - HYP:S3 [FALSIFIED] Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）
 - HYP:S4 [FALSIFIED] finish 节点在前序状态分布上训练可提升组合
+- HYP:SAUER-ABS:01 [PROPOSED] 步态与盘体运动相位协调（正向接触功增加、反向接触功减少）比单纯增加推力更有效，官方得分提高
+- HYP:SAUER-ABS:02 [PROPOSED] 最大可行驱动力矩随转速、姿态、接触模态动态变化，存在优于固定力臂策略的控制包络
+- HYP:SAUER-ABS:03 [PROPOSED] mass-weighted peak 与官方 top-0.5-s 聚合得分存在策略排序冲突；直接优化官方聚合量可以减少偏差
 - HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
@@ -147,34 +209,35 @@ Entities: 334 · relations: 281 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 41
+- Claim: 69
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 11
+- CompetitionAttempt: 20
 - Counterexample: 3
-- Decision: 8
+- Decision: 9
 - Environment: 2
 - EvaluationProtocol: 7
-- EvaluationRun: 25
+- EvaluationRun: 34
 - EvidenceArtifact: 31
 - Exclusion: 3
-- Experiment: 12
+- Experiment: 20
 - HostContract: 2
-- Hypothesis: 12
-- LeaderboardSnapshot: 10
+- Hypothesis: 18
+- LeaderboardSnapshot: 11
 - Learner: 1
-- LearningActivity: 8
+- LearningActivity: 10
 - LearningObjective: 1
-- LearningResource: 10
-- LiteratureSource: 26
+- LearningResource: 11
+- LiteratureSource: 29
 - MetricDefinition: 6
-- MetricResult: 26
-- Observation: 35
+- MetricResult: 32
+- Observation: 62
+- PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
 - Scope: 13
 - SeedSet: 3
 - Task: 12
-- TrainingRun: 4
+- TrainingRun: 12
 - TransferAssessment: 2

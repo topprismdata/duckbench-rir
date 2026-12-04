@@ -129,6 +129,8 @@ def columns(info: dict) -> dict[str, int]:
     else:
         mvcols = mover_columns(info)[0] + program_columns(info)[0]  # [] without a mechanic: the old layout
         names, aliases = BASE + [c for c in mcls.COLUMNS + acols + mvcols if c not in BASE], {**mcls.ALIASES, **aal}
+        if info.get("signed_progress"):
+            names = names + ["dprop_turns"]
     ex = {n: STATE_DIM + i for i, n in enumerate(names)}
     for a, c in aliases.items():
         ex[a] = ex[c]
@@ -145,7 +147,10 @@ def state_doc(info: dict) -> dict:
                 "the floor, not the stage top: the Challenge's z columns, e.g. Sumo's z_self, are from the top)",
                 **adapter_columns(info)[2]}
     mcls = MIRRORS.get(info["metric"]["kind"], NoMirror)
-    return {**BASE_DOC, **mcls.DOC, **adapter_columns(info)[2], **mover_columns(info)[1], **program_columns(info)[1]}
+    doc = {**BASE_DOC, **mcls.DOC, **adapter_columns(info)[2], **mover_columns(info)[1], **program_columns(info)[1]}
+    if info.get("signed_progress"):
+        doc["dprop_turns"] = "the signed angular displacement of the wheel this tick (turns, unwrapped, reset not 串)"
+    return doc
 
 
 def program_columns(info: dict) -> tuple[list[str], dict]:
@@ -316,6 +321,8 @@ class ChallengeEnv(FastDuckEnv):
         self.ex = columns(info)
         self.dim = state_dim(info)
         self.adapter = make_adapter(self)
+        self._signed_progress = bool(info.get("signed_progress"))
+        self._prev_prop_turns = 0.0
         # critic priv: the lab's 4 + [prop speed, t / duration] (6: the MLX learner's batch layout is fixed at 61 + 6);
         # an adapter may overwrite some of them with its own (priv_override)
         self.priv_dim = self.PRIV
@@ -519,6 +526,7 @@ class ChallengeEnv(FastDuckEnv):
         self._draw = {i: float(self.rng.uniform(lo, hi)) for i, (lo, hi) in sorted(self._ranges.items())} if train else {}
         if train and self._draw and os.environ.get("DUCK_CMD_DEBUG"):
             print(f"[cmd] episode draw {self._draw}", flush=True)
+        self._prev_prop_turns = 0.0
         self._done_reset()
         self._staged = False
         if self.cmd_sched:
@@ -733,6 +741,12 @@ class ChallengeEnv(FastDuckEnv):
         duck = self.duck
         action = np.asarray(action, np.float32)
         prev = duck.prev_action.copy()
+        if self._signed_progress:
+            q = getattr(self.adapter, "q", None)
+            if q is not None:
+                self._prev_prop_turns = float(duck.data.qpos[q]) / (2.0 * math.pi)
+            else:
+                self._prev_prop_turns = 0.0
         if self._head is not None:  # sim.ts holdHead: the held head joints over the policy's action
             from .solo_program import hold_head
             action = action.copy()
@@ -843,6 +857,10 @@ class ChallengeEnv(FastDuckEnv):
         if "score" in E:  # disc_speed: the Challenge score from the bell row on
             st[E["score"]] = mval if settled else 0.0
         self.adapter.fill(st, E, d)
+        if self._signed_progress:
+            prop_turns = float(st[E["prop_turns"]])
+            st[E["dprop_turns"]] = prop_turns - self._prev_prop_turns
+            self._prev_prop_turns = prop_turns
         P = bam.P
         st[E["copper"]] = cu / nsub / (P[0] * P[0]) * P[1]
         st[E["mech"]], st[E["atlim"]] = mech / nsub, lim / nsub

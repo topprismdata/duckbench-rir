@@ -1,0 +1,90 @@
+{
+  "format": "duck-program/2",
+  "start": "seek",
+  "nodes": {
+    "seek": {
+      "skill": "walk",
+      "params": {
+        "vx": 0.18
+      },
+      "feed": {
+        "wz": "clamp(3 * stray_bearing, -0.6, 0.6)"
+      },
+      "until": [
+        {
+          "if": "brood > 0",
+          "go": "home"
+        },
+        {
+          "if": "stray_dist < 0.25",
+          "go": "home"
+        },
+        {
+          "if": "fallen",
+          "go": "recover"
+        }
+      ]
+    },
+    "home": {
+      "skill": "walk",
+      "params": {
+        "vx": 0.18
+      },
+      "feed": {
+        "wz": "clamp(3 * nest_bearing, -0.6, 0.6)"
+      },
+      "until": [
+        {
+          "if": "brood_home >= 4",
+          "go": "END"
+        },
+        {
+          "if": "brood == 0",
+          "go": "seek"
+        },
+        {
+          "if": "nest_dist < 0.15",
+          "go": "settle"
+        },
+        {
+          "if": "fallen",
+          "go": "recover"
+        }
+      ]
+    },
+    "settle": {
+      "skill": "stand",
+      "until": [
+        {
+          "if": "brood_home >= 4",
+          "go": "END"
+        },
+        {
+          "if": "brood == 0",
+          "go": "seek"
+        },
+        {
+          "if": "t_state > 3",
+          "go": "home"
+        },
+        {
+          "if": "fallen",
+          "go": "recover"
+        }
+      ]
+    },
+    "recover": {
+      "skill": "get_up",
+      "until": [
+        {
+          "if": "done",
+          "go": "seek"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "title": "Lead ducklings home",
+    "idea": "seek the nearest stray duckling, lead the line home, stand in the nest"
+  }
+}

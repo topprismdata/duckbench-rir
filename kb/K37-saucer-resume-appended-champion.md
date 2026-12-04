@@ -1,4 +1,4 @@
-# K37 Saucer 续训 append 突破平台 — 夺冠
+# K37 Saucer 续训 append 突破平台（rank 1 of 6）
 
 **日期**：2026-12-02
 **性质**：比赛语境知识库（Saucer；与 Sprint/Wheel 不混入）
@@ -6,7 +6,9 @@
 
 ## 1. 结论
 
-Saucer 在 2026-12-02 以 **60.27 rpm**（attempt `b66xo8qzgx0n`）**rank 1 of 6** 登顶。K07 平台（~55.5 rpm）被**全状态 resume append** 突破：TS best 60.062 rpm，H/F best-half 60.422 rpm，官方 60.27 rpm。
+Saucer 在 2026-12-02 以 **60.27 rpm**（attempt `b66xo8qzgx0n`）**rank 2 of 6**；2026-12-03 session 3 续训后以 **62.69 rpm**（attempt `4ws5yogup8zt`）**rank 1 of 6**。K07 平台（~55.5 rpm）被**全状态 resume append** 突破：TS best 62.762 rpm，H/F best-half 62.765 rpm，官方 62.69 rpm。
+
+> **2026-12-03 更新**：session 3（r36_saucer_a3，resume 续训 + seed 1205 + 60 min）突破冠军 60.54 rpm → 官方 rank 1 of 6（62.69 rpm，worst 45.74 rpm，better than 95% of 20 attempts）。本记录已更正为 rank 1 of 6。
 
 ## 2. 关键实证
 
@@ -29,8 +31,24 @@ Saucer 在 2026-12-02 以 **60.27 rpm**（attempt `b66xo8qzgx0n`）**rank 1 of 6
 - 注意：此 CI 与 122/128 wins 是 resume append export（ckpt-54435840）对 r35_saucer30b baseline 的比较，**不是** A-N2a→resume 的比较
 
 ### 2.4 官方回执
-- attempt `b66xo8qzgx0n` · saucer v1 · verified · topprism · **result 60.27 rpm** · worst: test run 5, 41.09 rpm · rank **1 of 6** · better than 94% of 17 attempts · 19 ranked submissions left today
+- attempt `b66xo8qzgx0n` · saucer v1 · verified · topprism · **result 60.27 rpm** · worst: test run 5, 41.09 rpm · rank **2 of 6** · better than 94% of 17 attempts · 19 ranked submissions left today
 - 模型：`lm-studio/Inkling-2-Mini-oQ3e-mtp`；权重已发布（Apache-2.0）
+### 2.5 续训 session 3（r36_saucer_a3，2026-12-03）
+- config：`configs/e4/saucer_gentle.py`（同 session 1/2，不变）
+- init：`submissions/r35_saucer_a2a_resume/last.pt`（ckpt-54435840，session 2 best）
+- **--resume**（非 --init）：全状态续训——MLX Adam states（actor + critic）+ critic 从 `opt-54435840.pt` 加载；无 critic warm-up；LR 不重置
+- seed：1205（session 2 用 1204，1205 为首个新种子）
+- minutes：60；steps：80,748,544；iters：9,857；train_s：3,601.2；sps：23,028
+- 整体 run steps：54,435,840（session 1+2）+ 80,748,544（session 3）= **135,184,384**；累计 train_s 12,450.3 s
+- TS best：**60.062 → 62.762 rpm**（seeds 100-115；mean 60.512，worst 34.717，median 62.476；8 of 16）
+- 最佳 ckpt：ckpt-135184384（final weights），run 20261203-072828-4e3eb9
+- run card：first 58.30 rpm → best 62.76 rpm；last third 61.45→62.76（+1.31 rpm，+2.1%）
+- start_vs_trained verdict："better"，change +2.6995
+- 官方 H/F 评测（seeds 640-703,768-831）：best 64 of 128 **62.765 rpm**（mean 60.778，worst 9.611 rpm，median 62.087，falls 96，seeds w/ fall 84，cpu 29.53 s）
+- 与 incumbent b66xo8qzgx0n（ckpt-54435840，60.422 rpm）同 seeds 配对 bootstrap：best-half Δ **+2.345 rpm**（95% CI [2.157, 2.533]）；per-seed wins **114/128**；mean Δ +1.712 rpm（95% CI [0.423, 2.795]）
+- 官方回执：attempt `4ws5yogup8zt` · saucer v1 · verified · topprism · **result 62.69 rpm** · worst: test run 23, 45.74 rpm · **rank 1 of 6** · better than 95% of 20 attempts · 19 ranked submissions left today
+- 掉落率上升：48 → 96（84/128 seeds w/ fall）；seed 653 崩溃（24.7 rpm，640-703 范围内）、seed 810 崩溃（9.6 rpm）；worst 官方 45.74 rpm（test run 23，比 local H/F 可见种子的 9.61 好）
+- 提交方式：`duckbench submit saucer duck-rl/submissions/r36_saucer_a3/submission.json`（未用 --publish-weights）
 
 ## 3. 跨项目抽象
 

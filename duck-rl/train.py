@@ -707,8 +707,11 @@ def env_config(cfg_mod, challenge: str, compiled: dict) -> dict:
         return duel_config(cfg_mod, challenge)
     scene, _ = duck_rl.ensure_scene(challenge)
     nodes = trained_nodes(cfg_mod)
+    info = duck_rl.load_info(challenge)
+    if getattr(cfg_mod, "SIGNED_PROGRESS_COEF", 0.0):
+        info = dict(info, signed_progress=True)
     env_cfg = dict(getattr(cfg_mod, "ENV", {}), node=dict(compiled["nodes"][nodes[0]], id=nodes[0]),
-                   info=duck_rl.load_info(challenge), scene=str(scene))
+                   info=info, scene=str(scene))
     prog_path = resolve(cfg_mod.PROGRAM)
     if json.loads(Path(prog_path).read_text()).get("format") == "duck-program/2":  # kit 1.15.0: the node's feed / head
         from duck_rl.duel import compile_program as compile_full
@@ -2190,6 +2193,8 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
         raise SystemExit(why)  # PR #1 R12-1: before the run dir moves aside or anything trains
     challenge = config_challenge(cfg_mod, cfg_path)
     info = duck_rl.load_info(challenge)
+    if getattr(cfg_mod, "SIGNED_PROGRESS_COEF", 0.0):
+        info = dict(info, signed_progress=True)
     if SITE_ENCODER is not None and "duel" in info:
         raise SystemExit(f"ENCODER: {challenge} is a duel Challenge; the encoder trains on solo Challenges (a duel learner's obs is the 61)")
     # kit 1.11.0: EVAL_CHALLENGE scores the checkpoints and stamps the export (default: the training Challenge itself)

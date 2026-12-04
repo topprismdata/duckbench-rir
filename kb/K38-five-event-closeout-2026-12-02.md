@@ -9,7 +9,7 @@
 | 赛事 | 提交 | TS best | Official | Rank | Local vs Official | 状态 |
 |---|---|---|---|---|---|---|
 | Sprint v6 | r35_sprint_sn1 (wr8xtnd9wruj) | 2.2862 s | 2.29 s | 4 of 11 | TS 2.2862 vs official 2.29 — 官方差 0.004 s | PASS（已提交） |
-| Saucer v1 | r35_saucer_a2a_resume (b66xo8qzgx0n) | 60.062 rpm | 60.27 rpm | 1 of 6 | TS 60.062 vs official 60.27 — 官方差 0.208 rpm；H/F 60.422 vs official 60.27 — H/F 高 0.152 rpm | PASS（已提交，rank 1 of 6） |
+| Saucer v1 | r35_saucer_a2a_resume (b66xo8qzgx0n) | 60.062 rpm | 60.27 rpm | 2 of 6 | TS 60.062 vs official 60.27 — 官方差 0.208 rpm；H/F 60.422 vs official 60.27 — H/F 高 0.152 rpm | PASS（已提交，rank 2 of 6） |
 | Sumo v3 | r35_sumo_m1 (r35_sumo_m1) | 0.9531 pts/round | 1391 rating | 8 of 8 | TS 0.9531 (house-bot, BT ~1759) vs official 1391 (player board, 11-23-0) — house-bot 收益不能解释 player-board ratings | PASS（已提交） |
 | Wheel v2 | r35_wheel_wn1 (未提交) | 5.31 s | 5.25 s | 5 of 5 | TS 5.31 vs official 5.25 — 官方差 0.06 s；未提交，best-half delta -0.0050 s | FAIL（未改善，未提交） |
 | Wobbly-raft v5 | r35_wobbly_raft_hard (未提交) | 1.000 pts/round | 1819 rating | 4 of 7 | TS 1.000 (32 W 0 D 0 L) vs official 1819 (16-10-5) — 未提交，0 分钟 | BLOCKED（未提交） |
@@ -26,7 +26,7 @@
 ### Saucer A2a（r35_saucer_a2a_resume）
 - Local TS best: 60.062 rpm (mean 59.495, worst 57.737)
 - H/F best-half: 60.422 rpm (mean 59.066, worst 36.489)
-- Official: 60.27 rpm, rank 1 of 6, worst 41.09 rpm
+- Official: 60.27 rpm, rank 2 of 6, worst 41.09 rpm
 - steps: 24,772,608; train_s: 1201.2; minutes: 108.78
 - H/F CI [1.7616, 2.0653] 与 122/128 wins 是 resume append export vs r35_saucer30b baseline，**不是** A-N2a→resume 的比较
 - A-N2a（ckpt-28753920，60.041 H/F）→ resume append export（ckpt-54435840，60.422 H/F）：两个 checkpoint 之间的差，+0.381 rpm
@@ -71,9 +71,11 @@
 ## 收口判据
 
 - **Sprint**：PASS（已提交，rank 4）；不承诺 #1
-- **Saucer**：PASS（已提交，rank 1 of 6）；不承诺 #1
+- **Saucer**：PASS（已提交，rank 2 of 6）；不承诺 #1
 - **Sumo**：PASS（已提交，rank 8 of 8）；不承诺 #1
 - **Wheel**：FAIL（未改善，未提交）；不承诺 #1
 - **Wobbly-raft**：BLOCKED（0 分钟，未提交）；不承诺 #1
 
-**不承诺五榜 #1**。五赛事中只有 Saucer 达到 rank 1 of 6，Sprint rank 4，Sumo rank 8，Wheel/Wobbly-raft 未提交。
+**不承诺五榜 #1**。五赛事中只有 Saucer 达到 rank 2 of 6（冠军 @quacker-yyc 60.54 rpm，#1），Sprint rank 4，Sumo rank 8，Wheel/Wobbly-raft 未提交。
+
+> **2026-12-03 更新**：live 页面确认 @quacker-yyc（i50fwlxcs7wp）60.54 rpm 为 **#1 of 6**，topprism（b66xo8qzgx0n）60.27 rpm 为 **#2 of 6**。本记录原 rank 1 数据为旧数据，已更正。

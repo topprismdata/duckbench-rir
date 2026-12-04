@@ -1,0 +1,449 @@
+duck-rl kit 1.31.2 · standalone · budget 988.1/3100.0 min
+[duck-rl] WARNING: this machine is busy (load 6.5 on 10 cores) before training starts: expect fewer steps/s than usual and a later best checkpoint; close other heavy work, or train longer
+[duck-rl] WARM_MLP submissions/r20_sprintf80/policy.mlp.json -> mv_a2a4fcdaa5dd (no alias): /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/r20_sprintf80/policy.mlp.json
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+[duck-rl] --resume submissions/r31_L2/last.pt -> weights mv_ba8fd8d3c0f2 at 107905024 steps
+[duck-rl] whole-run best so far: ckpt-81477632 of session 4 (best 8 of 16 2.33 s (mean 2.35 s, finished 16/16, worst 2.40 s)), copied to /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/r31_L3/run-best; the export picks it unless this session scores better
+[duck-rl] steps: this session's checkpoints continue the run's count from 107,905,024 (ckpt-<run steps>; session 5)
+[duck-rl] curve: continues the run's curve (98 checkpoint scores, session 5, from 107,905,024 steps)
+[duck-rl] lineage: parent mv_ba8fd8d3c0f2, root stock:alpha_walking, parent cumulative {'steps': None, 'train_s': None}
+[duck-rl] rollout: fast (requested): fused substeps, pipelined halves, 4 MB pipe buffers
+[duck-rl] kit 1.31.2 sprint v6 r31_L3: nodes ['run'] ({'skill': 'walk', 'params': {'vx': 0.19, 'vy': 0, 'wz': 0, 'head_pitch': 0.6, 'head_yaw': 0, 'head_roll': 0}}), warm start alpha_walking graph, weights submissions/r20_sprintf80/policy.mlp.json (mv_a2a4fcdaa5dd), init submissions/r31_L2/last.pt, terms ['fall', 'finish', 'heading', 'metric', 'progress', 'smooth', 'time'], episode 30.0 s, 24.00 min, 8x32 envs (given), nice 10, seed 923, device M1 Max MacBook Pro -> /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/r31_L3
+[duck-rl] learner: DESIRED_KL 0.01; recipe sha256:34b07e6258f7f5b0
+[duck-rl] in-loop TS eval: {'enabled': True, 'seeds': '100-115', 'every_s': 30.0, 'nice': 10, 'select': 'best', 'final': True, 'variants': None, 'select_key': None, 'save_runs': 'improved'}
+[duck-rl] checkpoint runs: saving only checkpoints that improve (+ the final one) to /Users/guohongbin/1-Projects/duckbench-rir/.duckbench-home/runs; --save-runs all saves every checkpoint for the viewer (more disk), --save-runs off none
+[duck-rl] warm start from /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/r20_sprintf80/policy.mlp.json
+[resume] submissions/r31_L2/last.pt: the MLX Adam states (actor + critic) from opt.pt; the adaptive LR 1.5e-05; the critic (no warm-up)
+it    0 steps     16384 t      1s sps  15424 eps   0 len - fall - lost - metric@end - success - ret - std 0.055 lr 1.5e-05
+it   10 steps    180224 t      6s sps  26069 eps   1 len 117 fall 0.00 lost 0.00 metric@end 4.50 success 1.00 ret 20.00 std 0.055 lr 1.0e-05
+it   20 steps    344064 t     12s sps  29936 eps 249 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.74 std 0.055 lr 1.0e-05
+it   30 steps    507904 t     17s sps  31450 eps  33 len 118 fall 0.03 lost 0.00 metric@end 4.43 success 0.97 ret 18.93 std 0.055 lr 1.0e-05
+it   40 steps    671744 t     22s sps  32869 eps  73 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.055 lr 1.0e-05
+it   50 steps    835584 t     28s sps  28368 eps 238 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.055 lr 1.0e-05
+it   60 steps    999424 t     34s sps  30586 eps  41 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.055 lr 1.0e-05
+it   70 steps   1163264 t     39s sps  30951 eps 129 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.055 lr 3.4e-05
+it   74 steps   1228800 t     41s sps  29655 eps 214 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.83 std 0.055 lr 3.4e-05 ckpt 1212416
+it   80 steps   1327104 t     45s sps  24992 eps 227 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.82 std 0.055 lr 1.0e-05
+it   90 steps   1490944 t     51s sps  29703 eps  42 len 118 fall 0.02 lost 0.00 metric@end 4.44 success 0.98 ret 19.14 std 0.055 lr 2.3e-05
+[duck-rl] TS eval ckpt-109117440.onnx: best 8 of 16 2.35 s (mean 2.36 s, finished 16/16, worst 2.40 s) (10.9 s) <- best run 20261129-044558-a0b36d
+[duck-rl] one checkpoint run = 2.4 MB (16 seeds); --save-runs all would use ~3.6 MB/min of training (~213 MB/hour) at one eval every 41 s, ~85 MB over this 24-min run; improved-only usually keeps a handful
+it  100 steps   1654784 t     57s sps  32728 eps 156 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.60 std 0.055 lr 2.3e-05
+it  110 steps   1818624 t     62s sps  30074 eps 203 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.055 lr 2.3e-05
+it  120 steps   1982464 t     68s sps  33487 eps  49 len 118 fall 0.02 lost 0.00 metric@end 4.45 success 0.98 ret 19.24 std 0.055 lr 1.0e-05
+it  130 steps   2146304 t     73s sps  30511 eps 180 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.055 lr 1.0e-05
+it  140 steps   2310144 t     78s sps  30072 eps 176 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.055 lr 3.4e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  147 steps   2424832 t     82s sps  30254 eps 208 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.055 lr 1.5e-05 ckpt 2408448
+it  150 steps   2473984 t     84s sps  25626 eps  62 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.055 lr 1.5e-05
+it  160 steps   2637824 t     90s sps  26534 eps 198 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.77 std 0.055 lr 3.4e-05
+[duck-rl] TS eval ckpt-110313472.onnx: best 8 of 16 2.34 s (mean 2.35 s, finished 16/16, worst 2.38 s) (11.4 s) <- best run 20261129-044639-4b4132
+it  170 steps   2801664 t     96s sps  31930 eps 149 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.58 std 0.055 lr 1.0e-05
+it  180 steps   2965504 t    101s sps  33027 eps  82 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.67 std 0.055 lr 1.0e-05
+it  190 steps   3129344 t    106s sps  30172 eps 203 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.055 lr 1.0e-05
+it  200 steps   3293184 t    111s sps  32789 eps 112 len 120 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.055 lr 2.3e-05
+it  210 steps   3457024 t    116s sps  31215 eps  96 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.054 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  220 steps   3620864 t    121s sps  29244 eps 190 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.054 lr 1.0e-05 ckpt 3604480
+it  230 steps   3784704 t    127s sps  25914 eps  90 len 120 fall 0.00 lost 0.00 metric@end 4.53 success 1.00 ret 19.97 std 0.054 lr 2.3e-05
+[duck-rl] TS eval ckpt-111509504.onnx: best 8 of 16 2.33 s (mean 2.35 s, finished 16/16, worst 2.40 s) (11.7 s) <- best run 20261129-044719-5bba6a
+it  240 steps   3948544 t    134s sps  30501 eps 131 len 119 fall 0.02 lost 0.00 metric@end 4.49 success 0.98 ret 19.51 std 0.054 lr 2.3e-05
+it  250 steps   4112384 t    140s sps  26721 eps 170 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.054 lr 1.0e-05
+it  260 steps   4276224 t    145s sps  27440 eps  90 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.054 lr 5.1e-05
+it  270 steps   4440064 t    151s sps  31052 eps 178 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.054 lr 2.3e-05
+it  280 steps   4603904 t    157s sps  23154 eps 148 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.054 lr 1.5e-05
+it  290 steps   4767744 t    163s sps  23274 eps  93 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.054 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  293 steps   4816896 t    165s sps  31860 eps 157 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.054 lr 2.3e-05 ckpt 4800512
+it  300 steps   4931584 t    169s sps  28492 eps 189 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.054 lr 3.4e-05
+it  310 steps   5095424 t    174s sps  30573 eps 124 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.054 lr 2.3e-05
+[duck-rl] TS eval ckpt-112705536.onnx: best 8 of 16 2.33 s (mean 2.35 s, finished 16/16, worst 2.38 s) (12.4 s) <- best run 20261129-044803-8b05be
+it  320 steps   5259264 t    180s sps  33926 eps 117 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.054 lr 2.3e-05
+it  330 steps   5423104 t    185s sps  30374 eps 183 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.81 std 0.054 lr 2.3e-05
+it  340 steps   5586944 t    190s sps  35386 eps  98 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.054 lr 2.3e-05
+it  350 steps   5750784 t    195s sps  32331 eps 159 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.75 std 0.054 lr 1.0e-05
+it  360 steps   5914624 t    200s sps  30768 eps 153 len 118 fall 0.01 lost 0.00 metric@end 4.47 success 0.99 ret 19.44 std 0.054 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  367 steps   6029312 t    204s sps  31557 eps 170 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.054 lr 1.0e-05 ckpt 6012928
+it  370 steps   6078464 t    205s sps  29678 eps  97 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.62 std 0.054 lr 2.3e-05
+it  380 steps   6242304 t    211s sps  30690 eps 171 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.054 lr 1.5e-05
+[duck-rl] TS eval ckpt-113917952.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.36 s) (10.3 s) <- best run 20261129-044840-3c51f9
+it  390 steps   6406144 t    216s sps  35887 eps 127 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.054 lr 3.4e-05
+it  400 steps   6569984 t    220s sps  33852 eps 128 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.73 std 0.054 lr 2.3e-05
+it  410 steps   6733824 t    225s sps  35143 eps 173 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.78 std 0.054 lr 2.3e-05
+it  420 steps   6897664 t    230s sps  35249 eps 103 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.89 std 0.054 lr 1.0e-05
+it  430 steps   7061504 t    235s sps  30447 eps 151 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.72 std 0.054 lr 1.5e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  440 steps   7225344 t    240s sps  32385 eps 147 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.69 std 0.054 lr 2.3e-05 ckpt 7208960
+it  450 steps   7389184 t    245s sps  31131 eps 102 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.054 lr 3.4e-05
+[duck-rl] TS eval ckpt-115113984.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.39 s) (10.1 s) (run not kept: no improvement)
+it  460 steps   7553024 t    250s sps  32945 eps 173 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.75 std 0.054 lr 1.0e-05
+it  470 steps   7716864 t    255s sps  35414 eps 125 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.054 lr 3.4e-05
+it  480 steps   7880704 t    260s sps  34854 eps 128 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.71 std 0.054 lr 5.1e-05
+it  490 steps   8044544 t    265s sps  33715 eps 160 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.74 std 0.054 lr 3.4e-05
+it  500 steps   8208384 t    270s sps  34814 eps 101 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.58 std 0.054 lr 1.0e-05
+it  510 steps   8372224 t    275s sps  34156 eps 155 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.054 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  513 steps   8421376 t    276s sps  34612 eps 102 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.054 lr 2.3e-05 ckpt 8404992
+it  520 steps   8536064 t    280s sps  29367 eps 132 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.054 lr 1.0e-05
+it  530 steps   8699904 t    286s sps  31863 eps 126 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.054 lr 2.3e-05
+[duck-rl] TS eval ckpt-116310016.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (10.2 s) (run not kept: no improvement)
+it  540 steps   8863744 t    291s sps  31454 eps 171 len 118 fall 0.02 lost 0.00 metric@end 4.47 success 0.98 ret 19.27 std 0.054 lr 1.0e-05
+it  550 steps   9027584 t    296s sps  33092 eps 116 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.054 lr 2.3e-05
+it  560 steps   9191424 t    301s sps  34186 eps 150 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.053 lr 2.3e-05
+it  570 steps   9355264 t    306s sps  33146 eps 147 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.053 lr 1.0e-05
+it  580 steps   9519104 t    311s sps  35182 eps 109 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.053 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  586 steps   9617408 t    314s sps  30208 eps 148 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.61 std 0.053 lr 1.5e-05 ckpt 9601024
+it  590 steps   9682944 t    316s sps  26296 eps 161 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 1.5e-05
+it  600 steps   9846784 t    321s sps  30495 eps 125 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 3.4e-05
+[duck-rl] TS eval ckpt-117506048.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (10.0 s) (run not kept: no improvement)
+it  610 steps  10010624 t    327s sps  35192 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.053 lr 1.5e-05
+it  620 steps  10174464 t    331s sps  33693 eps 156 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.78 std 0.053 lr 1.0e-05
+it  630 steps  10338304 t    336s sps  36361 eps 105 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 3.4e-05
+it  640 steps  10502144 t    341s sps  35879 eps 160 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.053 lr 2.3e-05
+it  650 steps  10665984 t    346s sps  28879 eps 128 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.75 std 0.053 lr 3.4e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  660 steps  10829824 t    352s sps  28380 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.053 lr 2.3e-05 ckpt 10813440
+it  670 steps  10993664 t    357s sps  30256 eps 163 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 1.0e-05
+[duck-rl] TS eval ckpt-118718464.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.36 s) (10.5 s) <- best run 20261129-045108-b80728
+it  680 steps  11157504 t    363s sps  34499 eps 119 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 3.4e-05
+it  690 steps  11321344 t    368s sps  34751 eps 149 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 2.3e-05
+it  700 steps  11485184 t    372s sps  36154 eps 140 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 1.0e-05
+it  710 steps  11649024 t    377s sps  37708 eps 127 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.053 lr 3.4e-05
+it  720 steps  11812864 t    382s sps  34613 eps 158 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 1.5e-05
+it  730 steps  11976704 t    387s sps  36514 eps 128 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.053 lr 1.5e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  733 steps  12025856 t    388s sps  31942 eps 152 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.053 lr 1.0e-05 ckpt 12009472
+it  740 steps  12140544 t    392s sps  33004 eps 138 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.053 lr 2.3e-05
+it  750 steps  12304384 t    397s sps  29580 eps 144 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 3.4e-05
+[duck-rl] TS eval ckpt-119914496.onnx: best 8 of 16 2.32 s (mean 2.33 s, finished 16/16, worst 2.35 s) (9.9 s) <- best run 20261129-045144-52b98a
+it  760 steps  12468224 t    403s sps  24585 eps 131 len 118 fall 0.02 lost 0.00 metric@end 4.49 success 0.98 ret 19.48 std 0.053 lr 1.0e-05
+it  770 steps  12632064 t    408s sps  28139 eps 150 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.89 std 0.053 lr 3.4e-05
+it  780 steps  12795904 t    414s sps  31528 eps 129 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.053 lr 3.4e-05
+it  790 steps  12959744 t    419s sps  30642 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 2.3e-05
+it  800 steps  13123584 t    424s sps  26877 eps 148 len 118 fall 0.01 lost 0.00 metric@end 4.47 success 0.99 ret 19.48 std 0.053 lr 3.4e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  806 steps  13221888 t    428s sps  28099 eps 134 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.73 std 0.053 lr 3.4e-05 ckpt 13205504
+it  810 steps  13287424 t    430s sps  25513 eps 126 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 3.4e-05
+it  820 steps  13451264 t    436s sps  25120 eps 153 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 1.5e-05
+[duck-rl] TS eval ckpt-121110528.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.38 s) (11.8 s) (run not kept: no improvement)
+it  830 steps  13615104 t    442s sps  25335 eps 137 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.75 std 0.053 lr 1.0e-05
+it  840 steps  13778944 t    448s sps  25949 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.053 lr 1.0e-05
+it  850 steps  13942784 t    453s sps  30936 eps 144 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 3.4e-05
+it  860 steps  14106624 t    459s sps  26070 eps 121 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 3.4e-05
+it  870 steps  14270464 t    466s sps  28384 eps 144 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.053 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  879 steps  14417920 t    471s sps  24973 eps 136 len 118 fall 0.01 lost 0.00 metric@end 4.48 success 0.99 ret 19.44 std 0.053 lr 5.1e-05 ckpt 14401536
+it  880 steps  14434304 t    472s sps  21267 eps 137 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.053 lr 1.0e-05
+it  890 steps  14598144 t    479s sps  24353 eps 144 len 118 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.77 std 0.053 lr 2.3e-05
+[duck-rl] TS eval ckpt-122306560.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.37 s) (13.1 s) (run not kept: no improvement)
+it  900 steps  14761984 t    486s sps  26210 eps 147 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.77 std 0.053 lr 1.0e-05
+it  910 steps  14925824 t    492s sps  27823 eps 127 len 118 fall 0.02 lost 0.00 metric@end 4.49 success 0.98 ret 19.49 std 0.053 lr 1.0e-05
+it  920 steps  15089664 t    498s sps  25989 eps 144 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.68 std 0.052 lr 1.0e-05
+it  930 steps  15253504 t    504s sps  23151 eps 139 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.66 std 0.052 lr 3.4e-05
+it  940 steps  15417344 t    510s sps  27013 eps 138 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.052 lr 1.0e-05
+it  950 steps  15581184 t    517s sps  24837 eps 147 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.052 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  953 steps  15630336 t    519s sps  27363 eps 134 len 118 fall 0.01 lost 0.00 metric@end 4.47 success 0.99 ret 19.41 std 0.052 lr 1.0e-05 ckpt 15613952
+it  960 steps  15745024 t    524s sps  23811 eps 129 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.67 std 0.052 lr 2.3e-05
+it  970 steps  15908864 t    530s sps  28361 eps 135 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.052 lr 2.3e-05
+[duck-rl] TS eval ckpt-123518976.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (12.0 s) (run not kept: no improvement)
+it  980 steps  16072704 t    536s sps  22484 eps 144 len 117 fall 0.02 lost 0.00 metric@end 4.47 success 0.98 ret 19.33 std 0.052 lr 2.3e-05
+it  990 steps  16236544 t    543s sps  22076 eps 139 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.052 lr 2.3e-05
+it 1000 steps  16400384 t    548s sps  29899 eps 147 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 1.0e-05
+it 1010 steps  16564224 t    554s sps  25017 eps 135 len 118 fall 0.01 lost 0.00 metric@end 4.47 success 0.99 ret 19.48 std 0.052 lr 1.0e-05
+it 1020 steps  16728064 t    561s sps  27532 eps 136 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.052 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1026 steps  16826368 t    564s sps  29445 eps 144 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.60 std 0.052 lr 2.3e-05 ckpt 16809984
+it 1030 steps  16891904 t    567s sps  29166 eps 131 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.68 std 0.052 lr 1.0e-05
+it 1040 steps  17055744 t    574s sps  29137 eps 140 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.75 std 0.052 lr 1.5e-05
+[duck-rl] TS eval ckpt-124715008.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.39 s) (10.7 s) (run not kept: no improvement)
+it 1050 steps  17219584 t    579s sps  32372 eps 144 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.73 std 0.052 lr 1.5e-05
+it 1060 steps  17383424 t    585s sps  22809 eps 135 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.052 lr 1.0e-05
+it 1070 steps  17547264 t    591s sps  24253 eps 131 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.052 lr 3.4e-05
+it 1080 steps  17711104 t    597s sps  31093 eps 135 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 1.0e-05
+it 1090 steps  17874944 t    603s sps  31869 eps 149 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1099 steps  18022400 t    608s sps  30252 eps 146 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 1.5e-05 ckpt 18006016
+it 1100 steps  18038784 t    609s sps  28696 eps 130 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.052 lr 3.4e-05
+it 1110 steps  18202624 t    615s sps  23598 eps 144 len 118 fall 0.02 lost 0.00 metric@end 4.50 success 0.98 ret 19.46 std 0.052 lr 2.3e-05
+[duck-rl] TS eval ckpt-125911040.onnx: best 8 of 16 2.34 s (mean 2.35 s, finished 16/16, worst 2.37 s) (10.0 s) (run not kept: no improvement)
+it 1120 steps  18366464 t    621s sps  31489 eps 141 len 118 fall 0.01 lost 0.00 metric@end 4.48 success 0.99 ret 19.50 std 0.052 lr 1.0e-05
+it 1130 steps  18530304 t    627s sps  31197 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.052 lr 2.3e-05
+it 1140 steps  18694144 t    632s sps  32744 eps 150 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 1.0e-05
+it 1150 steps  18857984 t    637s sps  31359 eps 136 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 1.5e-05
+it 1160 steps  19021824 t    643s sps  31175 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 2.3e-05
+it 1170 steps  19185664 t    648s sps  29911 eps 136 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.77 std 0.052 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1172 steps  19218432 t    649s sps  31964 eps 138 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 2.3e-05 ckpt 19202048
+it 1180 steps  19349504 t    654s sps  27700 eps 120 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.67 std 0.052 lr 1.0e-05
+it 1190 steps  19513344 t    660s sps  29214 eps 147 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 2.3e-05
+[duck-rl] TS eval ckpt-127107072.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (11.3 s) (run not kept: no improvement)
+it 1200 steps  19677184 t    665s sps  31607 eps 143 len 118 fall 0.01 lost 0.00 metric@end 4.48 success 0.99 ret 19.53 std 0.052 lr 1.0e-05
+it 1210 steps  19841024 t    670s sps  33125 eps 127 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.052 lr 1.0e-05
+it 1220 steps  20004864 t    675s sps  32561 eps 150 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.052 lr 1.0e-05
+it 1230 steps  20168704 t    680s sps  27741 eps 133 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.052 lr 1.5e-05
+it 1240 steps  20332544 t    686s sps  32962 eps 135 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.74 std 0.052 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1246 steps  20430848 t    689s sps  30975 eps 142 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.74 std 0.052 lr 2.3e-05 ckpt 20414464
+it 1250 steps  20496384 t    692s sps  26234 eps 144 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 2.3e-05
+it 1260 steps  20660224 t    698s sps  25337 eps 132 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 1.5e-05
+[duck-rl] TS eval ckpt-128319488.onnx: best 8 of 16 2.32 s (mean 2.33 s, finished 16/16, worst 2.37 s) (12.3 s) (run not kept: no improvement)
+it 1270 steps  20824064 t    704s sps  29028 eps 142 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.75 std 0.052 lr 1.0e-05
+it 1280 steps  20987904 t    710s sps  32125 eps 144 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.66 std 0.052 lr 1.0e-05
+it 1290 steps  21151744 t    715s sps  32096 eps 138 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.75 std 0.052 lr 1.5e-05
+it 1300 steps  21315584 t    721s sps  29343 eps 144 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.81 std 0.052 lr 2.3e-05
+it 1310 steps  21479424 t    726s sps  34284 eps 148 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1319 steps  21626880 t    731s sps  29384 eps 145 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 2.3e-05 ckpt 21610496
+it 1320 steps  21643264 t    732s sps  23619 eps 135 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.052 lr 3.4e-05
+it 1330 steps  21807104 t    738s sps  25699 eps 146 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.052 lr 2.3e-05
+[duck-rl] TS eval ckpt-129515520.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.37 s) (11.7 s) (run not kept: no improvement)
+it 1340 steps  21970944 t    745s sps  30806 eps 127 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.052 lr 1.0e-05
+it 1350 steps  22134784 t    750s sps  32954 eps 145 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.71 std 0.052 lr 1.0e-05
+it 1360 steps  22298624 t    755s sps  33312 eps 145 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.052 lr 1.0e-05
+it 1370 steps  22462464 t    760s sps  31907 eps 130 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.79 std 0.052 lr 2.3e-05
+it 1380 steps  22626304 t    766s sps  33384 eps 143 len 118 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.63 std 0.052 lr 1.0e-05
+it 1390 steps  22790144 t    771s sps  31507 eps 136 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.70 std 0.051 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1392 steps  22822912 t    772s sps  30360 eps 125 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.051 lr 2.3e-05 ckpt 22806528
+it 1400 steps  22953984 t    777s sps  28405 eps 131 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 2.3e-05
+[duck-rl] TS eval ckpt-130711552.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.37 s) (10.2 s) (run not kept: no improvement)
+it 1410 steps  23117824 t    783s sps  30445 eps 147 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.81 std 0.051 lr 1.5e-05
+it 1420 steps  23281664 t    788s sps  32343 eps 134 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.051 lr 2.3e-05
+it 1430 steps  23445504 t    793s sps  31050 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.051 lr 3.4e-05
+it 1440 steps  23609344 t    798s sps  31249 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 1.0e-05
+it 1450 steps  23773184 t    804s sps  33964 eps 128 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.83 std 0.051 lr 1.0e-05
+it 1460 steps  23937024 t    809s sps  29932 eps 140 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1465 steps  24018944 t    812s sps  32419 eps 127 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.73 std 0.051 lr 1.0e-05 ckpt 24002560
+it 1470 steps  24100864 t    815s sps  28673 eps 127 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 3.4e-05
+it 1480 steps  24264704 t    821s sps  28848 eps 129 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.051 lr 2.3e-05
+[duck-rl] TS eval ckpt-131907584.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (12.0 s) (run not kept: no improvement)
+it 1490 steps  24428544 t    826s sps  30616 eps 146 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.051 lr 2.3e-05
+it 1500 steps  24592384 t    832s sps  28890 eps 136 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 3.4e-05
+it 1510 steps  24756224 t    837s sps  29719 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 20.00 std 0.051 lr 1.0e-05
+it 1520 steps  24920064 t    843s sps  28278 eps 133 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05
+it 1530 steps  25083904 t    848s sps  31983 eps 143 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.63 std 0.051 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1539 steps  25231360 t    853s sps  34387 eps 135 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 20.00 std 0.051 lr 2.3e-05 ckpt 25214976
+it 1540 steps  25247744 t    853s sps  27407 eps 142 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.82 std 0.051 lr 1.0e-05
+it 1550 steps  25411584 t    859s sps  28264 eps 136 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 2.3e-05
+[duck-rl] TS eval ckpt-133120000.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (9.9 s) (run not kept: no improvement)
+it 1560 steps  25575424 t    865s sps  32387 eps 140 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 3.4e-05
+it 1570 steps  25739264 t    870s sps  32284 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.051 lr 1.5e-05
+it 1580 steps  25903104 t    875s sps  33527 eps 141 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.051 lr 1.0e-05
+it 1590 steps  26066944 t    880s sps  34919 eps 134 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.77 std 0.051 lr 2.3e-05
+it 1600 steps  26230784 t    885s sps  33473 eps 134 len 118 fall 0.02 lost 0.00 metric@end 4.50 success 0.98 ret 19.38 std 0.051 lr 1.0e-05
+it 1610 steps  26394624 t    890s sps  33185 eps 146 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.82 std 0.051 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1612 steps  26427392 t    891s sps  35299 eps 145 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.051 lr 2.3e-05 ckpt 26411008
+it 1620 steps  26558464 t    896s sps  29179 eps 133 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.69 std 0.051 lr 1.5e-05
+it 1630 steps  26722304 t    902s sps  26428 eps 147 len 118 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.81 std 0.051 lr 2.3e-05
+[duck-rl] TS eval ckpt-134316032.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.37 s) (11.0 s) (run not kept: no improvement)
+it 1640 steps  26886144 t    907s sps  33186 eps 132 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.72 std 0.051 lr 1.0e-05
+it 1650 steps  27049984 t    912s sps  30507 eps 135 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.73 std 0.051 lr 1.0e-05
+it 1660 steps  27213824 t    918s sps  28732 eps 144 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.83 std 0.051 lr 2.3e-05
+it 1670 steps  27377664 t    923s sps  30897 eps 138 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 1.0e-05
+it 1680 steps  27541504 t    929s sps  27088 eps 137 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 3.4e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1685 steps  27623424 t    932s sps  30818 eps 137 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 2.3e-05 ckpt 27607040
+it 1690 steps  27705344 t    935s sps  27206 eps 140 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 3.4e-05
+it 1700 steps  27869184 t    941s sps  28547 eps 131 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05
+[duck-rl] TS eval ckpt-135512064.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.37 s) (11.5 s) (run not kept: no improvement)
+it 1710 steps  28033024 t    946s sps  29876 eps 131 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 2.3e-05
+it 1720 steps  28196864 t    952s sps  30018 eps 143 len 118 fall 0.03 lost 0.00 metric@end 4.46 success 0.97 ret 19.18 std 0.051 lr 1.0e-05
+it 1730 steps  28360704 t    957s sps  27814 eps 128 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 3.4e-05
+it 1740 steps  28524544 t    962s sps  29607 eps 152 len 118 fall 0.01 lost 0.00 metric@end 4.48 success 0.99 ret 19.54 std 0.051 lr 1.0e-05
+it 1750 steps  28688384 t    968s sps  31665 eps 135 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 3.4e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1758 steps  28819456 t    972s sps  30843 eps 139 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.73 std 0.051 lr 1.0e-05 ckpt 28803072
+it 1760 steps  28852224 t    974s sps  20868 eps 135 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.65 std 0.051 lr 1.5e-05
+it 1770 steps  29016064 t    980s sps  30035 eps 138 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 2.3e-05
+[duck-rl] TS eval ckpt-136708096.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.38 s) (10.4 s) (run not kept: no improvement)
+it 1780 steps  29179904 t    985s sps  29892 eps 125 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 2.3e-05
+it 1790 steps  29343744 t    990s sps  32184 eps 148 len 118 fall 0.01 lost 0.00 metric@end 4.48 success 0.99 ret 19.57 std 0.051 lr 1.0e-05
+it 1800 steps  29507584 t    996s sps  33379 eps 136 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.57 std 0.051 lr 1.0e-05
+it 1810 steps  29671424 t   1001s sps  33260 eps 147 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.85 std 0.051 lr 1.0e-05
+it 1820 steps  29835264 t   1006s sps  36472 eps 146 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05
+it 1830 steps  29999104 t   1010s sps  34104 eps 128 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.051 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1832 steps  30031872 t   1011s sps  34608 eps 127 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05 ckpt 30015488
+it 1840 steps  30162944 t   1016s sps  31222 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 1.0e-05
+it 1850 steps  30326784 t   1021s sps  30815 eps 136 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 2.3e-05
+[duck-rl] TS eval ckpt-137920512.onnx: best 8 of 16 2.33 s (mean 2.35 s, finished 16/16, worst 2.40 s) (10.2 s) (run not kept: no improvement)
+it 1860 steps  30490624 t   1026s sps  34432 eps 135 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05
+it 1870 steps  30654464 t   1031s sps  33955 eps 138 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.051 lr 3.4e-05
+it 1880 steps  30818304 t   1036s sps  34749 eps 139 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.051 lr 1.0e-05
+it 1890 steps  30982144 t   1040s sps  35569 eps 139 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.74 std 0.051 lr 1.5e-05
+it 1900 steps  31145984 t   1045s sps  34568 eps 133 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.99 std 0.050 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1905 steps  31227904 t   1047s sps  35080 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 20.03 std 0.050 lr 1.0e-05 ckpt 31211520
+it 1910 steps  31309824 t   1050s sps  31067 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 20.01 std 0.050 lr 2.3e-05
+it 1920 steps  31473664 t   1056s sps  31357 eps 138 len 118 fall 0.02 lost 0.00 metric@end 4.44 success 0.98 ret 19.24 std 0.050 lr 1.0e-05
+[duck-rl] TS eval ckpt-139116544.onnx: best 8 of 16 2.33 s (mean 2.35 s, finished 16/16, worst 2.39 s) (9.5 s) (run not kept: no improvement)
+it 1930 steps  31637504 t   1060s sps  31148 eps 147 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.78 std 0.050 lr 1.0e-05
+it 1940 steps  31801344 t   1066s sps  31328 eps 130 len 119 fall 0.02 lost 0.00 metric@end 4.51 success 0.98 ret 19.44 std 0.050 lr 1.0e-05
+it 1950 steps  31965184 t   1071s sps  30828 eps 139 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.70 std 0.050 lr 1.0e-05
+it 1960 steps  32129024 t   1076s sps  30687 eps 142 len 119 fall 0.02 lost 0.00 metric@end 4.50 success 0.99 ret 19.49 std 0.050 lr 1.0e-05
+it 1970 steps  32292864 t   1082s sps  31018 eps 136 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.77 std 0.050 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 1978 steps  32423936 t   1086s sps  32839 eps 135 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.53 std 0.050 lr 1.0e-05 ckpt 32407552
+it 1980 steps  32456704 t   1087s sps  22659 eps 133 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.73 std 0.050 lr 2.3e-05
+it 1990 steps  32620544 t   1093s sps  24005 eps 142 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 20.00 std 0.050 lr 1.0e-05
+[duck-rl] TS eval ckpt-140312576.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.38 s) (10.2 s) (run not kept: no improvement)
+it 2000 steps  32784384 t   1099s sps  31661 eps 124 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.050 lr 2.3e-05
+it 2010 steps  32948224 t   1104s sps  31417 eps 142 len 119 fall 0.02 lost 0.00 metric@end 4.51 success 0.98 ret 19.47 std 0.050 lr 1.0e-05
+it 2020 steps  33112064 t   1110s sps  32080 eps 139 len 118 fall 0.02 lost 0.00 metric@end 4.46 success 0.98 ret 19.32 std 0.050 lr 1.0e-05
+it 2030 steps  33275904 t   1115s sps  30661 eps 139 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.050 lr 2.3e-05
+it 2040 steps  33439744 t   1120s sps  31409 eps 147 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.050 lr 1.5e-05
+it 2050 steps  33603584 t   1125s sps  31694 eps 149 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.59 std 0.050 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2051 steps  33619968 t   1126s sps  31371 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.050 lr 1.0e-05 ckpt 33603584
+it 2060 steps  33767424 t   1131s sps  31909 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.98 std 0.050 lr 2.3e-05
+[duck-rl] TS eval ckpt-141508608.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.39 s) (10.0 s) (run not kept: no improvement)
+it 2070 steps  33931264 t   1136s sps  34365 eps 137 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.050 lr 1.5e-05
+it 2080 steps  34095104 t   1141s sps  35553 eps 129 len 118 fall 0.02 lost 0.00 metric@end 4.49 success 0.98 ret 19.51 std 0.050 lr 2.3e-05
+it 2090 steps  34258944 t   1146s sps  33803 eps 130 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.050 lr 1.0e-05
+it 2100 steps  34422784 t   1151s sps  33588 eps 152 len 119 fall 0.02 lost 0.00 metric@end 4.50 success 0.98 ret 19.48 std 0.050 lr 1.0e-05
+it 2110 steps  34586624 t   1155s sps  35424 eps 142 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.75 std 0.050 lr 2.3e-05
+it 2120 steps  34750464 t   1160s sps  36350 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.050 lr 1.5e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2125 steps  34832384 t   1162s sps  36632 eps 134 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.53 std 0.050 lr 2.3e-05 ckpt 34816000
+it 2130 steps  34914304 t   1165s sps  31699 eps 148 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.72 std 0.050 lr 1.0e-05
+it 2140 steps  35078144 t   1170s sps  31367 eps 136 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.60 std 0.050 lr 2.3e-05
+[duck-rl] TS eval ckpt-142721024.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.38 s) (9.5 s) (run not kept: no improvement)
+it 2150 steps  35241984 t   1175s sps  35999 eps 131 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.71 std 0.050 lr 1.0e-05
+it 2160 steps  35405824 t   1180s sps  32059 eps 151 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.050 lr 2.3e-05
+it 2170 steps  35569664 t   1185s sps  33389 eps 128 len 118 fall 0.02 lost 0.00 metric@end 4.49 success 0.98 ret 19.51 std 0.050 lr 1.0e-05
+it 2180 steps  35733504 t   1190s sps  34361 eps 139 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.050 lr 1.5e-05
+it 2190 steps  35897344 t   1194s sps  35023 eps 148 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.050 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2198 steps  36028416 t   1198s sps  34487 eps 127 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.73 std 0.050 lr 2.3e-05 ckpt 36012032
+it 2200 steps  36061184 t   1199s sps  25412 eps 129 len 119 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.71 std 0.050 lr 1.0e-05
+it 2210 steps  36225024 t   1205s sps  29548 eps 151 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.70 std 0.050 lr 1.0e-05
+[duck-rl] TS eval ckpt-143917056.onnx: best 8 of 16 2.34 s (mean 2.35 s, finished 16/16, worst 2.40 s) (9.7 s) (run not kept: no improvement)
+it 2220 steps  36388864 t   1210s sps  35699 eps 125 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.76 std 0.050 lr 1.0e-05
+it 2230 steps  36552704 t   1214s sps  34706 eps 139 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.68 std 0.050 lr 2.3e-05
+it 2240 steps  36716544 t   1219s sps  34574 eps 145 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.050 lr 2.3e-05
+it 2250 steps  36880384 t   1224s sps  34153 eps 129 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.050 lr 1.0e-05
+it 2260 steps  37044224 t   1229s sps  35290 eps 145 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.78 std 0.050 lr 1.0e-05
+it 2270 steps  37208064 t   1234s sps  34932 eps 137 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.70 std 0.050 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2271 steps  37224448 t   1234s sps  35489 eps 139 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.93 std 0.050 lr 2.3e-05 ckpt 37208064
+it 2280 steps  37371904 t   1239s sps  31870 eps 140 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.050 lr 1.0e-05
+[duck-rl] TS eval ckpt-145113088.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.37 s) (9.6 s) (run not kept: no improvement)
+it 2290 steps  37535744 t   1244s sps  35797 eps 148 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.90 std 0.050 lr 2.3e-05
+it 2300 steps  37699584 t   1249s sps  35694 eps 135 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.67 std 0.050 lr 1.0e-05
+it 2310 steps  37863424 t   1253s sps  34227 eps 142 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.050 lr 1.5e-05
+it 2320 steps  38027264 t   1258s sps  33441 eps 143 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.050 lr 2.3e-05
+it 2330 steps  38191104 t   1263s sps  35615 eps 123 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.050 lr 1.0e-05
+it 2340 steps  38354944 t   1267s sps  33517 eps 142 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.82 std 0.050 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2344 steps  38420480 t   1269s sps  35167 eps 160 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.80 std 0.050 lr 2.3e-05 ckpt 38404096
+it 2350 steps  38518784 t   1272s sps  31345 eps 139 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.050 lr 2.3e-05
+it 2360 steps  38682624 t   1278s sps  32547 eps 132 len 118 fall 0.02 lost 0.00 metric@end 4.50 success 0.98 ret 19.51 std 0.050 lr 2.3e-05
+[duck-rl] TS eval ckpt-146309120.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.36 s) (9.6 s) (run not kept: no improvement)
+it 2370 steps  38846464 t   1283s sps  33904 eps 156 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.69 std 0.050 lr 1.0e-05
+it 2380 steps  39010304 t   1288s sps  31872 eps 129 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.72 std 0.050 lr 1.0e-05
+it 2390 steps  39174144 t   1292s sps  35989 eps 146 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.71 std 0.050 lr 3.4e-05
+it 2400 steps  39337984 t   1296s sps  36643 eps 132 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.95 std 0.050 lr 1.0e-05
+it 2410 steps  39501824 t   1301s sps  37664 eps 138 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.51 std 0.050 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2417 steps  39616512 t   1304s sps  37153 eps 131 len 118 fall 0.02 lost 0.00 metric@end 4.48 success 0.98 ret 19.42 std 0.050 lr 1.0e-05 ckpt 39600128
+it 2420 steps  39665664 t   1306s sps  31835 eps 143 len 118 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.050 lr 1.5e-05
+it 2430 steps  39829504 t   1311s sps  32687 eps 129 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.68 std 0.050 lr 3.4e-05
+[duck-rl] TS eval ckpt-147505152.onnx: best 8 of 16 2.32 s (mean 2.33 s, finished 16/16, worst 2.36 s) (10.2 s) (run not kept: no improvement)
+it 2440 steps  39993344 t   1316s sps  35839 eps 141 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.050 lr 1.0e-05
+it 2450 steps  40157184 t   1320s sps  36482 eps 138 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.60 std 0.049 lr 1.0e-05
+it 2460 steps  40321024 t   1325s sps  37251 eps 133 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.049 lr 1.0e-05
+it 2470 steps  40484864 t   1329s sps  35045 eps 146 len 118 fall 0.02 lost 0.00 metric@end 4.49 success 0.98 ret 19.38 std 0.049 lr 1.0e-05
+it 2480 steps  40648704 t   1334s sps  35952 eps 133 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.91 std 0.049 lr 1.0e-05
+it 2490 steps  40812544 t   1339s sps  34888 eps 140 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.58 std 0.049 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2491 steps  40828928 t   1339s sps  37028 eps 141 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.72 std 0.049 lr 1.0e-05 ckpt 40812544
+it 2500 steps  40976384 t   1344s sps  33839 eps 137 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.92 std 0.049 lr 2.3e-05
+it 2510 steps  41140224 t   1349s sps  33331 eps 134 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.79 std 0.049 lr 2.3e-05
+[duck-rl] TS eval ckpt-148717568.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.41 s) (9.9 s) (run not kept: no improvement)
+it 2520 steps  41304064 t   1353s sps  37040 eps 142 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.049 lr 2.3e-05
+it 2530 steps  41467904 t   1358s sps  36944 eps 133 len 119 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.75 std 0.049 lr 3.4e-05
+it 2540 steps  41631744 t   1362s sps  36021 eps 134 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.049 lr 2.3e-05
+it 2550 steps  41795584 t   1367s sps  35033 eps 152 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.049 lr 1.0e-05
+it 2560 steps  41959424 t   1371s sps  35172 eps 139 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.049 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2564 steps  42024960 t   1373s sps  36606 eps 128 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.77 std 0.049 lr 1.0e-05 ckpt 42008576
+it 2570 steps  42123264 t   1376s sps  32552 eps 141 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.72 std 0.049 lr 1.0e-05
+it 2580 steps  42287104 t   1381s sps  33850 eps 140 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.049 lr 1.0e-05
+[duck-rl] TS eval ckpt-149913600.onnx: best 8 of 16 2.32 s (mean 2.34 s, finished 16/16, worst 2.39 s) (9.5 s) (run not kept: no improvement)
+it 2590 steps  42450944 t   1386s sps  37056 eps 134 len 118 fall 0.01 lost 0.00 metric@end 4.49 success 0.99 ret 19.67 std 0.049 lr 3.4e-05
+it 2600 steps  42614784 t   1390s sps  36748 eps 155 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.049 lr 3.4e-05
+it 2610 steps  42778624 t   1395s sps  36937 eps 130 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.049 lr 3.4e-05
+it 2620 steps  42942464 t   1399s sps  37930 eps 144 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.74 std 0.049 lr 2.3e-05
+it 2630 steps  43106304 t   1404s sps  38426 eps 142 len 118 fall 0.01 lost 0.00 metric@end 4.51 success 0.99 ret 19.80 std 0.049 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it 2637 steps  43220992 t   1407s sps  38147 eps 152 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.049 lr 1.0e-05 ckpt 43204608
+it 2640 steps  43270144 t   1408s sps  33660 eps 130 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.049 lr 1.0e-05
+it 2650 steps  43433984 t   1413s sps  33066 eps 150 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.75 std 0.049 lr 1.0e-05
+[duck-rl] TS eval ckpt-151109632.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.36 s) (9.0 s) (run not kept: no improvement)
+it 2660 steps  43597824 t   1418s sps  37959 eps 127 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.94 std 0.049 lr 2.3e-05
+it 2670 steps  43761664 t   1422s sps  37607 eps 141 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 0.99 ret 19.79 std 0.049 lr 3.4e-05
+it 2680 steps  43925504 t   1427s sps  38974 eps 143 len 118 fall 0.01 lost 0.00 metric@end 4.50 success 0.99 ret 19.54 std 0.049 lr 1.5e-05
+it 2690 steps  44089344 t   1431s sps  36869 eps 143 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.96 std 0.049 lr 1.5e-05
+it 2700 steps  44253184 t   1436s sps  37628 eps 145 len 119 fall 0.00 lost 0.00 metric@end 4.52 success 1.00 ret 19.97 std 0.049 lr 3.4e-05
+it 2710 steps  44417024 t   1440s sps  37943 eps 132 len 119 fall 0.01 lost 0.00 metric@end 4.52 success 1.00 ret 19.84 std 0.049 lr 1.5e-05 ckpt 44400640
+[duck-rl] {'ckpt': 44433408, 'ckpt_pass': None, 'final': True}
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+[duck-rl] TS eval policy.onnx: best 8 of 16 2.33 s (mean 2.34 s, finished 16/16, worst 2.39 s) (8.2 s) (run not kept: no improvement)
+[duck-rl] rollout ran: fast: fused 256/256 envs, pipelined halves, 4 MB buffers ok
+[duck-rl] submitting ckpt-119914496.onnx: best of the whole run by TS: session 5 of 5, ckpt-119914496 (best 8 of 16 2.32 s (mean 2.33 s, finished 16/16, worst 2.35 s), rank key [-2.3185]), run 20261129-045144-52b98a
+[duck-rl] run card: best 2.331 s @ 12.01M/388s, last 2.345; 50% of the gain (2.333) @ 4.80M/164s; 90% of the gain (2.321) @ 12.01M/388s; median 31607 sps (last/first min 1.243)
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/r31_L3/ckpt-119914496.onnx [ONNX ops ['Sub', 'Div', 'Gemm', 'Elu', 'Gemm', 'Elu', 'Gemm', 'Elu', 'Gemm']] -> /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/r31_L3/policy.mlp.json (+.bin): 61 -> 512+elu -> 256+elu -> 128+elu -> 14
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+  numpy(blob) vs onnxruntime(source) on 256 obs: max |diff| 3.05e-05 (max |out| 80.8)
+  OK (tolerance 8.1e-03)
+[duck-rl] warm_start.json: the duckscript with its stock skills, where the run started (score both on the same seeds)
+[duck-rl] exported duck-strategy/1 /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/r31_L3: move mv_f1462a0abf18, ckpt.pt = ckpt-119914496.pt, last.pt = ckpt-152338432.pt + opt.pt
+[duck-rl] checkpoint runs: kept 7 of 37 (17 MB) in /Users/guohongbin/1-Projects/duckbench-rir/.duckbench-home/runs; all would have been ~90 MB
+[duck-rl] done: 44,433,408 env steps, median 31607 steps/s -> submission /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/r31_L3
+[duck-rl] Start -> trained (same seeds 100-115): 2.33 s (finished 16/16) -> 2.32 s (finished 16/16). No need to re-simulate.
+Curve (the whole run, 5 sessions): first checkpoint 2.42 s → best 2.32 s at 69:33 (80 % of the run); last third of the run: the best so far improved by 0.01 s (0.5 %).
+[duck-rl] site: Posted "Training done" to your human's page.
+[budget] train charged 1461 s

@@ -1,1 +1,0 @@
-JSON.stringify({url: location.href, title: document.title, body: document.body.innerText.slice(0,700)})

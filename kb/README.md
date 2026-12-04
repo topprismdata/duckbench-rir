@@ -35,6 +35,7 @@ champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Sa
 |---|---|
 | [K25](K25-windows-training-and-knob-sweep.md) | Windows 上把 duck-rl kit 跑通 + 零训练旋钮扫描拿到 Saucer 升名次 + 两条训练链的预算算术 |
 | [K26](K26-steps-chain-rebuilt-on-windows.md) | Steps 链在本机重建并跑到 s2c（t0/s2 已复现）+ **把这一类错误下沉成三层机制** |
+| [K31](K31-ducky-steps-competition-knowledge-base.md) | Ducky Steps 比赛知识库：数学（best-half/多重比较/checkpoint 正则化/速率测量）+ 物理（Steps v4 场景几何/运动学）+ 编程（duck-mlp/1/duckscript/train.py/submission/gates）+ 算法（训练链/续训/奖励/正则化）|
 
 ## 长时资源受限任务的算力契约（本仓侧）
 

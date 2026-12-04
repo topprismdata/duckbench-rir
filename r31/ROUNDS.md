@@ -181,3 +181,41 @@
 - 第三训练种子 `P1-MECHANISM-REPLICATION-PILOT`（等链收口、机器恢复干净负载后再做）。
 - Ducky Steps 知识库交付（Ducky Steps attempt v1bp96ckz5uw 页面实抓为源）。
 - R15 GPT 轮（L3 结果 + 知识库增量总结 → 发送并核验"第 15 轮"开头）。
+
+---
+
+## R15 后（第三训练种子执行结果，2026-11-29）
+
+**位置（我方）**：第三训练种子 `P1-MECHANISM-REPLICATION-PILOT` 已完成（本轮）。两臂均以 seed 924 同起点 `home/runs/r25_batch32k/ckpt-17743872.pt`，13 min cap 相同，唯一干预变量 = LR 控制机制。
+
+### 两臂实际数字
+
+| 臂 | 剂量 | TS-best | KL_mb | clip_frac | STD final | LR |
+|---|---|---|---|---|---|---|
+| capA（固定 LR 1e-4） | 1359 iters / 22.27M steps / 781.6 s | 2.3687 s（ckpt-18759680） | 0.0467 | 0.4119 | 0.0669 | 1.0e-04 固定 |
+| capP1（adaptive DKL 0.01） | 1522 iters / 24.94M steps / 781.2 s | 2.3434 s（final weights） | 0.0151 | 0.2107 | 0.0701 | 均 2.644e-05（min 2.25e-05 / max 5.063e-05） |
+
+**警示**：capP1 v1 尝试（label `r29_P1_replication`）在 it 42–43 时 MLX 触发 Metal 命令缓冲错误，回退 CPU learner——该臂**不采用**；v2（label `r29_P1_replication_v2`，`--learner mlx`）未触发 Metal 错误，采用。
+
+### 配对检验（16 seeds 100–115，TS-best，d_k = B_S(adaptive, k) − B_S(fixed, k)）
+
+- mean d = **−0.0226 s**（adaptive 平均改善 22.6 ms）
+- median d = −0.0166 s
+- 95% CI（t, n−1=15, t=2.131）：**[−0.0347, −0.0104] s**（全负 → 显著）
+- wins 13/16（81.3%）/ losses 3/16（18.7%）
+- max +d +0.0084 s（seed 115）/ min +d −0.0611 s（seed 112）
+
+### 裁决（R15 2.3 裁决规则）
+
+- **KL、clip fraction 均显著改善**：KL 3.1× 更低，clip 2.0× 更低，iw_capped 37.7× 更低
+- **竞技成绩显著改善**：TS-best 改善 25.3 ms，mean d −0.0226，CI 全负
+- **结论**：**增强原机制的独立支持**——短程配对复现证实 adaptive LR 在 capP1 下 KL/clip 显著下降、TS-best 成绩显著改善
+- **不得**：登记为普适最优；把 64 个评价种子 × 3 组训练种子声称为 192 次独立实验；短程复现证明 LONG-01 的 37.4 ms 累计收益全部由 adaptive LR 引起
+- **协议未达剂量**：协议 630 outer iterations；实际 1359/1522 iters（13 min cap），超协议 2.15×/2.4×，不得登记为协议级验证
+
+### 关联工件
+
+- `kb/K30-sprint-mechanism-replication.md`（本机制复现工件）
+- `duck-rl/home/runs/r29_P0_replication/`（对照臂）
+- `duck-rl/home/runs/r29_P1_replication_v2/`（实验臂 v2）
+- `r29/gpt-verdicts/round15-final-closure.md`（R15 裁决，§10 本轮执行结果）
