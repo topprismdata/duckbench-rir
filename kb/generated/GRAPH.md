@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 444 · relations: 365 · types: 34
+Entities: 454 · relations: 376 · types: 34
 
 ## Claims and their evidence
 
@@ -127,6 +127,11 @@ Entities: 444 · relations: 365 · types: 34
 - **CLM:K38:01** — GPT KB v3.0 verdict: keep 3-layer, add deterministic inference runtime *(EXPLORATORY)*
   - ← LR:gpt-kb-verdict-2026-12-02 (LearningResource: GPT KB v3.0 verdict (clean text))
   - ← LA:kb-gpt-verdict (LearningActivity: GPT review of KB v3.0 design)
+- **CLM:K44:paired** — Steps v8 early checkpoint is slower than ranked v7 on paired checks *(EXPLORATORY)*
+  - ← RES:steps:v7:paired-best-half (MetricResult: v7 best-half 4.836125 s, 31/32 finish)
+  - ← RES:steps:v8:paired-best-half (MetricResult: v8 early best-half 4.9431875 s, 27/32 finish)
+- **CLM:K44:reward-units** — Fixed-distance progress cancels only under stated return conditions *(STRONG)*
+  - ← ART:K44:steps-audit (EvidenceArtifact: K44 paired finish times and reward replay)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -209,7 +214,7 @@ Entities: 444 · relations: 365 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 69
+- Claim: 71
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -218,20 +223,20 @@ Entities: 444 · relations: 365 · types: 34
 - Decision: 9
 - Environment: 2
 - EvaluationProtocol: 7
-- EvaluationRun: 34
-- EvidenceArtifact: 31
+- EvaluationRun: 35
+- EvidenceArtifact: 32
 - Exclusion: 3
-- Experiment: 20
+- Experiment: 21
 - HostContract: 2
 - Hypothesis: 18
-- LeaderboardSnapshot: 11
+- LeaderboardSnapshot: 12
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 11
-- LiteratureSource: 29
+- LiteratureSource: 31
 - MetricDefinition: 6
-- MetricResult: 32
+- MetricResult: 34
 - Observation: 62
 - PolicyAsset: 1
 - ResearchSession: 1
