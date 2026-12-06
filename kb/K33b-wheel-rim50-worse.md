@@ -1,4 +1,6 @@
-# K33: Wheel w_rim 30→50 未改善（r35_wheel_w50）
+# K33b: Wheel w_rim 30→50 未改善（r35_wheel_w50）
+
+> 编号溯源（2026-12-06）：本文档原误编号 K33，与 `K33-robot-simulation-knowledge-system.md` 冲突（JSONL `CLM:K33:*` 指向后者）。改名 K33b，内容未动。
 
 ## 实测（2026-12-01）
 

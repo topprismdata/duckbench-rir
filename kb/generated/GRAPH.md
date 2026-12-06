@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 454 · relations: 376 · types: 34
+Entities: 470 · relations: 390 · types: 34
 
 ## Claims and their evidence
 
@@ -132,6 +132,14 @@ Entities: 454 · relations: 376 · types: 34
   - ← RES:steps:v8:paired-best-half (MetricResult: v8 early best-half 4.9431875 s, 27/32 finish)
 - **CLM:K44:reward-units** — Fixed-distance progress cancels only under stated return conditions *(STRONG)*
   - ← ART:K44:steps-audit (EvidenceArtifact: K44 paired finish times and reward replay)
+- **CLM:K45:failure-profile** — Steps v8 public DNF cases lost net forward progress before first fall *(EXPLORATORY)*
+  - ← ART:K45:steps-confirm (EvidenceArtifact: K45 paired gates, public replay diagnostic and official Steps result)
+- **CLM:K45:promotion** — Steps v8 late checkpoint passes frozen gates and improves official score *(STRONG)*
+  - ← EV:steps:v8-late:screen (EvaluationRun: Steps v8 late 8–39 paired screen and local diagnostic replays)
+  - ← RES:steps:v8-late:confirm-delta (MetricResult: Steps v8 confirmed paired best-half delta −0.162 s)
+  - ← RES:steps:v8-late:official (MetricResult: Steps official best-half 4.6673784800 s)
+  - ← ATT:steps:x7e9ktpbcgk2 (CompetitionAttempt: Verified Steps v8 trained attempt x7e9ktpbcgk2)
+  - ← LB:steps:2026-12-04:late (LeaderboardSnapshot: Steps leaderboard after v8 submission)
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -172,11 +180,16 @@ Entities: 454 · relations: 376 · types: 34
 - **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL)*
 - **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
+- **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG)*
+  - ← LB:saucer:2026-12-04 (LeaderboardSnapshot: Saucer LB (2026-12-04, a5 登顶))
+- **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
 - **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
 - **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG)*
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
 - **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG)*
   - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
+- **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
+- **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
@@ -214,29 +227,29 @@ Entities: 454 · relations: 376 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 71
+- Claim: 77
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 20
+- CompetitionAttempt: 21
 - Counterexample: 3
 - Decision: 9
 - Environment: 2
 - EvaluationProtocol: 7
-- EvaluationRun: 35
-- EvidenceArtifact: 32
+- EvaluationRun: 38
+- EvidenceArtifact: 33
 - Exclusion: 3
-- Experiment: 21
+- Experiment: 22
 - HostContract: 2
 - Hypothesis: 18
-- LeaderboardSnapshot: 12
+- LeaderboardSnapshot: 14
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 11
 - LiteratureSource: 31
 - MetricDefinition: 6
-- MetricResult: 34
+- MetricResult: 36
 - Observation: 62
 - PolicyAsset: 1
 - ResearchSession: 1

@@ -1,4 +1,6 @@
-# K34: Sprint fwd clip 2.5 绑定（fwd probe 实测）
+# K34b: Sprint fwd clip 2.5 绑定（fwd probe 实测）
+
+> 编号溯源（2026-12-06）：本文档原误编号 K34，与 `K34-duels-cliff-wobbly-raft-2026-11-30.md` 冲突（JSONL 引用指向后者）。改名 K34b，内容未动。
 
 ## 实测（2026-12-01）
 

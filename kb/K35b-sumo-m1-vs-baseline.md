@@ -1,4 +1,6 @@
-# K35: Sumo M1 vs baseline（H seeds 400-463，house:hard）
+# K35b: Sumo M1 vs baseline（H seeds 400-463，house:hard）
+
+> 编号溯源（2026-12-06）：本文档原误编号 K35，与 `K35-ppo-training-knowledge-2026-11-30.md` 冲突（JSONL 引用指向后者）。改名 K35b，内容未动。
 
 ## 实测（2026-12-01）
 

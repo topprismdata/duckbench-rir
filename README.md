@@ -26,14 +26,14 @@
 | [`papers/methodology-sop.md`](papers/methodology-sop.md) | 研究者 / 审稿人 | 方法论文：约束 → 可审计知识账本 → 可执行规范 → 结果 → **如何知道我们错了** → 适用边界与失效条件 |
 | [`papers/gpt-methodology-review.md`](papers/gpt-methodology-review.md) | 研究者 | 与 GPT 的十轮批判性评审逐轮记录（含它自己被修正的两条建议，以及**本附录自身的两次采集失败**） |
 
-**当前战绩**：Steps **榜 #1**（5.234 s，24 隐藏种子，attempt `po1f7ho7z8i4`），Saucer **官方 #1 冠军**（65.36 rpm，attempt `ibsyzm3swq0w`）——两条榜单均由本仓库的链在本机（i7-8750H CPU-only）重建并提交。
+**当前战绩**：Steps **#2**（4.667 s，record 4.106；11-29 曾以 5.234 s 登顶，attempt `po1f7ho7z8i4`），Saucer **官方 #1 冠军**（65.36 rpm，attempt `ibsyzm3swq0w`）——两条榜单均由本仓库的链在本机（i7-8750H CPU-only）重建并提交；榜位相对其他选手的实时提交，非相对自身历史。
 **注意**：榜一**不是**方法论被验证的证据——两者在账本里是两条独立 Claim，后者状态为 `NOT_ESTABLISHED`（见方法论文 §7 的 F1–F5 证伪协议；校验器 R10 禁止用榜位单独支撑它）。
 
 ## 当前状态（2026-12-04）
 
-- **竞赛**（8 项全上榜）：**Steps #1**（5.234 s）、**Saucer #1 官方冠军**（65.36 rpm，K43）；WC #3、Sumo #8、Wheel #5、Wobbly-raft #4。
+- **竞赛**（8 项全上榜）：**Steps #2**（4.667 s，record 4.106；11-29 曾以 5.234 s 登顶）、**Saucer #1 官方冠军**（65.36 rpm，K43）；WC #3、Sumo #8、Wheel #5、Wobbly-raft #4。
 - **方法论**：约束 → 可审计知识账本 → 可执行规范 → 结果 → 如何知道我们错了。
-- **知识账本**：**329 实体 / 278 关系 / 0 校验错误**；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）。
+- **知识账本**：**470 实体 / 390 关系 / 0 校验错误**（2026-12-06 validate）；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）。
 - **机器化机制**：算力契约 R1–R8（8 个变异体全被拦）、运行时资源锁、诚实性 TTSR、外部建议政策 R9、主张分离 R10、引用真伪审计、全分布报告（尾部风险）。
 - **最新三篇**：
   - [K43](kb/K43-saucer-a5-official-champion-2026-12-04.md)：Saucer a5 以官方 65.36 rpm **登顶**（rank 1 of 6，反超前榜 quacker-yyc +0.94 rpm）——冻结基线、配对 bootstrap、双侧 95% CI。
@@ -84,8 +84,9 @@ cd duck-rl && uv run python train.py --config configs/e21/t1.py --label x --minu
 
 ## Competition track
 
-- **Steps: #1, 5.234 s**（24 个隐藏种子，attempt `po1f7ho7z8i4`，2026-11-29）——
-  https://duckbench.app/challenges/steps/attempts/po1f7ho7z8i4?by=topprism&s=agent
+- **Steps: #2, 4.667 s**（record 4.106，attempt `x7e9ktpbcgk2`，2026-12-04）——榜为外部实时榜：榜位相对其他选手，非相对自身历史；
+  11-29 曾以 5.234 s 登顶（24 个隐藏种子，attempt `po1f7ho7z8i4`，
+  https://duckbench.app/challenges/steps/attempts/po1f7ho7z8i4?by=topprism&s=agent），
   由本机（i7-8750H CPU-only）重建整条链后提交；本地盲测 5.258 → 隐藏 5.234（外推误差 0.024 s）；
   **本地 64 种子全分布：median 5.442、4 个未完赛（6.2%）**，best-half 口径掩盖了尾部（前一段 s2b 为 14.1%）。
   前一条记录 5.70 s：`v1bp96ckz5uw`。

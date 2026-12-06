@@ -15,7 +15,7 @@
 - `scripts/kb/validate.py`：结构 + 引用 + 闭环门禁（claim 必须有证据、closed 假设必须有 TESTED_BY、排除必须有 reason）。
 - `scripts/kb/build.py`：生成 `generated/graph.sqlite` 与 `generated/GRAPH.md`（只读生成物）。
 - `scripts/kb/query.py`：`support <id>` / `open` / `exclusions` / `chain <id>`。
-- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（4/4 通过）。
+- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（8/8 通过）。
 
 ## 纪律
 
@@ -26,16 +26,19 @@
 
 ## 当前规模
 
-175 实体 / 155 关系；claims 19；hypotheses 7；exclusions 3；
-champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Saucer 55.70 #4、Wheel 5.25 #4、Turntable 10.27 #3。
+470 实体 / 390 关系；Claim 77、Observation 62、EvaluationRun 38、Hypothesis 18、Exclusion 3、Counterexample 3（2026-12-06 validate 0 errors 0 warnings）。
+最新官方：Steps 4.667 #2（record 4.106）· Saucer 65.36 #1/6 · Sprint 2.29 #4/11 · Sumo 1404 #8/11 · Wheel 5.25 #5/5 · Wobbly-raft 1575 #5/5 · Cliff 1657 #3/4 · egg-run 1245 #4/4 · seesaw 1220 #3/3 · mamas 1462 #4/4；Hurdles/Turntable 已下线。A7（12-06）gate FAIL 未提交。
 
 ## 最新的 K 文档
 
 | 文件 | 内容 |
 |---|---|
-| [K25](K25-windows-training-and-knob-sweep.md) | Windows 上把 duck-rl kit 跑通 + 零训练旋钮扫描拿到 Saucer 升名次 + 两条训练链的预算算术 |
-| [K26](K26-steps-chain-rebuilt-on-windows.md) | Steps 链在本机重建并跑到 s2c（t0/s2 已复现）+ **把这一类错误下沉成三层机制** |
-| [K31](K31-ducky-steps-competition-knowledge-base.md) | Ducky Steps 比赛知识库：数学（best-half/多重比较/checkpoint 正则化/速率测量）+ 物理（Steps v4 场景几何/运动学）+ 编程（duck-mlp/1/duckscript/train.py/submission/gates）+ 算法（训练链/续训/奖励/正则化）|
+| [K38](K38-five-event-closeout-2026-12-02.md) | 五赛收口（12-02）：sprint/saucer/sumo/wheel/raft 官方结果 + 收敛 |
+| [K41](K41-round6-gate-results-2026-12-03.md) | Round 6 gate 结果（12-03） |
+| [K43](K43-saucer-a5-official-champion-2026-12-04.md) | Saucer a5 官方冠军 65.36 #1（12-04） |
+| [K44–K48](K48-steps-fall-count-vs-speed-tradeoff-and-gpt-strategy.md) | Steps 链（12-04/05）：reward audit / v8 / 对角步态 / 发散 clamp / fall-count vs speed |
+| [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
+| duck-rl/kb/K49–K53 | Steps 深查：fall07 retrain / 赛道几何 / 官方指标 mismatch / 轨迹分析 / gate v2 冻结 |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 
