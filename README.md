@@ -8,7 +8,7 @@
 
 | 开放范围 | 内容 | 在哪 |
 |---|---|---|
-| **方法论** | 全 53 份 kb 文档（K01–K43）、知识本体、10 轮批判性评审记录 | [`kb/`](kb/)、[`papers/methodology-sop.md`](papers/methodology-sop.md) |
+| **方法论** | 全 52 份 kb 文档（K01–K53，编号有缺口）、知识本体、10 轮批判性评审记录 | [`kb/`](kb/)、[`papers/methodology-sop.md`](papers/methodology-sop.md) |
 | **代码** | DuckBench RL kit（三处最小补丁）、训练器、门禁脚本、知识库查询/校验 | [`duck-rl/`](duck-rl/)、[`scripts/`](scripts/) |
 | **结果** | 每一轮的官方比赛成绩、训练产物、失败与证伪记录 | [`r0/`](r0/)–[`r35/`](r35/)、[`kb/`](kb/) |
 | **许可** | **Apache-2.0** — 可商用、可再分发、可修改 | [`LICENSE`](LICENSE) |
@@ -97,7 +97,7 @@ cd duck-rl && uv run python train.py --config configs/e21/t1.py --label x --minu
   their results stay on the profile page as history.
 - **All 6 duel challenges entered for the first time**（cliff 1448 / wobbly-raft 1376 / sumo 1312 / egg-run 1112 /
   seesaw-race 1107 / mamas-brood 650）；评级制，无榜行 — 见 [`kb/K25`](kb/K25-windows-training-and-knob-sweep.md)
-- Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K43, plan, champion-program analysis)
+- Knowledge base for the competition push: [`kb/`](kb/README.md) (findings K01–K53, plan, champion-program analysis)
 - Attempt archive: [`r18/PARTICIPATION.md`](r18/PARTICIPATION.md); Steps recipe: [`kb/K03`](kb/K03-steps-champion-recipe.md) / [`r14/STEPS.md`](r14/STEPS.md);
   the Windows rebuild of that chain: [`kb/K26`](kb/K26-steps-chain-rebuilt-on-windows.md);
   the Saucer championship: [`kb/K43`](kb/K43-saucer-a5-official-champion-2026-12-04.md).
