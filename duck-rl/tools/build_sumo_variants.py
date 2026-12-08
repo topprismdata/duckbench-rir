@@ -11,6 +11,13 @@ Variants (each = stock sumo-roles.json + minimal authorized tactical edits):
   S6  no-push (ablation)   : delete both push-entry branches; validator rejects unreachable nodes, so a
       never-true `cd < -1` transition to push is added back (node set + bindings unchanged)
 
+Adaptation (G0 smoke 2026-12-08): the roles base carries node-level `move` keys on
+open/settle/spin_l/spin_r (needed for the --program ID-B entry). Variants are --submission-only
+artifacts (v1.1 R4-01 unified entry): their library bindings are carried by submission.json
+(S0's pinned 5-entry moves, carried over byte-identical by build_sumo_submission.py), so the
+node-level move keys are stripped at build time. Keeping them makes `kit eval --submission`
+fail with `node "<n>" has two policies` (eval.js nodeIdx duplicate check).
+
 Writes programs/sumo-t1.json .. sumo-t4.json, sumo-no-push.json (indent=1, byte-exact round-trip of stock).
 Verifies: node set unchanged, library-move bindings unchanged, per-variant structural diff printed.
 Exit 0 = all built + verified.
@@ -90,6 +97,18 @@ def build_s6(prog):
 
 BUILDERS = {"t1": build_t1, "t2": build_t2, "t3": build_t3, "t4": build_t4, "no-push": build_s6}
 OUT_NAMES = {"t1": "sumo-t1", "t2": "sumo-t2", "t3": "sumo-t3", "t4": "sumo-t4", "no-push": "sumo-no-push"}
+NODE_MOVE_KEYS = ("move", "host", "command", "done")  # mirrors chunk-QMIUBDEH.js
+
+def strip_node_moves(prog):
+    """Remove node-level move binding keys; returns the stripped node names."""
+    stripped = []
+    for name, node in prog["nodes"].items():
+        if isinstance(node, dict) and any(k in node for k in NODE_MOVE_KEYS):
+            for k in NODE_MOVE_KEYS:
+                node.pop(k, None)
+            stripped.append(name)
+    return stripped
+
 
 def verify(name, stock, var):
     """Structural invariants: nodes unchanged, library bindings unchanged, let superset, diff summary."""
@@ -111,6 +130,11 @@ def verify(name, stock, var):
         if var["let"].get(k) != v:
             errs.append(f"let.{k} changed")
     added = set(var["let"]) - set(stock["let"])
+    # no node-level move bindings may remain (R4-01: variants are --submission-only artifacts)
+    for node in var["nodes"]:
+        for k in NODE_MOVE_KEYS:
+            if k in var["nodes"][node]:
+                errs.append(f"{node}: node-level '{k}' key remains")
     # entry counts
     for node in ("home", "face"):
         n_stock = sum(1 for b in stock["nodes"][node]["until"] if b.get("go") == "push")
@@ -127,6 +151,9 @@ def main():
     for key, fn in BUILDERS.items():
         prog = copy.deepcopy(stock)
         fn(prog)
+        stripped = strip_node_moves(prog)
+        assert sorted(stripped) == ["open", "settle", "spin_l", "spin_r"], \
+            f"unexpected node-move carriers stripped: {stripped}"
         out = PROGRAMS / f"{OUT_NAMES[key]}.json"
         body = json.dumps(prog, indent=1)
         out.write_text(body + "\n")

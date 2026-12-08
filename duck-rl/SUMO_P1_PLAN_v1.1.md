@@ -9,6 +9,7 @@
 - 总裁决 **APPROVE_WITH_CONDITIONS**：方向 APPROVED ｜ 原计划直接发射 NOT_APPROVED ｜ P1.1 合同修订 APPROVED ｜ 训练 NOT_AUTHORIZED ｜ 正式提交 NOT_AUTHORIZED ｜ M-D0 继续 BLOCKED。
 - 27 项整改台账 R1-01..R5-05 全部落地于本文件，逐项映射见 §12。
 - 三大优先（裁决 §十三）：① 修正评估尺子（禁纯 House 选拔）→ §3/§6；② 修正战术语义（T2 方向/T3 可达/T4 命名）→ §5；③ 保留独立最终验证 → §7/§9 Phase 4。
+- 平台限额以 [DuckBench 官方指南 §2、§6、§12](https://duckbench.app/guide.md) 为准。P0、v1 和 GPT 归档中把三次上传当硬额度的表述不作为执行依据；历史原文保留。
 
 ## 1. 固定资产（不可变，与 v1 §1 相同）
 
@@ -154,7 +155,7 @@ home 与 face 的 until 列表中，在原 stock push 进入分支**之后**各�
 | G5a | 独立种子（500–563）重新通过 G1–G4 | Final A |
 | G5b | 留出战术族（PoolC）整体改善 >0，单族降幅 ≤0.10（同报 CI） | Final B |
 | G6 | 评估工件与待提交完整工件一致 | Final |
-| G7 | 平台规则（F-1a..e）、预算、提交额度、回执合同关闭 | 提交前另审 |
+| G7 | 平台规则（F-1a..e）、预算、有效版本核算、当日平台配额、回执合同及单独上传授权均关闭 | 提交前另审 |
 
 特别说明（裁决 §六原文要点）：
 - **Screening 不是 G1/G2 正式验收**，只是粗筛晋级（R3-01：8 seeds 功效不足——sd=0.15 时检测 0.05 需 ~71 seeds，8 seeds 只能粗筛，不作否定门）。
@@ -198,6 +199,18 @@ home 与 face 的 until 列表中，在原 stock push 进入分支**之后**各�
 | **4** | Final：seeds 500–563；Final A 重跑 G1–G4（G5a）；Final B 对 PoolC 执行 G5b；G6 工件一致；保存原始对局矩阵 + 诊断证据 | PROVISIONAL_COMPETITIVE_PROXY_PASS / FAIL |
 | **5** | 提交前独立审议：完整 P1 验收报告；关闭 F-1a..F-1e；核对 M-D0 BLOCKED 状态；G7 审议 | 提交决策备忘录（另审，NOT_AUTHORIZED until G7 通过） |
 
+### 9.1 Screening 晋级判据（预注册冻结，2026-12-08，Phase 2 结果产生前用户批准）
+
+§13.2 Anti-Loop 仅冻结 `max_promoted_candidates: 2` 与 `threshold_changes_after_results: FORBIDDEN`，未给数值晋级判据。按 K53（看完结果不得改），以下判据在 Phase 2 任何结果产生前预注册冻结：
+
+- **晋级资格集**：S1/S2/S3/S4（战术变体）。S0 = M1 基线（分母），S6 = no-push 负对照——二者均不晋级。
+- **资格判据**：Δ̂ > 0（PoolB 跨族配对差 vs S0，§8.1 聚合：双出生位平均 → 族内平均 → 族权重 25%×4 → mean over seeds）。
+- **晋级选择**：在资格集内按 Δ̂ 降序排序，晋级前 ≤2（`max_promoted_candidates: 2`）。
+- **并列与归并**：Δ̂ 精确并列按预先给定的候选编号升序排列；仅当 S1/S4 的全部逐场分数相同才按 §5 合并，保留编号在前者。同一均值不等于逐场不可区分。
+- **停止条件**：若资格集内 Δ̂ > 0 者数为 0 → `NO_SUPPORTED_CANDIDATE_FOUND`（§13.2 stop_conditions）。
+- **无灾难回退护栏**：screening 为粗筛，不加单族降幅门；真实退化由 Confirmation（Phase 3，32 seeds，G1–G4，含 G3 单族降幅 ≤0.10）裁决。
+- 本判据为实验前设计，非本轮数据标定；**看完结果不得改**（K53 + Anti-Loop `threshold_changes_after_results: FORBIDDEN`）。
+
 ## 10. 预算核算（R5-03）
 
 口径：PoolB 含 6 个真实对手（house:hard / M1 / M2 / M3 / Z-B1 / Z-B2），S0 + 5 候选；~0.4s CPU/round。
@@ -210,7 +223,8 @@ home 与 face 的 until 列表中，在原 stock push 进入分支**之后**各�
 | Final B | 2 | 2（PoolC） | 128 | 512 |
 | **合计** | | | | **3776 ≈ 25.2 min 纯执行** |
 
-- 另计：PoolA 诊断（S0/S* × stand/easy/medium/sumo-medium，~128 round）、dry-run（~72 round）、等价性实验（~16 round）——均 <250 round，忽略不计入主预算。
+- 原估算另计：PoolA 诊断（S0/S* × stand/easy/medium/sumo-medium，约 128 round）、dry-run（约 72 round）、等价性（约 16 round）。
+- Phase 1 共 496 round（原 478 + G0d 原条件定向复核 18），保守全数计入授权。主计划 3776 + Phase 1 的 496 + PoolA 预留 128 = 4400 round；无额外余量，不挤占 Final。
 - **发射前明确授权额度**：建议授权 4400 round（主预算 + ~15% 余量）；**为最终验证预留**——screening/confirmation 消耗不得挤占 Final A/B 执行。
 - 预算不足 = 停止条件之一（`insufficient_authorized_budget`），此时按 Anti-Loop 记录并关闭受影响工作包，不降池偷跑。
 
@@ -258,7 +272,7 @@ home 与 face 的 until 列表中，在原 stock push 进入分支**之后**各�
 | R4-02 G0 拆 a–f（P0） | §7 G0a–G0f |
 | R4-03 S5 取消资格 | §4 S5 处置 |
 | R4-04 F-1a..e 平台规则 | §14 |
-| R4-05 三次提交条件式额度 | §14 |
+| R4-05 条件式版本路径（计数口径已更正） | §14 |
 | R5-01 P0 表述修正 | §2 |
 | R5-02 五态结果 | §13 |
 | R5-03 预算核算 | §10 |
@@ -318,20 +332,17 @@ execution_contract:
 | # | 问题 |
 |---|---|
 | F-1a | 是否继承历史评级 |
-| F-1b | 榜单保留最佳还是最新版本 |
+| F-1b | [官方指南 §6](https://duckbench.app/guide.md)确认新 entry 替换旧 entry；历史最佳评级是否另保留仍待核实 |
 | F-1c | 如何判断评级具有足够解释价值（平台无规定时不无限追问；可制定独立观察合同：固定最大等待窗口 + 最低对局证据要求） |
-| F-1d | 新旧版本是否同时参赛、回滚是否可能 |
+| F-1d | [官方指南 §6](https://duckbench.app/guide.md)确认新旧 entry 不同时参赛；重新送回旧工件是否恢复原评级仍待核实 |
 | F-1e | 请求失败、超时或重复请求是否消耗提交额度 |
 
-### 14.2 三次提交 = 条件式额度（不平均分配）
-1. **提交 #1（战术突破）**：唯一 S*（过 G0–G6 + G7 审议）+ M1 policy。不重新提交无显著变化的 M1。
-2. 提交 #1 回执后按证据三分支：
-   - 显著改善 → 提交 #2 走联合优化（P3 定向训练，另审授权）；
-   - 无清晰改善 → 重新诊断（P2），不盲目提交；
-   - 显著退化 → 停止盲目提交，回滚评估。
-3. 提交 #3 = 综合证据 + 新一轮独立验证的最强完整策略（另审）。
-- **回执纪律（K54）**：≤3 次正式提交；退化也计额度；唯一官方回执对账；回执不明 → 先查状态，**不自动重试**。
-- 当前状态：正式提交 NOT_AUTHORIZED（裁决），G7 通过前任何提交动作禁止。
+### 14.2 条件式提交路径；不设未经证实的三版本上限
+1. **战术候选**：唯一 S* + M1 policy，须有 G0–G6 证据并过 G7 审议；不重复提交无显著变化的 M1。
+2. 按战术候选证据决定下一步：显著改善才考虑联合优化（P3 定向训练，另审授权）；无清晰改善先重新诊断（P2）；显著退化停止盲试并评估回滚。
+3. **最终候选**：综合证据、经独立验证的完整策略，另审；不以用满版本数为目标。
+- [官方指南 §2、§6、§12](https://duckbench.app/guide.md)：对抗赛限制当日新 entry（指南列出当日 10 个；UTC 00:00 重置），新 entry 替换上一个，评级至少三场才显示。未见「最多三个有效版本」规则，当前账号剩余名额未核实。有效版本凭独立工件和验收证据登记；退化和未证有效的结果保留唯一回执，回执不明先查状态、不自动重试。
+- 当前状态：正式提交 NOT_AUTHORIZED，G7 通过及单独授权前禁止上传。此更正不改变本地筛选、种子、评测门或候选工件。
 
 ## 15. 交付物清单（Phase 0）
 
@@ -342,6 +353,6 @@ execution_contract:
 - [ ] 裁决归档 `kb/external/sumo-gpt-ruling-p1-2026-12-08.md`
 - [ ] Phase 1：G0a–G0f 门表 + 双入口等价性记录 + 种子五查留痕 + 成本实测 + 12 指标可用性列填写
 
-## 16. 纪律沿录（不变）
+## 16. 纪律沿录
 
-勿信 kit 自动 select ｜ 训练期不跑 sim/eval（P1 零训练，本条为后续 Phase 预留）｜ best-half 口径 ｜ 勿 `--publish-weights` ｜ 预注册阈值看完结果不得改（K53）｜ 每变体 1 次 screening 机会不得换池重跑 ｜ screening 全 FAIL → NO_SUPPORTED_CANDIDATE_FOUND（非"无价值"）｜ ≤3 次提交 + 唯一回执对账（K54）｜ 官方口径 = 24 隐藏种子 best-12（K51）。
+勿信 kit 自动 select ｜ 训练期不跑 sim/eval（P1 零训练）｜ 勿 `--publish-weights` ｜ 预注册阈值看完结果不得改（K53）｜ 每变体 1 次 screening 机会不得换池重跑 ｜ 无候选晋级 → NO_SUPPORTED_CANDIDATE_FOUND（非「无价值」）｜ 有效版本、官方回执与平台配额分开记（§14.2）。
