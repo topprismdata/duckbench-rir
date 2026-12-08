@@ -1,6 +1,6 @@
 # SUMO P1 计划 v1.1 — 战术搜索 + G-SUMO-PROXY 门（GPT 五轮评审整改版）
 
-日期: 2026-12-08 ｜ 状态: Phase 0 交付物（合同修订），待独立审议后进入 Phase 1
+日期: 2026-12-08 ｜ 状态: Phase 2 已结案，`NO_SUPPORTED_CANDIDATE_FOUND`；Phase 3–5 未启动。
 前置: SUMO_P0_CONTRACT.md 已交付；SUMO_P1_PLAN.md（v1）字节不动，本文件为裁决 YAML 要求的 `required_revision: SUMO_P1_PLAN_v1.1.md`。
 
 ## 0. 版本沿革与裁决定位
@@ -10,6 +10,7 @@
 - 27 项整改台账 R1-01..R5-05 全部落地于本文件，逐项映射见 §12。
 - 三大优先（裁决 §十三）：① 修正评估尺子（禁纯 House 选拔）→ §3/§6；② 修正战术语义（T2 方向/T3 可达/T4 命名）→ §5；③ 保留独立最终验证 → §7/§9 Phase 4。
 - 平台限额以 [DuckBench 官方指南 §2、§6、§12](https://duckbench.app/guide.md) 为准。P0、v1 和 GPT 归档中把三次上传当硬额度的表述不作为执行依据；历史原文保留。
+- Phase 2 一次性筛选：576 回合、0 invalid；四族等权相对 S0 的 Δ̂：S1 −3/128、S2 −5/384、S3 0、S4 0；S6 负对照 −19/384，不参与晋级。按 §9.1 无候选晋级，不重跑、不启确认池、不训练、不上传。证据：`home/evals/sumo-p1-screening/{inputs.json,paired-matrix.csv,promotion.json}`。
 
 ## 1. 固定资产（不可变，与 v1 §1 相同）
 
