@@ -1,0 +1,66 @@
+diff --git a/duck-rl/lab/learn.py b/duck-rl/lab/learn.py
+index 0a1778a..d329fd1 100644
+--- a/duck-rl/lab/learn.py
++++ b/duck-rl/lab/learn.py
+@@ -375,13 +375,15 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
+           critic_lr=None, init_from=None, init_critic=False, log_kl=False, env="fast", learner="cpu", overlap=False,
+           iw_cap=3.0, ckpt_every_steps=0, probe=None, stop_on_probe=False, probe_pool=None,
+           final_curriculum=False, rollout_steps=64, gamma=0.99, lam=0.95, value_clip=0.2, critic_epochs=None,
+-          std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0) -> dict:
++          std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0,
++          ckpt_from_start=False) -> dict:
+     """`env` = "fast" (numba env, default) | "ref" (lab/duck.py DuckEnv; bit-identical, slower). `learner` = "cpu"
+     (rsl_rl, serial; with env "ref" the pre-v2 lab bit for bit) | "mlx" (lab/overlap.py Updater; `overlap` = update
+     during the next collect with decoupled PPO, importance weights capped at `iw_cap`; falls back to "cpu" on failure).
+     `ckpt_every_steps` = a full checkpoint + ONNX every N env steps the weights were trained on (overlapped, the CPU
+     copy is one batch behind the collected steps; checkpoints never change the training itself), taken only once the
+-    weights have trained in the final CURRICULUM stage; with `probe` (the move's primary probe) each is scored and the
++    weights have trained in the final CURRICULUM stage (`ckpt_from_start`: from the first checkpoint on instead); with
++    `probe` (the move's primary probe) each is scored and the
+     round ships the best one (lab/probestop.py); `stop_on_probe` = stop after 2 consecutive passes; `probe_pool` = a
+     callable returning the pool to score in, called once the env workers are up (kit.py round shares that pool with
+     eval). `final_curriculum` = the final stage's weights from the first step (a continued round: move.weights(1.0)).
+@@ -422,7 +424,8 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
+     opt_last = [None]  # the newest checkpoint's Adam-state sidecar (the only one kept)
+     last_start = max((start for start, _ in move.curriculum), default=0.0)
+     final_from = 0 if final_curriculum or last_start == 0 else None  # trained steps from which the weights have seen
+-    #                                                                   final-stage batches (checkpoints start there)
++    #                                                                   final-stage batches (checkpoints start there;
++    #                                                                   ckpt_from_start: from the first checkpoint on)
+ 
+     def checkpoint(trained: int, iters: int, final: bool = False) -> bool | None:
+         """Checkpoint of the CPU copy (RNG-neutral) + its ONNX, scored on the probe -> passed (None: no probe). The
+@@ -601,7 +604,7 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
+                 final_from = total
+             trained, n_trained = total - (n if upd.busy else 0), it + (0 if upd.busy else 1)  # in the CPU copy
+             if ckpt_every_steps and trained >= next_ckpt:
+-                if final_from is not None and trained >= final_from:
++                if ckpt_from_start or (final_from is not None and trained >= final_from):
+                     rec["ckpt"], rec["ckpt_pass"] = trained, checkpoint(trained, n_trained)
+                 next_ckpt = (trained // ckpt_every_steps + 1) * ckpt_every_steps
+             log.write(json.dumps(rec) + "\n")
+diff --git a/duck-rl/train.py b/duck-rl/train.py
+index dbaf8d7..5d16480 100644
+--- a/duck-rl/train.py
++++ b/duck-rl/train.py
+@@ -2291,7 +2291,8 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
+         raise SystemExit(f"not enough budget left to train ({minutes * 60:.0f} s after the export reserve)")
+     z = np.zeros(13)
+     move = ChallengeMove(env_cfg, path=cfg_path, slug=f"{challenge}-{a.label}", warm_start=warm, lo=z, hi=z, eval_cmd=z,
+-                    episode_s=episode_s, terminations={}, terms={n: "bonus" for n in names}, curriculum=[],
++                    episode_s=episode_s, terminations={}, terms={n: "bonus" for n in names},
++                    curriculum=getattr(cfg_mod, "CURRICULUM", []),
+                     reward_terms=reward_fn(cfg_mod, params, names))
+     # the rollout path (kit 1.8.0, duck_rl/rollout.py): --rollout, else the config's ROLLOUT, else fast
+     ro = a.rollout or getattr(cfg_mod, "ROLLOUT", None) or "fast"
+@@ -2460,8 +2461,9 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
+     k = knobs
+     try:
+         summary = L.train(move, out, minutes=minutes, workers=a.workers, per_worker=a.per_worker, seed=a.seed,
+-                          init_from=a.init, init_critic=init_critic, final_curriculum=True, learner=a.learner,
++                          init_from=a.init, init_critic=init_critic, final_curriculum=not move.curriculum, learner=a.learner,
+                           overlap=a.learner == "mlx", ckpt_every_steps=a.ckpt_every, probe=None, log_fn=log_fn,
++                          steps=getattr(cfg_mod, "CHAIN_STEPS", None), ckpt_from_start=bool(move.curriculum),
+                           init_std=k["INIT_STD"], lr=k["LR"], lr_fixed=k["LR_FIXED"], warmup_iters=k["WARMUP_ITERS"],
+                           desired_kl=k["DESIRED_KL"], critic_lr=k["CRITIC_LR"], critic_epochs=k["CRITIC_EPOCHS"],
+                           value_clip=k["VALUE_CLIP"], rollout_steps=k["ROLLOUT_STEPS"], gamma=k["GAMMA"],

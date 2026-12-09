@@ -85,7 +85,7 @@ from .metrics import MIRRORS, NoMirror, make_metric, meets_success
 from .movers import TICKS_PER_S, make_mechanics, mover_columns
 from .prng import draw_randomisation, episode_label, label_prng, rng_key
 from duckref.plant import physics_only, with_camera_geoms  # packages/sim/src/plant.ts physicsOnly (the world and the plant alike)
-from lab.duck import DT, LAYOUT, STATE_DIM, Tracker, apply_episode, draw_episode, is_fall, make_duck
+from lab.duck import DT, LAYOUT, STATE_DIM, ACT_CLIP, Tracker, apply_episode, draw_episode, is_fall, make_duck
 from lab.duck import unpack as lab_unpack
 from lab.fastenv import FastDuckEnv, nb_obs, nb_state
 from lab.pool import Pool
@@ -739,7 +739,7 @@ class ChallengeEnv(FastDuckEnv):
     def _step1(self, action):
         """One 50-Hz tick with `action` and its row (the whole step outside program mode)."""
         duck = self.duck
-        action = np.asarray(action, np.float32)
+        action = np.clip(action, -ACT_CLIP, ACT_CLIP)  # kill unbounded-policy divergence (smooth reward overflow)
         prev = duck.prev_action.copy()
         if self._signed_progress:
             q = getattr(self.adapter, "q", None)

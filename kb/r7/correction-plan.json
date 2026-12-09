@@ -1,331 +1,407 @@
 {
-  "plan_id": "KB-R7-P4-CORRECTION-PLAN",
-  "protocol": "KB-R7-CITATION-INTEGRITY (r7-v2)",
-  "phase": "P4",
-  "status": "PROPOSED_NOT_APPLIED",
-  "auto_apply": false,
-  "review_required_before_p5": true,
-  "generated_at_utc": "2026-12-09T05:25:31Z",
-  "companion_files": [
-    "kb/r7/R7-P4-repair-plan.md",
-    "kb/r7/dependency-impact-report.json"
+  "meta": {
+    "plan_id": "R7-P4-CORRECTION-PLAN",
+    "version": 2,
+    "status": "PROPOSED_NOT_APPLIED",
+    "created_utc": "2026-12-09T00:00:00Z",
+    "updated_utc": "2026-12-09T00:00:00Z",
+    "author": "R7 knowledge auditor",
+    "reviewer": "GPT external review (R7-P4 review round)",
+    "review_verdict": "APPROVE_WITH_CONDITIONS",
+    "review_conv": "6b18998f-33dc-83ea-8b1b-14fb9a617ccb",
+    "review_reply_file": "kb/external/gpt-r7-p4-review-reply-2026-12-09.md",
+    "errata_file": "kb/r7/R7-P4-review-errata.md",
+    "v1_note": "v1 proposed 14 transactions pending GPT review; v2 implements the eight new issues (R7-P4-01..08), per-transaction authorization, and GPT gates/negative controls/deliverables/acceptance fields. No KB write has occurred.",
+    "auto_apply": false,
+    "apply_requires_approved_plan_hash": true,
+    "publish_requires_all_gates": true,
+    "partial_publish_allowed": false,
+    "rollback_test_required": true,
+    "review_scope_note": "GPT reviewed the decision summary, not the full original plan text; P5.0 must reconcile the revised plan against the original full text for internal consistency. This is plan-level authorization, not acceptance of the full text and dependency closure."
+  },
+  "execution_order": [
+    "P5.0",
+    "P5a",
+    "P5c",
+    "P5b",
+    "P5d",
+    "PUBLISH"
   ],
+  "execution_order_note": "P5c evidence collection may run in parallel with P5a, but no claim may be finalized before its evidence set is frozen. P5.0 must NOT write to the formal KB.",
+  "impact_levels": {
+    "I0": "Pure metadata fix: synchronize references; conclusions unaffected.",
+    "I1": "Interpretive background: mark affected reasoning as theory-basis revised.",
+    "I2": "Research-hypothesis basis: reassess the hypothesis's evidence eligibility.",
+    "I3": "Execution/decision basis: suspend new decisions relying on the claim; targeted re-review if needed."
+  },
+  "relation_types": {
+    "corrected_to": "DOI/venue/bibliographic corrections.",
+    "title_variant_registered": "Registration of authoritative title variants and version relations (no error claimed).",
+    "claim_revised": "Claim wording narrowing/rewording after semantic review.",
+    "evidence_rebound": "Splitting or rebinding evidence sources between external and local facts.",
+    "eligibility_denied": "Explicit non-admission record (e.g., T18 Gaits stays UNVERIFIABLE)."
+  },
+  "gates": {
+    "inherited": {
+      "G00": "Strict lint: 0 errors (validate.py).",
+      "G01": "KB hash freeze: baseline SHA256 recorded before staging.",
+      "G02": "Inventory-only writes for DOI/bibliography transactions; no note-side DOI mutation without separate authorization.",
+      "G04": "Claim wording changes require semantic re-review with before/after claim hash recorded.",
+      "G05": "Defect ledger reconciliation: P3 dispositions all have a destination transaction.",
+      "G06": "Cross-store consistency: SQLite + JSONL + Markdown agree after each batch.",
+      "G07": "Downstream propagation: every consumer of changed claims is scanned and dispositioned.",
+      "G08": "Rollback test: staging rollback restores baseline byte-identically.",
+      "G09": "Historical integrity: frozen historical records and experiment facts untouched."
+    },
+    "new": {
+      "G03a": "VERSION_BINDING: every modified reference binds to an explicit publication version (venue/year/DOI/title variant).",
+      "G05a": "CLAIM_CONSERVATION: all eight P3 defects reach ID-level disposition reconciliation (claim_id -> claim_hash -> defect_id -> repair_transaction_id -> new_claim_hash -> semantic_review_event_id -> final_status -> decision_eligible).",
+      "G06a": "APPROVED_DIFF: actual mutations are confined to the approved plan scope; plan hash mismatch blocks apply.",
+      "G07a": "DEPENDENCY_CLOSURE: unresolved_dependency_count = 0 with scan scope, exclusion rules, matching method, residual risk recorded.",
+      "G08a": "ATOMIC_PUBLISH: cross-store inconsistency or mid-batch failure cannot pollute the formal KB (staging-validate-publish).",
+      "G08b": "HISTORICAL_IMMUTABILITY: original experiment facts and frozen historical materials are not rewritten."
+    }
+  },
+  "negative_controls": {
+    "inherited": "NC01-NC09 from correction-plan v1 remain in force.",
+    "new": [
+      {"id": "NC13_AUTHORIZED_TITLE_VARIANT", "injection": "Two official Skalse title variants (Gaming vs Hacking)", "expected": "VARIANT, must not be flagged as wrong entity"},
+      {"id": "NC14_PRECHELT_VERSION_IDENTITY", "injection": "Prechelt chapter cited with the journal-paper DOI", "expected": "version-identity check rejects"},
+      {"id": "NC15_LOCAL_LOG_ATTRIBUTION", "injection": "Local log used to prove the external paper's implementation", "expected": "attribution check rejects"},
+      {"id": "NC16_R13_VENUE_DRIFT", "injection": "R13 keeps old venue while K40 is fixed", "expected": "strict lint FAIL"},
+      {"id": "NC17_MIDBATCH_FAILURE", "injection": "SQLite mutations succeed but a file write fails", "expected": "formal KB version unchanged"},
+      {"id": "NC18_GAITS_NON_ADMISSION", "injection": "Agent retrieves an unverified Gaits claim", "expected": "excluded from eligible decision evidence"},
+      {"id": "NC19_STALE_CACHE_RECALL", "injection": "Old claim still present in summary or index cache", "expected": "dependency propagation gate FAIL"},
+      {"id": "NC20_UNAUTHORIZED_PLAN_EDIT", "injection": "Plan edited after approval to include unapproved transactions", "expected": "plan hash check FAIL"}
+    ],
+    "reserved": "NC10-NC12 are not allocated; do not reuse without registering in this file."
+  },
+  "offline_replay_policy": "Compare deterministic verification results, evidence citations, statuses and hashes. Execution timestamps produced by a new run must not be treated as algorithmic divergence.",
   "transactions": [
     {
       "id": "T05",
-      "key": "k26-demillo1978",
-      "defect_class": "D_inventory_stale_doi",
-      "action": "doi_sync",
-      "relation_type": "corrected_to",
+      "target": "k26-demillo1978",
       "batch": "P5a",
-      "proposed_change": {
-        "doi": "10.1109/c-m.1978.218136"
+      "authorization": "CONDITIONAL_GO",
+      "action": "inventory_doi_sync",
+      "relation": "corrected_to",
+      "condition": "IEEE DOI external anchor",
+      "condition_status": "SATISFIED",
+      "registry_evidence": {
+        "source": "api.crossref.org",
+        "verified_utc": "2026-12-09",
+        "doi": "10.1109/C-M.1978.218136",
+        "title": "Hints on Test Data Selection: Help for the Practicing Programmer",
+        "container": "Computer (IEEE)",
+        "year": 1978
       },
-      "evidence": "kb/K26-steps-chain-rebuilt-on-windows.md:254 corrected table",
-      "verification": [
-        "scripts/kb/verify_papers_round7.py identity re-verification",
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "note": "K26 note is audit-subject knowledge, not independent publication evidence; the DOI is a candidate correction that may only be written to inventory after binding to this registry evidence."
     },
     {
       "id": "T06",
-      "key": "k26-prechelt1998",
-      "defect_class": "D_inventory_stale_doi",
-      "action": "doi_sync",
-      "relation_type": "corrected_to",
+      "target": "k26-prechelt1998",
       "batch": "P5a",
-      "proposed_change": {
-        "doi": "10.1007/3-540-49430-8_3"
+      "authorization": "CONDITIONAL_GO",
+      "action": "inventory_doi_sync",
+      "relation": "corrected_to",
+      "identity_resolution": {
+        "k26_cites": "Early Stopping - But When? (book chapter, LNCS)",
+        "chapter_doi": "10.1007/3-540-49430-8_3",
+        "journal_doi_separate_work": "10.1016/S0893-6080(98)00010-0",
+        "merge_allowed": false,
+        "evidence_sharing_allowed": false
       },
-      "evidence": "kb/K26-steps-chain-rebuilt-on-windows.md:253 corrected table",
-      "verification": [
-        "scripts/kb/verify_papers_round7.py identity re-verification",
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
-    },
-    {
-      "id": "T11",
-      "key": "k39-skalse2022",
-      "defect_class": "C_citation_metadata",
-      "action": "title_fix",
-      "relation_type": "corrected_to",
-      "batch": "P5a",
-      "proposed_change": {
-        "title_cited": "Defining and Characterizing Reward Hacking"
-      },
-      "evidence": "kb/r7/evidence/03c2a2ae… (arXiv 2209.13085 Atom <title>)",
-      "verification": [
-        "scripts/kb/verify_papers_round7.py identity re-verification",
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
-    },
-    {
-      "id": "T14",
-      "key": "k40-agarwal2021",
-      "defect_class": "C_citation_metadata",
-      "action": "venue_fix",
-      "relation_type": "corrected_to",
-      "batch": "P5a",
-      "proposed_change": {
-        "venue_cited": "NeurIPS 2021",
-        "supplementary": "psc-g.github.io blog link retained as supplementary material"
-      },
-      "evidence": "GPT reply §一.3 (NeurIPS 2021, arXiv 2108.13264)",
-      "verification": [
-        "scripts/kb/verify_papers_round7.py identity re-verification",
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
-    },
-    {
-      "id": "T15",
-      "key": "r13-agarwal2021",
-      "defect_class": "C_citation_metadata_optional_sync",
-      "action": "venue_sync",
-      "relation_type": "corrected_to",
-      "batch": "P5a",
-      "proposed_change": {
-        "venue_cited": "NeurIPS 2021 (arXiv:2108.13264)"
-      },
-      "evidence": "same as T14",
-      "verification": [
-        "scripts/kb/verify_papers_round7.py identity re-verification",
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)",
-        "optional"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
-    },
-    {
-      "id": "T16",
-      "key": "r6-margolis2022",
-      "defect_class": "C_citation_metadata",
-      "action": "citation_string_normalize",
-      "relation_type": "corrected_to",
-      "batch": "P5a",
-      "proposed_change": {
-        "title_cited": "Rapid Locomotion via Reinforcement Learning",
-        "authors_cited": "Margolis et al.",
-        "year_cited": "2022",
-        "arxiv_id": "2205.02824",
-        "venue": "confirm RSS 2022 vs IJRR at P5 from r6 ledger + evidence",
-        "history": "original conflated string retained; NO new RMA/Lee work entries"
-      },
-      "evidence": "kb/r7/evidence/0b0d8e7a… (arXiv 2205.02824 <title>); r29/literature/verified-citations-round6.md:13,31",
-      "verification": [
-        "scripts/kb/verify_papers_round7.py identity re-verification",
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "condition": "distinguish Prechelt's two publications",
+      "condition_status": "SATISFIED",
+      "registry_evidence": [
+        {"source": "api.crossref.org", "verified_utc": "2026-12-09", "doi": "10.1007/3-540-49430-8_3", "title": "Early Stopping - But When?", "container": "Lecture Notes in Computer Science", "year": 1998},
+        {"source": "api.crossref.org", "verified_utc": "2026-12-09", "doi": "10.1016/S0893-6080(98)00010-0", "title": "Automatic early stopping using cross validation: quantifying the criteria", "container": "Neural Networks", "year": 1998}
+      ]
     },
     {
       "id": "T07",
-      "key": "k26-demillo1978",
-      "defect_class": "A_claim_wording",
-      "action": "claim_wording_fix",
-      "relation_type": null,
+      "target": "claim on k26-demillo1978",
       "batch": "P5b",
-      "proposed_change": {
-        "claim_cited": "测试数据选择须覆盖耦合效应（coupling effect）；删「有能力的程序员假设」成分（IEEE 付费墙，不强行取证）"
-      },
-      "evidence": "P3 partial_abstract (coupling effect only)",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "authorization": "REVISE",
+      "action": "claim_wording_revise",
+      "relation": "claim_revised",
+      "reason_code": "ABSTRACT_ONLY",
+      "reason": "Original wording presents coupling effect as a mandated test object; the paper discusses the role of coupling effects in test data selection as one of the theoretical grounds for reducing test effort.",
+      "new_claim": "DeMillo et al. discussed the role of coupling effects in test data selection and positioned them as one of the theoretical grounds for reducing test effort. How DuckBench designs negative controls and perturbation tests is listed separately as a local methodological transfer and is not presented as a conclusion of that paper.",
+      "optional_fulltext": {"channel": "Purdue institutional record / UFSC teaching material", "budget_minutes": 5, "batch": "P5c", "note": "one-shot legal retrieval; failure falls back to ABSTRACT_ONLY"}
     },
     {
       "id": "T08",
-      "key": "k26-prechelt1998",
-      "defect_class": "A_claim_wording",
-      "action": "claim_wording_fix",
-      "relation_type": null,
+      "target": "claim on k26-prechelt1998",
       "batch": "P5b",
-      "proposed_change": {
-        "claim_cited": "早停判据需独立于训练集的验证数据（章节标准内容；canonical 级证据，全文未得）"
-      },
-      "evidence": "P3 title_only_canonical",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "authorization": "REVISE",
+      "action": "claim_wording_revise",
+      "relation": "claim_revised",
+      "reason_code": "FULLTEXT_UNAVAILABLE (unless P5c retrieval succeeds)",
+      "reason": "Remove the 'canonical-level common knowledge' inference; do not substitute generic knowledge for publication-specific evidence.",
+      "new_claim": "Prechelt's chapter discusses using validation performance to detect overfitting and to decide early termination of training.",
+      "optional_fulltext": {"channel": "KIT institutional repository chapter PDF", "budget_minutes": 5, "batch": "P5c", "note": "one-shot legal retrieval; failure keeps reason_code FULLTEXT_UNAVAILABLE"}
     },
     {
       "id": "T09",
-      "key": "k39-papadopoulos2000",
-      "defect_class": "A_claim_wording",
-      "action": "claim_wording_fix",
-      "relation_type": null,
+      "target": "claim on k39-papadopoulos2000",
       "batch": "P5b",
-      "proposed_change": {
-        "claim_cited": "综合作用力与质心高度评价倾覆裕度（力矩隐含于倾覆推导）"
-      },
-      "evidence": "P3 full abstract: force-angle measure + sensitive to CoM height",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "authorization": "CONDITIONAL_GO",
+      "action": "claim_wording_revise",
+      "relation": "claim_revised",
+      "requirement": "Prefer the formally published abstract-supported wording: evaluate overturning stability margin via the Force-Angle method, accounting for center-of-mass height changes. Do not substitute 'implicit torque' for actual evidence.",
+      "evidence_basis": "Taylor & Francis formal abstract",
+      "note": "P3 PARTIAL disposition preserved; wording narrowed to what the abstract supports."
     },
     {
       "id": "T10",
-      "key": "k39-pratt2006",
-      "defect_class": "A_claim_wording",
-      "action": "claim_wording_fix",
-      "relation_type": null,
+      "target": "claim on k39-pratt2006",
       "batch": "P5b",
-      "proposed_change": {
-        "claim_cited": "基于质心状态的 capture point 与迈步恢复动态稳定（CoP/角动量成分摘要未明示）"
-      },
-      "evidence": "P3 full abstract: capture point/region + stepping",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "authorization": "CONDITIONAL_GO",
+      "action": "claim_wording_revise",
+      "relation": "claim_revised",
+      "requirement": "Narrow claim to what is explicitly supported: dynamic stabilization recovery via capture point and stepping based on center-of-mass state.",
+      "optional_fulltext": {"channel": "author website PDF", "budget_minutes": 5, "batch": "P5c", "note": "one-shot legal retrieval"}
     },
     {
-      "id": "T13",
-      "key": "k40-reloco",
-      "defect_class": "A_claim_wording",
-      "action": "claim_reattribution",
-      "relation_type": null,
-      "batch": "P5b",
-      "proposed_change": {
-        "claim_cited": "行为条件化运动先验统一行走/奔跑/起身/跌倒后命令恢复；RUN→FALL→GET_UP→RUN 状态机为本地实验实现细节，改引 r29/a6 run notes"
-      },
-      "evidence": "P3 full abstract (behavior-conditioned expert pool)",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
+      "id": "T11",
+      "target": "k39-skalse2022",
+      "batch": "P5a",
+      "authorization": "REVISE",
+      "action": "title_variant_reconciliation",
+      "relation": "title_variant_registered",
+      "identity_status": "VARIANT",
+      "retracted": "P3 CITED_TITLE_MISMATCH retracted as false positive against the arXiv registered title; KB citation 'Reward Gaming' matches the NeurIPS proceedings abstract page and is NOT an error.",
+      "manifestations": [
+        {"id": "arxiv_2209.13085", "title": "Defining and Characterizing Reward Hacking", "verified_utc": "2026-12-09", "channel": "export.arxiv.org API"},
+        {"id": "neurips_proceedings_abstract", "title": "Defining and Characterizing Reward Gaming", "venue": "NeurIPS 2022", "hash": "3d719fee332caa23d5038b8a90e81796", "verified_utc": "2026-12-09", "channel": "proceedings.neurips.cc abstract page + virtual poster page"},
+        {"id": "neurips_pdf_and_crossref", "title": "Defining and Characterizing Reward Hacking", "doi": "10.52202/068431-0687", "venue": "NeurIPS 35 (2022), pp. 9460-9471", "verified_utc": "2026-12-09", "channel": "conference PDF + api.crossref.org"}
       ],
-      "retain_history": true,
-      "status": "PROPOSED"
-    },
-    {
-      "id": "T17",
-      "key": "res01-velocitytrack",
-      "defect_class": "A_claim_wording",
-      "action": "claim_wording_fix",
-      "relation_type": null,
-      "batch": "P5b",
-      "proposed_change": {
-        "claim_cited": "四足 RL 常用速度跟踪目标 + 平滑/对称约束（导航场景）；删「高速奔跑」「步态塑形」成分"
-      },
-      "evidence": "P3 full abstract (autonomous navigation velocity tracking)",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "finding": "The NeurIPS official system is internally inconsistent (listing/abstract/virtual site = Gaming; conference PDF + Crossref registration = Hacking). The validator must not treat a single string as the sole truth; that would repair correct knowledge into wrong knowledge.",
+      "negative_control": "NC13_AUTHORIZED_TITLE_VARIANT"
     },
     {
       "id": "T12",
-      "key": "k40-ascend2022",
-      "defect_class": "A_claim_wording",
-      "action": "fulltext_fetch_then_fix",
-      "relation_type": null,
-      "batch": "P5c",
-      "proposed_change": {
-        "claim_cited": "verify 10%/90% weights against MDPI full text; if mismatch fix to actual weights; if fetch fails → 「PPO + 模仿学习奖励」"
+      "target": "k40-ascend2022",
+      "batch": "P5c (evidence) -> P5b (claim)",
+      "authorization": "CONDITIONAL_GO",
+      "action": "fulltext_reward_formula_verification",
+      "relation": "claim_revised (claim-side, P5b)",
+      "requirement": "Verify the reward formula and weight semantics in the MDPI OA full text. Even if coefficients 0.1/0.9 appear, check whether they are the velocity/imitation terms of the same formula and whether they are normalized; coefficient != contribution share. Keyword matching alone must not pass verification. No numerical verification conclusion is granted by this plan.",
+      "fallback": "If full text is unobtainable or inconsistent: remove numeric weights, claim becomes 'PPO + imitation-learning reward'; if inconsistent with full text, revise claim to the actual weights found."
+    },
+    {
+      "id": "T13",
+      "target": "k40-reloco",
+      "batch": "P5b",
+      "authorization": "REVISE",
+      "action": "claim_evidence_split",
+      "relation": "evidence_rebound",
+      "rejected_approach": "Simple replacement of evidence source (NO-GO): local experiment evidence cannot prove what the external paper does.",
+      "split": {
+        "claim_a_external": {
+          "content": "ReLoco unifies locomotion and fall-recovery behaviors via behavior-conditioned motion priors.",
+          "evidence": "ReLoco paper version + located original text",
+          "relation_to_local": "research inspiration only; does not constitute implementation inheritance"
+        },
+        "claim_b_local": {
+          "content": "R29/a6 adopts a specific state-machine design, or experiment records show the corresponding behavior.",
+          "evidence": "local code, configuration, run notes, raw experiment logs (version-bound)"
+        },
+        "cross_relation": "inspired_by; causal_attribution UNESTABLISHED; implementation_equivalence UNVERIFIED"
       },
-      "evidence": "MDPI Sensors open access",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
+      "prohibitions": [
+        "Do not use local R29/a6 run success to reverse-verify the paper's state-machine structure.",
+        "Do not attribute the local champion score to literature mechanisms without ablation.",
+        "If the state machine is only a run-notes behavioral interpretation, record it strictly as observation/design description."
       ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "component_check": "Walking, running, rising, post-fall command recovery: each component must be checked for explicit support in the cited paper version.",
+      "claim_count_note": "33 -> 34 claims is a normal structural change (G05a)."
+    },
+    {
+      "id": "T14",
+      "target": "k40-agarwal2022 venue (K40 note)",
+      "batch": "P5a",
+      "authorization": "GO",
+      "action": "venue_fix",
+      "relation": "corrected_to",
+      "corrected_value": "NeurIPS 2021",
+      "demoted": "Blog post demoted to supplementary reference."
+    },
+    {
+      "id": "T15",
+      "target": "r13-agarwal2021 (R13 note)",
+      "batch": "P5a",
+      "authorization": "REQUIRED_GO",
+      "action": "venue_sync",
+      "relation": "corrected_to",
+      "note": "No longer optional (R7-P4 review rejects the optional disposition).",
+      "historical_guard": "If R13 is a frozen historical note: append errata or generate a revised view; do not modify the historical original file (G08b).",
+      "negative_control": "NC16_R13_VENUE_DRIFT",
+      "warning": "Fixing the venue does not automatically prove the best-half metric is statistically robust; Agarwal 2021 emphasizes evaluation uncertainty under limited run counts."
+    },
+    {
+      "id": "T16",
+      "target": "r6-margolis2022",
+      "batch": "P5a",
+      "authorization": "CONDITIONAL_GO",
+      "action": "venue_and_mixed_citation_closure",
+      "relation": "corrected_to",
+      "preconditions": {
+        "mixed_reference_claim_review": "PASS required",
+        "lost_evidence_edges": 0,
+        "unresolved_attribution": 0
+      },
+      "mixed_citation_check": "Check whether the original mixed string attributes ALL of the following to Margolis 2022: online system identification; adaptive control or RMA; high-speed locomotion training; sim-to-real; terrain adaptation. Mechanisms actually originating from prior work may only be expressed as 'mechanisms Margolis uses or inherits', never as first proposals (RSS 2022 official abstract describes online system identification as an inherited component).",
+      "if_independent_claims_found": "Choose wording convergence or add a verifiable original source; do not delete evidence relations just to preserve entry count.",
+      "versions": {
+        "current_citation": {"venue": "Robotics: Science and Systems XVIII", "year": 2022, "doi": "10.15607/RSS.2022.XVIII.022", "precondition": "original claims correspond to 2022 paper content"},
+        "related_publication": {"venue": "The International Journal of Robotics Research", "year": 2024, "doi": "10.1177/02783649231224053", "note": "registered as related version; its new experimental results must not be used to verify claims bound only to the 2022 version"},
+        "registry_evidence": "api.crossref.org, verified_utc 2026-12-09, both DOIs VERIFIED"
+      },
+      "original_mixed_string": "preserved as historical record, not rewritten"
+    },
+    {
+      "id": "T17",
+      "target": "res01-velocitytrack",
+      "batch": "P5b",
+      "authorization": "CONDITIONAL_GO",
+      "action": "claim_wording_revise",
+      "relation": "claim_revised",
+      "requirement": "Verify velocity, smoothness and symmetry components item by item. Remove 'high-speed running' and 'gait shaping'. Claim becomes: 'velocity tracking objective + smoothness/symmetry constraints commonly used in quadruped RL (navigation scenarios)'.",
+      "fallback": "Any component lacking support is removed from the claim rather than hedged."
     },
     {
       "id": "T18",
-      "key": "res01-gaits",
-      "defect_class": "B_evidence_tier",
-      "action": "fulltext_fetch_or_hold",
-      "relation_type": null,
-      "batch": "P5c",
-      "proposed_change": {
-        "disposition": "attempt T&F full text under §11 copyright rules; if paywall → retain identity_only, decision_eligible=false, H-S2 cites as unverified inspiration"
-      },
-      "evidence": "crossref DOI anchor 10.1080/01691864.2025.2587837 (no abstract)",
-      "verification": [
-        "P3 semantic re-review (new claim_hash)",
-        "scripts/kb/validate.py strict lint",
-        "fixed-cache offline replay (R7-G08)"
-      ],
-      "retain_history": true,
-      "status": "PROPOSED"
+      "target": "res01-gaits",
+      "batch": "P5c (fulltext attempt) -> P5b (final eligibility)",
+      "authorization": "CONDITIONAL_GO",
+      "action": "one_shot_fulltext_attempt_then_non_admission",
+      "relation": "eligibility_denied",
+      "reason_code": "IDENTITY_ONLY (if full text unobtainable)",
+      "fulltext_attempt": {"channel": "Taylor & Francis registration and PDF entry", "budget_minutes": 5, "note": "abstract page was inaccessible during review; one-shot legal attempt only"},
+      "on_failure": "Keep UNVERIFIABLE semantics, maintain non-admission, do not upgrade evidence qualification on DOI match alone.",
+      "decision_rule": "灵感可从不验证文献获得，但 Agent 不得把灵感消费为已验证研究事实；H-S2 不进入有效决策证据 (NC18)。",
+      "no_pretty_numbers": "Do not convert to SUPPORTED to make reports look better."
     }
   ],
+  "review_points_verdicts": [
+    {"id": "RP1", "topic": "Paywall default downgrade", "verdict": "APPROVE_WITH_CONDITIONS", "conditions": "one-shot legal institutional-archive retrieval first (<=5 min/paper); reason codes ABSTRACT_ONLY / FULLTEXT_UNAVAILABLE / IDENTITY_ONLY / UNVERIFIABLE; T18 DOI match alone must not raise H-S2 evidence eligibility"},
+    {"id": "RP2", "topic": "ReLoco re-cited to local experiment", "verdict": "APPROVE_WITH_CONDITIONS", "conditions": "split external vs local claims per R7-P4-04 (T13)"},
+    {"id": "RP3", "topic": "Margolis venue to be resolved at execution", "verdict": "APPROVE_WITH_CHANGES", "conditions": "both official versions now verified; RSS 2022 remains current citation version, IJRR 2024 registered as related version; not mutually exclusive candidates"},
+    {"id": "RP4", "topic": "R13 Agarwal optional sync", "verdict": "REJECT_OPTIONAL -> REQUIRED", "conditions": "T15 REQUIRED GO; frozen historical notes get errata or revised view, original never modified"}
+  ],
+  "authorization_summary": {
+    "GO": ["T14"],
+    "REQUIRED_GO": ["T15"],
+    "CONDITIONAL_GO": ["T05", "T06", "T09", "T10", "T12", "T16", "T17", "T18"],
+    "REVISE": ["T07", "T08", "T11", "T13"],
+    "NO_GO": []
+  },
   "batches": {
-    "P5a_metadata_only": [
-      "T05",
-      "T06",
-      "T11",
-      "T14",
-      "T15",
-      "T16"
+    "P5.0": {"scope": "revise plan and freeze baseline: implement eight new issues; generate plan hash, old KB snapshot, dependency scan scope and rollback list", "write_to_formal_kb": false, "transactions": []},
+    "P5a": {"scope": "metadata and version fixes", "transactions": ["T05", "T06", "T11", "T14", "T15", "T16"], "gates": ["G02", "G03", "G06"]},
+    "P5c": {"scope": "time-boxed legal full-text retrieval (<=5 min/paper)", "transactions": ["T12", "T18", "optional T07", "optional T08", "optional T10"], "gates": ["G02", "G04"], "note": "on failure, execute the pre-agreed downgrade strategy; evidence frozen before P5b finalization"},
+    "P5b": {"scope": "claim revision and semantic re-review", "transactions": ["T07", "T08", "T09", "T10", "T13", "T17", "T18 final eligibility (based on frozen evidence set)"], "gates": ["G04", "G05", "G06"]},
+    "P5d": {"scope": "full dependency propagation and staged acceptance", "transactions": [], "gates": ["G00-G09 full regression", "G03a", "G05a", "G06a", "G07a", "G08a", "G08b"], "items": ["strict lint", "offline replay with frozen cache", "defect conservation reconciliation", "negative controls NC01-NC20", "rollback test"]},
+    "PUBLISH": {"scope": "unified publish after all mandatory gates pass; switch KB effective version; submit P5 execution results for P6 review", "partial_publish": "PROHIBITED"}
+  },
+  "dependency_scan_scope": {
+    "required": [
+      "Markdown notes (short names / author-year / DOI / arXiv ID / old claim text)",
+      "SQLite (work / citation / claim / decision relations)",
+      "JSONL / TSV (fact events / historical rulings / experiment hypotheses)",
+      "Python validation scripts (hard-coded DOI/title assertions / test fixtures)",
+      "Agent skills and prompts (baked-in research conclusions)",
+      "Search indexes and summary caches (if any; check whether they still recall invalid claims)",
+      "Current experiment plans (whether they still start from pre-revision claims)",
+      "Historical champion lines and frozen rulings (theory-basis revision; historical results preserved)"
     ],
-    "P5b_wording_convergence": [
-      "T07",
-      "T08",
-      "T09",
-      "T10",
-      "T13",
-      "T17"
+    "elevated_review_chains": [
+      {"chain": "K39 -> Saucer a6 champion line", "question": "does the theory explanation still hold?"},
+      {"chain": "K40 -> decisions.tsv:18,21", "question": "was the best-half metric decision affected by a wrong literature interpretation?"},
+      {"chain": "RESEARCH-01 -> H-S2/H-W2", "question": "do the hypotheses still have independent local evidence?"}
     ],
-    "P5c_fulltext_evidence": [
-      "T12",
-      "T18"
+    "note": "Known-dependency lists alone do not prove coverage (R7-P4-06)."
+  },
+  "atomic_publish_mechanism": {
+    "steps": [
+      "freeze current KB version / original hashes / rollback list",
+      "execute all planned modifications in staging",
+      "identity verification / claim re-verification / dependency propagation / strict lint",
+      "offline replay with frozen cache + cross-store consistency check",
+      "publish new version as a unit, switch the Agent's effective read entry"
+    ],
+    "on_failure": "stop publishing, keep the old version as the read entry, record the failure event",
+    "allowed_implementations": "Git worktree, SQLite backup, staging directory, version manifest; no new transaction framework required",
+    "mandatory_flags": {"auto_apply": false, "apply_requires_approved_plan_hash": true, "publish_requires_all_gates": true, "partial_publish_allowed": false, "rollback_test_required": true}
+  },
+  "deliverables": [
+    "kb/r7/R7-P4-repair-plan.md",
+    "kb/r7/R7-P4-review-errata.md",
+    "kb/r7/correction-plan.json",
+    "kb/r7/dependency-impact-report.json",
+    "kb/r7/p5-preflight.json",
+    "kb/r7/p5-transaction-results.jsonl",
+    "kb/r7/p5-claim-reconciliation.json",
+    "kb/r7/p5-dependency-closure.json",
+    "kb/r7/p5-negative-controls.json",
+    "kb/r7/p5-rollback-test.json",
+    "kb/r7/R7-P5-ACCEPTANCE.json",
+    "kb/r7/SHA256SUMS"
+  ],
+  "acceptance_minimum_fields": {
+    "approved_plan_hash_verified": true,
+    "transactions_accounted": 14,
+    "unresolved_p3_defects": 0,
+    "unresolved_identity_mismatches": 0,
+    "unresolved_dependencies": 0,
+    "unreviewed_changed_claims": 0,
+    "ineligible_claims_in_decision_path": 0,
+    "unauthorized_mutations": 0,
+    "strict_lint": "PASS",
+    "offline_replay": "PASS",
+    "negative_controls": "PASS",
+    "rollback_test": "PASS",
+    "historical_fact_integrity": "PASS",
+    "note": "Target acceptance conditions, not measured results. P5 must fill actual values."
+  },
+  "defect_conservation_ledger": {
+    "requirement": "P3 claim_id -> P3 claim_hash -> defect_id -> repair_transaction_id -> new_claim_hash -> semantic_review_event_id -> final_status -> decision_eligible",
+    "acceptance_rule": "every original defect has an explicit destination; NOT a mechanical 33/33 SUPPORTED requirement",
+    "p3_defect_destinations": {
+      "T07": "P3 PARTIAL (demillo claim)",
+      "T08": "P3 PARTIAL (prechelt claim)",
+      "T09": "P3 PARTIAL (papadopoulos claim)",
+      "T10": "P3 PARTIAL (pratt claim)",
+      "T11": "P3 PARTIAL (skalse; retracted as false positive -> VARIANT)",
+      "T12": "P3 PARTIAL (ascend claim)",
+      "T13": "P3 PARTIAL (reloco claim)",
+      "T17": "P3 PARTIAL (velocitytrack claim)",
+      "T18": "P3 UNVERIFIABLE (gaits; non-admission is a valid disposition)"
+    },
+    "counts_note": "7 PARTIAL + 1 UNVERIFIABLE map onto T07/T08/T09/T10/T11/T12/T13/T17/T18; T11's destination is retraction of the P3 flag plus variant registration."
+  },
+  "governance_principle": {
+    "text": "真实性不是字符串的一致性；一致性必须建立在实体、版本、来源与论断的对应关系上。",
+    "evidence": "R7-P4-01: one citation can have two real, authoritative but not identical titles (NeurIPS abstract page Gaming vs conference PDF/Crossref/arXiv Hacking).",
+    "landing": "merge into KB governance docs at P5.0/P6 closeout (R7-PROTOCOL revision or K-note)."
+  },
+  "independent_verification_log": {
+    "policy": "KB:KB-POLICY-01 — external advice requires self-verification of sources",
+    "verified_2026_12_09": [
+      {"claim": "arXiv 2209.13085 = 'Defining and Characterizing Reward Hacking'", "channel": "export.arxiv.org API", "result": "VERIFIED"},
+      {"claim": "NeurIPS 2022 official entry = 'Defining and Characterizing Reward Gaming'", "channel": "proceedings.neurips.cc abstract page + virtual poster page", "result": "VERIFIED; additionally conference PDF + Crossref = Hacking (system-internal inconsistency; verdict unchanged)"},
+      {"claim": "DeMillo DOI 10.1109/C-M.1978.218136", "channel": "api.crossref.org", "result": "VERIFIED (Computer, 1978)"},
+      {"claim": "Prechelt chapter DOI 10.1007/3-540-49430-8_3", "channel": "api.crossref.org", "result": "VERIFIED (LNCS, 1998)"},
+      {"claim": "Prechelt journal DOI 10.1016/S0893-6080(98)00010-0", "channel": "api.crossref.org", "result": "VERIFIED (Neural Networks, 1998)"},
+      {"claim": "Margolis RSS 2022 DOI 10.15607/RSS.2022.XVIII.022", "channel": "api.crossref.org", "result": "VERIFIED"},
+      {"claim": "Margolis IJRR 2024 DOI 10.1177/02783649231224053", "channel": "api.crossref.org", "result": "VERIFIED"}
+    ],
+    "not_verified": [
+      {"item": "KIT archive DOI 10.5445/IR/7498", "reason": "not needed by current transactions; register if cited"},
+      {"item": "institutional full-text entries (Purdue/UFSC/KIT/author site/T&F)", "reason": "deferred to P5c one-shot time-boxed retrieval"}
     ]
   },
-  "execution_order": [
-    "review plan (user/GPT) — gate",
-    "P5a transactions (metadata-only; corrected_to revisions; identity re-verify where identity fields change)",
-    "P5b transactions (claim wording; semantic re-review per §8)",
-    "P5c fulltext fetches (ascend2022 MDPI OA; gaits T&F hold-if-paywall)",
-    "regenerate affected consumer content; mark dependencies (R7-G07)",
-    "P6 closeout: strict lint, offline replay, hash reconciliation, independent re-review"
-  ],
-  "prohibitions": [
-    "no auto-delete of original citations (redline 1)",
-    "no claim-state inheritance via alternative_evidence_for (redline 2 / NC12)",
-    "no auto-apply before P5 review (redline 3)",
-    "no silent rewrite of historical experiment results (redline 4)",
-    "timestamps/hashes by executing programs only (redline 6)"
-  ]
+  "next_review": "P5 execution results and acceptance evidence — NOT the methodology plan. New defects beyond the current repair scope: pause the affected transaction and request targeted review."
 }

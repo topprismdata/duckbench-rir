@@ -4,6 +4,12 @@
 > 执行采用 Superpowers `executing-plans`：同一比赛环境串行执行，复用现有 checkpoint、TS 评测和知识库；任务状态用 omp todo 维护。
 > 更新时间：2026-12-02。
 
+## 运行环境备忘（持久，勿忘）
+
+- **browser-relay 端口是动态的，绝不硬编码 9224。** `omp browser-relay` native host 每次监听随机端口（本轮 49374；历史变过 9224、56982 等）。要驱动用户 Chrome 前，先 `lsof -nP -p <omp browser-relay 的 pid>` 找出它当前监听的 TCP 端口，再用该端口/`app:'relay'` 连接。pid 从 `ps aux | grep "omp browser-relay"` 取。
+- relay 要连上 Chrome 的 CDP 才能干活。若报错 `Nothing serves the omp browser relay at http://127.0.0.1:9224: Chrome is not running with the omp extension`，说明 Chrome 没开或没装 omp 扩展——这不是端口问题，是 Chrome 端没就绪。先确认 Chrome 开着且装了 omp 扩展，再谈连接；不要反复重试同一个端口。
+- 18789/18791/18792 上是 OpenClaw，不是 GPT relay，别搞混。
+
 **目标**：向五榜冠军推进。先把已通过独立门禁的 Sprint S-N1 送上官方榜，再用固定对照和独立评价筛选新候选；不把训练池提升或本地等级估计写成官方成绩。
 
 **环境及边界**：`/Users/guohongbin/1-Projects/duckbench-rir`；训练从 `duck-rl/` 用 `.venv/bin/python train.py … --detach` 串行跑，记录退出码、实际后端、train_s、wall_s、steps、PPO 更新和选中工件。训练期主会话只读日志、知识库和比赛资料，并与指定 GPT 会话沟通；不并跑 sim、eval、du 或另一臂。保持所有现有官方提交、不公开权重、不触碰 `FINAL-CANDIDATE-LOCK.json`。首批批准上限 160 有效训练分钟，条件上限合计 240（不是必须花完）；Raft 0。计划获执行权限后，符合下列合同的训练不再单独请示。

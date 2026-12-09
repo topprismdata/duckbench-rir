@@ -27,7 +27,7 @@
 ## 当前规模
 
 470 实体 / 390 关系；Claim 77、Observation 62、EvaluationRun 38、Hypothesis 18、Exclusion 3、Counterexample 3（2026-12-06 validate 0 errors 0 warnings）。
-最新官方：Steps 4.667 #2（record 4.106）· Saucer 65.36 #1/6 · Sprint 2.29 #4/11 · Sumo 1404 #8/11 · Wheel 5.25 #5/5 · Wobbly-raft 1575 #5/5 · Cliff 1657 #3/4 · egg-run 1245 #4/4 · seesaw 1220 #3/3 · mamas 1462 #4/4；Hurdles/Turntable 已下线。A7（12-06）gate FAIL 未提交。
+当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
 
@@ -38,7 +38,8 @@
 | [K43](K43-saucer-a5-official-champion-2026-12-04.md) | Saucer a5 官方冠军 65.36 #1（12-04） |
 | [K44–K48](K48-steps-fall-count-vs-speed-tradeoff-and-gpt-strategy.md) | Steps 链（12-04/05）：reward audit / v8 / 对角步态 / 发散 clamp / fall-count vs speed |
 | [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
-| duck-rl/kb/K49–K53 | Steps 深查：fall07 retrain / 赛道几何 / 官方指标 mismatch / 轨迹分析 / gate v2 冻结 |
+| [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
+| [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 

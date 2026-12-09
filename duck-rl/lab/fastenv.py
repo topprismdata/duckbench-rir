@@ -15,7 +15,7 @@ import mujoco
 import numpy as np
 from numba import njit
 
-from .duck import DT, LAYOUT, STATE_DIM, DuckEnv, Tracker, apply_episode, apply_push, draw_episode, extra_termination, is_fall
+from .duck import DT, LAYOUT, STATE_DIM, ACT_CLIP, DuckEnv, Tracker, apply_episode, apply_push, draw_episode, extra_termination, is_fall
 from .pool import Pool
 
 _TERM = LAYOUT["terminated"][0]
@@ -190,7 +190,7 @@ class FastDuckEnv(DuckEnv):
 
     def step(self, action):
         duck = self.duck
-        action = np.asarray(action, np.float32)
+        action = np.clip(np.asarray(action, np.float32), -ACT_CLIP, ACT_CLIP)
         prev = duck.prev_action.copy()
         duck.substeps(duck.default_pos + 1.0 * action.astype(np.float64))
         duck.prev_action = action

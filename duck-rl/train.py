@@ -2291,7 +2291,8 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
         raise SystemExit(f"not enough budget left to train ({minutes * 60:.0f} s after the export reserve)")
     z = np.zeros(13)
     move = ChallengeMove(env_cfg, path=cfg_path, slug=f"{challenge}-{a.label}", warm_start=warm, lo=z, hi=z, eval_cmd=z,
-                    episode_s=episode_s, terminations={}, terms={n: "bonus" for n in names}, curriculum=[],
+                    episode_s=episode_s, terminations={}, terms={n: "bonus" for n in names},
+                    curriculum=getattr(cfg_mod, "CURRICULUM", []),
                     reward_terms=reward_fn(cfg_mod, params, names))
     # the rollout path (kit 1.8.0, duck_rl/rollout.py): --rollout, else the config's ROLLOUT, else fast
     ro = a.rollout or getattr(cfg_mod, "ROLLOUT", None) or "fast"
@@ -2460,8 +2461,9 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
     k = knobs
     try:
         summary = L.train(move, out, minutes=minutes, workers=a.workers, per_worker=a.per_worker, seed=a.seed,
-                          init_from=a.init, init_critic=init_critic, final_curriculum=True, learner=a.learner,
+                          init_from=a.init, init_critic=init_critic, final_curriculum=not move.curriculum, learner=a.learner,
                           overlap=a.learner == "mlx", ckpt_every_steps=a.ckpt_every, probe=None, log_fn=log_fn,
+                          steps=getattr(cfg_mod, "CHAIN_STEPS", None), ckpt_from_start=bool(move.curriculum),
                           init_std=k["INIT_STD"], lr=k["LR"], lr_fixed=k["LR_FIXED"], warmup_iters=k["WARMUP_ITERS"],
                           desired_kl=k["DESIRED_KL"], critic_lr=k["CRITIC_LR"], critic_epochs=k["CRITIC_EPOCHS"],
                           value_clip=k["VALUE_CLIP"], rollout_steps=k["ROLLOUT_STEPS"], gamma=k["GAMMA"],
