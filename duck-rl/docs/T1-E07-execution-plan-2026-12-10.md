@@ -4,6 +4,8 @@
 
 **本文是 T1 发射前文档**：所有阈值引用 E06 v1.2 冻结（`docs/T1-E06-preregistered-criteria-v1.2-2026-12-09.md`），不得修改。本文新增的操作口径全部是**发射前澄清**（写作时未产生任何 T1 结果），符合 K53。N 在本文 commit 时预注册，**先于任何正式 T1 训练**。
 
+**修正记录（2026-12-10，T1 结果产生前）**：修正 cf(31) 数值标签（§2.3）、deadline save 权重表述（§1.3，原写「权重不同」，实测转换 .bin 逐字节一致 = 权重相同）、自动 export 表述（§1.3，dry-run 实证 select=best 导出 TS 最佳）；补充 ckpt 级转换 golden（§1.2/§9）。**N=7,503,872 与全部阈值不变**。
+
 ---
 
 ## 0. 范围与状态
@@ -34,14 +36,15 @@ E06 §1 G2 读取量为「本地 eval `dare_log`（falls、finished）」。两�
 
 - `tools/to_mlp.py <ckpt>.onnx <out>.mlp.json`（写 `.mlp.json`+`.mlp.bin`，内置 onnxruntime 容差自检）对 sn1 `policy.onnx` 的转换与官方 export `submissions/r35_sprint_sn1/policy.mlp.{json,bin}` **逐字节一致**。
 - 对任意 ckpt onnx 的转换均通过内置容差自检（sn3 final ckpt：max|diff| 3.81e-05 « 容差 6.6e-3）。
+- ckpt 级 golden：sn1 `ckpt-24756224.onnx`（=cf(99)）的独立转换与 run 自身 in-loop 转换 `home/runs/r35_sprint_sn1/ts_eval/ckpt-24756224/policy.mlp.{json,bin}` **逐字节一致**（同 source_onnx_sha256 `158fa816…`）—— 验收路径（直接转换 ckpt-N.onnx）与 kit 自身对该 ckpt 的转换字节级等价。
 - 评估调用契约：`eval_ts.py --program programs/sprint-fast.json --challenge sprint --policy run=<mlp.json> --seeds 8-11` bit-exact 复现 golden finish_t（2.315694341642163 / 2.2864238239935024 / 2.3475000395435095 / 2.2985210530435523）。
 
 ### 1.3 checkpoint 序列闭式与无修剪
 
-- 周期 ckpt 的会话步数 = **`cf(k) = ceil(k×250000/8192)×8192`**（8192 = n_envs×ROLLOUT_STEPS 迭代粒度；ckpt 在首个 ≥ k×250k 的迭代边界落盘）。sn1 与 sn3 各 102 个周期 ckpt **逐点验证**。
+- 周期 ckpt 的会话步数 = **`cf(k) = ceil(k×250000/8192)×8192`**（8192 = n_envs×ROLLOUT_STEPS 迭代粒度；ckpt 在首个 ≥ k×250k 的迭代边界落盘）。**逐点验证**：sn1 全部 102 个、sn3 全部 181 个周期 ckpt 与闭式一致（sn3 仅 deadline save 45,359,104 不匹配）。
 - **无修剪**：sn3 run dir 保留全部 182 个 ckpt（train.py/lab/learn.py 无 ckpt 删除路径）。
-- 每个 run 的**最后一个 ckpt = deadline 权重**（run 特异，非周期 ckpt）；sn1 final ckpt（25591808）与 `policy.onnx` 权重**不同**（deadline 越过最后周期 ckpt）。
-- **自动 export 不是验收路径**：train.py 收尾 export 取 `policy.onnx`（deadline 权重，且本配置下 select=best 时取 TS 最佳）；验收工件必须显式取周期 ckpt 文件（§4）。
+- 每个 run 的**最后一个 ckpt = deadline save**（末步权重，run 特异，非周期 ckpt）。sn1 实证：ckpt-25591808.onnx 的 mlp 转换与官方 export（源=policy.onnx）的 **.bin 逐字节一致** —— 两 onnx 文件仅序列化不同，**权重相同**。
+- **自动 export 不是验收路径**：train.py 收尾自动 export 按 select 模式取权重（本配置 dry-run 实证：select=best → 导出 TS 最佳 ckpt-1753088；sn3 旧 run 导出 policy.onnx）—— 无论哪种都**非验收工件**；验收工件必须显式取周期 ckpt 文件（§4）。
 
 ### 1.4 STEP_OFFSET = 0
 
@@ -73,8 +76,8 @@ E06 §1 G2 读取量为「本地 eval `dare_log`（falls、finished）」。两�
 | dry-run 最后记录 | steps=2,162,688，train_elapsed_s=302.1 |
 | R | **429,531 steps/min**（记录级 rate 稳定于 429k–473k/min） |
 | N_target = R×20×0.90 | 7,731,558 |
-| cf(30) / cf(31) | 7,503,872 / 8,003,584 |
-| **N（预注册）** | **7,503,872**（= cf(30)） |
+| cf(30) / cf(31) / cf(32) | 7,503,872 / **7,757,824** / 8,003,584 |
+| **N（预注册）** | **7,503,872**（= cf(30)；cf(31)=7,757,824 > N_target=7,731,558，故不取） |
 | 到达时刻 N/R | 17.47 min（裕度 12.6% > 10% 设计值） |
 | 工件 ckpt | `home/runs/t1-<arm>/ckpt-7503872.onnx`（STEP_OFFSET=0） |
 | G1 记录 | `home/runs/t1-<arm>/ts_eval.jsonl` 中 `steps==7503872` 的记录 |
@@ -130,6 +133,8 @@ mkdir -p home/evals/$ARM/pack
 .venv/bin/python tools/m0_replay.py --submission home/evals/$ARM/pack \
   --config configs/sprint/sn_chain.py --seeds 8-39 --json home/evals/$ARM/m0.json
 # 3) G1：读 home/runs/$ARM/ts_eval.jsonl 中 steps==N 的记录（expect finished==16/16）
+#    注意：in-loop TS eval 在长 run 可能跳过部分 ckpt（sn3 实证：182 ckpt 仅 60 条记录），
+#    G1 记录非按构造必存 —— 以下补充评估是必要路径，非例外：
 #    缺失或不全 → 补充评估（记录为补充）：
 .venv/bin/python tools/eval_ts.py --program programs/sprint-fast.json --challenge sprint \
   --policy run=home/evals/$ARM/pack/policy.mlp.json --seeds 100-115 \
@@ -204,4 +209,6 @@ G1 或 G2 fail（任一臂）            → FAIL_STABILITY（停；第二对可
 | dry-run（N 测量源，工件弃用） | `home/runs/t1-dryrun/`（ts_eval.jsonl 9 记录、ckpt、stats） |
 | 转换 byte-identical 复现 | `/tmp/t1_e2e/policy_official.mlp.{json,bin}` vs `submissions/r35_sprint_sn1/policy.mlp.*` |
 | 评估契约 bit-exact（golden seeds 8-11） | `/tmp/t1_e2e/eval/summary.json` vs `home/evals/sn1_839_supp/summary.json` |
-| ckpt 闭式验证（sn1/sn3 各 102 点） | 本文 §1.3（脚本可复算） |
+| ckpt 闭式验证（sn1 102 点 + sn3 全部 181 点） | 本文 §1.3（脚本可复算） |
+| ckpt 转换 golden（与 in-loop 转换 byte-identical） | `/tmp/t1_e2e/ckpt99.mlp.*` vs `home/runs/r35_sprint_sn1/ts_eval/ckpt-24756224/policy.mlp.*` |
+| deadline save == policy.onnx 权重（.mlp.bin byte-identical） | `/tmp/t1_e2e/policy.mlp.bin` vs `submissions/r35_sprint_sn1/policy.mlp.bin` |
