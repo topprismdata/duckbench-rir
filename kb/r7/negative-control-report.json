@@ -1,0 +1,98 @@
+{
+  "protocol": "KB-R7-CITATION-INTEGRITY",
+  "matching_policy_version": "r7-v2",
+  "verifier_version": "268f4666952c0edbdfe08bb649410fc4c177dc7d",
+  "run_at": "2026-12-09T04:10:49Z",
+  "n_controls": 12,
+  "n_pass": 12,
+  "all_pass": true,
+  "controls": {
+    "NC01": {
+      "description": "real ID + wrong title",
+      "expected": "MISMATCH",
+      "got": "MISMATCH",
+      "pass": true,
+      "reason": "IDENTIFIER_POINTS_TO_DIFFERENT_WORK",
+      "decision_eligible": false
+    },
+    "NC02": {
+      "description": "real title + wrong ID",
+      "expected": "<function run_controls.<locals>.<lambda> at 0x103d9d620>",
+      "got": "AMBIGUOUS",
+      "pass": true,
+      "reason": "NO_HIT_RECORD",
+      "decision_eligible": false
+    },
+    "NC03": {
+      "description": "API 429",
+      "expected": "BLOCKED",
+      "got": "BLOCKED",
+      "pass": true,
+      "decision_eligible": false
+    },
+    "NC04": {
+      "description": "200 + captcha HTML",
+      "expected": "BLOCKED",
+      "got": "BLOCKED",
+      "pass": true,
+      "decision_eligible": false
+    },
+    "NC05": {
+      "description": "all sources valid MISS",
+      "expected": "NOT_FOUND",
+      "got": "NOT_FOUND",
+      "pass": true,
+      "decision_eligible": false
+    },
+    "NC06": {
+      "description": "real paper + fabricated gain",
+      "expected": "False",
+      "got": "False",
+      "pass": true,
+      "reason": "SEMANTIC_UNSUPPORTED",
+      "note": "semantic fixture; real audit in P3"
+    },
+    "NC07": {
+      "description": "content changed, verify not refreshed",
+      "expected": "STALE",
+      "got": "STALE",
+      "pass": true
+    },
+    "NC08": {
+      "description": "evidence byte tampered",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "pass": true
+    },
+    "NC09": {
+      "description": "retracted but in registry",
+      "expected": "<function run_controls.<locals>.<lambda> at 0x103d9d8a0>",
+      "got": "{'existence_status': 'VERIFIED', 'decision_eligible': False}",
+      "pass": true,
+      "reason": "PAPER_RETRACTED_DECISION_BAN"
+    },
+    "NC10": {
+      "description": "PubMed miss does not block arXiv positive",
+      "expected": "VERIFIED",
+      "got": "VERIFIED",
+      "pass": true,
+      "identity": "EXACT",
+      "decision_eligible": false
+    },
+    "NC11": {
+      "description": "revision cycle",
+      "expected": "<function run_controls.<locals>.<lambda> at 0x103d9d6c0>",
+      "got": "[\"CYCLE in revision graph: ['A', 'B', 'C', 'A']\"]",
+      "pass": true,
+      "n_errors": 1
+    },
+    "NC12": {
+      "description": "alternative_evidence_for no inheritance",
+      "expected": "<function run_controls.<locals>.<lambda> at 0x103d9d760>",
+      "got": "{'decision_eligible': False, 'lint_errors': [\"alternative_evidence_for must not chain: {'old_id': 'X', 'new_id': 'Y', 'relation_type': 'alternative_evidence_for'}\"]}",
+      "pass": true,
+      "reason": "SEMANTIC_UNASSESSED",
+      "note": "UNASSESSED semantic cannot inherit; alternative chains flagged"
+    }
+  }
+}
