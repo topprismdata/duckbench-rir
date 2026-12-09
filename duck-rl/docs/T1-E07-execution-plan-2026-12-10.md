@@ -82,7 +82,7 @@ E06 §1 G2 读取量为「本地 eval `dare_log`（falls、finished）」。两�
 | 工件 ckpt | `home/runs/t1-<arm>/ckpt-7503872.onnx`（STEP_OFFSET=0） |
 | G1 记录 | `home/runs/t1-<arm>/ts_eval.jsonl` 中 `steps==7503872` 的记录 |
 
-注：速率依据为 dry-run 自身内部一致的记录（steps/elapsed ≈ 显示 sps）。sn1 历史「25.6M steps/20 min」与其自身 sps 矛盾（resume/旧 kit 计数口径），不作速率依据。
+注：速率依据为 dry-run 自身记录（R=429,531 steps/min）。**事后校准（2026-12-10，T1 结果后；N=7.5M 不变）**：① sn1 历史「25.6M/20min」(~21.3k steps/s) 与今日 A1 (~16.1k/s)、B1 (~28.0k/s) 同量级，**非** resume/旧 kit 计数 artifact；steps/elapsed 与显示 sps 的差异是普遍的（A1 亦存在：avg 16.1k vs median 27.2k），非 sn1 特有。② 真因是**run 间速率方差**（今日同配置三 run 跨 ~3.9×：7.2k/16.1k/28.0k steps/s），dry-run 恰测得最低值（其曲线减速 473k→429k/min，非「漏掉加速段」）；最可能污染源是 agent 自身在生成密集窗口的 LM Studio 推理竞争。③ **后果**：N=7.5M 是保守（欠训练）操作点。④ **E09 指令**：N 不得由单次短 dry-run 定——需重复测量或取保守下界 + 更宽裕度，并控制测量窗口的推理竞争。
 
 ---
 
