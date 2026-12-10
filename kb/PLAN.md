@@ -6,10 +6,10 @@
 
 | 赛事 | 已核实的官方结果 | 目前的决定 |
 |---|---|---|
-| Steps | [4.0831 s，第 1](https://duckbench.app/challenges/steps/attempts/rptnzds81vr8)，17/24 完赛，权重公开 | 停止提交，暂不继续 R1b。[K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) 对上了 12-04 榜单观察至 D3 的 6 个已知回执，另核实 4 个更早回执 |
-| Sprint | [2.2938 s，第 4](https://duckbench.app/challenges/sprint/attempts/wr8xtnd9wruj) | E09 起步时序干预 screen 终态 `NO_SIGNAL_IN_GRID`（[K56](../duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md)）：干预先杀死步态，复核池未消费、无权重提交；首米杠杆仍未否证，重开需新 spec + 新预算。S-N1 已交；S-N2a 导出同一选中 checkpoint，不能当新候选 |
-| Saucer | [65.3576 rpm，曾第 1，现第 2](https://duckbench.app/challenges/saucer/attempts/ibsyzm3swq0w) | 本轮不提交；保留角动量和接触证据。近期回执数不代表有效版本数 |
-| Wheel | [5.2483 s，第 5](https://duckbench.app/challenges/wheel/attempts/j923hn213ltn) | Sprint 后轮到 Wheel；分析持续轮缘速度与减速事件，不复跑已否证的加权方案 |
+| Steps | [4.0831 s，第 1](https://duckbench.app/challenges/steps/attempts/rptnzds81vr8)，17/24 完赛，权重公开；2026-12-10 核对 live：记录持有者仍为 @topprism 4.08 s | 停止提交，暂不继续 R1b。[K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) 对上了 12-04 榜单观察至 D3 的 6 个已知回执，另核实 4 个更早回执 |
+| Sprint | [2.2938 s](https://duckbench.app/challenges/sprint/attempts/wr8xtnd9wruj)（**第 4 是提交时**的名次，当时 11 个 attempts）；2026-12-10 核对 live 口径：优于 **84 个 attempts 中的 45%**；当前记录 **2.17 s @quacker-yyc** | E09 起步时序干预 screen 终态 `NO_SIGNAL_IN_GRID`（[K56](../duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md)）：干预先杀死步态，复核池未消费、无权重提交；首米杠杆仍未否证，重开需新 spec + 新预算。S-N1 已交；S-N2a 导出同一选中 checkpoint，不能当新候选 |
+| Saucer | [**65.86 rpm，榜 #1（live 记录持有者 = @topprism）**](https://duckbench.app/challenges/saucer/attempts/d3d1t889953h)（a6 工件，2026-12-09 提交，better than 92% of 25 attempts）；前一版 a5 = 65.3576 rpm（attempt `ibsyzm3swq0w`，已被 a6 取代）；2026-12-10 核对 live | 本轮不提交；保留角动量和接触证据。近期回执数不代表有效版本数 |
+| Wheel | [5.2483 s](https://duckbench.app/challenges/wheel/attempts/j923hn213ltn)（2026-12-10 核对 live 口径：优于 **12 个 attempts 中的 16%**）；当前记录 **4.53 s @quacker-yyc** | Sprint 后轮到 Wheel；分析持续轮缘速度与减速事件，不复跑已否证的加权方案 |
 | Sumo、Wobbly Raft、Cliff、Egg Run、Seesaw Race、Mama's Brood | 知识库记有历史参赛；本次公开榜未取到账号评级 | 按顺序核对历史 entry、版本、赛果口径及权重公开限制；不把已评分对局当新 entry |
 | Hurdles、Turntable | 不在当前赛事列表 | 保留历史证据，不排进轮询 |
 

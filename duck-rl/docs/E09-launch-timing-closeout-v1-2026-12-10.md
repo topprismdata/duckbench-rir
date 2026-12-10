@@ -145,6 +145,11 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 配 2 个新用例 + 1 个重写的用例，变异检验共 4 个（移除门、去掉跟踪豁免，均被杀）。
 文档那一行随本次改动更新；**文档正文语义未动**，只改这一行验收式。
 
+门的边界要说清，否则会被当成比它更强的检查：它只管**检出损坏**（工作树里缺了 git 跟踪的文件）。
+若某文件被**提交删除**（删除进了 HEAD），该路径就不再是 git 跟踪文件，门**故意不报** —— 那时
+问题变成「KB 引用了一个仓库里已不存在的路径」，信号是 refresh 的 missing 清单与备注（写模式把
+它降级为 UNVERIFIED），不是门的退出码。
+
 ## 7. 本轮改动三组（逐组可核；对照 = 本分支 `HEAD`）
 
 ### 7.1 新建组（本轮新增，已入库）
@@ -161,18 +166,19 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/docs/E09-launch-timing-closeout-v1-2026-12-10.md` | 本文件 |
 | `duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md` | KB 条目 |
 | `scripts/kb/test_refresh_refs.py` | 追记 2026-12-10：KB 引用刷新器的测试（worktree 感知解析、哈希漂移不静默愈合、既有 note 不被 churn；含 2 个变异检验）——repo-wide KB 工具，非 E09 战役产物；追记 2026-12-10（第二轮）：+2 用例（缺失的 **git 跟踪** 文件而记录仍 VERIFIED ⇒ dry 非零退出；gitignored 产物缺失 ⇒ **不**失败但仍被逐条列出），变异检验共 4 个（移除门、去掉跟踪豁免，均被杀） |
+| `kb/K57-saucer-a6-official-record-2026-12-09.md` | 追记 2026-12-10：**补登记** Saucer a6 官方提交（**65.86 rpm，#1 of 6**，attempt `d3d1t889953h`，2026-12-09，better than 92% of 25）——此前该回执只存在于 `r29/decisions.tsv` 与 `r29/saucer-gate-a6/`，KB 与 KG 均未登记，导致 `kb/PLAN.md` 的 Saucer 行一度写成 a5 的旧口径；随附 KG 三条记录（ATT/LB/CLM）与两条关系。**Saucer 战役产物，非 E09 战役产物** |
 
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
 |---|---|
 | `duck-rl/tools/e09_launch_timing.py` | 抽出单一 DNF 判据 `is_dnf()`（消除打分与记录标志各写一份的漂移风险） |
-| `kb/data/knowledge.jsonl` | 本次收口的 KG 记录（Scope/Protocol/Hypothesis/Claim/Counterexample/Exclusion/Decision/Artifact） |
+| `kb/data/knowledge.jsonl` | 本次收口的 KG 记录（Scope/Protocol/Hypothesis/Claim/Counterexample/Exclusion/Decision/Artifact）；追记 2026-12-10：+3 条 Saucer a6 补登记（`ATT:saucer:r37_saucer_a6`、`LB:saucer:2026-12-10`、`CLM:saucer:a6-official-record`） |
 | `kb/data/experiments.jsonl` | `EXP:e09:launch-timing` |
 | `kb/data/evaluations.jsonl` | `EV:e09:launch-timing:screen` 与两个 `RES:` |
-| `kb/data/relations.jsonl` | 本次收口的关系边 |
-| `kb/README.md` | K 索引（补 K55-sprint 与 K56 两行）+ 真实实体/关系计数 |
-| `kb/PLAN.md` | Sprint 决定行（E09 screen 终态） |
+| `kb/data/relations.jsonl` | 本次收口的关系边；追记 2026-12-10：+2 条（a6 的 ATT/LB ⇒ CLM） |
+| `kb/README.md` | K 索引（补 K55-sprint 与 K56 两行）+ 真实实体/关系计数；追记 2026-12-10：+K57 索引行、计数随补登记更新、29 条告警的类别措辞更正（**未被 git 跟踪** ≠ 路径缺失） |
+| `kb/PLAN.md` | Sprint 决定行（E09 screen 终态）；追记 2026-12-10：四行**live 榜位**按 2026-12-10 核对更正（Saucer a6 65.86 rpm 榜 #1 取代 a5 的「曾第 1 现第 2」；Sprint/Wheel 的名次改为**提交时**口径 + live 百分位，并写明当前记录持有者） |
 | `scripts/kb/refresh_refs.py` | 追记 2026-12-10：引用解析改为 **worktree 感知**（此前只查当前工作树，把主检出里存在的 29 条 gitignored 引用误判为缺失）；哈希漂移改为记 UNVERIFIED 并保留原摘要，**不再静默覆盖**——repo-wide KB 工具，非 E09 战役产物；追记 2026-12-10（第二轮）：新增 `missing_verified` 计数与门——可达不变式取**跟踪文件**一侧：「无 VERIFIED 引用指向一个缺失的 **git 跟踪** 文件」由 dry 模式**非零退出**强制（写模式降级为 UNVERIFIED + 备注）；gitignored 产物在新克隆里合法缺席（核对方式是登记的 sha256），不进计数 |
 | `scripts/kb/validate.py` | 追记 2026-12-10：同上——"source_ref path missing" 告警改为 worktree 感知（29 条误报清零）；无其它行为改动；追记 2026-12-10（第二轮）：新增第二类告警「not tracked by git … verify it against the recorded sha256」——**告警数仍是 29，不是 0**（信号没被"改检测器"消掉），措辞给出核对方式 |
 | `papers/methodology-sop.md` | 追记 2026-12-10（第二轮）：§12 复现清单里「`refresh_refs.py --dry` ⇒ missing 应为 0」是**过期验收式**（12 条 `.work/` 临时产物已清理，其记录早已 UNVERIFIED + 备注）⇒ 改为**新克隆的期望结果 + 任何检出都成立的不变式**「无 VERIFIED 引用指向缺失的 git 跟踪文件」（违例非零退出），并写明 gitignored 产物按登记的 sha256 核对；**正文语义未动**，只改这一行验收式——repo-wide 文档，非 E09 战役产物 |
