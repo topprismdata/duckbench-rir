@@ -40,6 +40,7 @@
 | [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
 | [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
 | [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
+| [K55 (sprint E09 方向转向)](../duck-rl/kb/K55-sprint-e09-launch-dynamics-pivot-start-zone-bottleneck.md) | Sprint E09 方向转向：起步区是结构性速度瓶颈，launch 动力学 + reward 对齐是主 lever（12-10）。**注意**：本表的 `K55` 指 wheel 复审；sprint 链的 `K55` 在 `duck-rl/kb/`，编号跨目录重名 |
 | [K56](../duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md) | E09 起步时序干预 screen 收口（12-10）：终态 `NO_SIGNAL_IN_GRID`，8/8 调度全 DNF（干预先杀死步态），复核池未消费、无权重提交；首米杠杆仍未否证 |
 
 ## 长时资源受限任务的算力契约（本仓侧）

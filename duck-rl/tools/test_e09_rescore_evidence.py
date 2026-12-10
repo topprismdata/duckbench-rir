@@ -7,7 +7,6 @@ is load-bearing (a mutation that removes it must change the product - otherwise 
 be vacuous).
 """
 import json
-import math
 import shutil
 import sys
 import tempfile
@@ -78,11 +77,13 @@ class TestRescoreGenerator(unittest.TestCase):
         for row in penalised:
             self.assertEqual(row["scored"]["total"], elt.DNF_TOTAL_S)
             first_meter = row["scored"]["first_meter"]
-            if math.isnan(first_meter):
-                # the duck never reached 1 m: the tail is undefined and the gate fails closed
-                self.assertTrue(math.isnan(row["scored"]["tail"]))
+            tail = row["scored"]["tail"]
+            if first_meter is None:
+                # the duck never reached 1 m: the tail is undefined (null in the archived JSON)
+                # and the gate fails closed
+                self.assertIsNone(tail)
             else:
-                self.assertAlmostEqual(row["scored"]["tail"], elt.DNF_TOTAL_S - first_meter)
+                self.assertAlmostEqual(tail, elt.DNF_TOTAL_S - first_meter)
 
     def test_terminal_verdict_is_no_signal_in_grid(self):
         scored = json.loads(self.archived)

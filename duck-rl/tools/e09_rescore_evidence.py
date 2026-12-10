@@ -21,6 +21,7 @@ Usage:
 import argparse
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -44,9 +45,25 @@ def _sha256_file(p):
     return _sha256_bytes(Path(p).read_bytes())
 
 
+def _clean(obj):
+    """JSON has no NaN/Infinity: render every non-finite float as null.
+
+    Python's json writes bare `NaN`, which jq and Python read but strict parsers
+    (JSON.parse, Go, Rust) reject - an authoritative artifact must be readable by standard
+    tooling. `null` here means "not measured" (the duck never reached that boundary).
+    """
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_clean(v) for v in obj]
+    return obj
+
+
 def canonical(obj):
-    """The one serialisation this generator ever writes (sorted keys, 2-space indent, NaN kept)."""
-    return (json.dumps(obj, indent=2, sort_keys=True, default=float) + "\n").encode("utf-8")
+    """The one serialisation this generator ever writes (sorted keys, 2-space indent)."""
+    return (json.dumps(_clean(obj), indent=2, sort_keys=True, default=float) + "\n").encode("utf-8")
 
 
 def _scored_rows(rows):

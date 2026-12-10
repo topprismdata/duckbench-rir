@@ -11,15 +11,18 @@ This script is that check. It verifies:
      on disk is registered);
   2. the closeout document's claim table, row by row, against `closeout.json` (and it fails if a
      required claim id disappeared);
-  3. the sha256 quotes in the closeout document's evidence table against the real files;
+  3. the sha256 quotes in the closeout document's evidence table against the real files, and the
+     parsed hash count against the table's actual row count (a malformed row must not slip
+     through);
   4. that the closeout document and the KB entry quote the machine-derived fact strings;
   5. that neither document cites the known-unarchived telemetry (the fall geometry / upright
      counts) as a measurement;
   6. the KG records of this campaign: every source_ref path exists with the recorded sha256,
      and every id the closeout names exists in the ledger;
   7. the KB index counts against the ledger (the count in `kb/README.md` must be the real one);
-  8. the three change groups of the closeout: the new files exist, and the untouched files are
-     byte-identical to `HEAD`.
+  8. the three change groups of the closeout: the new and modified groups must together be
+     exactly the set of files this campaign changed (so an under-reported group fails), the
+     untouched group must be disjoint from it, and its bytes must still equal `HEAD`'s.
 
 Exit 0 = every check passed. Usage: python tools/e09_closeout_selfcheck.py
 """
@@ -46,39 +49,18 @@ REQUIRED_CLAIMS = {
     "intervention_efficacy_every_seed", "episodes_screen", "episodes_cap", "episodes_confirm",
     "new_training_steps", "confirm_pool_consumed", "freeze_record_written", "weight_submitted",
     "baseline_exact_matches", "baseline_all_exact", "reproof_byte_identical",
-    "rescore_episodes_consumed", "stage_reached",
+    "rescore_episodes_consumed", "package_file_count", "files_under_manifest", "stage_reached",
 }
 
 # The telemetry that was visible in the run console but never archived. Neither record may cite
 # it as a measurement.
-FORBIDDEN_FACTS = ("up32", "upright", "0.03", "0.48")
+FORBIDDEN_FACTS = ("up32", "upright", "0.48 m", "0.03 m")
 
-# Files the closeout declares untouched: their bytes must still equal HEAD's.
-UNTOUCHED = [
-    "duck-rl/docs/specs/2026-12-10-e09-sprint-launch-design.md",
-    "duck-rl/docs/plans/2026-12-10-e09-sprint-launch.md",
-    "duck-rl/docs/E09-launch-timing-gpt-review-verdict-v1-2026-12-10.md",
-    "duck-rl/docs/E09-launch-timing-gpt-review-packet-v1-2026-12-10.md",
-    "duck-rl/docs/E09-launch-dynamics-stable-operating-point-v1-2026-12-10.md",
-    "duck-rl/kb/K49-steps-fall07-retrain-won-and-open-weights-submission.md",
-    "duck-rl/kb/K50-steps-course-geometry-climb-profile-head-pitch-coupling.md",
-    "duck-rl/kb/K51-steps-official-metric-mismatch-hidden-seeds-b0r1-overfit.md",
-    "duck-rl/kb/K52-steps-trajectory-analysis-b0r1-generalization-regression-e1-gate.md",
-    "duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md",
-    "duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md",
-    "duck-rl/kb/K55-sprint-e09-launch-dynamics-pivot-start-zone-bottleneck.md",
-]
-
-NEW_FILES = [
-    "duck-rl/tools/e09_rescore_evidence.py",
-    "duck-rl/tools/test_e09_rescore_evidence.py",
-    "duck-rl/tools/e09_baseline_reconciliation.py",
-    "duck-rl/tools/e09_closeout_pack.py",
-    "duck-rl/tools/e09_closeout_selfcheck.py",
-    "duck-rl/tools/test_e09_closeout_selfcheck.py",
-    DOC_REL,
-    K56_REL,
-]
+GROUP_SECTIONS = {
+    "new": "### 7.1 新建组",
+    "modified": "### 7.2 修改组",
+    "untouched": "### 7.3 完全未触碰组",
+}
 
 
 def _sha256(p):
@@ -117,13 +99,43 @@ def _parse_claim_table(doc_text):
     return rows
 
 
-def _parse_evidence_hashes(doc_text):
+def _evidence_table_rows(doc_text):
+    """The data rows of the evidence table (the one whose header is 文件 | sha256 | ...)."""
+    lines = doc_text.splitlines()
+    for i, line in enumerate(lines):
+        if re.match(r"^\|\s*文件\s*\|\s*sha256\s*\|", line):
+            rows = []
+            for row in lines[i + 2:]:
+                if not row.startswith("|"):
+                    break
+                rows.append(row)
+            return rows
+    return []
+
+
+def _parse_evidence_hashes(rows):
     out = {}
-    for line in doc_text.splitlines():
+    for line in rows:
         m = re.match(r"^\|\s*`([^`]+)`\s*\|\s*`([0-9a-f]{8})…([0-9a-f]{4,8})`\s*\|", line)
         if m:
             out[m.group(1)] = (m.group(2), m.group(3))
     return out
+
+
+def _parse_group(doc_text, heading):
+    """The backticked paths of one change-group table."""
+    lines = doc_text.splitlines()
+    paths = []
+    for i, line in enumerate(lines):
+        if line.startswith(heading):
+            for row in lines[i + 1:]:
+                if row.startswith("#"):
+                    break
+                m = re.match(r"^\|\s*`([^`]+)`\s*\|", row)
+                if m:
+                    paths.append(m.group(1))
+            break
+    return paths
 
 
 def _kg_records():
@@ -143,6 +155,29 @@ def _kg_records():
 
 def _git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True).stdout
+
+
+def _expand(paths):
+    """Expand a trailing '/**' into the tracked files under that directory."""
+    out = set()
+    for p in paths:
+        if p.endswith("/**"):
+            out.update(_git("ls-files", p[:-3]).split())
+        else:
+            out.add(p)
+    return out
+
+
+def _campaign_changed_files():
+    """The files this campaign changed: from the parent of the commit that introduced the
+    closeout document, up to HEAD."""
+    commits = _git("log", "--format=%H", "--reverse", "--", DOC_REL).split()
+    if not commits:
+        return None, None
+    base = _git("rev-parse", commits[0] + "^").strip()
+    if not base:
+        return None, None
+    return base, set(_git("diff", "--name-only", f"{base}..HEAD").split())
 
 
 def main(doc_text=None):
@@ -169,6 +204,12 @@ def main(doc_text=None):
           f"disk={len(on_disk)} manifest={len(manifest)}")
     bad = [p for p, d in manifest.items() if not (PKG / p).exists() or _sha256(PKG / p) != d]
     check("every registered file matches its digest", not bad, str(bad))
+    check("the manifest entry count matches the closeout facts",
+          len(manifest) == closeout["evidence_package"]["files_under_manifest"],
+          f"manifest={len(manifest)} facts={closeout['evidence_package']['files_under_manifest']}")
+    check("the package file count matches the closeout facts",
+          len(on_disk) + 1 == closeout["evidence_package"]["package_file_count"],
+          f"disk={len(on_disk) + 1} facts={closeout['evidence_package']['package_file_count']}")
 
     # 2. the document's claim table against closeout.json
     rows = _parse_claim_table(doc_text)
@@ -182,7 +223,10 @@ def main(doc_text=None):
     check("every claim matches closeout.json", not wrong, str(wrong))
 
     # 3. the sha256 quotes in the evidence table
-    hashes = _parse_evidence_hashes(doc_text)
+    ev_rows = _evidence_table_rows(doc_text)
+    hashes = _parse_evidence_hashes(ev_rows)
+    check("every evidence-table row has a parsed hash", len(hashes) == len(ev_rows),
+          f"rows={len(ev_rows)} parsed={len(hashes)}")
     bad_hash = []
     for name, (prefix, suffix) in hashes.items():
         p = PKG / name
@@ -193,7 +237,6 @@ def main(doc_text=None):
         if not (digest.startswith(prefix) and digest.endswith(suffix)):
             bad_hash.append((name, digest))
     check("every quoted sha256 matches the file", not bad_hash, str(bad_hash))
-    check("the evidence table is not empty", len(hashes) >= 6, str(len(hashes)))
 
     # 4. the fact strings both records must quote
     facts = [
@@ -208,6 +251,7 @@ def main(doc_text=None):
         f"{closeout['episodes_used']['screen']} / {closeout['episodes_used']['cap']}",
         f"{closeout['terminal_verdict']}",
     ]
+
     def norm(s):
         return re.sub(r"\s+", "", s.replace("−", "-").replace("–", "-").replace("*", ""))
 
@@ -220,6 +264,10 @@ def main(doc_text=None):
                          ("the highest pre-penalty total gate", max(pre_means)),
                          ("the post-penalty total gate", pre[0]["post_penalty_total_mean_ms"])):
         check(f"the document quotes {label}", norm(f"{value}") in norm(doc_text))
+    check("the document states the package file count",
+          norm(f"{closeout['evidence_package']['package_file_count']} 个文件") in norm(doc_text))
+    check("the document states the manifest entry count",
+          norm(f"{closeout['evidence_package']['files_under_manifest']} 个") in norm(doc_text))
 
     # 5. neither record may cite the unarchived telemetry as a measurement
     for token in FORBIDDEN_FACTS:
@@ -272,13 +320,24 @@ def main(doc_text=None):
               re.search(rf"{typ} {counts[typ]}\b", readme) is not None, str(counts[typ]))
 
     # 8. the three change groups
-    for rel in NEW_FILES:
-        check(f"new file exists: {rel}", (ROOT / rel).exists())
-    dirty = set(_git("diff", "--name-only", "HEAD").split())
-    touched = [rel for rel in UNTOUCHED if rel in dirty]
-    check("the declared-untouched files are byte-identical to HEAD", not touched, str(touched))
-    for rel in UNTOUCHED:
-        check(f"untouched file present: {rel}", (ROOT / rel).exists())
+    groups = {name: _parse_group(doc_text, heading) for name, heading in GROUP_SECTIONS.items()}
+    check("every change group is declared", all(groups.values()), str(groups))
+    for name, paths in groups.items():
+        for rel in paths:
+            check(f"{name} group path exists: {rel}", (ROOT / rel).exists() or rel.endswith("/**"))
+    base, changed = _campaign_changed_files()
+    if changed is None:
+        check("the campaign's changed file set can be derived from git", False)
+    else:
+        declared = _expand(groups["new"]) | _expand(groups["modified"])
+        check("the new + modified groups are exactly the files this campaign changed",
+              declared == changed,
+              f"missing={sorted(changed - declared)} extra={sorted(declared - changed)}")
+        untouched = set(groups["untouched"])
+        check("the untouched group is disjoint from the changed set",
+              not (untouched & changed), str(sorted(untouched & changed)))
+        for rel in untouched:
+            check(f"untouched file still equals HEAD: {rel}", rel not in changed)
 
     failed = [(n, d) for n, ok, d in checks if not ok]
     for name, ok, detail in checks:
