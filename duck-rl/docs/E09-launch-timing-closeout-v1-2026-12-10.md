@@ -169,6 +169,9 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/K57-saucer-a6-official-record-2026-12-09.md` | 追记 2026-12-10：**补登记** Saucer a6 官方提交（**65.86 rpm，#1 of 6**，attempt `d3d1t889953h`，2026-12-09，better than 92% of 25）——此前该回执只存在于 `r29/decisions.tsv` 与 `r29/saucer-gate-a6/`，KB 与 KG 均未登记，导致 `kb/PLAN.md` 的 Saucer 行一度写成 a5 的旧口径；随附 KG 三条记录（ATT/LB/CLM）与两条关系。**Saucer 战役产物，非 E09 战役产物** |
 | `kb/K58-event-lever-map-retrospective-2026-12-10.md` | 追记 2026-12-10：**逐赛事杠杆映射复盘**（commit 5966b5ae01）——正典（`01-synthesis.md` / `02-literature.md` / `gpt-methodology-review.md`）已覆盖文献+方法论循环，本复盘只补「某赛事测过哪些杠杆、哪些未测」这一个缺口；已赢赛事（Steps/Saucer）杠杆表为空，已结案赛事（Sumo/Duels）单列，唯一未决为 Sprint（首米赤字 86%，**奖励反事实审计先行**）与 Wheel（平衡角课程卡 P0）。**综合既有 K 记录，不新增实测，非 E09 战役产物** |
 | `duck-rl/docs/lever-map-gpt-consult-packet-v1-2026-12-10.md` | 追记 2026-12-10：**杠杆映射增量咨询包 v1**——只问 GPT「确认/否证第一个未测干预」，不问开放战略（同账号 GPT 非独立证据源，方法论评审第 4/8 轮）；Sprint 第一问为 K55 §4 奖励反事实审计（离线、零训练、目标对齐门），首米物理干预排在其后。**咨询包，非 E09 战役产物** |
+| `r29/gpt-verdicts/lever-map-consult-r1.md` | 追记 2026-12-10：**GPT 杠杆映射增量咨询裁决 R1 原文**（`ART:GPT-LEVERMAP-R1`，sha256 `d9083295f3c0529f1e0d6855ecfcb72c073711ddc35d2cc0a8b0b17cecfca3de`，会话 `chatgpt.com/c/6b1aa453-840c-83e9-851a-b210ee19f7a3`，3 条 assistant 消息全 `finished_successfully`，25302 字符）——裁决 CONFIRM 3 / REVISE 4 / FALSIFY 0；证据等级 `CROSS_MODEL_CHALLENGED`。**咨询裁决产物，非 E09 战役产物** |
+| `r29/literature/lever-map-r1-verified-citations.md` | 追记 2026-12-10：**L01/L02 引文我方核验记录**——GPT 转述不直接进 L3；我方抓取 arXiv HTML（Pan 2201.03544v2，sha256 `d867e46a…`）与 TeX 源码包（Skalse 2209.13085，sha256 `8da13519…`）做逐字子串匹配并定位章节（L01 §4.2、L02 §4.3，两条引文均逐字一致；L02 的 Pearson + 30 rollouts 方法细节亦一致）；Ng 1999 的 `UNVERIFIED` 登记不变。**文献核验产物，非 E09 战役产物** |
+| `duck-rl/docs/specs/2026-12-10-sprint-reward-counterfactual-audit-v1.md` | 追记 2026-12-10：**Sprint 奖励反事实审计 spec v1（修正版，冻结待审）**——采纳裁决 REVISE，修正我方协议三处实质错误（Spearman 符号、绝对→相对优势、二态→三态门禁）与三处口径（seed 集冻结 8–23、48 episode→预算判定树、冲量诊断四项限定）；**未批准执行、不授权训练或提交**。**审计 spec，非 E09 战役产物** |
 
 ### 7.2 修改组（本轮改动既有字节）
 
