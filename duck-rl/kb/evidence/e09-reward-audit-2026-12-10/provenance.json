@@ -1,0 +1,154 @@
+{
+ "schema": "e09-reward-audit-provenance/1",
+ "campaign_id": "e09-reward-audit-2026-12-10",
+ "generated_at": "2026-12-10T13:27:23Z",
+ "plan": {
+  "path": "duck-rl/docs/plans/2026-12-10-e09-sprint-launch.md",
+  "task": "Task 2 (BLK-04) reward counterfactual audit; scope from Task 3 line 62",
+  "sha256": "d662d079ac1c73a502dad7246790d3aa43259d17ebb92a641285e71a65f9afeb"
+ },
+ "generators": {
+  "three_arm": {
+   "path": "duck-rl/tools/e09_reward_audit_three_arm.py",
+   "sha256": "e33ae5f384cddbf7d89b2032a536100630e808d92aa3858bb53d3207a5e84b9a"
+  },
+  "scorer": {
+   "path": "duck-rl/tools/e09_reward_probe.py",
+   "sha256": "3e089c3d240d35deae4151f4e369d84fd51f06ea24793ed2dc7a5ef676bc59c2"
+  },
+  "tests": {
+   "path": "duck-rl/tools/test_e09_reward_audit_three_arm.py",
+   "sha256": "60bca32978f4c961ce35a542a0ec89e17089c5a3f480db835fd268ba5a103301"
+  }
+ },
+ "configs": {
+  "configs/sprint/sn_chain.py": "e5d7b8136f341f4dc02b5156bedc4f5af8c8127208ff397768cb6f5f6c165163",
+  "configs/sprint/sn_kl03.py": "71b1d828142f5f7a03c1df562a20f74d75256b1e19d13248f983160503128d93"
+ },
+ "reward_params_identical": true,
+ "reward_params_by_config": {
+  "configs/sprint/sn_chain.py": {
+   "w_metric": 2.0,
+   "w_prog": 3.0,
+   "w_finish": 5.0,
+   "w_time": 0.5,
+   "fall_pen": 2.0,
+   "w_head": 0.5,
+   "w_smooth": 0.1
+  },
+  "configs/sprint/sn_kl03.py": {
+   "w_metric": 2.0,
+   "w_prog": 3.0,
+   "w_finish": 5.0,
+   "w_time": 0.5,
+   "fall_pen": 2.0,
+   "w_head": 0.5,
+   "w_smooth": 0.1
+  }
+ },
+ "arms": {
+  "sn3": {
+   "policy_path": "/Users/guohongbin/1-Projects/duckbench-rir-e09-launch/duck-rl/submissions/r38_sprint_sn3/policy.mlp.json",
+   "policy_sha256": "509b269f9accc40fc874e467fd6daa0e56bb70995503cc7e4e507367272a414a",
+   "config": "configs/sprint/sn_chain.py",
+   "episodes": 8,
+   "finished": 8,
+   "falls": 0,
+   "per_step_reward_vs_vx_pearson_r": 0.19652044992289028,
+   "per_step_verdict": "reward RISES with speed (speed-aligned at the step level)"
+  },
+  "a1": {
+   "policy_path": "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/evals/t1-a1/pack/policy.mlp.json",
+   "policy_sha256": "cb1255c47ca51ba23b20a1f9653af65717a3c988043823e0d2a85fe8498436c6",
+   "config": "configs/sprint/sn_chain.py",
+   "episodes": 8,
+   "finished": 8,
+   "falls": 0,
+   "per_step_reward_vs_vx_pearson_r": 0.1926627825271969,
+   "per_step_verdict": "reward RISES with speed (speed-aligned at the step level)"
+  },
+  "b1": {
+   "policy_path": "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/evals/t1-b1/pack/policy.mlp.json",
+   "policy_sha256": "5ad8cd6d9ba4a8731b91fbcaef0b86e3ec5e01f2c3aeb4210f6221536bd8366e",
+   "config": "configs/sprint/sn_kl03.py",
+   "episodes": 8,
+   "finished": 8,
+   "falls": 0,
+   "per_step_reward_vs_vx_pearson_r": 0.19698452751698578,
+   "per_step_verdict": "reward RISES with speed (speed-aligned at the step level)"
+  }
+ },
+ "cross_arm": {
+  "tool_hr1": {
+   "pairs": 8,
+   "inversions": 0,
+   "resolvable": true
+  },
+  "tool_hr2": {
+   "pairs": 0,
+   "inversions": 0,
+   "resolvable": false
+  },
+  "hr1_objective": {
+   "pairs": 8,
+   "inversions": 0,
+   "resolvable": true
+  },
+  "verdict": "UNRESOLVED",
+  "excluded_dnf_from_hr1": [],
+  "strata": {
+   "clean_finish": [
+    8,
+    8,
+    8,
+    9,
+    9,
+    9,
+    10,
+    10,
+    10,
+    11,
+    11,
+    11,
+    12,
+    12,
+    12,
+    13,
+    13,
+    13,
+    14,
+    14,
+    14,
+    15,
+    15,
+    15
+   ],
+   "fall_dnf": [],
+   "fall_finished": []
+  }
+ },
+ "episode_cost": {
+  "arms": [
+   "sn3",
+   "a1",
+   "b1"
+  ],
+  "per_arm": 8,
+  "total": 24,
+  "scope": "plan Task 2/3 historical three-arm replay (<=24, dev pool 8-15)"
+ },
+ "reproduce": {
+  "command": ".venv/bin/python tools/e09_reward_audit_three_arm.py --seeds 8-15 --json <out>",
+  "determinism": "fixed seeds + frozen physics/config/program; replay is deterministic",
+  "episode_note": "a re-run costs ANOTHER 24 replays (3 arms x 8 seeds); this package's bytes are the authority",
+  "training_steps": 0,
+  "weights_touched": false,
+  "submission": false,
+  "official_scoring": false
+ },
+ "tool_semantics_note": {
+  "probe_hr1": "probe.analyze_contrast counts an inversion when the CURRENT and the ALTERNATE reward order a pair oppositely; the alternate (fall remaining-time removed) differs from the current reward ONLY where fell>0, so on the clean_finish stratum current==alternate and the tool's H-R1 is structurally 0",
+  "hr1_objective": "audit.hr1_objective_inversions computes the plan's wording directly: over same-seed pairs with a consistent objective-speed ordering, pairs where the current discounted return prefers the SLOWER trajectory",
+  "both_reported": true
+ }
+}
