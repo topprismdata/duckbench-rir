@@ -548,6 +548,16 @@ def _replay_seed(setup, seed, action_filter=None):
 DNF_TOTAL_S = 30.0  # spec line 18: a DNF counts as 30 s for the total-score summaries
 
 
+def is_dnf(row):
+    """True when the seed did not finish or fell.
+
+    One predicate, so the scoring (:func:`_scored`) and the recorded `dnf_penalised` flag can
+    never disagree. A finished seed whose race time happens to be exactly 30 s is NOT a DNF -
+    hence the predicate is not derived from the recorded total.
+    """
+    return (not row["finished"]) or int(row.get("falls", 0)) > 0
+
+
 def _scored(row):
     """Per-seed scoring triple (first_meter, tail, total) with the DNF penalty applied.
 
@@ -556,8 +566,7 @@ def _scored(row):
     therefore scored as 30 s total (tail = 30 - first_meter). first_meter stays NaN when the duck
     never reached the 1 m boundary, which makes the first-meter gate fail closed.
     """
-    dnf = (not row["finished"]) or int(row.get("falls", 0)) > 0
-    total = DNF_TOTAL_S if dnf else float(row["total"])
+    total = DNF_TOTAL_S if is_dnf(row) else float(row["total"])
     first_meter = float(row["first_meter"])
     return first_meter, total - first_meter, total
 
