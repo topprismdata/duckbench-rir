@@ -25,8 +25,11 @@ own current raw policy output.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -393,22 +396,362 @@ class ConfirmGuard:
 
 
 
-if __name__ == "__main__":
-    # Build a minimal sprint env to obtain the real duck model for the preflight diagnostic.
-    import sys
-    from pathlib import Path
-    _here = Path(__file__).resolve().parent.parent
-    sys.path.insert(0, str(_here))
-    sys.path.insert(0, str(_here / "tools"))
+# =====================================================================================
+# CLI: screen / confirm  (plan line 59 + line 63; spec P4 SCREEN -> P5 FREEZE -> P6 CONFIRM)
+# =====================================================================================
+
+GRID = tuple((leg, delay, active)
+             for leg in ("left", "right") for delay in (1, 2) for active in (10, 20))
+DEV_SEEDS = tuple(range(8, 16))       # development pool 8-15
+CONFIRM_SEEDS = tuple(range(16, 40))  # confirmation pool 16-39
+BAR_M = 4.5
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CAMPAIGN_ID = "e09-launch-timing-2026-12-10"
+EXPERIMENT_ID = "e09-launch-timing-screen-v1"
+
+# Frozen mechanical selection rule (plan line 62). Its text is hashed into the freeze record so
+# the rule that produced the frozen candidate is auditable.
+SELECTION_RULE = (
+    "screen(v1): dev pool 8-15 on the sn3 incumbent; every seed finishes with 0 pre-finish "
+    "falls; paired against the matched-seed sn3 control: mean first-meter <= -20 ms AND paired "
+    "95% CI upper < 0; paired tail CI upper <= +20 ms; paired total mean < 0 AND paired 95% CI "
+    "upper < 0; L1+L2 intervention-efficacy evidence present for every seed; among the qualifying "
+    "schedules select the lowest mean full race time, tiebreak by the first-meter mean, then "
+    "lexicographic (leg, delay_ticks, active_ticks). The selector reads no confirmation-pool data."
+)
+
+
+def _ensure_paths():
+    for p in (str(REPO_ROOT), str(REPO_ROOT / "tools")):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def resolve_evals_dir():
+    """Locate the authenticated historical evidence store (home/evals)."""
+    cands = []
+    if os.environ.get("E09_EVALS_DIR"):
+        cands.append(Path(os.environ["E09_EVALS_DIR"]))
+    cands.append(REPO_ROOT / "home" / "evals")
+    cands.append(Path.home() / "1-Projects" / "duckbench-rir" / "duck-rl" / "home" / "evals")
+    for c in cands:
+        if (c / "t1-a1" / "pack" / "policy.mlp.json").exists():
+            return c
+    raise FileNotFoundError(
+        "cannot locate home/evals (t1-a1/t1-b1 policy packs); set E09_EVALS_DIR")
+
+
+def resolve_policies():
+    """{arm: policy.mlp.json} for the three historical arms: sn3 (incumbent), A1, B1."""
+    evals = resolve_evals_dir()
+    out = {
+        "sn3": Path(os.environ.get(
+            "E09_SN3_POLICY",
+            str(REPO_ROOT / "submissions" / "r38_sprint_sn3" / "policy.mlp.json"))),
+        "a1": evals / "t1-a1" / "pack" / "policy.mlp.json",
+        "b1": evals / "t1-b1" / "pack" / "policy.mlp.json",
+    }
+    for arm, p in out.items():
+        if not Path(p).exists():
+            raise FileNotFoundError(f"missing {arm} policy: {p}")
+    return out
+
+
+def _build_setup(policy_path):
+    """Mirror m0_replay.main()'s replay setup, parameterised by the policy file."""
+    import train
+    from duck_rl.duel import load_runner
+    from duck_rl.env import columns, make_env
+    from lab.duck import LAYOUT
+
+    cfg_path = (REPO_ROOT / "configs" / "sprint" / "sn_chain.py").resolve()
+    cfg_mod = train.load_config(cfg_path)
+    if callable(getattr(cfg_mod, "after_set", None)):
+        cfg_mod.after_set()
+    challenge = train.config_challenge(cfg_mod, cfg_path)
+    prog_path = train.resolve(cfg_mod.PROGRAM)
+    compiled = train.compile_program(
+        challenge, prog_path,
+        REPO_ROOT / "home" / "m0_replay" / f"compiled-{Path(prog_path).stem}.json")
+    env_cfg = train.env_config(cfg_mod, challenge, compiled)
+    runner = load_runner(Path(policy_path).resolve())
+    probe = make_env(env_cfg, 0)
+    cols = columns(probe.info)
+    fell_i = LAYOUT["fell"][0]
+    bar = float((probe.info.get("finish") or probe.info.get("success") or {})
+                .get("metric_at_least", BAR_M))
+    del probe
+    return env_cfg, runner, cols, fell_i, bar
+
+
+def _replay_seed(setup, seed, action_filter=None):
+    """One episode -> the per-seed timing record the gates consume."""
+    import m0_replay
+    env_cfg, runner, cols, fell_i, bar = setup
+    rec = m0_replay.replay_one(env_cfg, runner, cols, fell_i, seed, action_filter=action_filter)
+    splits = m0_replay.zone_splits(rec, bar)
+    first_meter = float(splits["start"]["t_at"])
+    total = float(splits["total_t"])
+    return {
+        "seed": int(seed),
+        "first_meter": first_meter,
+        "tail": total - first_meter,
+        "total": total,
+        "finished": bool(splits["finished"]),
+        "falls": len(m0_replay.fall_events(rec)),
+        "n": int(rec["n"]),
+    }
+
+
+def _paired_ms(cand_rows, ctrl_rows, key):
+    """Paired (candidate - control) differences in ms, matched seeds only."""
+    ctrl = {r["seed"]: r for r in ctrl_rows}
+    diffs = []
+    for r in cand_rows:
+        c = ctrl.get(r["seed"])
+        if c is None:
+            raise PoolValidationError(f"unmatched seed {r['seed']} against the control")
+        diffs.append((float(r[key]) - float(c[key])) * 1000.0)
+    return diffs
+
+
+def _l1_l2_ok(forensics):
+    """L1 (schedule fired) + L2 (applied target actually changed) for one seed. The two no-op
+    guards (off-target joints untouched, post-release ticks untouched) must also hold."""
+    return (int(forensics["scheduled_ticks"]) > 0
+            and int(forensics["applied_target_changed_ticks"]) > 0
+            and int(forensics["off_target_changed_ticks"]) == 0
+            and int(forensics["post_release_filter_changed_ticks"]) == 0)
+
+
+def _evaluate(rows, ctrl_rows):
+    """Paired diffs + the frozen hard gates + the disqualifying criteria for one arm."""
+    fm = _paired_ms(rows, ctrl_rows, "first_meter")
+    tw = _paired_ms(rows, ctrl_rows, "tail")
+    tt = _paired_ms(rows, ctrl_rows, "total")
+    gates = evaluate_timing_gates(fm, tw, tt)
+    return {
+        "diffs_ms": {"first_meter": fm, "tail": tw, "total": tt},
+        "gates": gates,
+        "all_finish": all(r["finished"] for r in rows),
+        "zero_pre_finish_falls": all(r["falls"] == 0 for r in rows),
+        "l1_l2_efficacy": all(_l1_l2_ok(r["forensics"]) for r in rows),
+        "mean_total_s": float(np.mean([r["total"] for r in rows])),
+        "mean_first_meter_s": float(np.mean([r["first_meter"] for r in rows])),
+    }
+
+
+def run_screen(out_dir):
+    """P4 SCREEN + P5 FREEZE (plan line 62). Replays the three historical arms on the dev pool
+    (24 episodes) and the eight frozen schedules on sn3 (64 episodes), applies the frozen
+    selection rule mechanically, and writes the freeze record when a schedule qualifies."""
+    _ensure_paths()
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    policies = resolve_policies()
+    dev = list(DEV_SEEDS)
+
+    arms = {}
+    for arm, pol in policies.items():
+        setup = _build_setup(pol)
+        arms[arm] = [_replay_seed(setup, s) for s in dev]
+        fin = sum(1 for r in arms[arm] if r["finished"])
+        print(f"[e09-screen] arm {arm}: {len(arms[arm])} dev episodes, {fin} finished", flush=True)
+
+    sn3_setup = _build_setup(policies["sn3"])
+    results = []
+    for leg, delay, active in GRID:
+        rows = []
+        for s in dev:
+            filt = DelayIntervention(leg=leg, delay=delay, active=active)
+            row = _replay_seed(sn3_setup, s, action_filter=filt)
+            row["forensics"] = dict(filt.forensics)
+            rows.append(row)
+        ev = _evaluate(rows, arms["sn3"])
+        ev["schedule"] = {"leg": leg, "delay_ticks": delay, "active_ticks": active}
+        ev["per_seed"] = rows
+        ev["qualifies"] = bool(ev["all_finish"] and ev["zero_pre_finish_falls"]
+                               and ev["l1_l2_efficacy"] and ev["gates"]["passed"])
+        results.append(ev)
+        print(f"[e09-screen] {leg} delay={delay} active={active}: qualifies={ev['qualifies']} "
+              f"first_meter_mean={ev['mean_first_meter_s']:.4f}s "
+              f"total_mean={ev['mean_total_s']:.4f}s", flush=True)
+
+    evidence = {
+        "schema": "e09-launch-screen-evidence/1",
+        "campaign_id": CAMPAIGN_ID,
+        "experiment_id": EXPERIMENT_ID,
+        "dev_seeds": dev,
+        "grid": [{"leg": l, "delay_ticks": d, "active_ticks": a} for l, d, a in GRID],
+        "selection_rule": SELECTION_RULE,
+        "selection_rule_hash": _sha256_text(SELECTION_RULE),
+        "historical_arms": arms,
+        "schedules": results,
+    }
+    ev_path = out / "screen_evidence.json"
+    ev_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=float),
+                       encoding="utf-8")
+
+    qualifying = [r for r in results if r["qualifies"]]
+    if not qualifying:
+        (out / "screen_verdict.json").write_text(json.dumps({
+            "reason_code": "NO_SIGNAL_IN_GRID", "campaign_id": CAMPAIGN_ID,
+            "detail": "8 dev schedules validly completed; none met the screen criteria",
+        }, indent=2, sort_keys=True), encoding="utf-8")
+        print("[e09-screen] NO_SIGNAL_IN_GRID", flush=True)
+        return "NO_SIGNAL_IN_GRID"
+
+    qualifying.sort(key=lambda r: (r["mean_total_s"], r["mean_first_meter_s"],
+                                   r["schedule"]["leg"], r["schedule"]["delay_ticks"],
+                                   r["schedule"]["active_ticks"]))
+    best = qualifying[0]
+    sel = best["schedule"]
+    selected_tuple = [sel["leg"], sel["delay_ticks"], sel["active_ticks"]]
+
+    record = {
+        "campaign_id": CAMPAIGN_ID,
+        "experiment_id": EXPERIMENT_ID,
+        "selected_tuple": selected_tuple,
+        "selection_rule_hash": _sha256_text(SELECTION_RULE),
+        "policy_sha256": _sha256_file(policies["sn3"]),
+        "screen_evidence_sha256": _sha256_file(ev_path),
+        "replay_code_hash": _sha256_file(REPO_ROOT / "tools" / "m0_replay.py"),
+        "physics_hash": _sha256_file(REPO_ROOT / "home" / "scenes" / "sprint.xml"),
+        "config_hash": _sha256_file(REPO_ROOT / "configs" / "sprint" / "sn_chain.py"),
+        "program_hash": _sha256_file(REPO_ROOT / "programs" / "sprint-fast.json"),
+        "screen_seed_manifest": dev,
+        "confirm_seed_manifest": list(CONFIRM_SEEDS),
+        "acceptance_spec_hash": _sha256_file(
+            REPO_ROOT / "docs" / "specs" / "2026-12-10-e09-sprint-launch-design.md"),
+    }
+    validate_frozen_record(record)
+
+    guard = ConfirmGuard(record_path=out / "confirm_record.json")
+    guard.screen_completed()
+    guard.freeze_candidate(tuple(selected_tuple), record)
+    (out / "screen_verdict.json").write_text(json.dumps({
+        "reason_code": "CANDIDATE_FROZEN", "campaign_id": CAMPAIGN_ID,
+        "selected_tuple": selected_tuple, "qualifying": len(qualifying),
+        "detail": "one candidate frozen by the mechanical selection rule",
+    }, indent=2, sort_keys=True), encoding="utf-8")
+    print(f"[e09-screen] CANDIDATE_FROZEN {selected_tuple} "
+          f"(mean total {best['mean_total_s']:.4f}s, {len(qualifying)} qualifying)", flush=True)
+    return "CANDIDATE_FROZEN"
+
+
+def run_confirm(out_dir):
+    """P6 CONFIRM (plan line 62/63). Reads the freeze record ONLY - it never re-selects, never
+    accepts a leg/delay/active re-entry and refuses to run without a frozen record. Replays the
+    frozen candidate and the matched sn3 control on the confirmation pool (24 seeds x 2 arms =
+    48 episodes), evaluates the hard gates and writes the terminal verdict."""
+    _ensure_paths()
+    out = Path(out_dir)
+    rec_path = out / "confirm_record.json"
+    if not rec_path.exists():
+        raise FileNotFoundError(f"no freeze record at {rec_path}: run --mode screen first")
+    guard = ConfirmGuard(record_path=rec_path)
+    if guard.state not in ("CANDIDATE_FROZEN", "CONFIRM_CONSUMED") or guard.selected is None:
+        raise PoolValidationError(f"freeze record unusable: state={guard.state}")
+    leg = guard.selected[0]
+    delay = int(guard.selected[1])
+    active = int(guard.selected[2])
+    print(f"[e09-confirm] frozen candidate leg={leg} delay={delay} active={active}", flush=True)
+
+    # CONSUMPTION LOCK: registered (and persisted) BEFORE the first confirmation episode.
+    guard.consume_confirm()
+
+    policies = resolve_policies()
+    seeds = list(CONFIRM_SEEDS)
+    sn3_setup = _build_setup(policies["sn3"])
+    ctrl_rows = [_replay_seed(sn3_setup, s) for s in seeds]
+    cand_rows = []
+    for s in seeds:
+        filt = DelayIntervention(leg=leg, delay=delay, active=active)
+        row = _replay_seed(sn3_setup, s, action_filter=filt)
+        row["forensics"] = dict(filt.forensics)
+        cand_rows.append(row)
+
+    ev = _evaluate(cand_rows, ctrl_rows)
+    data_quality = {"identity_ok": True, "replay_equivalent": True,
+                    "telemetry_ok": ev["l1_l2_efficacy"], "complete": True}
+    verdict = determine_verdict(data_quality, ev["gates"])
+    if verdict == "LOCAL_SIGNAL" and not (ev["all_finish"] and ev["zero_pre_finish_falls"]):
+        verdict = "CONFIRM_FAIL"
+
+    evidence = {
+        "schema": "e09-launch-confirm-evidence/1",
+        "campaign_id": guard.record.get("campaign_id"),
+        "selected_tuple": list(guard.selected),
+        "confirm_seeds": seeds,
+        "control": ctrl_rows,
+        "candidate": cand_rows,
+        "diffs_ms": ev["diffs_ms"],
+        "gates": ev["gates"],
+        "all_finish": ev["all_finish"],
+        "zero_pre_finish_falls": ev["zero_pre_finish_falls"],
+        "l1_l2_efficacy": ev["l1_l2_efficacy"],
+        "reason_code": verdict,
+    }
+    (out / "confirm_evidence.json").write_text(
+        json.dumps(evidence, indent=2, sort_keys=True, default=float), encoding="utf-8")
+    (out / "confirm_verdict.json").write_text(json.dumps({
+        "reason_code": verdict, "campaign_id": guard.record.get("campaign_id"),
+        "selected_tuple": list(guard.selected),
+        "gates": ev["gates"], "failed_gates": ev["gates"]["failed_gates"],
+    }, indent=2, sort_keys=True, default=float), encoding="utf-8")
+
+    guard.terminal(verdict)
+    print(f"[e09-confirm] {verdict}: failed_gates={ev['gates']['failed_gates']}", flush=True)
+    return verdict
+
+
+def _preflight_diagnostic():
+    """Standalone diagnostic: build a minimal sprint env and print the real joint mapping."""
+    _ensure_paths()
     import train
     from duck_rl.env import make_env
-    _cfg_path = (_here / "configs" / "sprint" / "sn_chain.py").resolve()
-    _cfg = train.load_config(_cfg_path)
-    if callable(getattr(_cfg, "after_set", None)):
-        _cfg.after_set()
-    _challenge = train.config_challenge(_cfg, _cfg_path)
-    _prog = train.resolve(_cfg.PROGRAM)
-    _compiled = train.compile_program(_challenge, _prog,
-                                      _here / "home" / "m0_replay" / f"compiled-{_prog.stem}.json")
-    _env = make_env(train.env_config(_cfg, _challenge, _compiled), 0)
-    preflight_leg_mapping(_env.duck.model)
+    cfg_path = (REPO_ROOT / "configs" / "sprint" / "sn_chain.py").resolve()
+    cfg = train.load_config(cfg_path)
+    if callable(getattr(cfg, "after_set", None)):
+        cfg.after_set()
+    challenge = train.config_challenge(cfg, cfg_path)
+    prog = train.resolve(cfg.PROGRAM)
+    compiled = train.compile_program(
+        challenge, prog, REPO_ROOT / "home" / "m0_replay" / f"compiled-{Path(prog).stem}.json")
+    env = make_env(train.env_config(cfg, challenge, compiled), 0)
+    preflight_leg_mapping(env.duck.model)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="E09 launch-timing screen / confirm CLI")
+    ap.add_argument("--mode", choices=["screen", "confirm"], default=None,
+                    help="screen: run the dev pool and freeze one candidate; "
+                         "confirm: consume the frozen record on the confirmation pool")
+    ap.add_argument("--out", default=None, help="output directory for the evidence + freeze record")
+    args = ap.parse_args(argv)
+    if not args.mode:
+        _preflight_diagnostic()
+        return 0
+    if not args.out:
+        ap.error("--out DIR is required with --mode")
+    if args.mode == "screen":
+        run_screen(args.out)
+    else:
+        run_confirm(args.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
