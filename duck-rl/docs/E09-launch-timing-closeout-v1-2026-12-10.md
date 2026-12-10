@@ -167,6 +167,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md` | KB 条目 |
 | `scripts/kb/test_refresh_refs.py` | 追记 2026-12-10：KB 引用刷新器的测试（worktree 感知解析、哈希漂移不静默愈合、既有 note 不被 churn；含 2 个变异检验）——repo-wide KB 工具，非 E09 战役产物；追记 2026-12-10（第二轮）：+2 用例（缺失的 **git 跟踪** 文件而记录仍 VERIFIED ⇒ dry 非零退出；gitignored 产物缺失 ⇒ **不**失败但仍被逐条列出），变异检验共 4 个（移除门、去掉跟踪豁免，均被杀） |
 | `kb/K57-saucer-a6-official-record-2026-12-09.md` | 追记 2026-12-10：**补登记** Saucer a6 官方提交（**65.86 rpm，#1 of 6**，attempt `d3d1t889953h`，2026-12-09，better than 92% of 25）——此前该回执只存在于 `r29/decisions.tsv` 与 `r29/saucer-gate-a6/`，KB 与 KG 均未登记，导致 `kb/PLAN.md` 的 Saucer 行一度写成 a5 的旧口径；随附 KG 三条记录（ATT/LB/CLM）与两条关系。**Saucer 战役产物，非 E09 战役产物** |
+| `kb/K58-event-lever-map-retrospective-2026-12-10.md` | 追记 2026-12-10：**逐赛事杠杆映射复盘**（commit 5966b5ae01）——正典（`01-synthesis.md` / `02-literature.md` / `gpt-methodology-review.md`）已覆盖文献+方法论循环，本复盘只补「某赛事测过哪些杠杆、哪些未测」这一个缺口；已赢赛事（Steps/Saucer）杠杆表为空，已结案赛事（Sumo/Duels）单列，唯一未决为 Sprint（首米赤字 86%，**奖励反事实审计先行**）与 Wheel（平衡角课程卡 P0）。**综合既有 K 记录，不新增实测，非 E09 战役产物** |
+| `duck-rl/docs/lever-map-gpt-consult-packet-v1-2026-12-10.md` | 追记 2026-12-10：**杠杆映射增量咨询包 v1**——只问 GPT「确认/否证第一个未测干预」，不问开放战略（同账号 GPT 非独立证据源，方法论评审第 4/8 轮）；Sprint 第一问为 K55 §4 奖励反事实审计（离线、零训练、目标对齐门），首米物理干预排在其后。**咨询包，非 E09 战役产物** |
 
 ### 7.2 修改组（本轮改动既有字节）
 
