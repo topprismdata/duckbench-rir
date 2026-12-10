@@ -1,0 +1,181 @@
+"""E09 launch-timing Task 3 tests (BLK-01/02/05/06): the four frozen RED names from
+docs/plans/2026-12-10-e09-sprint-launch.md Task 3.
+
+Frozen intervention semantics (docs/specs/2026-12-10-e09-sprint-launch-design.md §冻结的干预语义,
+R2-01/02/03): the original `tick >= delay_ticks or tick >= active_ticks -> return original` is a P0
+defect. Frozen correction (DelayIntervention): active window 0 <= tick < active; selected-leg source
+tick max(0, tick - delay); per-episode history of COPIES of this episode's raw outputs (gap filled
+with u[0], tick 0 unchanged); explicit release at tick >= active; no negative indices, no
+cross-episode reads, no recursive delay of overridden actions.
+
+Exact-sequence positive control (R5 §5.3): raw=[0,1,2,...], delay=2, active=5 -> selected leg
+applied=[0,0,0,1,2,5,6,7,...]. Active-window comparison: active=10 vs 20 must differ at ALL of
+ticks 10-19 (not only the window's first two ticks). BLK-02 no-op controls: off_target_changed_ticks
+and post_release_filter_changed_ticks stay 0.
+
+Leg mapping (duck_rl/env.py:98): left leg 0-4, head 5-8, right leg 9-13.
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "tools"))
+
+import e09_launch_timing as elt
+
+_N = 14
+_LEFT = slice(0, 5)
+_RIGHT = slice(9, 14)
+_HEAD = slice(5, 9)
+
+
+def _raw_seq(n: int) -> np.ndarray:
+    """Recognizable raw actions: tick t -> every joint = t, so the applied selected-leg sequence is
+    readable directly."""
+    out = np.zeros((n, _N))
+    for t in range(n):
+        out[t] = float(t)
+    return out
+
+
+class TestFrozenTask3(unittest.TestCase):
+    # ---- frozen test 1: delay causality, clearing, release (+ BLK-02 no-op controls) ----
+    def test_delay_is_causal_clears_and_releases(self):
+        # (a) exact-sequence positive control: raw=[0..7], delay=2, active=5 -> [0,0,0,1,2,5,6,7].
+        raw = _raw_seq(8)
+        filt = elt.DelayIntervention(leg="left", delay=2, active=5)
+        applied = [filt(t, raw[t]) for t in range(8)]
+        self.assertEqual([float(a[_LEFT][0]) for a in applied], [0.0, 0.0, 0.0, 1.0, 2.0, 5.0, 6.0, 7.0])
+
+        # (b) opposite leg and head identity: the filter never touches off-target joints.
+        raw = _raw_seq(6)
+        filt = elt.DelayIntervention(leg="right", delay=2, active=4)
+        for t in range(6):
+            ap = filt(t, raw[t])
+            self.assertTrue(np.array_equal(ap[_LEFT], raw[t][_LEFT]), f"left changed t={t}")
+            self.assertTrue(np.array_equal(ap[_HEAD], raw[t][_HEAD]), f"head changed t={t}")
+
+        # (c) first/last active tick + release boundary: tick >= active -> applied == raw.
+        raw = _raw_seq(8)
+        filt = elt.DelayIntervention(leg="left", delay=2, active=3)
+        for t in range(3, 8):
+            self.assertTrue(np.array_equal(filt(t, raw[t]), raw[t]), f"released t={t}")
+
+        # (d) reset at episode boundary: history cleared, no cross-episode read.
+        raw = _raw_seq(4)
+        filt = elt.DelayIntervention(leg="left", delay=2, active=4)
+        for t in range(4):
+            filt(t, raw[t])
+        filt.reset()
+        self.assertTrue(np.array_equal(filt(0, raw[0]), raw[0]))
+        self.assertEqual(len(filt.history), 1, "history must hold only the new episode's u[0]")
+
+        # (e) no accumulation of modified actions: history stores RAW copies, never applied.
+        raw = _raw_seq(6)
+        filt = elt.DelayIntervention(leg="left", delay=2, active=6)
+        for t in range(6):
+            filt(t, raw[t])
+        for t in range(6):
+            self.assertTrue(np.array_equal(filt.history[t], raw[t]), f"history[{t}] must be raw")
+
+        # (f) active-window comparison: active=10 vs 20 differ at ALL of ticks 10-19.
+        raw = _raw_seq(24)
+        a10 = elt.DelayIntervention(leg="left", delay=2, active=10)
+        a20 = elt.DelayIntervention(leg="left", delay=2, active=20)
+        ap10 = [a10(t, raw[t]) for t in range(24)]
+        ap20 = [a20(t, raw[t]) for t in range(24)]
+        for t in range(0, 10):
+            self.assertTrue(np.array_equal(ap10[t], ap20[t]), f"t={t} both in window, must match")
+        for t in range(10, 20):
+            self.assertFalse(np.array_equal(ap10[t], ap20[t]),
+                             f"t={t} must differ (a10 released, a20 still delaying)")
+        for t in range(20, 24):
+            self.assertTrue(np.array_equal(ap10[t], ap20[t]), f"t={t} both released")
+
+        # (g) BLK-02 no-op negative controls: off-target and post-release changes stay 0.
+        raw = _raw_seq(12)
+        filt = elt.DelayIntervention(leg="left", delay=2, active=5)
+        for t in range(12):
+            filt(t, raw[t])
+        self.assertEqual(filt.forensics["off_target_changed_ticks"], 0)
+        self.assertEqual(filt.forensics["post_release_filter_changed_ticks"], 0)
+        # L2 efficacy: the applied target DID change within the window (non-no-op), selected leg only.
+        self.assertGreater(filt.forensics["applied_target_changed_ticks"], 0)
+        self.assertGreater(filt.forensics["max_abs_applied_delta"], 0.0)
+        # no negative source indices.
+        self.assertGreaterEqual(filt.forensics["source_tick_min"], 0)
+
+    # ---- frozen test 2: zero-delay control reproduces the m0 baseline on seeds 8-9 ----
+    def test_zero_delay_matches_m0(self):
+        import test_e09_launch_replay as tlr
+        import m0_replay
+        from duck_rl.env import DT
+
+        env_cfg, runner, cols, fell_i, _dec, _bodies = tlr.build_setup()
+        golden = {8: {"first_meter_t": 0.84, "total_t": 2.36, "n": 118},
+                  9: {"first_meter_t": 0.82, "total_t": 2.32, "n": 116}}
+        for seed, gold in golden.items():
+            filt = elt.DelayIntervention(leg="left", delay=0, active=999)  # zero-delay control
+            rec = m0_replay.replay_one(env_cfg, runner, cols, fell_i, seed, action_filter=filt)
+            fm = m0_replay.first_meter_bracket(rec, 1.0)["t_at"]
+            self.assertAlmostEqual(fm, gold["first_meter_t"], places=6, msg=f"seed {seed} first meter")
+            self.assertAlmostEqual(rec["n"] * DT, gold["total_t"], places=6, msg=f"seed {seed} total")
+            self.assertEqual(rec["n"], gold["n"], f"seed {seed} n")
+            # zero delay is a pure passthrough: no effective change anywhere.
+            self.assertEqual(filt.forensics["applied_target_changed_ticks"], 0)
+
+    # ---- frozen test 3: DNF / seed mismatch / duplicate / second confirm all fail closed ----
+    def test_dnf_missing_duplicate_and_reroll_fail_closed(self):
+        # DNF (fell before finish) -> rejected.
+        with self.assertRaises(elt.PoolValidationError):
+            elt.validate_pool([{"seed": 8, "fell": True, "finished": False}], [8])
+        # missing seed -> rejected.
+        with self.assertRaises(elt.PoolValidationError):
+            elt.validate_pool([{"seed": 8, "fell": False, "finished": True}], [8, 9])
+        # duplicate seed -> rejected.
+        with self.assertRaises(elt.PoolValidationError):
+            elt.validate_pool([{"seed": 8, "fell": False, "finished": True},
+                               {"seed": 8, "fell": False, "finished": True}], [8])
+        # a clean, complete pool passes.
+        self.assertTrue(elt.validate_pool(
+            [{"seed": 8, "fell": False, "finished": True}, {"seed": 9, "fell": False, "finished": True}],
+            [8, 9]))
+        # second confirm attempt -> rejected (CONFIRM_CONSUMED is one-shot).
+        guard = elt.ConfirmGuard()
+        guard.screen_completed()
+        guard.freeze_candidate(("left", 2, 10))
+        guard.consume_confirm()
+        with self.assertRaises(elt.PoolValidationError):
+            guard.consume_confirm()
+        # re-selection after freeze -> rejected.
+        with self.assertRaises(elt.PoolValidationError):
+            guard.reselect(("right", 1, 20))
+
+    # ---- frozen test 4: first-meter / tail / total gates fail independently ----
+    def test_gate_tail_and_total_are_separate(self):
+        n = 24  # formal confirm-pool n (CI coefficient 0.4223)
+        first_meter = [-30.0] * n                    # candidate 30 ms faster on the first meter
+        tail = [-10.0] * 12 + [50.0] * 12            # early ok, later slowdown
+        total = [f + t for f, t in zip(first_meter, tail)]  # paired total per seed
+        out = elt.evaluate_timing_gates(first_meter, tail, total)
+        g = out["gates"]
+        # early leader: first-meter gate PASSES ...
+        self.assertTrue(g["first_meter"]["passed"], "first meter is 30ms faster -> pass")
+        # ... but the late slowdown fails tail and total, reported independently.
+        self.assertFalse(g["tail"]["passed"], "tail CI upper must exceed +20ms")
+        self.assertFalse(g["total"]["passed"], "total must not improve")
+        self.assertEqual(out["failed_gates"], ["tail", "total"])
+        self.assertIsNotNone(g["tail"]["reason"])
+        self.assertIsNotNone(g["total"]["reason"])
+        self.assertNotIn("first_meter", out["failed_gates"])
+        self.assertEqual(out["verdict"], "FAIL")
+
+
+if __name__ == "__main__":
+    unittest.main()

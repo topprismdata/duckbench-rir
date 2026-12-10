@@ -1,0 +1,252 @@
+"""E09 launch timing (Task 3, BLK-01/02): delayed-leg intervention filter + execution forensics.
+
+Frozen intervention semantics (docs/specs/2026-12-10-e09-sprint-launch-design.md §冻结的干预语义,
+R2-01/02/03). The original `tick >= delay_ticks or tick >= active_ticks -> return original` is a P0
+defect (the active factor degenerates - 8 schedules collapse to <=4 classes - and it produces
+illegal negative time indices). Frozen correction, implemented by DelayIntervention:
+  - active window:            0 <= tick < active_ticks
+  - selected-leg source tick: max(0, tick - delay_ticks)
+  - history: per-episode buffer of COPIES of this episode's raw policy outputs; the initial gap is
+    filled with this episode's own u[0] (tick 0 does not change the original action); reset per
+    episode (no cross-episode reads)
+  - release: at tick >= active_ticks all joints return to the current-observation raw output
+  - no negative indices, no recursive delay of overridden actions (history stores RAW, not applied)
+
+Leg mapping (duck_rl/env.py:98): LEGS = np.r_[0:5, 9:14]; left leg 0-4, head 5-8, right leg 9-13.
+Preflight must print the actual joint mapping and assert each range holds exactly 5 leg joints,
+disjoint from the unselected output (do not rely on the source-line citation alone).
+
+BLK-02 no-op defense (three layers): L1 schedule (source tick != current tick), L2 control
+interface (the final target passed to the controller changes, in the designated leg and window),
+L3 dynamics (actuator output / support phase / contact impulse / state changes). L1+L2 minimum to
+acknowledge a non-no-op intervention; L3 for mechanism. Per-seed forensics (10 fields) are exposed
+by DelayIntervention.forensics; off-target and post-release checks compare against this trajectory's
+own current raw policy output.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+# Leg mapping (duck_rl/env.py:98): left leg 0-4, head 5-8, right leg 9-13.
+LEG_INDICES = {"left": slice(0, 5), "right": slice(9, 14)}
+_N_JOINTS = 14
+
+
+def preflight_leg_mapping() -> dict:
+    """Print + assert the actual joint mapping: each leg range holds exactly 5 joints, disjoint,
+    and together with the head covers all 14 action dims (BLK-01 preflight requirement)."""
+    left = np.arange(_N_JOINTS)[LEG_INDICES["left"]]
+    right = np.arange(_N_JOINTS)[LEG_INDICES["right"]]
+    head = np.arange(_N_JOINTS)[slice(5, 9)]
+    assert len(left) == 5 and len(right) == 5, f"leg ranges must hold 5 joints: left {left} right {right}"
+    assert len(set(left) & set(right)) == 0, "left and right leg indices must be disjoint"
+    assert len(set(left) | set(right) | set(head)) == _N_JOINTS, "legs + head must cover all 14 dims"
+    mapping = {"left": left.tolist(), "head": head.tolist(), "right": right.tolist()}
+    print(f"[e09-launch-timing] leg mapping: left={mapping['left']} head={mapping['head']} "
+          f"right={mapping['right']} (5+4+5=14, disjoint)")
+    return mapping
+
+
+class DelayIntervention:
+    """action_filter-compatible delayed-leg intervention with BLK-02 forensics.
+
+    Callable as ``applied = filt(tick, raw_action)`` (the replay_one action_filter hook). History is
+    per-episode; call :meth:`reset` at an episode boundary (or construct a fresh instance per
+    episode) so one episode never reads another's actions.
+    """
+
+    def __init__(self, leg: str, delay: int, active: int):
+        if leg not in LEG_INDICES:
+            raise ValueError(f"leg must be one of {sorted(LEG_INDICES)}, got {leg!r}")
+        if delay < 0 or active < 0:
+            raise ValueError("delay and active must be non-negative")
+        self.leg = leg
+        self.delay = int(delay)
+        self.active = int(active)
+        self.indices = LEG_INDICES[leg]
+        self.history: list[np.ndarray] = []
+        self._prev_raw: np.ndarray | None = None
+        self.forensics = self._blank_forensics()
+
+    @staticmethod
+    def _blank_forensics() -> dict:
+        return {
+            "scheduled_ticks": 0,                 # L1: ticks the intervention was scheduled (delay>0, in window)
+            "source_tick_min": None,              # min source tick used
+            "source_tick_max": None,              # max source tick used
+            "raw_action_changed_ticks": 0,        # policy raw output changed vs previous tick
+            "applied_target_changed_ticks": 0,    # L2: applied target differs from raw
+            "first_effective_change_tick": None,  # first tick applied != raw
+            "last_effective_change_tick": None,   # last tick applied != raw
+            "max_abs_applied_delta": 0.0,         # max |applied - raw|
+            "off_target_changed_ticks": 0,        # must stay 0: head/opposite leg never modified
+            "post_release_filter_changed_ticks": 0,  # must stay 0: no change at tick >= active
+        }
+
+    def reset(self) -> None:
+        """Per-episode reset: clear history (no cross-episode reads) and forensics."""
+        self.history = []
+        self._prev_raw = None
+        self.forensics = self._blank_forensics()
+
+    def _off_target_mask(self) -> np.ndarray:
+        mask = np.ones(_N_JOINTS, dtype=bool)
+        mask[self.indices] = False  # head + opposite leg
+        return mask
+
+    def __call__(self, tick: int, raw_action) -> np.ndarray:
+        raw = np.asarray(raw_action, dtype=np.float64).copy()
+        # history stores a COPY of the RAW output (never the applied action -> no recursive delay).
+        self.history.append(raw.copy())
+
+        applied = raw.copy()
+        f = self.forensics
+        off = self._off_target_mask()
+
+        # L1 / raw-action tracking.
+        if self._prev_raw is not None and not np.array_equal(raw, self._prev_raw):
+            f["raw_action_changed_ticks"] += 1
+        self._prev_raw = raw.copy()
+
+        scheduled = self.delay > 0 and 0 <= tick < self.active
+        released = tick >= self.active
+
+        if scheduled:
+            f["scheduled_ticks"] += 1
+            source_tick = max(0, tick - self.delay)  # never negative
+            f["source_tick_min"] = source_tick if f["source_tick_min"] is None else min(f["source_tick_min"], source_tick)
+            f["source_tick_max"] = source_tick if f["source_tick_max"] is None else max(f["source_tick_max"], source_tick)
+            applied[self.indices] = self.history[source_tick][self.indices]
+
+        # L2: did the applied target change vs this trajectory's own current raw output?
+        changed = not np.array_equal(applied, raw)
+        delta = float(np.max(np.abs(applied - raw)))
+        if changed:
+            f["applied_target_changed_ticks"] += 1
+            if f["first_effective_change_tick"] is None:
+                f["first_effective_change_tick"] = tick
+            f["last_effective_change_tick"] = tick
+        f["max_abs_applied_delta"] = max(f["max_abs_applied_delta"], delta)
+
+        # no-op defense: off-target joints and post-release actions must never change.
+        if not np.array_equal(applied[off], raw[off]):
+            f["off_target_changed_ticks"] += 1
+        if released and changed:
+            f["post_release_filter_changed_ticks"] += 1
+
+        return applied
+
+
+# Paired-t CI coefficient for the formal pools: t_{0.975,n-1}/sqrt(n). Spec R3 §3.1-3.2 gives the
+# confirm-pool (n=24) value 0.4223; the screen pool (n=8) uses 0.8362. CI upper = mean + coef*s.
+_CI_COEF = {8: 0.8362, 24: 0.4223}
+
+
+def _ci_upper(diffs):
+    n = len(diffs)
+    mean = float(np.mean(diffs))
+    s = float(np.std(diffs, ddof=1)) if n > 1 else 0.0
+    return mean, mean + _CI_COEF.get(n, 0.4223) * s
+
+
+def evaluate_timing_gates(first_meter_diffs, tail_diffs, total_diffs):
+    """Frozen decision rules (BLK-06); each gate evaluated and reported INDEPENDENTLY.
+
+    diffs are paired (candidate - control) in ms; negative = candidate faster.
+      first_meter: mean <= -20 ms AND CI upper < 0   (candidate >= 20 ms faster on the first meter)
+      tail:        CI upper <= +20 ms                (late-race degradation within tolerance)
+      total:       mean < 0 AND CI upper < 0          (overall finish improves)
+    An early leader with a later slowdown passes first_meter but fails tail/total, with separate
+    reasons (never conflated). Returns {"gates": {...}, "passed", "verdict", "failed_gates"}.
+    """
+    gates = {}
+    m, hi = _ci_upper(first_meter_diffs)
+    ok = m <= -20.0 and hi < 0.0
+    gates["first_meter"] = {"mean": m, "ci_upper": hi, "passed": ok, "reason": None if ok else (
+        "mean not <= -20 ms" if m > -20.0 else "CI upper >= 0")}
+    mt, hit = _ci_upper(tail_diffs)
+    okt = hit <= 20.0
+    gates["tail"] = {"mean": mt, "ci_upper": hit, "passed": okt, "reason": None if okt else (
+        "tail CI upper > +20 ms (late degradation beyond tolerance)")}
+    mg, hig = _ci_upper(total_diffs)
+    okg = mg < 0.0 and hig < 0.0
+    gates["total"] = {"mean": mg, "ci_upper": hig, "passed": okg, "reason": None if okg else (
+        "total mean >= 0" if mg >= 0.0 else "total CI upper >= 0")}
+    passed = ok and okt and okg
+    return {"gates": gates, "passed": passed, "verdict": "PASS" if passed else "FAIL",
+            "failed_gates": [g for g in ("first_meter", "tail", "total") if not gates[g]["passed"]]}
+
+
+class PoolValidationError(Exception):
+    """Fail-closed pool/validation error (BLK-05/06): never silently accepted."""
+
+
+def validate_pool(episodes, expected_seeds):
+    """Fail-closed validation: DNF (fell before finish), missing/duplicate/unexpected seeds raise.
+    episodes: list of {"seed", "fell", "finished"}."""
+    seen = {}
+    for e in episodes:
+        s = e["seed"]
+        if s in seen:
+            raise PoolValidationError(f"duplicate seed {s}")
+        seen[s] = e
+        if e.get("fell") and not e.get("finished"):
+            raise PoolValidationError(f"seed {s}: DNF (fell before finish)")
+    missing = set(expected_seeds) - set(seen)
+    if missing:
+        raise PoolValidationError(f"missing seeds {sorted(missing)}")
+    extra = set(seen) - set(expected_seeds)
+    if extra:
+        raise PoolValidationError(f"unexpected seeds {sorted(extra)}")
+    return True
+
+
+class ConfirmGuard:
+    """Freeze state machine (BLK-05): READY -> SCREEN_COMPLETED -> CANDIDATE_FROZEN ->
+    CONFIRM_CONSUMED -> terminal. CONFIRM_CONSUMED is registered atomically BEFORE the first
+    confirm episode; terminal states forbid re-selection and re-consumption, so a second confirm
+    attempt is rejected (no re-roll, no candidate substitution)."""
+
+    _TERMINAL = {"LOCAL_SIGNAL", "CONFIRM_FAIL", "UNRESOLVED"}
+
+    def __init__(self):
+        self.state = "READY"
+        self.selected = None
+        self.consumed = False
+
+    def screen_completed(self):
+        if self.state != "READY":
+            raise PoolValidationError(f"screen_completed invalid from {self.state}")
+        self.state = "SCREEN_COMPLETED"
+
+    def freeze_candidate(self, selected_tuple):
+        if self.state != "SCREEN_COMPLETED":
+            raise PoolValidationError(f"cannot freeze candidate from {self.state}")
+        self.selected = tuple(selected_tuple)
+        self.state = "CANDIDATE_FROZEN"
+
+    def consume_confirm(self):
+        if self.consumed:
+            raise PoolValidationError("confirm pool already consumed: second attempt rejected")
+        if self.state != "CANDIDATE_FROZEN":
+            raise PoolValidationError(f"cannot consume confirm from {self.state}")
+        self.consumed = True
+        self.state = "CONFIRM_CONSUMED"
+
+    def terminal(self, verdict):
+        if verdict not in self._TERMINAL:
+            raise PoolValidationError(f"unknown terminal verdict {verdict!r}")
+        if self.state != "CONFIRM_CONSUMED":
+            raise PoolValidationError(f"cannot reach terminal from {self.state}")
+        self.state = verdict
+
+    def reselect(self, selected_tuple):
+        """Re-selection is forbidden once the candidate is frozen or the pool consumed."""
+        if self.state in ("CANDIDATE_FROZEN", "CONFIRM_CONSUMED") or self.state in self._TERMINAL:
+            raise PoolValidationError(f"re-selection forbidden in state {self.state}")
+        self.selected = tuple(selected_tuple)
+
+
+
+if __name__ == "__main__":
+    preflight_leg_mapping()
