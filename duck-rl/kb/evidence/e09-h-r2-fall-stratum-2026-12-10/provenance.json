@@ -1,0 +1,137 @@
+{
+ "schema": "e09-h-r2-fall-stratum-provenance/1",
+ "campaign_id": "e09-h-r2-fall-stratum-2026-12-10",
+ "generated_at": "2026-12-10T13:56:23Z",
+ "authorization": "DEC:e09:h-r2-p1-minimal (user-authorized: 8 episodes, seeds 8-15)",
+ "arm": {
+  "submission": "submissions/r38_sprint_sn3",
+  "policy_sha256": "509b269f9accc40fc874e467fd6daa0e56bb70995503cc7e4e507367272a414a",
+  "config": "configs/sprint/sn_chain.py",
+  "scale_cur": 1.5,
+  "modified_physics": true,
+  "seeds": [
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "scale_cur_note": "m0_replay applies bam.P[5] *= scale_cur => the firmware current limit is 1.5x; this is a MODIFIED-PHYSICS arm, so it cannot serve as a same-physics paired comparison (plan Task 2 D2)"
+ },
+ "why_this_arm": "the DEC's named candidates (r25_scratch165 / r20_sprintf20) have ~0.75-0.95% training-env fall rates measured over their own logs' last 300 iterations, i.e. ~0.07 expected falls in 8 episodes; sn3 at --scale-cur 1.5 is the documented training-env fall generator (E09-P2: 5/32 = 15.6%) => ~1.25 expected falls. Same episode cost (8), same seeds.",
+ "generators": {
+  "tool": {
+   "path": "duck-rl/tools/e09_hr2_fall_stratum.py",
+   "sha256": "8bc9dc5803b22c5142482964fc36cb7eb5fb5802bee09647825d48d720cbe61d"
+  },
+  "test": {
+   "path": "duck-rl/tools/test_e09_hr2_fall_stratum.py",
+   "sha256": "2ffe52e70e9c527d834e8566902ea347d5ded9ad94738a821b74c3aa367cf4cc"
+  },
+  "scorer": {
+   "path": "duck-rl/tools/e09_reward_probe.py",
+   "sha256": "9661aafd0b6df713586767cbf1269ec61e9cffc885295d66931f7ecb60bf9179"
+  },
+  "axis": {
+   "path": "duck-rl/tools/m0_replay.py",
+   "sha256": "970dd677d7a8ee4267e052f99f9eedb6099889adfb30cc9a991349dc3a7bdfcb"
+  },
+  "arm_runner": {
+   "path": "duck-rl/tools/e09_reward_audit_three_arm.py",
+   "sha256": "de3cebdac4509ca12e3a80dcede4fd7bb6992849351aa67bd6ff894fff27d92b"
+  }
+ },
+ "episode_cost": {
+  "total": 8,
+  "per_arm": 8,
+  "seeds": "8-15",
+  "training_steps": 0,
+  "weights_touched": false,
+  "submission": false,
+  "official_scoring": false,
+  "note": "8 replays in the reward-computable training env; the scale-1.0 arm on the same seeds was already replayed by the audit (24 episodes) and is NOT re-run here"
+ },
+ "answers": {
+  "q1_fall_has_valid_finish": {
+   "falls": 2,
+   "fall_finished": 0,
+   "fall_dnf": 2,
+   "detail": [
+    {
+     "seed": 9,
+     "fell_at_s": 1.48,
+     "fell_at_m": 2.46,
+     "zone": "cruise",
+     "finished": false
+    },
+    {
+     "seed": 13,
+     "fell_at_s": 1.24,
+     "fell_at_m": 1.838,
+     "zone": "accel",
+     "finished": false
+    }
+   ]
+  },
+  "q2_fall_zone_histogram": {
+   "start": 0,
+   "accel": 1,
+   "cruise": 1,
+   "finish": 0,
+   "unknown": 0
+  },
+  "h_r2_pairing": {
+   "pairs": 0,
+   "inversions": 0,
+   "note": "single arm => no same-seed pairs, AND both observed falls are DNFs (no valid finish time) => the ranking pairing cannot be formed even with a partner arm; the plan forbids filling a missing finish time with an arbitrary penalty"
+  }
+ },
+ "control_reference": {
+  "source": "duck-rl/kb/evidence/e09-reward-audit-2026-12-10/three-arm.json",
+  "scale_1_0_same_seeds": {
+   "arms": [
+    "sn3",
+    "a1",
+    "b1"
+   ],
+   "episodes": 24,
+   "falls": 0,
+   "per_step_pearson_r": {
+    "sn3": 0.19652044992289028,
+    "a1": 0.1926627825271969,
+    "b1": 0.19698452751698578
+   }
+  },
+  "note": "at the unmodified current limit the three arms fall 0/24 on these seeds and the per-step reward-vs-vx correlation is ~+0.19; under scale 1.5 it drops to +0.102 (modified physics => descriptive only)"
+ },
+ "scored_environment_evidence": {
+  "note": "the TS/official sim records the SAME policies' falls as NON-terminal (all finished), and the reward is not computable there; these packs are gitignored, verify their bytes against the recorded sha256",
+  "packs": {
+   "t1-sn3-ref": {
+    "path": "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/evals/t1-sn3-ref/summary.json",
+    "sha256": "5c6202ccde616fff3faca062b5b3006456f09e0856ed3bb9da4e52ca90a9a4ed"
+   },
+   "sn1_839_supp": {
+    "path": "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/evals/sn1_839_supp/summary.json",
+    "sha256": "a41678a701bb0e75dbd6caa1a7c5f23f2f827d216440266343d75506c65de9a3"
+   },
+   "w30_839_supp": {
+    "path": "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/evals/w30_839_supp/summary.json",
+    "sha256": "910ddbe0014b1151f44767fb531c78a5b16e51afe094179fcf8438fd63ee353f"
+   }
+  }
+ },
+ "fall_penalty": {
+  "fall_pen": 2.0,
+  "w_time": 0.5,
+  "race_s": 30.0,
+  "per_fall_step_cost": {
+   "seed9": -813.0,
+   "seed13": -819.0
+  },
+  "note": "derived from REWARD_PARAMS; with RACE_S=30 s against a ~2.3 s race, every in-race fall costs ~-810/step, so the 'front-loading' is nearly flat across the whole race"
+ }
+}

@@ -26,7 +26,7 @@
 
 ## 当前规模
 
-510 实体 / 432 关系；Claim 81、Observation 64、EvaluationRun 39、Hypothesis 20、Exclusion 4、Counterexample 4、EvidenceArtifact 47、Experiment 23、Scope 14、Decision 14、EvaluationProtocol 8、MetricResult 38（2026-12-10 validate 0 errors 29 warnings；29 条均为**source_ref 文件未被 git 跟踪**的告警＝gitignored 产物，与 E09 收口无关）。
+514 实体 / 437 关系；Claim 82、Observation 65、EvaluationRun 39、Hypothesis 20、Exclusion 4、Counterexample 4、EvidenceArtifact 48、Experiment 23、Scope 14、Decision 15、EvaluationProtocol 8、MetricResult 38（2026-12-10 validate 0 errors 29 warnings；29 条均为**source_ref 文件未被 git 跟踪**的告警＝gitignored 产物，与 E09 收口无关）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
@@ -60,4 +60,5 @@
 通用部分在用户级 harness：`~/.omp/agent/extensions/resource-guard.ts`、
 `~/.omp/agent/rules/enforce-budget-contract.md`、
 `~/.omp/agent/skills/long-horizon-resource-gate/`。
-| [K60](K60-h-r2-asset-inventory-p0-p1-2026-12-10.md) | H-R2 资产盘点（12-10，只读）：**P0 打不开**（全仓无 Sprint 逐步轨迹；唯一认证跌倒 = A1 种子 30 的 **finish 区** DNF（越过 cruise 边界 3.5 m），无有效完赛时间 ⇒ 不可入配对）、**P1 充足**（主检出 229 个导出目录含整条 sprint 链的 `policy.mlp.json`，附各候选训练期跌倒先验）、modified-physics 备选臂（sn3 `--scale-cur 1.5` 5/32 跌倒，违反 D2） |
+| [K60](K60-h-r2-asset-inventory-p0-p1-2026-12-10.md) | H-R2 资产盘点（12-10，只读）：**P0 打不开**（全仓无 Sprint 逐步轨迹；唯一认证跌倒 = A1 种子 30 的 **finish 区** DNF（越过 cruise 边界 3.5 m），无有效完赛时间 ⇒ 不可入配对）、**P1 充足**（主检出 229 个导出目录含整条 sprint 链的 `policy.mlp.json`，附各候选训练期跌倒先验）、modified-physics 备选臂（sn3 `--scale-cur 1.5` 5/32 跌倒，违反 D2）；§5 记臂选择改动的实测依据（DEC 候选的训练环境跌倒率仅 0.75–0.95%） |
+| [K61](K61-h-r2-fall-stratum-first-run-2026-12-10.md) | H-R2 跌倒分层首跑（12-10，8 episode，种子 8–15，`sn3 @ --scale-cur 1.5`）：**Q1 有效完赛时间 0/2**（两次 reward 相关跌倒都是终止性 DNF）、**Q2 分区 accel 1 + cruise 1、起步区 0** ⇒ 前置跌倒惩罚机制**未被触发**；结构性结论：**H-R2 的阻塞是环境/语义差异，不是样本量**（训练环境的 reward 相关跌倒终止；计分环境同一策略的跌倒非终止 19/19 完赛，而那里算不出奖励）⇒ H-R2 记 `UNRESOLVED` |
