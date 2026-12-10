@@ -89,6 +89,143 @@ def audit_episode(info, cfg_mod, params, S: np.ndarray):
     return rec, per_step, vel
 
 
+def trainer_weights(cfg_mod, names):
+    """move.weights(0.0) equivalent (train.py:2294-2295): {name: 1.0} plus any curriculum stage
+    active at frac 0.0. sn_chain has no CURRICULUM -> all 1.0."""
+    w = {n: 1.0 for n in names}
+    for start, stage in getattr(cfg_mod, "CURRICULUM", []):
+        if 0.0 >= start:
+            w.update(stage)
+    return w
+
+
+def score_reward(state_rows, unpack, reward_terms, weights, *, dt, gamma, early_fall_component=None):
+    """Score one trajectory's reward exactly as training composes it (lab/learn.py:61-84):
+    r_k = dt * sum_i weights[i] * term_i(s_k, a_k, s_{k+1}).
+
+    state_rows are the post-transition states training passed to reward (the SAME rows; no reward
+    after termination). Returns per-term integrated (undiscounted logged return) and discounted
+    (sum gamma^k r_k) totals for the current trajectory and, when early_fall_component is set, the
+    offline alternate. early_fall_component = {"term", "w_time", "race_s"}: the alternate adds back
+    w_time * max(0, race_s - t_k) * fell_k / dt to the designated term, removing the remaining-time
+    fall penalty (the /dt matches the source term's /0.02 scale - sign and dimensions verified, not
+    the formula's appearance alone). verdict: SCORED (no component), UNRESOLVED (component set but
+    no contrast: no falls or zero delta), CONTRAST_PRESENT. Reward-only discounted return, not a
+    PPO advantage or timeout-bootstrap target."""
+    duck = unpack(state_rows)
+    terms = reward_terms(duck)
+    n = int(state_rows.shape[0])
+    disc = gamma ** np.arange(n)
+    fell = np.asarray(duck["fell"], dtype=np.float64)
+    t = np.asarray(duck["t"], dtype=np.float64)
+
+    def _totals(term_dict):
+        integ, disc_tot = {}, {}
+        for name, v in term_dict.items():
+            w = float(weights.get(name, 1.0))
+            rv = w * np.asarray(v, dtype=np.float64) * dt
+            integ[name] = float(rv.sum())
+            disc_tot[name] = float((disc * rv).sum())
+        return integ, disc_tot
+
+    cur_integ, cur_disc = _totals(terms)
+    alternate = None
+    if early_fall_component is not None:
+        spec = early_fall_component
+        name = spec["term"]
+        if name not in terms:
+            raise KeyError(f"early_fall_component term {name!r} not in reward terms {sorted(terms)}")
+        add = spec["w_time"] * np.maximum(0.0, spec["race_s"] - t) * fell / dt
+        alt_terms = {k: np.asarray(v, dtype=np.float64).copy() for k, v in terms.items()}
+        alt_terms[name] = alt_terms[name] + add
+        alt_integ, alt_disc = _totals(alt_terms)
+        alternate = {
+            "per_term_integrated": alt_integ,
+            "per_term_discounted": alt_disc,
+            "return_undiscounted": float(sum(alt_integ.values())),
+            "return_discounted": float(sum(alt_disc.values())),
+            "delta_discounted": float(sum(alt_disc.values()) - sum(cur_disc.values())),
+        }
+
+    n_falls = int(np.count_nonzero(fell > 0.5))
+    if early_fall_component is None:
+        verdict = "SCORED"
+    elif n_falls == 0 or alternate["delta_discounted"] == 0.0:
+        verdict = "UNRESOLVED"
+    else:
+        verdict = "CONTRAST_PRESENT"
+
+    return {
+        "n_ticks": n,
+        "falls": n_falls,
+        "per_term_integrated": cur_integ,
+        "per_term_discounted": cur_disc,
+ "return_undiscounted": float(sum(cur_integ.values())),
+        "return_discounted": float(sum(cur_disc.values())),
+        "alternate": alternate,
+        "verdict": verdict,
+    }
+
+
+def analyze_contrast(trajs):
+    """H-R1/H-R2 stratified analysis over scored trajectories (Task 2, BLK-04).
+
+    Each traj: {"score": score_reward result, "seed": int, "first_meter_s": float|None,
+    "finish_s": float|None, "fell": bool, "finished": bool}.
+    Strata: clean_finish (finished and not fell), fall_dnf (fell and not finished), fall_finished.
+    A DNF (fast prefix but fell, did not finish) NEVER enters the clean-finisher H-R1 pairing.
+    H-R1 (clean pairs): same-seed pairs with a consistent objective-speed ordering (earlier first
+    meter AND earlier finish); an inversion is when the current and alternate reward returns order
+    the faster/slower pair oppositely. H-R2 (fall stratum): the same over fall trajectories.
+    verdict: UNRESOLVED when no trajectory fell (no contrast to identify the fall-vs-speed
+    tradeoff), else CONTRAST_PRESENT. Per-step vx bins stay descriptive; an offline inversion is an
+    objective preference on sampled trajectories, not proof of why PPO learned the gait
+    (PPO_CAUSAL_ATTRIBUTION = NOT_IDENTIFIED is legal)."""
+    clean = [t for t in trajs if t["finished"] and not t["fell"]]
+    dnf = [t for t in trajs if t["fell"] and not t["finished"]]
+    fall_fin = [t for t in trajs if t["fell"] and t["finished"]]
+    any_fall = any(t["fell"] for t in trajs)
+
+    def _alt_return(t):
+        a = t["score"].get("alternate")
+        return a["return_discounted"] if a else t["score"]["return_discounted"]
+
+    def _inversions(group):
+        pairs = inv = 0
+        by_seed = {}
+        for t in group:
+            by_seed.setdefault(t["seed"], []).append(t)
+        for ts in by_seed.values():
+            for i in range(len(ts)):
+                for j in range(i + 1, len(ts)):
+                    a, b = ts[i], ts[j]
+                    if None in (a["first_meter_s"], b["first_meter_s"], a["finish_s"], b["finish_s"]):
+                        continue
+                    a_faster = a["first_meter_s"] < b["first_meter_s"] and a["finish_s"] < b["finish_s"]
+                    b_faster = b["first_meter_s"] < a["first_meter_s"] and b["finish_s"] < a["finish_s"]
+                    if not (a_faster or b_faster):
+                        continue
+                    pairs += 1
+                    fast, slow = (a, b) if a_faster else (b, a)
+                    cur_flip = fast["score"]["return_discounted"] < slow["score"]["return_discounted"]
+                    alt_flip = _alt_return(fast) < _alt_return(slow)
+                    if cur_flip != alt_flip:
+                        inv += 1
+        return pairs, inv
+
+    p1, i1 = _inversions(clean)
+    p2, i2 = _inversions(dnf + fall_fin)
+    return {
+        "strata": {"clean_finish": sorted(t["seed"] for t in clean),
+                   "fall_dnf": sorted(t["seed"] for t in dnf),
+                   "fall_finished": sorted(t["seed"] for t in fall_fin)},
+        "excluded_dnf_from_hr1": sorted(t["seed"] for t in dnf),
+        "hr1": {"pairs": p1, "inversions": i1, "resolvable": p1 > 0},
+        "hr2": {"pairs": p2, "inversions": i2, "resolvable": p2 > 0},
+        "verdict": "UNRESOLVED" if not any_fall else "CONTRAST_PRESENT",
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--submission", required=True)
@@ -114,7 +251,7 @@ def main() -> int:
     fell_i = LAYOUT["fell"][0]
 
     seeds = parse_seeds(a.seeds)
-    episodes, per_steps, vels = [], [], []
+    episodes, per_steps, vels, S_list = [], [], [], []
     for s in seeds:
         S, total_t, ft, fell = rollout(env_cfg, runner, cols, fell_i, s)
         rec, ps, v = audit_episode(info, cfg_mod, params, S)
@@ -122,6 +259,7 @@ def main() -> int:
         episodes.append(rec)
         per_steps.append(ps)
         vels.append(v)
+        S_list.append(S)
 
     term_names = sorted(episodes[0]["terms"].keys()) if episodes else []
     fin = [e for e in episodes if e["finished"]]
@@ -174,6 +312,35 @@ def main() -> int:
         print("  CAVEAT: sn3 never falls, so this launch risk-aversion is invisible in the replay above; it could")
         print("  still have shaped a conservative launch gait. Testing it needs a faster/fall-prone gait, not sn3.")
 
+    # TASK 2 (BLK-04): score_reward current vs alternate (fall remaining-time removed) + H-R1/H-R2.
+    gamma = float(getattr(cfg_mod, "GAMMA", 0.99))
+    comp = {"term": "fall", "w_time": params.get("w_time", 0.5), "race_s": race_s}
+    reward_terms = train.reward_fn(cfg_mod, params)
+    weights = trainer_weights(cfg_mod, term_names)
+    unpack = make_unpack(info)
+    trajs = []
+    for S, e in zip(S_list, episodes):
+        duck = unpack(S)
+        disp0 = duck["disp"][:, 0]
+        cross = np.where(disp0 >= 1.0)[0]
+        first_meter_s = float(duck["t"][cross[0]]) if len(cross) else None
+        sc = score_reward(S, unpack, reward_terms, weights, dt=DT, gamma=gamma, early_fall_component=comp)
+        trajs.append({"score": sc, "seed": e["seed"], "first_meter_s": first_meter_s,
+                      "finish_s": e["total_t"] if e["finished"] else None,
+                      "fell": e["fell"], "finished": e["finished"]})
+    an = analyze_contrast(trajs)
+    print(f"\nTASK 2 scorer (BLK-04): current vs alternate (fall remaining-time removed, RACE_S={race_s:g}, gamma={gamma}):")
+    for tr in trajs:
+        sc = tr["score"]
+        alt_d = sc["alternate"]["delta_discounted"] if sc["alternate"] else 0.0
+        fm = tr["first_meter_s"]
+        fm_s = f"{fm:.3f}s" if fm is not None else "  n/a"
+        print(f"  seed {tr['seed']:>3}: return_disc {sc['return_discounted']:+9.3f}  delta {alt_d:+8.3f}  "
+              f"falls {sc['falls']}  1st-meter {fm_s}  verdict {sc['verdict']}")
+    print(f"  strata: clean_finish {an['strata']['clean_finish']}  fall_dnf {an['strata']['fall_dnf']}  fall_finished {an['strata']['fall_finished']}")
+    print(f"  H-R1 (clean pairs): {an['hr1']['inversions']} inversions / {an['hr1']['pairs']} pairs (resolvable {an['hr1']['resolvable']})")
+    print(f"  H-R2 (fall stratum): {an['hr2']['inversions']} inversions / {an['hr2']['pairs']} pairs (resolvable {an['hr2']['resolvable']})")
+    print(f"  => {an['verdict']}  (DNF excluded from H-R1: {an['excluded_dnf_from_hr1']})")
     if a.json:
         Path(a.json).write_text(json.dumps({"seeds": seeds, "params": params, "episodes": episodes}, indent=1))
         print(f"\n-> {a.json}")
