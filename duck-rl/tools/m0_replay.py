@@ -36,6 +36,20 @@ ZONES = [(0.0, 1.0), (1.0, 2.0), (2.0, 3.5), (3.5, None)]  # real track: torso_r
 ZONE_NAMES = ["start", "accel", "cruise", "finish"]
 
 
+def zone_at(metric: float, zones=None) -> str:
+    """Which zone a distance falls in, by this file's own axis (ZONES).
+
+    Zone labels are NEVER assigned by proximity: the boundaries above decide the bucket, and a
+    distance just past 3.5 m is 'finish', not 'cruise'. The last zone runs to the bar (None upper
+    bound). A distance outside the axis is reported as 'unknown' rather than silently bucketed.
+    """
+    zones = ZONES if zones is None else zones
+    for (lo, hi), name in zip(zones, ZONE_NAMES):
+        if metric >= lo and (hi is None or metric < hi):
+            return name
+    return "unknown"
+
+
 def parse_seeds(text: str) -> list[int]:
     out = []
     for part in text.split(","):

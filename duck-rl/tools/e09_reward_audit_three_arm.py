@@ -39,6 +39,7 @@ from duck_rl.env import DT, columns, make_unpack  # noqa: E402
 from lab.duck import LAYOUT  # noqa: E402
 
 import e09_reward_probe as probe  # noqa: E402
+import m0_replay  # noqa: E402
 
 ARMS = ("sn3", "a1", "b1")
 # The reward function must be IDENTICAL across the arms or cross-arm scoring is invalid.
@@ -86,8 +87,12 @@ def build_setup(config_rel, policy_json):
     return cfg_mod, env_cfg, runner
 
 
-def run_arm(arm, policy_json, config_rel, seeds):
-    """Replay + score one arm; returns (trajs, episodes, per_step, vels, meta)."""
+def run_arm(arm, policy_json, config_rel, seeds, scale_cur: float = 1.0):
+    """Replay + score one arm; returns (trajs, episodes, per_step, vels, meta).
+
+    scale_cur != 1.0 scales the firmware current limit (m0_replay applies bam.P[5] *= scale_cur)
+    => a MODIFIED-PHYSICS arm, which cannot serve as a same-physics paired comparison.
+    """
     cfg_mod, env_cfg, runner = build_setup(config_rel, policy_json)
     info = env_cfg["info"]
     cols = columns(info)
@@ -100,7 +105,7 @@ def run_arm(arm, policy_json, config_rel, seeds):
 
     episodes, per_steps, vels, trajs = [], [], [], []
     for s in seeds:
-        S, total_t, ft, fell = probe.rollout(env_cfg, runner, cols, fell_i, s)
+        S, total_t, ft, fell = probe.rollout(env_cfg, runner, cols, fell_i, s, scale_cur)
         rec, ps, v = probe.audit_episode(info, cfg_mod, params, S)
         rec.update(seed=s, total_t=total_t, finished=bool(ft < 29.9), fell=fell)
         episodes.append(rec)
@@ -109,6 +114,17 @@ def run_arm(arm, policy_json, config_rel, seeds):
         duck = unpack(S)
         cross = np.where(duck["metric"] >= 1.0)[0]
         first_meter_s = float(duck["t"][cross[0]]) if len(cross) else None
+        # Fall locality, derived from this repo's own zone axis (m0_replay.ZONES): the first tick
+        # whose fell flag is set gives the fall time and the distance it happened at.
+        fell_mask = np.asarray(duck["fell"], dtype=float) > 0.5
+        if fell_mask.any():
+            fi = int(np.argmax(fell_mask))
+            fell_at_s = float(duck["t"][fi])
+            fell_at_m = float(duck["metric"][fi])
+            fell_zone = m0_replay.zone_at(fell_at_m)
+        else:
+            fell_at_s = fell_at_m = None
+            fell_zone = None
         term_names = sorted(rec["terms"].keys())
         weights = probe.trainer_weights(cfg_mod, term_names)
         reward_terms = train.reward_fn(cfg_mod, params)
@@ -116,9 +132,10 @@ def run_arm(arm, policy_json, config_rel, seeds):
                                 early_fall_component=comp)
         trajs.append({"score": sc, "seed": s, "first_meter_s": first_meter_s,
                       "finish_s": total_t if rec["finished"] else None,
-                      "fell": fell, "finished": rec["finished"], "arm": arm})
+                      "fell": fell, "finished": rec["finished"], "arm": arm,
+                      "fell_at_s": fell_at_s, "fell_at_m": fell_at_m, "fell_zone": fell_zone})
     meta = {"params": params, "gamma": gamma, "race_s": race_s,
-            "config": config_rel,
+            "config": config_rel, "scale_cur": scale_cur,
             "policy_sha256": hashlib.sha256(Path(policy_json).read_bytes()).hexdigest()}
     return trajs, episodes, per_steps, vels, meta
 

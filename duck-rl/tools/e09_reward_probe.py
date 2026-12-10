@@ -61,15 +61,19 @@ def parse_seeds(text: str) -> list[int]:
     return out
 
 
-def rollout(env_cfg, runner, cols, fell_i, seed: int):
+def rollout(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0):
     """Replay one episode through m0_replay.replay_one (the instrumented stock loop; the copied
-    physics loop is retired per plan Task 1). Return the full state rows + episode telemetry."""
+    physics loop is retired per plan Task 1). Return the full state rows + episode telemetry.
+
+    scale_cur is passed straight through to m0_replay.replay_one, which scales the firmware
+    current limit (bam.P[5]); the default 1.0 is the unmodified physics.
+    """
     S = []
 
     def on_transition(st, term, trunc):
         S.append(st.copy())  # rows are retained: copy per the hook contract
 
-    rec = replay_one(env_cfg, runner, cols, fell_i, seed, on_transition=on_transition)
+    rec = replay_one(env_cfg, runner, cols, fell_i, seed, scale_cur, on_transition=on_transition)
     stacked = np.stack(S)
     ft = float(stacked[-1][cols["finish_t"]]) if "finish_t" in cols else float("nan")
     fell = bool(np.any(stacked[:, fell_i] > 0.5))
