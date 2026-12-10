@@ -275,6 +275,47 @@ class TestFrozenTask3(unittest.TestCase):
             self.assertEqual(guard.state, "CANDIDATE_FROZEN")
             self.assertTrue(rec_path.exists())
 
+    # ---- BLK-06: a fall must never look like a fast early stop (spec line 18) ----
+    def test_dnf_and_fall_are_scored_as_30s_in_the_gates(self):
+        # A fall ends the episode early, so the recorded total is SMALLER than a clean finish.
+        # Without the DNF penalty the total gate reads that as a large improvement.
+        ctrl = [{"seed": s, "first_meter": 0.84, "tail": 1.52, "total": 2.36,
+                 "finished": True, "falls": 0} for s in range(8)]
+        cand = [({"seed": s, "first_meter": 0.84, "tail": 1.12, "total": 1.96,
+                  "finished": False, "falls": 1} if s == 0 else
+                 {"seed": s, "first_meter": 0.84, "tail": 1.52, "total": 2.36,
+                  "finished": True, "falls": 0}) for s in range(8)]
+
+        fm = elt._paired_ms(cand, ctrl, "first_meter")
+        tw = elt._paired_ms(cand, ctrl, "tail")
+        tt = elt._paired_ms(cand, ctrl, "total")
+
+        # counterfactual: WITHOUT the penalty this seed would look 400 ms FASTER
+        self.assertAlmostEqual((1.96 - 2.36) * 1000.0, -400.0, places=6)
+        # with the penalty it is 30 s - 2.36 s, i.e. a large LOSS
+        self.assertAlmostEqual(tt[0], (30.0 - 2.36) * 1000.0, places=6)
+        self.assertGreater(tt[0], 0.0)
+        self.assertAlmostEqual(tw[0], (30.0 - 0.84 - 1.52) * 1000.0, places=6)
+        # and the total gate cannot pass on a fall
+        self.assertFalse(elt.evaluate_timing_gates(fm, tw, tt)["gates"]["total"]["passed"])
+        # the penalty applies to the control side as well
+        ctrl_dnf = [dict(r, finished=False, falls=1) if r["seed"] == 0 else dict(r) for r in ctrl]
+        cd = elt._paired_ms(ctrl, ctrl_dnf, "total")
+        self.assertAlmostEqual(cd[0], (2.36 - 30.0) * 1000.0, places=6)
+        self.assertAlmostEqual(cd[1], 0.0, places=6)
+        # a detected fall is penalised even when the record still claims the seed finished
+        ctrl_fell = [dict(r, falls=1) for r in ctrl]
+        self.assertAlmostEqual(elt._paired_ms(ctrl, ctrl_fell, "total")[0],
+                               (2.36 - 30.0) * 1000.0, places=6)
+
+    def test_ci_coefficient_is_fail_closed_for_unauthorised_pool_sizes(self):
+        # n=16 would silently fall back to the confirmation coefficient and mis-gate the pool.
+        with self.assertRaises(elt.PoolValidationError):
+            elt.evaluate_timing_gates([0.0] * 16, [0.0] * 16, [0.0] * 16)
+        # the two authorised pools work
+        self.assertEqual(elt.evaluate_timing_gates([0.0] * 8, [0.0] * 8, [0.0] * 8)["verdict"], "FAIL")
+        self.assertEqual(elt.evaluate_timing_gates([0.0] * 24, [0.0] * 24, [0.0] * 24)["verdict"], "FAIL")
+
 
 if __name__ == "__main__":
     unittest.main()

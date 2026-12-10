@@ -190,10 +190,32 @@ _CI_COEF = {8: 0.8362, 24: 0.4223}
 
 
 def _ci_upper(diffs):
+    """Paired 95% CI upper bound: mean + t_half_width * s (frozen coefficients).
+
+    The t coefficient depends on the pool size: 0.8362 for the dev pool (n=8, df=7) and 0.4223
+    for the confirmation pool (n=24, df=23). An unrecognised n is rejected rather than silently
+    defaulting to the confirmation coefficient, which would mis-gate any other pool.
+    """
     n = len(diffs)
+    if n not in _CI_COEF:
+        raise PoolValidationError(
+            f"no frozen t coefficient for n={n}; only the authorised pools n=8 (dev) and "
+            f"n=24 (confirmation) are defined")
     mean = float(np.mean(diffs))
     s = float(np.std(diffs, ddof=1)) if n > 1 else 0.0
-    return mean, mean + _CI_COEF.get(n, 0.4223) * s
+    return mean, mean + _CI_COEF[n] * s
+
+
+def _degenerate(diffs):
+    """True when every paired difference is identical (zero variance).
+
+    The spec (line 78) forbids claiming high confidence from a degenerate interval: the gate
+    outcome itself is unchanged, but the evidence must flag the degeneracy.
+    """
+    if len(diffs) < 2:
+        return True
+    arr = np.asarray(diffs, dtype=float)
+    return bool(np.all(arr == arr[0]))
 
 
 def evaluate_timing_gates(first_meter_diffs, tail_diffs, total_diffs):
@@ -209,18 +231,26 @@ def evaluate_timing_gates(first_meter_diffs, tail_diffs, total_diffs):
     gates = {}
     m, hi = _ci_upper(first_meter_diffs)
     ok = m <= -20.0 and hi < 0.0
-    gates["first_meter"] = {"mean": m, "ci_upper": hi, "passed": ok, "reason": None if ok else (
+    gates["first_meter"] = {"mean": m, "ci_upper": hi, "passed": ok,
+                            "degenerate": _degenerate(first_meter_diffs),
+                            "reason": None if ok else (
         "mean not <= -20 ms" if m > -20.0 else "CI upper >= 0")}
     mt, hit = _ci_upper(tail_diffs)
     okt = hit <= 20.0
-    gates["tail"] = {"mean": mt, "ci_upper": hit, "passed": okt, "reason": None if okt else (
+    gates["tail"] = {"mean": mt, "ci_upper": hit, "passed": okt,
+                     "degenerate": _degenerate(tail_diffs),
+                     "reason": None if okt else (
         "tail CI upper > +20 ms (late degradation beyond tolerance)")}
     mg, hig = _ci_upper(total_diffs)
     okg = mg < 0.0 and hig < 0.0
-    gates["total"] = {"mean": mg, "ci_upper": hig, "passed": okg, "reason": None if okg else (
+    gates["total"] = {"mean": mg, "ci_upper": hig, "passed": okg,
+                      "degenerate": _degenerate(total_diffs),
+                      "reason": None if okg else (
         "total mean >= 0" if mg >= 0.0 else "total CI upper >= 0")}
     passed = ok and okt and okg
     return {"gates": gates, "passed": passed, "verdict": "PASS" if passed else "FAIL",
+            "degenerate_gates": [g for g in ("first_meter", "tail", "total")
+                                 if gates[g]["degenerate"]],
             "failed_gates": [g for g in ("first_meter", "tail", "total") if not gates[g]["passed"]]}
 
 
@@ -515,15 +545,41 @@ def _replay_seed(setup, seed, action_filter=None):
     }
 
 
+DNF_TOTAL_S = 30.0  # spec line 18: a DNF counts as 30 s for the total-score summaries
+
+
+def _scored(row):
+    """Per-seed scoring triple (first_meter, tail, total) with the DNF penalty applied.
+
+    Spec line 18: a DNF is disqualifying and is reported as 30 s for the total-score summaries -
+    it must never masquerade as a fast early stop. A seed that did not finish, or that fell, is
+    therefore scored as 30 s total (tail = 30 - first_meter). first_meter stays NaN when the duck
+    never reached the 1 m boundary, which makes the first-meter gate fail closed.
+    """
+    dnf = (not row["finished"]) or int(row.get("falls", 0)) > 0
+    total = DNF_TOTAL_S if dnf else float(row["total"])
+    first_meter = float(row["first_meter"])
+    return first_meter, total - first_meter, total
+
+
+_SCORED_KEYS = ("first_meter", "tail", "total")
+
+
 def _paired_ms(cand_rows, ctrl_rows, key):
-    """Paired (candidate - control) differences in ms, matched seeds only."""
-    ctrl = {r["seed"]: r for r in ctrl_rows}
+    """Paired (candidate - control) differences in ms on matched seeds, DNF-penalised.
+
+    Both sides are scored through :func:`_scored`, so a seed that fell cannot enter the gates as
+    a fast early stop: a fall ends the episode early, which would otherwise look like a large
+    total-time improvement.
+    """
+    idx = _SCORED_KEYS.index(key)
+    ctrl = {r["seed"]: _scored(r) for r in ctrl_rows}
     diffs = []
     for r in cand_rows:
         c = ctrl.get(r["seed"])
         if c is None:
             raise PoolValidationError(f"unmatched seed {r['seed']} against the control")
-        diffs.append((float(r[key]) - float(c[key])) * 1000.0)
+        diffs.append((_scored(r)[idx] - c[idx]) * 1000.0)
     return diffs
 
 
@@ -548,8 +604,8 @@ def _evaluate(rows, ctrl_rows):
         "all_finish": all(r["finished"] for r in rows),
         "zero_pre_finish_falls": all(r["falls"] == 0 for r in rows),
         "l1_l2_efficacy": all(_l1_l2_ok(r["forensics"]) for r in rows),
-        "mean_total_s": float(np.mean([r["total"] for r in rows])),
-        "mean_first_meter_s": float(np.mean([r["first_meter"] for r in rows])),
+        "mean_total_s": float(np.mean([_scored(r)[2] for r in rows])),
+        "mean_first_meter_s": float(np.mean([_scored(r)[0] for r in rows])),
     }
 
 
