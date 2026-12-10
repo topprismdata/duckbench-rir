@@ -38,13 +38,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "tools"))
 
 import numpy as np  # noqa: E402
 
 import train  # noqa: E402
 from duck_rl.duel import load_runner  # noqa: E402
-from duck_rl.env import DT, columns, make_env, make_unpack  # noqa: E402
+from duck_rl.env import DT, columns, make_unpack  # noqa: E402
 from lab.duck import LAYOUT  # noqa: E402
+from m0_replay import replay_one  # noqa: E402
 
 
 def parse_seeds(text: str) -> list[int]:
@@ -60,22 +62,18 @@ def parse_seeds(text: str) -> list[int]:
 
 
 def rollout(env_cfg, runner, cols, fell_i, seed: int):
-    """Replay one episode (m0_replay's loop). Return the full state rows + episode telemetry."""
-    env = make_env(env_cfg, seed)
-    obs, _ = env.reset()
-    act = np.zeros(14, np.float32)
+    """Replay one episode through m0_replay.replay_one (the instrumented stock loop; the copied
+    physics loop is retired per plan Task 1). Return the full state rows + episode telemetry."""
     S = []
-    fell = False
-    while True:
-        runner.run(obs, act)
-        obs, _, st, term, trunc = env.step(act.copy())
-        S.append(st.copy())
-        if float(st[fell_i]) > 0.5:
-            fell = True
-        if term or trunc:
-            break
-    ft = float(st[cols["finish_t"]]) if "finish_t" in cols else float("nan")
-    return np.stack(S), len(S) * DT, ft, fell
+
+    def on_transition(st, term, trunc):
+        S.append(st.copy())  # rows are retained: copy per the hook contract
+
+    rec = replay_one(env_cfg, runner, cols, fell_i, seed, on_transition=on_transition)
+    stacked = np.stack(S)
+    ft = float(stacked[-1][cols["finish_t"]]) if "finish_t" in cols else float("nan")
+    fell = bool(np.any(stacked[:, fell_i] > 0.5))
+    return stacked, rec["n"] * DT, ft, fell
 
 
 def audit_episode(info, cfg_mod, params, S: np.ndarray):

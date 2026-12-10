@@ -48,13 +48,15 @@ def parse_seeds(text: str) -> list[int]:
     return out
 
 
-def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0,
-               on_transition=None, on_substep=None) -> dict:
+def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0, *,
+               on_transition=None, on_substep=None, action_filter=None) -> dict:
     """Replay one seed with full per-step telemetry. Optional read-only instrumentation hooks
     (design v2 Task 1 / BLK-03): on_transition(st, term, trunc) after every 50-Hz tick;
     on_substep(model, data) after every physics substep of the stock loop. A fused env hides
     substeps, so on_substep on one is refused (ValueError). Hooks must not mutate env state:
-    the recorded fields are identical with or without them."""
+    the recorded fields are identical with or without them. action_filter(tick, raw_action) ->
+    ndarray receives the zero-based tick and the current 14-vector policy action; its return is
+    what gets stepped (frozen plan Task 1 interface; the caller copies raw only if retaining)."""
     env = make_env(env_cfg, seed)
     world = getattr(env, "world", env)  # DuelEnv: the inner world owns the substep loop; solo: env itself
     if on_substep is not None:
@@ -73,7 +75,8 @@ def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0,
     k = 0
     while True:
         runner.run(obs, act)
-        obs, _, st, term, trunc = env.step(act.copy())
+        stepped = action_filter(k, act) if action_filter is not None else act
+        obs, _, st, term, trunc = env.step(stepped.copy())
         k += 1
         if on_transition is not None:
             on_transition(st, term, trunc)
