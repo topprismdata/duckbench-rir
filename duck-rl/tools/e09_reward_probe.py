@@ -226,6 +226,34 @@ def analyze_contrast(trajs):
     }
 
 
+def per_step_speed_alignment(per_steps, vels):
+    """PRIMARY test: is the per-step reward aligned with forward speed?
+
+    Pool every step's total reward against its forward velocity (Pearson + quartile bins).
+    The episode-level view cannot answer this: sn3's episode finish times span only ~2.28-2.35 s,
+    so an episode-level return-vs-finish_time correlation has ~zero variance and can only yield a
+    null. Returns {"n_steps", "pearson_r", "bins", "verdict"}; pearson_r is None when there is
+    not enough variance to correlate.
+    """
+    rs = np.concatenate(per_steps) if len(per_steps) else np.array([])
+    vs = np.concatenate(vels) if len(vels) else np.array([])
+    if len(rs) < 10 or float(np.std(vs)) == 0:
+        return {"n_steps": int(len(rs)), "pearson_r": None, "bins": [],
+                "verdict": "not enough variance to correlate"}
+    corr = float(np.corrcoef(rs, vs)[0, 1])
+    q = np.quantile(vs, [0.25, 0.5, 0.75])
+    bins = []
+    for lo, hi, lab in ((-np.inf, q[0], "slow"), (q[0], q[2], "mid"), (q[2], np.inf, "fast")):
+        m = (vs > lo) & (vs <= hi) if lo > -np.inf else (vs <= hi)
+        if m.sum():
+            bins.append({"label": lab, "mean_vx": float(vs[m].mean()),
+                         "mean_reward": float(rs[m].mean()), "n": int(m.sum())})
+    verdict = ("reward RISES with speed (speed-aligned at the step level)" if corr > 0.05 else
+               ("reward FALLS with speed (conservative shaping)" if corr < -0.05 else
+                "reward ~flat in speed (no step-level speed push)"))
+    return {"n_steps": int(len(rs)), "pearson_r": corr, "bins": bins, "verdict": verdict}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--submission", required=True)
@@ -269,22 +297,15 @@ def main() -> int:
     print(f"{len(episodes)} seeds, finished {len(fin)}/{len(episodes)}, falls {nfall}/{len(episodes)}\n")
 
     # PRIMARY: per-step reward vs forward velocity (pooled over all steps of all episodes)
-    rs = np.concatenate(per_steps)
-    vs = np.concatenate(vels)
-    if len(rs) >= 10 and np.std(vs) > 0:
-        corr = float(np.corrcoef(rs, vs)[0, 1])
-        q = np.quantile(vs, [0.25, 0.5, 0.75])
-        print(f"PER-STEP reward vs vx (n={len(rs)} steps): Pearson r = {corr:+.3f}")
-        print(f"  vx quartile bins (m/s): " + ", ".join(f"[{vs[vs <= q[0]].mean():.2f}]" if False else "" for _ in []))
-        for lo, hi, lab in ((-np.inf, q[0], "slow"), (q[0], q[2], "mid"), (q[2], np.inf, "fast")):
-            m = (vs > lo) & (vs <= hi) if lo > -np.inf else (vs <= hi)
-            if m.sum():
-                print(f"  {lab:>4} vx {vs[m].mean():+.2f} m/s -> mean reward/step {rs[m].mean():+8.2f} (n={m.sum()})")
-        verdict = "reward RISES with speed (speed-aligned at the step level)" if corr > 0.05 else (
-            "reward FALLS with speed (conservative shaping)" if corr < -0.05 else "reward ~flat in speed (no step-level speed push)")
-        print(f"  => {verdict}")
-    else:
+    al = per_step_speed_alignment(per_steps, vels)
+    if al["pearson_r"] is None:
         print("PER-STEP reward vs vx: not enough variance to correlate")
+    else:
+        print(f"PER-STEP reward vs vx (n={al['n_steps']} steps): Pearson r = {al['pearson_r']:+.3f}")
+        print("  vx quartile bins (m/s): ")
+        for b in al["bins"]:
+            print(f"  {b['label']:>4} vx {b['mean_vx']:+.2f} m/s -> mean reward/step {b['mean_reward']:+8.2f} (n={b['n']})")
+        print(f"  => {al['verdict']}")
 
     # SECONDARY: per-episode term breakdown
     print(f"\nPER-EPISODE reward terms (totals; {'finished' if fin else ''}):")

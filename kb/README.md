@@ -26,7 +26,7 @@
 
 ## 当前规模
 
-501 实体 / 422 关系；Claim 80、Observation 62、EvaluationRun 39、Hypothesis 20、Exclusion 4、Counterexample 4、EvidenceArtifact 44、Experiment 23、Scope 14、Decision 11、EvaluationProtocol 8、MetricResult 38（2026-12-10 validate 0 errors 29 warnings；29 条均为**source_ref 文件未被 git 跟踪**的告警＝gitignored 产物，与 E09 收口无关）。
+505 实体 / 427 关系；Claim 81、Observation 63、EvaluationRun 39、Hypothesis 20、Exclusion 4、Counterexample 4、EvidenceArtifact 45、Experiment 23、Scope 14、Decision 12、EvaluationProtocol 8、MetricResult 38（2026-12-10 validate 0 errors 29 warnings；29 条均为**source_ref 文件未被 git 跟踪**的告警＝gitignored 产物，与 E09 收口无关）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
@@ -43,7 +43,8 @@
 | [K55 (sprint E09 方向转向)](../duck-rl/kb/K55-sprint-e09-launch-dynamics-pivot-start-zone-bottleneck.md) | Sprint E09 方向转向：起步区是结构性速度瓶颈，launch 动力学 + reward 对齐是主 lever（12-10）。**注意**：本表的 `K55` 指 wheel 复审；sprint 链的 `K55` 在 `duck-rl/kb/`，编号跨目录重名 |
 | [K56](../duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md) | E09 起步时序干预 screen 收口（12-10）：终态 `NO_SIGNAL_IN_GRID`，8/8 调度全 DNF（干预先杀死步态），复核池未消费、无权重提交；首米杠杆仍未否证 |
 | [K57](K57-saucer-a6-official-record-2026-12-09.md) | Saucer a6 官方登顶 **65.86 rpm**（attempt `d3d1t889953h`，2026-12-09，#1 of 6，better than 92% of 25）：新工件（非 a5 重投）、双池门 PASS；但优势只在 best-12/24 截尾口径下成立，均分口径弱于 a5 |
-| [K58](K58-event-lever-map-retrospective-2026-12-10.md) | 逐赛事杠杆映射复盘（12-10）：Sprint/Wheel 未决杠杆（首米赤字 86%，**奖励反事实审计先行**再谈物理干预；Wheel 平衡角课程卡 P0）+ 全赛事已测/已结案表；§8 记增量咨询 R1 裁决（CONFIRM 3/REVISE 4）与我方三处协议错误修正（Spearman 符号、绝对→相对优势、二态→三态门禁）。综合既有 K 记录，不重挖文献 |
+| [K58](K58-event-lever-map-retrospective-2026-12-10.md) | 逐赛事杠杆映射复盘（12-10）：Sprint/Wheel 未决杠杆（首米赤字 86%，**奖励反事实审计先行**再谈物理干预；Wheel 平衡角课程卡 P0）+ 全赛事已测/已结案表；§8 记增量咨询 R1 裁决（CONFIRM 3/REVISE 4）与我方三处协议错误修正（Spearman 符号、绝对→相对优势、二态→三态门禁）。综合既有 K 记录，不重挖文献；§8.4 追记：spec v1 撤回，首跑结果见 K59 |
+| [K59](K59-sprint-reward-counterfactual-audit-first-run-2026-12-10.md) | 奖励反事实审计首跑（12-10，E09 Task 2/BLK-04）：3 臂 × 种子 8–15 = 24 次重放，逐步 reward-vs-vx 三臂一致为正（sn3 +0.197/A1 +0.193/B1 +0.197）、跨臂 H-R1-OBJECTIVE 0 反转/8 配对、H-R2 0 配对（三臂不跌倒⇒不可判定）；同时**撤回我方 spec v1**（重复实现仓库既有 Task 2 且测量轴更弱）与登记**探针 H-R1 在 clean 分层结构恒为 0** 的工具层缺陷 |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 

@@ -1,5 +1,17 @@
 # Sprint 奖励反事实审计 spec v1（预注册，冻结待审）
 
+> **追记 2026-12-10 · 本文件已撤回（WITHDRAWN），不得执行。**
+> 撤回理由：正典里早已存在该审计——冻结 plan `docs/plans/2026-12-10-e09-sprint-launch.md`
+> **Task 2（BLK-04）** 及其实现 `tools/e09_reward_probe.py`（commit `283b2ca`/`435e8b8`，
+> 7 个单测通过），**从未被执行**。本文件重复实现了它，且测量轴更弱：v1 的 episode 级
+> 跨轨迹 Spearman 对 sn3 注定是空结果（探针 docstring 已写明："sn3's episode finish times
+> span only ~2.28–2.35 s, so an episode-level return-vs-finish_time correlation has ~zero
+> variance and can only yield a null"）；探针的**逐步**对齐才是 PRIMARY。
+> 替代件与实测结果见 `kb/K59-sprint-reward-counterfactual-audit-first-run-2026-12-10.md`
+> + 证据包 `duck-rl/kb/evidence/e09-reward-audit-2026-12-10/`。
+> 本文件状态本就是 DRAFT（未批准执行）⇒ **无预算被消耗、无实验被作废**。
+> 下文正文保持原样，作为"当时怎么想"的留档，不作追改。
+
 日期：2026-12-10 · 状态：**DRAFT — 冻结待审，未批准执行** · 上游：`kb/K58-event-lever-map-retrospective-2026-12-10.md` §2.3①、`duck-rl/docs/lever-map-gpt-consult-packet-v1-2026-12-10.md` §2、裁决 `r29/gpt-verdicts/lever-map-consult-r1.md`（`ART:GPT-LEVERMAP-R1`）
 
 > 本文件是**修正版协议**：v1 咨询包里的协议被 GPT 判 REVISE，修正点全部来自该裁决（见 §7 变更表）。咨询包原文**保持逐字不动**（它是"已送达的产物"，不得回改）。
