@@ -30,6 +30,13 @@ Two rules make the write safe to trust:
     with a note naming both digests. Re-registering a reference after a human has
     re-checked it is a separate, explicit act.
 
+  * **A VERIFIED reference must not point at a missing git-TRACKED file.** `missing` is NOT
+    required to be 0: scratch artifacts under `.work/` are purged, and gitignored artifacts
+    are legitimately absent from a fresh clone. The invariant that can actually hold in
+    EVERY checkout is "no VERIFIED reference points at a git-tracked file that is missing",
+    and a dry run exits non-zero while that is violated. For the untracked artifacts the
+    check is the recorded sha256, not the presence of the file.
+
 Usage: python scripts/kb/refresh_refs.py [--dry]
 """
 from __future__ import annotations
@@ -165,6 +172,15 @@ def _refresh(s: dict, stats: dict, missing: list, drifted: list, eid: str,
     before_note = s.get(note_key)
     mine, others = resolve(path)
     if mine is None and not others:
+        if s.get("verification") == "VERIFIED" and path in tracked_paths():
+            # the record says "I checked this file", the checkout says "it is not there":
+            # a falsehood in the truth layer. Only a GIT-TRACKED file counts -- a tracked
+            # file is in every clone, so its absence is a defect of the checkout. A
+            # gitignored artifact is legitimately absent from a fresh clone; the reader
+            # checks it against the recorded sha256 instead (that is what the digest in
+            # the record is for).
+            stats["missing_verified"] += 1
+            stats.setdefault("missing_verified_items", []).append((eid, path))
         s["verification"] = "UNVERIFIED"
         s[note_key] = _set_note(before_note, note_text)
         if s.get(note_key) != before_note:
@@ -209,7 +225,7 @@ def _refresh(s: dict, stats: dict, missing: list, drifted: list, eid: str,
 
 def main() -> int:
     stats = {"verified": 0, "unchanged": 0, "missing": 0, "drifted": 0, "divergent": 0,
-             "notes_changed": 0}
+             "notes_changed": 0, "missing_verified": 0}
     missing: list[tuple[str, str]] = []
     drifted: list[tuple[str, str, str, str]] = []
     changed_files: dict[str, list] = {}
@@ -251,7 +267,16 @@ def main() -> int:
         for eid, path, recorded, current in drifted:
             print(f"     {eid}  ->  {path}  recorded {recorded[:12]}  current {current[:12]}")
     for eid, path, detail in stats.get("divergent_items", []):
-        print(f"     {eid}  ->  {path}  the copies in this repository's worktrees disagree: {detail}")
+        print(f"     {eid}  ->  {path}  the copies of this file in this repository's worktrees disagree: {detail}")
+    if stats["missing_verified"]:
+        print(f"  {'FAIL' if DRY else 'repaired'}: {stats['missing_verified']} reference(s) point at a "
+              "git-TRACKED file that is missing from this checkout while still marked VERIFIED"
+              + (" (a VERIFIED reference must not point at a missing tracked file)" if DRY
+                 else " (they are now UNVERIFIED with a note)"))
+        for eid, path in stats["missing_verified_items"]:
+            print(f"     {eid}  ->  {path}")
+    if DRY and stats["missing_verified"]:
+        return 1
     return 0
 
 

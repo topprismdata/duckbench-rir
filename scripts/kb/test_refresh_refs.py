@@ -32,6 +32,14 @@ MUTATION_HEAL = (
     '        s["sha256"] = digest\n',
 )
 MUTATION_SINGLE_ROOT = ("    for base in worktree_roots():", "    for base in [ROOT]:")
+MUTATION_GATE = (
+    '    if DRY and stats["missing_verified"]:\n        return 1\n',
+    '    if False:\n        return 1\n',
+)
+MUTATION_NO_TRACKED_EXEMPT = (
+    'if s.get("verification") == "VERIFIED" and path in tracked_paths():',
+    'if s.get("verification") == "VERIFIED":',
+)
 
 
 def sha256_bytes(b: bytes) -> str:
@@ -60,10 +68,17 @@ def write_rows(repo: pathlib.Path, rows: list[dict]) -> None:
         "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
 
 
-def run_script(repo: pathlib.Path, source: str = SOURCE) -> tuple[list[dict], str]:
+def run_raw(repo: pathlib.Path, source: str = SOURCE, dry: bool = False) -> subprocess.CompletedProcess:
+    """run the script in the throwaway repo and hand back the raw result (exit code included)"""
     (repo / "scripts/kb/refresh_refs.py").write_text(source, encoding="utf-8")
-    r = subprocess.run([sys.executable, str(repo / "scripts/kb/refresh_refs.py")],
-                       cwd=repo, capture_output=True, text=True)
+    args = [sys.executable, str(repo / "scripts/kb/refresh_refs.py")]
+    if dry:
+        args.append("--dry")
+    return subprocess.run(args, cwd=repo, capture_output=True, text=True)
+
+
+def run_script(repo: pathlib.Path, source: str = SOURCE) -> tuple[list[dict], str]:
+    r = run_raw(repo, source=source)
     assert r.returncode == 0, f"script failed: {r.stdout}\n{r.stderr}"
     rows = [json.loads(l) for l in
             (repo / "kb/data/knowledge.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -279,6 +294,81 @@ def case_tracked_paths_lists_only_git_tracked_files(tmp: pathlib.Path) -> bool:
             and "duck-rl/submissions/r35_x/policy.mlp.json" not in paths)
 
 
+def case_verified_reference_to_a_missing_file_fails_the_audit(tmp: pathlib.Path) -> bool:
+    """a VERIFIED reference to a missing git-TRACKED file must fail the audit
+
+    A tracked file is in every clone, so its absence is a defect of the checkout: the
+    record still says "I checked this file". The dry run exits non-zero while that is
+    violated; a write run downgrades the record to UNVERIFIED with a note.
+    """
+    repo = build_repo(tmp)
+    tracked = repo / "duck-rl/duck_rl/env.py"
+    tracked.parent.mkdir(parents=True, exist_ok=True)
+    tracked.write_bytes(b"# tracked content\n")
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "add env.py")
+    tracked.unlink()                      # deleted from the worktree, still in the index
+    write_rows(repo, [{"id": "OBS:x", "type": "Observation", "source_refs": [
+        {"kind": "REPOSITORY_FILE", "path": "duck-rl/duck_rl/env.py", "verification": "VERIFIED"}]}])
+    dry = run_raw(repo, dry=True)
+    ok_dry = dry.returncode != 0 and "VERIFIED" in dry.stdout
+    write = run_raw(repo)
+    rows = [json.loads(l) for l in
+            (repo / "kb/data/knowledge.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    s = rows[0]["source_refs"][0]
+    ok_write = (write.returncode == 0
+                and s["verification"] == "UNVERIFIED"
+                and "not present" in (s.get("note") or ""))
+    return ok_dry and ok_write
+
+
+def case_verified_reference_to_an_untracked_artifact_does_not_fail_the_audit(
+        tmp: pathlib.Path) -> bool:
+    """a VERIFIED reference to a gitignored artifact absent from the checkout must NOT fail
+
+    This is the fresh-clone case the SOP recipe addresses: the 29 artifacts under
+    duck-rl/submissions/ and duck-rl/home/ are in the maintainer's gitignored store, not
+    in a clone. Their absence is a property of the checkout, not a defect -- the reader
+    checks them against the recorded sha256. Gating on them would make the documented
+    recipe exit non-zero for every reader.
+    """
+    repo = build_repo(tmp)
+    write_rows(repo, [{"id": "OBS:x", "type": "Observation", "source_refs": [
+        {"kind": "REPOSITORY_FILE", "path": "duck-rl/submissions/r35_x/policy.mlp.json",
+         "sha256": sha256_bytes(b'{"policy": 1}\n'), "verification": "VERIFIED"}]}])
+    dry = run_raw(repo, dry=True)
+    rows = [json.loads(l) for l in
+            (repo / "kb/data/knowledge.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    s = rows[0]["source_refs"][0]
+    return (dry.returncode == 0
+            and "missing: 1" in dry.stdout       # it is still reported
+            and s["verification"] == "VERIFIED"  # and the recorded digest is kept
+            and s["sha256"] == sha256_bytes(b'{"policy": 1}\n'))
+
+
+def case_mutation_no_tracked_exempt_is_killed(tmp: pathlib.Path) -> bool:
+    """removing the tracked-file exemption (untracked artifacts gate the audit too) must change it"""
+    assert MUTATION_NO_TRACKED_EXEMPT[0] in SOURCE, "mutation anchor D missing from the script"
+    repo = build_repo(tmp)
+    write_rows(repo, [{"id": "OBS:x", "type": "Observation", "source_refs": [
+        {"kind": "REPOSITORY_FILE", "path": "duck-rl/submissions/r35_x/policy.mlp.json",
+         "sha256": sha256_bytes(b'{"policy": 1}\n'), "verification": "VERIFIED"}]}])
+    r = run_raw(repo, source=SOURCE.replace(*MUTATION_NO_TRACKED_EXEMPT), dry=True)
+    # the mutated script gates the gitignored artifact too -> the fresh-clone recipe breaks
+    return r.returncode != 0
+
+
+def case_mutation_gate_is_killed(tmp: pathlib.Path) -> bool:
+    """removing the gate (a VERIFIED reference to a missing file no longer fails) must change it"""
+    assert MUTATION_GATE[0] in SOURCE, "mutation anchor C missing from the script"
+    repo = build_repo(tmp)
+    write_rows(repo, [{"id": "OBS:x", "type": "Observation", "source_refs": [
+        {"kind": "REPOSITORY_FILE", "path": "duck-rl/gone.json", "verification": "VERIFIED"}]}])
+    r = run_raw(repo, source=SOURCE.replace(*MUTATION_GATE), dry=True)
+    # the mutated script no longer fails the audit -> the correct behaviour is gone
+    return r.returncode == 0
+
+
 CASES = [
     ("a file in a sibling worktree is found", case_sibling_worktree),
     ("the current checkout's copy wins over a differing sibling copy", case_current_checkout_wins),
@@ -292,6 +382,13 @@ CASES = [
     ("the tracked-file set holds only what git tracks", case_tracked_paths_lists_only_git_tracked_files),
     ("mutation: silently healing the drift is killed", case_mutation_heal_is_killed),
     ("mutation: resolving only the current root is killed", case_mutation_single_root_is_killed),
+    ("a VERIFIED reference to a missing tracked file fails the audit",
+     case_verified_reference_to_a_missing_file_fails_the_audit),
+    ("a VERIFIED reference to an untracked artifact does not fail the audit",
+     case_verified_reference_to_an_untracked_artifact_does_not_fail_the_audit),
+    ("mutation: removing the missing-file gate is killed", case_mutation_gate_is_killed),
+    ("mutation: dropping the tracked-file exemption is killed",
+     case_mutation_no_tracked_exempt_is_killed),
 ]
 
 
