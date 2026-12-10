@@ -17,6 +17,12 @@
 | 榜 #2 | @quacker-yyc 65.45 rpm（attempt `wo3irn6n1phs`，better than 88% of 25 attempts） |
 
 同一工件的重复提交 `2uhyzi9x4z92` 与前一条平局，按早提交者胜 ⇒ 落榜（not on board）。
+
+**榜位轨迹（不要压平成"一直是 #1"）**：a5 = 65.36 rpm 于 2026-12-04 登顶（K43，rank 1 of 6）；
+其后 @quacker-yyc 交 65.45 rpm（`wo3irn6n1phs`）夺回 #1 —— 本仓自己的 a6 运行手册在 2026-12-08
+把 "board leader quacker-yyc 65.45" 当作当时的榜首 ⇒ **本账号从 12-08 到 12-09 处于 #2**；
+a6 = 65.86 rpm 于 2026-12-09 重新夺回 #1 并刷新记录。⇒ 净变化是 **65.36 → 65.86 rpm**，
+但中间有过一次易主，不是连续在榜。
 `kb/PLAN.md` 的 Sprint / Wheel 行也补了 live 口径：名次是**提交时**的名次（Sprint 当时 11 个
 attempts，现 84 个，我的提交优于其中 45%；Wheel 优于 12 个中的 16%），当前记录分别是
 2.17 s @quacker-yyc 与 4.53 s @quacker-yyc。
