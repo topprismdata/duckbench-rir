@@ -88,3 +88,17 @@ modified-physics 臂。
    (ii) 跌倒落在**起步区 / 加速区 / cruise 区**还是 **finish 区**？
    这两问决定 H-R2 到底能不能用 OBJECTIVE 口径做。**若答案为否**，H-R2 就按冻结 plan 记为
    `UNRESOLVED`，并作为**已知缺口**写进首米物理干预的前置条件——**而不是继续找样本**。
+
+### 5.1 追记（2026-12-10，标签错误的根因）：本仓 docstring 的分区轴曾是过期的
+
+本文最初把该跌倒标为 **cruise 区**。**根因不是读错，而是本仓自己的文档过期**：
+`duck-rl/tools/m0_replay.py` 的模块 docstring 原写 "0-1 m start, 1-2 m accel, **2-4.5 m cruise,
+4.5-bar m finish**"，而**代码**里的 `ZONES = [(0,1),(1,2),(2,3.5),(3.5,None)]`（与
+`zone_splits` 的 bounds `[1.0, 2.0, 3.5, bar]` 一致）把 **3.5 m** 定为 cruise/finish 的分界
+⇒ 3.589 m 落在 **finish** 区。按 docstring 的旧轴读，会把同一条记录读成 cruise。
+
+已更正该 docstring（与代码对齐），并在同处写明"**代码为准**"；分区标签统一由
+`m0_replay.zone_at()` 按 `ZONES` 判定，越界返回 `unknown`。
+
+**可复用教训**：**不要按邻近推断分区，也不要照抄文档里的轴——以代码里的轴为准**；
+文档与代码冲突时，先怀疑文档（本仓这次就是文档过期）。

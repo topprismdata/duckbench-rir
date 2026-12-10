@@ -4,7 +4,10 @@ training env (same MuJoCo physics as TS, full per-step telemetry) and print wher
 Per episode it records: t, trunk x/y, up32, metric (TS UprightWindowMax mirror), dmetric, dist (raw
 projected progress), fell, finish_t, atlim (leg servo current-limit saturation), copper (leg I2R loss, W),
 mech (leg positive mechanical power, W). Aggregates over seeds:
-  - split times at the four review zones (0-1 m start, 1-2 m accel, 2-4.5 m cruise, 4.5-bar m finish)
+  - split times at the four review zones (0-1 m start, 1-2 m accel, 2-3.5 m cruise, 3.5-bar m
+    finish). The boundaries come from ZONES below and from zone_splits' bounds [1.0, 2.0, 3.5,
+    bar]; the CODE is authoritative and this list used to say "2-4.5 m cruise, 4.5-bar m finish",
+    which contradicted it and mislabelled a fall recorded at 3.589 m as cruise (it is finish).
   - mean vx per zone (dmetric/dt between zone boundaries)
   - fall events with t and position (F0 window extraction)
   - upright-window stall: metric progress lost while tilt >= 32 deg
