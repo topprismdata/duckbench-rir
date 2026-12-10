@@ -22,7 +22,9 @@ This script is that check. It verifies:
   7. the KB index counts against the ledger (the count in `kb/README.md` must be the real one);
   8. the three change groups of the closeout: the new and modified groups must together be
      exactly the set of files this campaign changed (so an under-reported group fails), the
-     untouched group must be disjoint from it, and its bytes must still equal `HEAD`'s.
+     untouched group must be disjoint from it, and its bytes must still equal `HEAD`'s;
+  9. that the derived products are strict JSON -- readable by a parser that rejects a
+     non-finite float -- so a future re-emit cannot silently reintroduce a bare NaN.
 
 Exit 0 = every check passed. Usage: python tools/e09_closeout_selfcheck.py
 """
@@ -55,6 +57,23 @@ REQUIRED_CLAIMS = {
 # The telemetry that was visible in the run console but never archived. Neither record may cite
 # it as a measurement.
 FORBIDDEN_FACTS = ("up32", "upright", "0.48 m", "0.03 m")
+
+# The derived products (the re-score, the closeout facts, the reconciliation, the reproduction
+# proof and the verdict) must be readable by a strict JSON parser -- JSON.parse, Go, Rust all
+# reject a non-finite float, which Python's json writes as a bare NaN. The producers' own outputs
+# (screen_evidence.json, golden/*_m0.json) keep their bare NaN on purpose: within the episode
+# budget they cannot be regenerated, and rewriting them would destroy the only verbatim copy.
+DERIVED_PRODUCTS = ("screen_evidence_v2_scored.json", "closeout.json",
+                    "baseline_reconciliation.json", "reproof.json", "screen_verdict.json")
+
+
+def _strict_json(path: Path) -> tuple[bool, str]:
+    """is this file strict JSON?  (a non-finite float makes the round trip raise)"""
+    try:
+        json.dumps(json.loads(path.read_text(encoding="utf-8")), allow_nan=False)
+    except ValueError as exc:
+        return False, str(exc)
+    return True, ""
 
 GROUP_SECTIONS = {
     "new": "### 7.1 新建组",
@@ -338,6 +357,11 @@ def main(doc_text=None):
               not (untouched & changed), str(sorted(untouched & changed)))
         for rel in untouched:
             check(f"untouched file still equals HEAD: {rel}", rel not in changed)
+
+    # 9. the derived products are strict JSON
+    for name in DERIVED_PRODUCTS:
+        ok, detail = _strict_json(PKG / name)
+        check(f"{name} is strict JSON (no non-finite float)", ok, detail)
 
     failed = [(n, d) for n, ok, d in checks if not ok]
     for name, ok, detail in checks:

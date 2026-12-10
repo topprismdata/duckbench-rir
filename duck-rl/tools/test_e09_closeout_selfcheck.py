@@ -8,6 +8,7 @@ prove it actually rejects a wrong claim.
 import contextlib
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,6 +54,41 @@ class TestCloseoutSelfcheck(unittest.TestCase):
             rc = sc.main(mutated)
         self.assertEqual(rc, 1)
         self.assertIn("every required claim id is in the table", buf.getvalue())
+
+    def test_a_non_finite_float_makes_a_derived_product_not_strict_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "x.json"
+            p.write_text('{"a": NaN}', encoding="utf-8")
+            ok, detail = sc._strict_json(p)
+        self.assertFalse(ok)
+        self.assertIn("Out of range float values", detail)
+
+    def test_the_word_nan_inside_a_string_is_strict_json(self):
+        """the re-score's scoring description contains the word NaN -- a substring test
+        would reject a perfectly valid file"""
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "x.json"
+            p.write_text('{"scoring": "a DNF counts as NaN seconds"}', encoding="utf-8")
+            ok, detail = sc._strict_json(p)
+        self.assertTrue(ok, detail)
+
+    def test_the_strict_json_gate_has_teeth(self):
+        """neutering the gate (always true) must change its verdict on a NaN file"""
+        import importlib.util
+        src = (HERE / "e09_closeout_selfcheck.py").read_text(encoding="utf-8")
+        needle = '    except ValueError as exc:\n        return False, str(exc)'
+        self.assertIn(needle, src, "the mutation anchor is missing from the gate")
+        mutated = src.replace(needle, '    except ValueError as exc:\n        return True, ""')
+        with tempfile.TemporaryDirectory() as tmp:
+            mod_path = Path(tmp) / "mutated_selfcheck.py"
+            mod_path.write_text(mutated, encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("mutated_selfcheck", mod_path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            bad = Path(tmp) / "bad.json"
+            bad.write_text('{"a": NaN}', encoding="utf-8")
+            ok, _ = mod._strict_json(bad)
+        self.assertTrue(ok, "the mutated gate still rejects the NaN -- the mutation did not apply")
 
 
 if __name__ == "__main__":
