@@ -244,7 +244,7 @@ PY=duck-rl/.venv/Scripts/python.exe
 $PY scripts/kb/validate.py                 # 账本校验：期望 0 errors
 $PY scripts/kb/query.py support CLM:K26:03 # 结论 → 证据 → 文件
 $PY scripts/rl/test_budget_gates.py        # 8 个变异体必须全被拦
-$PY scripts/kb/refresh_refs.py --dry       # 引用真伪审计：新克隆里 missing 不为 0 属正常（gitignored 产物不在公开克隆里，.work 临时产物已清理）；不变式 = 无 VERIFIED 引用指向 git 跟踪的文件（违例非零退出）；gitignored 产物需自取后按 kb/data/*.jsonl 的 sha256 核对
+$PY scripts/kb/refresh_refs.py --dry       # 引用真伪审计：新克隆里 missing 不为 0 属正常（gitignored 产物不在公开克隆里，.work 临时产物已清理；notes rewritten = 写入模式会补的备注数，属检出属性）；不变式 = 无 VERIFIED 引用指向 git 跟踪的文件（违例非零退出）；gitignored 产物需自取后按 kb/data/*.jsonl 的 sha256 核对
 $PY .work/tail_risk_report.py .work/gate_omp_st_s2c_8_71.json   # 全分布，不只 best-half
 $PY scripts/kb/verify_citations.py          # 需要网络：出处核实
 ```
