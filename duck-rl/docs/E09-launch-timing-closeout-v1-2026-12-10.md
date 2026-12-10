@@ -127,6 +127,24 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | 4 | 过程提醒（上一轮空转） | 过时 | CLI 已写/测/提交/跑通，两条硬约束均守 |
 | 5 | A1/B1 身份与路径 | 与本仓结论一致；路径已处理 | 补三臂政策 sha256 身份绑定 + 24/24 对账归档 |
 
+### 6.1 追记 2026-12-10（收尾自查发现的 repo-wide 文档过期验收式）
+
+`papers/methodology-sop.md` §12 的复现清单写着「`refresh_refs.py --dry` ⇒ missing 应为 0」。
+该式**已不可达**：12 条 `.work/` 临时产物被清理后确实不在仓库里，其记录早已是 UNVERIFIED +
+显式备注（这是诚实状态，不是缺陷）。把过期验收式留在权威文档里，等于宣称一条永远为假的门。
+
+可达的不变式必须**在任何检出里都成立**，包括 §12 面向的**新克隆**：那里 29 条 gitignored
+产物同样不存在（公开克隆里没有），而它们在 KB 里仍是 VERIFIED ⇒「没有 VERIFIED 引用指向缺失
+文件」在新克隆里为假 ⇒ 照它写门会让**每个读者**的复现配方非零退出。本轮实测：新克隆里 41 条
+引用无处可寻，其中 29 条 VERIFIED、**0 条是 git 跟踪的文件**（全部是 gitignored 产物）。
+
+因此不变式取**跟踪文件**这一侧：**没有 VERIFIED 引用指向一个缺失的 git 跟踪文件**（跟踪文件
+在每个克隆里都在，缺失即检出损坏）。`scripts/kb/refresh_refs.py` 的门据此只对 git 跟踪路径
+计数：dry 模式违例**非零退出**（写模式把该记录降级为 UNVERIFIED + 备注）；gitignored 产物
+仍被逐条列出，其核对方式是**登记的 sha256**（需先取到产物），而不是「文件在不在」。
+配 2 个新用例 + 1 个重写的用例，变异检验共 4 个（移除门、去掉跟踪豁免，均被杀）。
+文档那一行随本次改动更新；**文档正文语义未动**，只改这一行验收式。
+
 ## 7. 本轮改动三组（逐组可核；对照 = 本分支 `HEAD`）
 
 ### 7.1 新建组（本轮新增，已入库）
@@ -142,7 +160,7 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/kb/evidence/e09-launch-timing-2026-12-10/**` | 证据包（11 个文件，含 `MANIFEST.sha256`） |
 | `duck-rl/docs/E09-launch-timing-closeout-v1-2026-12-10.md` | 本文件 |
 | `duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md` | KB 条目 |
-| `scripts/kb/test_refresh_refs.py` | 追记 2026-12-10：KB 引用刷新器的测试（worktree 感知解析、哈希漂移不静默愈合、既有 note 不被 churn；含 2 个变异检验）——repo-wide KB 工具，非 E09 战役产物 |
+| `scripts/kb/test_refresh_refs.py` | 追记 2026-12-10：KB 引用刷新器的测试（worktree 感知解析、哈希漂移不静默愈合、既有 note 不被 churn；含 2 个变异检验）——repo-wide KB 工具，非 E09 战役产物；追记 2026-12-10（第二轮）：+2 用例（缺失的 **git 跟踪** 文件而记录仍 VERIFIED ⇒ dry 非零退出；gitignored 产物缺失 ⇒ **不**失败但仍被逐条列出），变异检验共 4 个（移除门、去掉跟踪豁免，均被杀） |
 
 ### 7.2 修改组（本轮改动既有字节）
 
@@ -155,8 +173,9 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/data/relations.jsonl` | 本次收口的关系边 |
 | `kb/README.md` | K 索引（补 K55-sprint 与 K56 两行）+ 真实实体/关系计数 |
 | `kb/PLAN.md` | Sprint 决定行（E09 screen 终态） |
-| `scripts/kb/refresh_refs.py` | 追记 2026-12-10：引用解析改为 **worktree 感知**（此前只查当前工作树，把主检出里存在的 29 条 gitignored 引用误判为缺失）；哈希漂移改为记 UNVERIFIED 并保留原摘要，**不再静默覆盖**——repo-wide KB 工具，非 E09 战役产物 |
-| `scripts/kb/validate.py` | 追记 2026-12-10：同上——"source_ref path missing" 告警改为 worktree 感知（29 条误报清零）；无其它行为改动 |
+| `scripts/kb/refresh_refs.py` | 追记 2026-12-10：引用解析改为 **worktree 感知**（此前只查当前工作树，把主检出里存在的 29 条 gitignored 引用误判为缺失）；哈希漂移改为记 UNVERIFIED 并保留原摘要，**不再静默覆盖**——repo-wide KB 工具，非 E09 战役产物；追记 2026-12-10（第二轮）：新增 `missing_verified` 计数与门——可达不变式取**跟踪文件**一侧：「无 VERIFIED 引用指向一个缺失的 **git 跟踪** 文件」由 dry 模式**非零退出**强制（写模式降级为 UNVERIFIED + 备注）；gitignored 产物在新克隆里合法缺席（核对方式是登记的 sha256），不进计数 |
+| `scripts/kb/validate.py` | 追记 2026-12-10：同上——"source_ref path missing" 告警改为 worktree 感知（29 条误报清零）；无其它行为改动；追记 2026-12-10（第二轮）：新增第二类告警「not tracked by git … verify it against the recorded sha256」——**告警数仍是 29，不是 0**（信号没被"改检测器"消掉），措辞给出核对方式 |
+| `papers/methodology-sop.md` | 追记 2026-12-10（第二轮）：§12 复现清单里「`refresh_refs.py --dry` ⇒ missing 应为 0」是**过期验收式**（12 条 `.work/` 临时产物已清理，其记录早已 UNVERIFIED + 备注）⇒ 改为**新克隆的期望结果 + 任何检出都成立的不变式**「无 VERIFIED 引用指向缺失的 git 跟踪文件」（违例非零退出），并写明 gitignored 产物按登记的 sha256 核对；**正文语义未动**，只改这一行验收式——repo-wide 文档，非 E09 战役产物 |
 
 ### 7.3 完全未触碰组（字节未动，与 `HEAD` 逐字节相同）
 
