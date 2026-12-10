@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
 import numpy as np  # noqa: E402
+import mujoco  # noqa: E402
 
 import train  # noqa: E402
 from duck_rl.duel import load_runner  # noqa: E402
@@ -47,8 +48,20 @@ def parse_seeds(text: str) -> list[int]:
     return out
 
 
-def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0) -> dict:
+def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0,
+               on_transition=None, on_substep=None) -> dict:
+    """Replay one seed with full per-step telemetry. Optional read-only instrumentation hooks
+    (design v2 Task 1 / BLK-03): on_transition(st, term, trunc) after every 50-Hz tick;
+    on_substep(model, data) after every physics substep of the stock loop. A fused env hides
+    substeps, so on_substep on one is refused (ValueError). Hooks must not mutate env state:
+    the recorded fields are identical with or without them."""
     env = make_env(env_cfg, seed)
+    world = getattr(env, "world", env)  # DuelEnv: the inner world owns the substep loop; solo: env itself
+    if on_substep is not None:
+        if getattr(world, "_fused", None) is not None:
+            raise ValueError("on_substep needs the stock substep loop; a fused env (duck_rl/fused.py) "
+                             "hides the substeps — build it with fused=False")
+        world._substep_hook = on_substep
     obs, _ = env.reset()
     if scale_cur != 1.0:
         # torque ablation: widen the firmware current limit P[5]. Must be applied AFTER reset — reset does
@@ -62,6 +75,8 @@ def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0)
         runner.run(obs, act)
         obs, _, st, term, trunc = env.step(act.copy())
         k += 1
+        if on_transition is not None:
+            on_transition(st, term, trunc)
         rows.append((
             k * DT,
             float(st[cols["x"]]), float(st[cols["y"]]),
@@ -84,6 +99,57 @@ def replay_one(env_cfg, runner, cols, fell_i, seed: int, scale_cur: float = 1.0)
             "metric": a[:, 4], "dmetric": a[:, 5], "dist": a[:, 6], "fell": a[:, 7],
             "finish_t": a[:, 8], "atlim": a[:, 9], "copper": a[:, 10], "mech": a[:, 11],
             "height": a[:, 12], "vz": a[:, 13], "vy": a[:, 14], "n": len(rows)}
+
+
+def duck_contact_forces(model, data, duck_bodyids):
+    """World-frame contact forces acting on the duck's bodies (design v2 Task 1 / R5 §5.1).
+
+    One dict per external contact of a duck body: {duck_body, env_body, geom1, geom2, force, pos,
+    frame}. `force` is the world-frame force ACTING ON THE DUCK BODY: mj_contactForce gives the
+    contact-frame force f (result[:3]); with R = data.contact[i].frame.reshape(3, 3), R.T @ f is
+    the world force on the geom2 body, and the geom1 body gets the negation (calibrated on
+    MuJoCo 3.14.0: a resting ball's contact reads +m*g on the ball side; see
+    tools/test_e09_launch_replay.py). Duck-duck internal self-contacts (both sides duck) and
+    duck-free pairs are excluded; there is no geom-type filtering — every external contact of a
+    duck body counts, non-foot contacts included.
+    """
+    duck_bodyids = {int(b) for b in duck_bodyids}
+    out = []
+    res = np.zeros(6)
+    for i in range(data.ncon):
+        c = data.contact[i]
+        g1, g2 = int(c.geom1), int(c.geom2)
+        b1, b2 = int(model.geom_bodyid[g1]), int(model.geom_bodyid[g2])
+        duck_is_g2, duck_is_g1 = b2 in duck_bodyids, b1 in duck_bodyids
+        if duck_is_g2 == duck_is_g1:  # both duck (internal self-contact) or neither (env-env)
+            continue
+        mujoco.mj_contactForce(model, data, i, res)
+        f = np.asarray(c.frame).reshape(3, 3).T @ res[:3]
+        if duck_is_g1:
+            f = -f  # the pair force acts on geom2; the duck side gets the negation
+        out.append({"duck_body": b2 if duck_is_g2 else b1,
+                    "env_body": b1 if duck_is_g2 else b2,
+                    "geom1": g1, "geom2": g2, "force": f,
+                    "pos": np.asarray(c.pos).copy(),
+                    "frame": np.asarray(c.frame).reshape(3, 3).copy()})
+    return out
+
+
+def first_meter_bracket(rec: dict, bar: float) -> dict:
+    """The tick pair bracketing the first crossing of `bar` metres — the original first-meter
+    criterion kept verbatim (design v2 Task 1). prev = the last tick below the bar, cross = the
+    first tick at/above it; t_at = cross's time."""
+    metric, t = rec["metric"], rec["t"]
+    hit = metric >= bar
+    if not hit.any():
+        raise ValueError(f"metric never reached {bar} m in {rec['n']} ticks")
+    i = int(np.argmax(hit))
+    if i == 0:
+        raise ValueError("metric already >= bar at the first tick: no crossing bracket in this episode")
+    return {"i": i,
+            "prev": {"metric": float(metric[i - 1]), "t": float(t[i - 1])},
+            "cross": {"metric": float(metric[i]), "t": float(t[i])},
+            "t_at": float(t[i])}
 
 
 def zone_splits(rec: dict, bar: float) -> dict:

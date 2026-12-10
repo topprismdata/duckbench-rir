@@ -373,6 +373,10 @@ class ChallengeEnv(FastDuckEnv):
         if fused:
             from .fused import solo_tick
             self._fused = solo_tick(self)
+        # per-substep observer for replay instrumentation (tools/m0_replay.py): called as
+        # hook(model, data) after each mujoco.mj_step of the stock loop in _step1; None = stock
+        # behavior. The fused kernel hides substeps, so replay_one refuses observers on fused envs.
+        self._substep_hook = None
         # the Challenge's runtime mechanics (duck_rl/movers.py; None: the old code path) and program mode (module doc)
         self.mech = make_mechanics(info, m)
         self.hit_t, self.hit_why, self._succeeded = None, None, False
@@ -771,6 +775,8 @@ class ChallengeEnv(FastDuckEnv):
                 bam.before_substep(dd)
                 _effort(acc, bam.prev_torque, dd.qvel, LEGS, self._vadr_legs, tlim)
                 mujoco.mj_step(m, dd)
+                if self._substep_hook is not None:
+                    self._substep_hook(m, dd)  # read-only contract: the observer must not mutate state
                 if check_out and self.t_out is None and dd.ncon and _floor_touch(dd.contact.geom, dd.ncon, self.floor, self.duck_mask):
                     self.t_out = t_tick + s * DT / duck.decimation  # the contacts of the state this substep started from
         nsub = duck.decimation
