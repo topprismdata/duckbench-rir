@@ -175,17 +175,19 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/tools/e09_reward_audit_three_arm.py` | 追记 2026-12-10：**三臂奖励审计合并层**（新增）——复用既有 Task 2 探针的 `score_reward`/`analyze_contrast`/`per_step_speed_alignment`，补它缺的一层：同 seed 配对只存在于**跨臂**（一个策略 ⇒ 每 seed 一条轨迹 ⇒ 单臂 H-R1 配对数恒为 0）；另按 plan 措辞直接计算 `hr1_objective_inversions` 并与工具自身 H-R1 **并列**报告（未改冻结 plan 的实现）；跨臂打分的 `REWARD_PARAMS` 一致性**不一致即 fail-closed**。**审计工具，非 E09 战役产物** |
 | `duck-rl/tools/test_e09_reward_audit_three_arm.py` | 追记 2026-12-10：合并层单测（8 例）——三臂共享一份 `REWARD_PARAMS`（跨臂不变式）、不一致即失败、单臂 0 配对而合并后 C(3,2) 配对、DNF 不进 H-R1、H-R1-OBJECTIVE 能计到反转、**工具自身 H-R1 在 clean 分层结构恒为 0**（与冻结 plan 措辞不一致 ⇒ 并列报告）、抽出的逐步对齐函数与原内联计算逐位相同、零方差返回 `None` 而非假相关。**审计工具测试，非 E09 战役产物** |
 | `duck-rl/kb/evidence/e09-reward-audit-2026-12-10/**` | 追记 2026-12-10：**奖励反事实审计证据包**（README + three-arm.json + provenance.json + MANIFEST.sha256）——E09 Task 2（BLK-04）**首跑**：3 臂 × 种子 8–15 = 24 次重放、0 训练步、未动权重、未提交、非官方计分口径；逐步 reward-vs-vx 三臂一致为正（sn3 +0.197 / A1 +0.193 / B1 +0.197）；跨臂 H-R1-OBJECTIVE **0 反转 / 8 配对**；H-R2 **0 配对**（三臂不跌倒 ⇒ 不可判定）。**审计证据包，非 E09 战役产物** |
-| `kb/K59-sprint-reward-counterfactual-audit-first-run-2026-12-10.md` | 追记 2026-12-10：**奖励反事实审计首跑记录**——含「正典里早有该审计（plan Task 2 + 已提交探针，从未执行）」的事件登记、我方 spec v1 的**撤回**（重复实现 + 测量轴更弱）、探针 H-R1 在 clean 分层结构恒为 0 的工具层缺陷、结论边界（能说/不能说）与下一步。**KB 条目，非 E09 战役产物** |
+| `kb/K59-sprint-reward-counterfactual-audit-first-run-2026-12-10.md` | 追记 2026-12-10：**奖励反事实审计首跑记录**——含「正典里早有该审计（plan Task 2 + 已提交探针，从未执行）」的事件登记、我方 spec v1 的**撤回**（重复实现 + 测量轴更弱）、探针 H-R1 在 clean 分层结构恒为 0 的工具层缺陷、结论边界（能说/不能说）与下一步。追记 2026-12-10（第二轮）：§6 记咨询 R2 裁决（CONFIRM 1/REVISE 3）与**有条件放行**、H-R2 待冻结判据（D1–D3）。**KB 条目，非 E09 战役产物** |
+| `r29/lever-map-consult-r2-brief.md` | 追记 2026-12-10：**增量咨询 R2 简报**（4 问 + §0 边界）——问的是**实测结果**而非协议：(a) 工具 H-R1 语义缺陷是否成立、plan 措辞的正确问题是什么；(b) 这批实测是否足以放行首米物理干预；(c) H-R2 不造数据的取证路径；(d) H-R2 可预注册统计判据；附件为实测原始输出 `three-arm.json`。**咨询简报，非 E09 战役产物** |
+| `r29/gpt-verdicts/lever-map-consult-r2.md` | 追记 2026-12-10：**GPT 增量咨询 R2 裁决原文**（`ART:GPT-LEVERMAP-R2`，sha256 `e1634f9f1b6827ae6395d3db6ea1c3007d3b0991b862f6f7d37199b82c9f6f93`，会话 `chatgpt.com/c/6b1aa990-811c-83e9-8469-5141df9696ca`，1 条 assistant 消息 `finished_successfully`，15040 字符）——**CONFIRM 1 / REVISE 3 / FALSIFY 0**；(a) 工具缺陷**结构性成立**（"检测器对目标缺陷结构性失明，增加种子不能修复"）；(b) **有条件放行**限定性首米诊断，但**不足以关闭奖励机制审计**（8 配对 + 零跌倒覆盖）；(c) H-R2 取证**优先复用既有历史跌倒资产**，**禁止结果导向采样**；(d) 待冻结工程判据（40 有效独立配对、95% Clopper–Pearson 精确 CI、10% 实质性反转阈值）。等级 `CROSS_MODEL_CHALLENGED`。**咨询裁决产物，非 E09 战役产物** |
 
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
 |---|---|
 | `duck-rl/tools/e09_launch_timing.py` | 抽出单一 DNF 判据 `is_dnf()`（消除打分与记录标志各写一份的漂移风险） |
-| `kb/data/knowledge.jsonl` | 本次收口的 KG 记录（Scope/Protocol/Hypothesis/Claim/Counterexample/Exclusion/Decision/Artifact）；追记 2026-12-10：+3 条 Saucer a6 补登记（`ATT:saucer:r37_saucer_a6`、`LB:saucer:2026-12-10`、`CLM:saucer:a6-official-record`） |
+| `kb/data/knowledge.jsonl` | 本次收口的 KG 记录（Scope/Protocol/Hypothesis/Claim/Counterexample/Exclusion/Decision/Artifact）；追记 2026-12-10（第二轮）：+2 条（`ART:GPT-LEVERMAP-R2`、`DEC:lever-map:audit-r2-disposition`）；追记 2026-12-10：+3 条 Saucer a6 补登记（`ATT:saucer:r37_saucer_a6`、`LB:saucer:2026-12-10`、`CLM:saucer:a6-official-record`） |
 | `kb/data/experiments.jsonl` | `EXP:e09:launch-timing` |
 | `kb/data/evaluations.jsonl` | `EV:e09:launch-timing:screen` 与两个 `RES:` |
-| `kb/data/relations.jsonl` | 本次收口的关系边；追记 2026-12-10：+2 条（a6 的 ATT/LB ⇒ CLM） |
+| `kb/data/relations.jsonl` | 本次收口的关系边；追记 2026-12-10（第二轮）：+2 条（R2 裁决 EVALUATED_ON；R2 处置 REVISES 首跑处置）；追记 2026-12-10：+2 条（a6 的 ATT/LB ⇒ CLM） |
 | `kb/README.md` | K 索引（补 K55-sprint 与 K56 两行）+ 真实实体/关系计数；追记 2026-12-10：+K57 索引行、计数随补登记更新、29 条告警的类别措辞更正（**未被 git 跟踪** ≠ 路径缺失）；追记 2026-12-10（第二轮）：+K58 索引行（含咨询 R1 与 spec v1 撤回说明）、**+K59 索引行**（奖励反事实审计首跑 + 工具语义缺陷 + spec v1 撤回）、计数随补登记更新至 505 实体 / 427 关系 |
 | `duck-rl/tools/e09_reward_probe.py` | 追记 2026-12-10：Task 2 探针**仅抽取一个纯函数** `per_step_speed_alignment()`（原内联计算，主流程**输出不变**、既有 7 个单测仍绿）——供三臂合并层复用同一份逐步统计实现，避免出现第二份口径。**既有工具的最小改动，非 E09 战役产物** |
 | `kb/PLAN.md` | Sprint 决定行（E09 screen 终态）；追记 2026-12-10：四行**live 榜位**按 2026-12-10 核对更正（Saucer a6 65.86 rpm 榜 #1 取代 a5 的「曾第 1 现第 2」；Sprint/Wheel 的名次改为**提交时**口径 + live 百分位，并写明当前记录持有者） |
