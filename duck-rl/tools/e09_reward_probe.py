@@ -321,8 +321,9 @@ def main() -> int:
     trajs = []
     for S, e in zip(S_list, episodes):
         duck = unpack(S)
-        disp0 = duck["disp"][:, 0]
-        cross = np.where(disp0 >= 1.0)[0]
+        # Canonical first-meter criterion (m0_replay.first_meter_bracket: metric >= bar, t_at = the
+        # crossing tick's time). H-R1's "earlier first meter" ordering binds to this same identity.
+        cross = np.where(duck["metric"] >= 1.0)[0]
         first_meter_s = float(duck["t"][cross[0]]) if len(cross) else None
         sc = score_reward(S, unpack, reward_terms, weights, dt=DT, gamma=gamma, early_fall_component=comp)
         trajs.append({"score": sc, "seed": e["seed"], "first_meter_s": first_meter_s,
