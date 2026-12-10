@@ -32,18 +32,26 @@ LEG_INDICES = {"left": slice(0, 5), "right": slice(9, 14)}
 _N_JOINTS = 14
 
 
-def preflight_leg_mapping() -> dict:
-    """Print + assert the actual joint mapping: each leg range holds exactly 5 joints, disjoint,
-    and together with the head covers all 14 action dims (BLK-01 preflight requirement)."""
-    left = np.arange(_N_JOINTS)[LEG_INDICES["left"]]
-    right = np.arange(_N_JOINTS)[LEG_INDICES["right"]]
-    head = np.arange(_N_JOINTS)[slice(5, 9)]
-    assert len(left) == 5 and len(right) == 5, f"leg ranges must hold 5 joints: left {left} right {right}"
-    assert len(set(left) & set(right)) == 0, "left and right leg indices must be disjoint"
-    assert len(set(left) | set(right) | set(head)) == _N_JOINTS, "legs + head must cover all 14 dims"
-    mapping = {"left": left.tolist(), "head": head.tolist(), "right": right.tolist()}
-    print(f"[e09-launch-timing] leg mapping: left={mapping['left']} head={mapping['head']} "
-          f"right={mapping['right']} (5+4+5=14, disjoint)")
+def preflight_leg_mapping(model) -> dict:
+    """Print + assert the ACTUAL joint mapping derived from the MuJoCo model (non-circular).
+
+    BLK-01 preflight requirement: do NOT rely on the source-line citation alone. Derive the 14
+    actuated joint names in action-index order (model.actuator(a).name) and assert left=[0:5],
+    head/neck=[5:9], right=[9:14]: each leg range holds exactly 5 joints, they are disjoint, and
+    the names genuinely denote the limbs. Returns {left, head, right} as lists of joint names.
+    """
+    nu = int(model.nu)
+    assert nu == _N_JOINTS, f"expected {_N_JOINTS} actuators, got {nu}"
+    names = [str(model.actuator(a).name) for a in range(nu)]
+    left, head, right = names[0:5], names[5:9], names[9:14]
+    assert len(left) == 5 and len(head) == 4 and len(right) == 5, "ranges must hold 5/4/5 joints"
+    assert all(n.startswith("left") for n in left), f"action[0:5] must be left-leg joints: {left}"
+    assert all(n.startswith("right") for n in right), f"action[9:14] must be right-leg joints: {right}"
+    assert all(("head" in n or "neck" in n) for n in head), f"action[5:9] must be head/neck: {head}"
+    assert not any(n.startswith(("left", "right")) for n in head), f"head range must not hold leg joints: {head}"
+    mapping = {"left": left, "head": head, "right": right}
+    print(f"[e09-launch-timing] actuator mapping (action idx -> joint name): "
+          f"left[0:5]={left}  head/neck[5:9]={head}  right[9:14]={right}  (5+4+5=14, disjoint)")
     return mapping
 
 
@@ -249,4 +257,21 @@ class ConfirmGuard:
 
 
 if __name__ == "__main__":
-    preflight_leg_mapping()
+    # Build a minimal sprint env to obtain the real duck model for the preflight diagnostic.
+    import sys
+    from pathlib import Path
+    _here = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(_here))
+    sys.path.insert(0, str(_here / "tools"))
+    import train
+    from duck_rl.env import make_env
+    _cfg_path = (_here / "configs" / "sprint" / "sn_chain.py").resolve()
+    _cfg = train.load_config(_cfg_path)
+    if callable(getattr(_cfg, "after_set", None)):
+        _cfg.after_set()
+    _challenge = train.config_challenge(_cfg, _cfg_path)
+    _prog = train.resolve(_cfg.PROGRAM)
+    _compiled = train.compile_program(_challenge, _prog,
+                                      _here / "home" / "m0_replay" / f"compiled-{_prog.stem}.json")
+    _env = make_env(train.env_config(_cfg, _challenge, _compiled), 0)
+    preflight_leg_mapping(_env.duck.model)

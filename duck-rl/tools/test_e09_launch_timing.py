@@ -176,6 +176,21 @@ class TestFrozenTask3(unittest.TestCase):
         self.assertNotIn("first_meter", out["failed_gates"])
         self.assertEqual(out["verdict"], "FAIL")
 
+    # ---- BLK-01 preflight: derive the joint mapping from the REAL model (non-circular) ----
+    def test_preflight_derives_actual_joint_mapping(self):
+        # The preflight must read the actuated joint names off the MuJoCo model (not re-derive the
+        # hardcoded slices). Build the real sprint env and verify the derived mapping denotes limbs.
+        import test_e09_launch_replay as tlr
+        from duck_rl.env import make_env
+        env_cfg, *_ = tlr.build_setup()
+        env = make_env(env_cfg, 0)
+        mapping = elt.preflight_leg_mapping(env.duck.model)
+        self.assertEqual(mapping["left"], ["left_hip_yaw", "left_hip_roll", "left_hip_pitch",
+                                           "left_knee", "left_ankle"])
+        self.assertEqual(mapping["head"], ["neck_pitch", "head_pitch", "head_yaw", "head_roll"])
+        self.assertEqual(mapping["right"], ["right_hip_yaw", "right_hip_roll", "right_hip_pitch",
+                                            "right_knee", "right_ankle"])
+
 
 if __name__ == "__main__":
     unittest.main()
