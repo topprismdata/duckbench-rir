@@ -31,6 +31,38 @@ import numpy as np
 LEG_INDICES = {"left": slice(0, 5), "right": slice(9, 14)}
 _N_JOINTS = 14
 
+# Verdict reason codes (spec BLK-06 / R4-05/06, lines 66-78): terminal verdicts of screen/confirm.
+REASON_CODES = {
+    "LOCAL_SIGNAL": "复核全部硬门通过，干预生效证据完整。Exploratory local signal only - NOT a submittable policy.",
+    "NO_SIGNAL_IN_GRID": "8 个开发调度有效完成，但无一满足筛选条件。",
+    "CONFIRM_FAIL": "冻结候选有效完成复核，但任一硬门失败。只说明唯一冻结候选未得复核支持，不说明其余七个候选无真实效果。",
+    "UNRESOLVED_INPUT_IDENTITY": "输入身份不完整。",
+    "UNRESOLVED_REPLAY_DRIFT": "回放不等价。",
+    "UNRESOLVED_TELEMETRY": "必需遥测失效。",
+    "UNRESOLVED_INCOMPLETE": "数据缺失或运行中断。中断时 safest 默认。",
+}
+
+
+def determine_verdict(data_quality, confirm_gates):
+    """Map data-quality status + confirm outcome to a frozen reason code (spec lines 66-78).
+
+    UNRESOLVED_* data-quality gates take precedence. With no confirmed candidate the screen found
+    nothing -> NO_SIGNAL_IN_GRID. A confirmed candidate's verdict comes from the hard gates (LOCAL_SIGNAL
+    if PASS else CONFIRM_FAIL). Zero-variance first-meter (all 24 diffs == 0) is a gate-level FAIL, never
+    a high-confidence pass (spec line 78).
+    """
+    if not data_quality.get("identity_ok", False):
+        return "UNRESOLVED_INPUT_IDENTITY"
+    if not data_quality.get("replay_equivalent", False):
+        return "UNRESOLVED_REPLAY_DRIFT"
+    if not data_quality.get("telemetry_ok", False):
+        return "UNRESOLVED_TELEMETRY"
+    if not data_quality.get("complete", False):
+        return "UNRESOLVED_INCOMPLETE"
+    if confirm_gates is None:
+        return "NO_SIGNAL_IN_GRID"
+    return "LOCAL_SIGNAL" if confirm_gates.get("verdict") == "PASS" else "CONFIRM_FAIL"
+
 
 def preflight_leg_mapping(model) -> dict:
     """Print + assert the ACTUAL joint mapping derived from the MuJoCo model (non-circular).

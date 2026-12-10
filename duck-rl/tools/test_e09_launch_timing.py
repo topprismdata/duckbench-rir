@@ -191,6 +191,25 @@ class TestFrozenTask3(unittest.TestCase):
         self.assertEqual(mapping["right"], ["right_hip_yaw", "right_hip_roll", "right_hip_pitch",
                                             "right_knee", "right_ankle"])
 
+    # ---- BLK-06: verdict reason codes (determine_verdict) ----
+    def test_determine_verdict_reason_codes(self):
+        good = {"identity_ok": True, "replay_equivalent": True, "telemetry_ok": True, "complete": True}
+        # data-quality UNRESOLVED_* take precedence
+        self.assertEqual(elt.determine_verdict({**good, "identity_ok": False}, None), "UNRESOLVED_INPUT_IDENTITY")
+        self.assertEqual(elt.determine_verdict({**good, "replay_equivalent": False}, None), "UNRESOLVED_REPLAY_DRIFT")
+        self.assertEqual(elt.determine_verdict({**good, "telemetry_ok": False}, None), "UNRESOLVED_TELEMETRY")
+        self.assertEqual(elt.determine_verdict({**good, "complete": False}, None), "UNRESOLVED_INCOMPLETE")
+        # no confirmed candidate -> the screen found nothing
+        self.assertEqual(elt.determine_verdict(good, None), "NO_SIGNAL_IN_GRID")
+        # confirmed candidate: the hard gates decide
+        self.assertEqual(elt.determine_verdict(good, {"verdict": "PASS"}), "LOCAL_SIGNAL")
+        self.assertEqual(elt.determine_verdict(good, {"verdict": "FAIL"}), "CONFIRM_FAIL")
+        # all 7 reason codes are documented in the frozen table
+        self.assertEqual(set(elt.REASON_CODES), {
+            "LOCAL_SIGNAL", "NO_SIGNAL_IN_GRID", "CONFIRM_FAIL",
+            "UNRESOLVED_INPUT_IDENTITY", "UNRESOLVED_REPLAY_DRIFT",
+            "UNRESOLVED_TELEMETRY", "UNRESOLVED_INCOMPLETE"})
+
 
 if __name__ == "__main__":
     unittest.main()
