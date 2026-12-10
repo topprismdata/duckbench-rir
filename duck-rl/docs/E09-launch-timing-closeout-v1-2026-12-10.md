@@ -142,6 +142,7 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/kb/evidence/e09-launch-timing-2026-12-10/**` | 证据包（11 个文件，含 `MANIFEST.sha256`） |
 | `duck-rl/docs/E09-launch-timing-closeout-v1-2026-12-10.md` | 本文件 |
 | `duck-rl/kb/K56-sprint-e09-launch-timing-screen-no-signal-2026-12-10.md` | KB 条目 |
+| `scripts/kb/test_refresh_refs.py` | 追记 2026-12-10：KB 引用刷新器的测试（worktree 感知解析、哈希漂移不静默愈合、既有 note 不被 churn；含 2 个变异检验）——repo-wide KB 工具，非 E09 战役产物 |
 
 ### 7.2 修改组（本轮改动既有字节）
 
@@ -154,6 +155,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/data/relations.jsonl` | 本次收口的关系边 |
 | `kb/README.md` | K 索引（补 K55-sprint 与 K56 两行）+ 真实实体/关系计数 |
 | `kb/PLAN.md` | Sprint 决定行（E09 screen 终态） |
+| `scripts/kb/refresh_refs.py` | 追记 2026-12-10：引用解析改为 **worktree 感知**（此前只查当前工作树，把主检出里存在的 29 条 gitignored 引用误判为缺失）；哈希漂移改为记 UNVERIFIED 并保留原摘要，**不再静默覆盖**——repo-wide KB 工具，非 E09 战役产物 |
+| `scripts/kb/validate.py` | 追记 2026-12-10：同上——"source_ref path missing" 告警改为 worktree 感知（29 条误报清零）；无其它行为改动 |
 
 ### 7.3 完全未触碰组（字节未动，与 `HEAD` 逐字节相同）
 

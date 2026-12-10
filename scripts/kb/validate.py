@@ -6,6 +6,9 @@ Exit 0 = all gates pass. Errors are printed with the entity/relation id.
 import json, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import refresh_refs  # noqa: E402  -- the worktree-aware path resolver lives next door
+
 ROOT = Path(__file__).resolve().parents[2]
 KB = ROOT / "kb"
 ONTO = json.loads((KB / "ontology/ontology.json").read_text())
@@ -51,7 +54,11 @@ def main():
                 errors.append(f"{eid}: data.{f} missing (required by {typ})")
         for s in e.get("source_refs", []):
             if s.get("kind") == "REPOSITORY_FILE" and s.get("path"):
-                if not (ROOT / s["path"]).exists():
+                # the artifact may live in a gitignored directory of a sibling worktree
+                # (duck-rl/submissions/, duck-rl/home/); it is present in the repository,
+                # not in this checkout, so a plain ROOT/path probe cries wolf.
+                mine, others = refresh_refs.resolve(s["path"])
+                if mine is None and not others:
                     warnings.append(f"{eid}: source_ref path missing {s['path']}")
 
     for r in rels:
