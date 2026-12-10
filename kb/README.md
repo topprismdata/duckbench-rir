@@ -60,4 +60,4 @@
 通用部分在用户级 harness：`~/.omp/agent/extensions/resource-guard.ts`、
 `~/.omp/agent/rules/enforce-budget-contract.md`、
 `~/.omp/agent/skills/long-horizon-resource-gate/`。
-| [K60](K60-h-r2-asset-inventory-p0-p1-2026-12-10.md) | H-R2 资产盘点（12-10，只读）：**P0 打不开**（全仓无 Sprint 逐步轨迹；唯一认证跌倒 = A1 种子 30 的 cruise 区 DNF，无有效完赛时间 ⇒ 不可入配对）、**P1 充足**（主检出 229 个导出目录含整条 sprint 链的 `policy.mlp.json`，附各候选训练期跌倒先验）、modified-physics 备选臂（sn3 `--scale-cur 1.5` 5/32 跌倒，违反 D2） |
+| [K60](K60-h-r2-asset-inventory-p0-p1-2026-12-10.md) | H-R2 资产盘点（12-10，只读）：**P0 打不开**（全仓无 Sprint 逐步轨迹；唯一认证跌倒 = A1 种子 30 的 **finish 区** DNF（越过 cruise 边界 3.5 m），无有效完赛时间 ⇒ 不可入配对）、**P1 充足**（主检出 229 个导出目录含整条 sprint 链的 `policy.mlp.json`，附各候选训练期跌倒先验）、modified-physics 备选臂（sn3 `--scale-cur 1.5` 5/32 跌倒，违反 D2） |

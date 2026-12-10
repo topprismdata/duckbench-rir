@@ -204,5 +204,28 @@
   }
  },
  "extract_command": "python3 -c \"import json;d=json.load(open('<src>'));e=[x for x in d['episodes'] if x['seed']==30][0];print(json.dumps(e,indent=1))\"",
- "not_re_scorable": "this record has per-episode aggregates (falls/stall/speeds/splits/atlim/copper/mech/bob) but NO per-transition rows, so it cannot be re-scored by tools/e09_reward_probe.py; it is existence + locality evidence, not a reward-pairing input"
+ "not_re_scorable": "this record has per-episode aggregates (falls/stall/speeds/splits/atlim/copper/mech/bob) but NO per-transition rows, so it cannot be re-scored by tools/e09_reward_probe.py; it is existence + locality evidence, not a reward-pairing input",
+ "derived": {
+  "fall_zone": "finish",
+  "zone_axis_m": {
+   "start": [
+    0.0,
+    1.0
+   ],
+   "accel": [
+    1.0,
+    2.0
+   ],
+   "cruise": [
+    2.0,
+    3.5
+   ],
+   "finish": [
+    3.5,
+    4.5
+   ]
+  },
+  "reason": "falls[0].dist = 3.588951349258423 m > cruise boundary 3.5 m (cruise t_at = 1.92 s); finish t_at is NaN because 4.5 m was never reached => the fall occurred in the FINISH zone, just past cruise",
+  "fall_reward_impact": "with REWARD_PARAMS {fall_pen 2.0, w_time 0.5, RACE_S 30}: a fall at t=1.96 s costs -(2.0 + 0.5*(30-1.96))/0.02 = -801 per step while fell=1. The sprint race lasts ~2.3 s, so every in-race fall costs ~-800/step => the 'front-loading' is nearly uniform across the whole race (derived from REWARD_PARAMS, NOT measured)"
+ }
 }
