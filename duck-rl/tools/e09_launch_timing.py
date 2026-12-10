@@ -25,6 +25,10 @@ own current raw policy output.
 """
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+
 import numpy as np
 
 # Leg mapping (duck_rl/env.py:98): left leg 0-4, head 5-8, right leg 9-13.
@@ -241,29 +245,128 @@ def validate_pool(episodes, expected_seeds):
     return True
 
 
+REQUIRED_RECORD_FIELDS = (
+    "campaign_id",
+    "experiment_id",
+    "selected_tuple",
+    "selection_rule_hash",
+    "policy_sha256",
+    "screen_evidence_sha256",
+    "replay_code_hash",
+    "physics_hash",
+    "config_hash",
+    "program_hash",
+    "screen_seed_manifest",
+    "confirm_seed_manifest",
+    "acceptance_spec_hash",
+)
+
+
+def validate_frozen_record(record):
+    """Fail-closed check that a frozen record binds every field the spec requires (spec line 82).
+
+    The spec requires the freeze record to bind at least: campaign/experiment id, the selected tuple,
+    the selection-rule hash, the policy SHA-256, the screen-evidence SHA-256, the replay code hash,
+    the physics/config/program hashes, the screen/confirm seed manifests and the acceptance-spec
+    hash. A record missing any of them cannot be frozen.
+    """
+    if not isinstance(record, dict):
+        raise PoolValidationError("frozen record must be a dict")
+    missing = [f for f in REQUIRED_RECORD_FIELDS if not record.get(f)]
+    if missing:
+        raise PoolValidationError(f"frozen record missing required fields: {missing}")
+    return record
+
+
 class ConfirmGuard:
-    """Freeze state machine (BLK-05): READY -> SCREEN_COMPLETED -> CANDIDATE_FROZEN ->
-    CONFIRM_CONSUMED -> terminal. CONFIRM_CONSUMED is registered atomically BEFORE the first
-    confirm episode; terminal states forbid re-selection and re-consumption, so a second confirm
-    attempt is rejected (no re-roll, no candidate substitution)."""
+    """Freeze state machine (BLK-05) backed by a PERSISTED freeze record.
 
-    _TERMINAL = {"LOCAL_SIGNAL", "CONFIRM_FAIL", "UNRESOLVED"}
+    READY -> SCREEN_COMPLETED -> CANDIDATE_FROZEN -> CONFIRM_CONSUMED -> terminal.
+    CONFIRM_CONSUMED is registered atomically BEFORE the first confirm episode and written to disk
+    (temp file -> fsync -> rename), so a mid-run termination cannot be relaunched as "no formal report
+    was produced yet": a restart reads the record back and finds the pool already consumed. Terminal
+    states forbid re-selection and re-consumption, so a second confirm attempt is rejected (no
+    re-roll, no candidate substitution).
 
-    def __init__(self):
+    record_path=None keeps the guard purely in memory (unit-test mode). Any persisted run passes a
+    path, and then the freeze MUST carry a spec-complete frozen record.
+    """
+
+    _TERMINAL = frozenset({"LOCAL_SIGNAL", "CONFIRM_FAIL", "UNRESOLVED"} |
+                           {k for k in REASON_CODES if k.startswith("UNRESOLVED")})
+    _SCHEMA = "e09-launch-confirm-record/1"
+
+    def __init__(self, record_path=None):
+        self.record_path = Path(record_path) if record_path is not None else None
         self.state = "READY"
         self.selected = None
         self.consumed = False
+        self.record = {}
+        self._restore()
 
+    # ---- persistence (spec line 82) ----
+    def _payload(self):
+        return {
+            "schema": self._SCHEMA,
+            "state": self.state,
+            "consumed": self.consumed,
+            "selected_tuple": list(self.selected) if self.selected is not None else None,
+            "record": self.record,
+        }
+
+    def _write_record(self):
+        """Atomic write: temp file -> fsync(file) -> rename -> fsync(dir)."""
+        if self.record_path is None:
+            return
+        payload = json.dumps(self._payload(), sort_keys=True, ensure_ascii=False, indent=2)
+        self.record_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.record_path.with_name(self.record_path.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, self.record_path)
+        dir_fd = os.open(str(self.record_path.parent), os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+
+    def _restore(self):
+        """Read the persisted record back at startup. A record left by an earlier process wins: its
+        state and consumed flag are authoritative, so a consumed pool stays consumed."""
+        if self.record_path is None or not self.record_path.exists():
+            return
+        data = json.loads(self.record_path.read_text(encoding="utf-8"))
+        if data.get("schema") != self._SCHEMA:
+            raise PoolValidationError(f"unrecognised confirm record schema {data.get('schema')!r}")
+        self.state = data["state"]
+        self.consumed = bool(data["consumed"])
+        sel = data.get("selected_tuple")
+        self.selected = tuple(sel) if sel is not None else None
+        self.record = data.get("record") or {}
+
+    # ---- state machine ----
     def screen_completed(self):
         if self.state != "READY":
             raise PoolValidationError(f"screen_completed invalid from {self.state}")
         self.state = "SCREEN_COMPLETED"
+        self._write_record()
 
-    def freeze_candidate(self, selected_tuple):
+    def freeze_candidate(self, selected_tuple, record=None):
         if self.state != "SCREEN_COMPLETED":
             raise PoolValidationError(f"cannot freeze candidate from {self.state}")
+        if record is not None:
+            validate_frozen_record(record)
+            if tuple(record["selected_tuple"]) != tuple(selected_tuple):
+                raise PoolValidationError(
+                    "frozen record selected_tuple does not match the frozen candidate")
+        elif self.record_path is not None:
+            raise PoolValidationError("persisted freeze requires a spec-complete frozen record")
         self.selected = tuple(selected_tuple)
+        self.record = dict(record) if record is not None else {}
         self.state = "CANDIDATE_FROZEN"
+        self._write_record()
 
     def consume_confirm(self):
         if self.consumed:
@@ -272,6 +375,7 @@ class ConfirmGuard:
             raise PoolValidationError(f"cannot consume confirm from {self.state}")
         self.consumed = True
         self.state = "CONFIRM_CONSUMED"
+        self._write_record()
 
     def terminal(self, verdict):
         if verdict not in self._TERMINAL:
@@ -279,6 +383,7 @@ class ConfirmGuard:
         if self.state != "CONFIRM_CONSUMED":
             raise PoolValidationError(f"cannot reach terminal from {self.state}")
         self.state = verdict
+        self._write_record()
 
     def reselect(self, selected_tuple):
         """Re-selection is forbidden once the candidate is frozen or the pool consumed."""

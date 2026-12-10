@@ -210,6 +210,71 @@ class TestFrozenTask3(unittest.TestCase):
             "UNRESOLVED_INPUT_IDENTITY", "UNRESOLVED_REPLAY_DRIFT",
             "UNRESOLVED_TELEMETRY", "UNRESOLVED_INCOMPLETE"})
 
+    # ---- BLK-05 persistence: a consumed pool must survive a process restart ----
+    def test_confirm_guard_persists_consumed_state_across_restart(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as td:
+            rec_path = Path(td) / "confirm_record.json"
+            guard = elt.ConfirmGuard(record_path=rec_path)
+            guard.screen_completed()
+            sel = ("left", 2, 10)
+            frozen = {f: f"v-{f}" for f in elt.REQUIRED_RECORD_FIELDS}
+            frozen["selected_tuple"] = list(sel)
+            guard.freeze_candidate(sel, frozen)
+            guard.consume_confirm()
+
+            # the record is on disk, complete, and no temp file is left behind
+            self.assertTrue(rec_path.exists())
+            self.assertFalse(rec_path.with_name(rec_path.name + ".tmp").exists())
+            data = json.loads(rec_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["state"], "CONFIRM_CONSUMED")
+            self.assertTrue(data["consumed"])
+            self.assertEqual(tuple(data["selected_tuple"]), sel)
+            for f in elt.REQUIRED_RECORD_FIELDS:
+                self.assertIn(f, data["record"])
+
+            # RESTART: a fresh process reads the record back and the pool stays consumed.
+            again = elt.ConfirmGuard(record_path=rec_path)
+            self.assertEqual(again.state, "CONFIRM_CONSUMED")
+            self.assertTrue(again.consumed)
+            with self.assertRaises(elt.PoolValidationError):
+                again.consume_confirm()           # second confirm attempt rejected
+            with self.assertRaises(elt.PoolValidationError):
+                again.reselect(("right", 1, 20))   # re-selection forbidden
+
+    def test_frozen_record_must_bind_all_spec_fields(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as td:
+            rec_path = Path(td) / "confirm_record.json"
+            guard = elt.ConfirmGuard(record_path=rec_path)
+            guard.screen_completed()
+            sel = ("left", 2, 10)
+            # a persisted freeze with NO record is rejected
+            with self.assertRaises(elt.PoolValidationError):
+                guard.freeze_candidate(sel)
+            # a record missing a required field is rejected (fail closed)
+            bad = {f: "v" for f in elt.REQUIRED_RECORD_FIELDS}
+            bad.pop("policy_sha256")
+            bad["selected_tuple"] = list(sel)
+            with self.assertRaises(elt.PoolValidationError):
+                guard.freeze_candidate(sel, bad)
+            # a record whose selected_tuple disagrees with the candidate is rejected
+            mismatch = {f: "v" for f in elt.REQUIRED_RECORD_FIELDS}
+            mismatch["selected_tuple"] = ["right", 1, 20]
+            with self.assertRaises(elt.PoolValidationError):
+                guard.freeze_candidate(sel, mismatch)
+            # a complete record freezes and is persisted
+            good = {f: "v" for f in elt.REQUIRED_RECORD_FIELDS}
+            good["selected_tuple"] = list(sel)
+            guard.freeze_candidate(sel, good)
+            self.assertEqual(guard.state, "CANDIDATE_FROZEN")
+            self.assertTrue(rec_path.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
