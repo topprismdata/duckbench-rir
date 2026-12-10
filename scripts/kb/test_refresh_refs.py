@@ -232,15 +232,64 @@ def case_existing_artifact_note_is_not_churned(tmp: pathlib.Path) -> bool:
             and "notes rewritten: 0" in out)
 
 
+def case_drift_beats_divergence(tmp: pathlib.Path) -> bool:
+    """the same path differs in this checkout and in a sibling worktree -> drift, not divergence
+
+    A tracked file that differs between two branches is not a corrupted artifact: the copy in
+    this checkout is the truth, and a record that matches neither is simply drifted.
+    """
+    repo = build_repo(tmp)
+    other = tmp / "other"
+    git(repo, "worktree", "add", "-q", "-b", "other", str(other))
+    mine = repo / "duck-rl/duck_rl/env.py"
+    mine.parent.mkdir(parents=True, exist_ok=True)
+    mine.write_bytes(b"# on this branch\n")
+    theirs = other / "duck-rl/duck_rl/env.py"
+    theirs.parent.mkdir(parents=True, exist_ok=True)
+    theirs.write_bytes(b"# on the other branch\n")
+    stale = sha256_bytes(b"# a third version\n")
+    write_rows(repo, [{"id": "OBS:STRUCT-AUDIT", "type": "Observation", "source_refs": [
+        {"kind": "REPOSITORY_FILE", "path": "duck-rl/duck_rl/env.py",
+         "sha256": stale, "verification": "VERIFIED"}]}])
+    rows, out = run_script(repo)
+    s = ref_of(rows[0])
+    return (s["verification"] == "UNVERIFIED"
+            and s["sha256"] == stale                       # the anchor is kept
+            and "drifted: 1" in out and "divergent: 0" in out)
+
+
+def case_tracked_paths_lists_only_git_tracked_files(tmp: pathlib.Path) -> bool:
+    """the tracked-file set is what git tracks: a gitignored artifact is not in it"""
+    import importlib.util
+    repo = build_repo(tmp)
+    tracked = repo / "duck-rl/kb/K56.md"
+    tracked.parent.mkdir(parents=True, exist_ok=True)
+    tracked.write_bytes(b"# K56\n")
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "add K56")
+    untracked = repo / "duck-rl/submissions/r35_x/policy.mlp.json"
+    untracked.parent.mkdir(parents=True, exist_ok=True)
+    untracked.write_bytes(b'{"policy": 1}\n')
+    spec = importlib.util.spec_from_file_location("refresh_refs_under_test",
+                                                  repo / "scripts/kb/refresh_refs.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    paths = mod.tracked_paths()
+    return ("duck-rl/kb/K56.md" in paths
+            and "duck-rl/submissions/r35_x/policy.mlp.json" not in paths)
+
+
 CASES = [
     ("a file in a sibling worktree is found", case_sibling_worktree),
     ("the current checkout's copy wins over a differing sibling copy", case_current_checkout_wins),
+    ("a cross-branch difference is a drift, not a divergence", case_drift_beats_divergence),
     ("a file that changed after it was recorded is not silently healed", case_drift_not_healed),
     ("a missing file is marked unverified and a hand-written note is kept",
      case_missing_keeps_hand_written_note),
     ("an existing artifact-wording note is not churned", case_existing_artifact_note_is_not_churned),
     ("a present file without a recorded hash gets one", case_present_without_hash),
     ("the refresh is idempotent", case_idempotent),
+    ("the tracked-file set holds only what git tracks", case_tracked_paths_lists_only_git_tracked_files),
     ("mutation: silently healing the drift is killed", case_mutation_heal_is_killed),
     ("mutation: resolving only the current root is killed", case_mutation_single_root_is_killed),
 ]

@@ -52,6 +52,7 @@ MISSING_NOTES = (MISSING_NOTE_REF, MISSING_NOTE_ART)
 DRIFT_PREFIX = "the file changed after it was recorded:"
 
 _ROOTS: list[pathlib.Path] | None = None
+_TRACKED: set[str] | None = None
 
 
 def sha256(p: pathlib.Path) -> str:
@@ -87,6 +88,20 @@ def worktree_roots() -> list[pathlib.Path]:
                     roots.append(p)
         _ROOTS = roots
     return _ROOTS
+
+
+def tracked_paths() -> set[str]:
+    """the paths git tracks in this repository, relative to the repo root.
+
+    A reference to a file that is not tracked points into a local, gitignored store
+    (duck-rl/submissions/, duck-rl/home/): the artifact exists, but a fresh clone cannot
+    open it -- the recorded sha256 is then the only way to check it.
+    """
+    global _TRACKED
+    if _TRACKED is None:
+        out = _git("ls-files")
+        _TRACKED = set(out.splitlines()) if out else set()
+    return _TRACKED
 
 
 def resolve(rel: str) -> tuple[pathlib.Path | None, list[pathlib.Path]]:
@@ -166,6 +181,7 @@ def _refresh(s: dict, stats: dict, missing: list, drifted: list, eid: str,
         if s.get(note_key) != before_note:
             stats["notes_changed"] += 1
         stats["divergent"] += 1
+        stats.setdefault("divergent_items", []).append((eid, path, detail))
         return
     p = mine if mine is not None else others[0]
     digest = sha256(p)
@@ -234,6 +250,8 @@ def main() -> int:
               "re-register only after a human re-checked them):")
         for eid, path, recorded, current in drifted:
             print(f"     {eid}  ->  {path}  recorded {recorded[:12]}  current {current[:12]}")
+    for eid, path, detail in stats.get("divergent_items", []):
+        print(f"     {eid}  ->  {path}  the copies in this repository's worktrees disagree: {detail}")
     return 0
 
 

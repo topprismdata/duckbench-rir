@@ -72,13 +72,41 @@ class TestCloseoutSelfcheck(unittest.TestCase):
             ok, detail = sc._strict_json(p)
         self.assertTrue(ok, detail)
 
+    def test_a_missing_derived_product_fails_the_gate_instead_of_crashing_it(self):
+        """the gate must report a missing file, not raise out of the whole self-check"""
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "not-there.json"
+            ok, detail = sc._strict_json(p)
+        self.assertFalse(ok)
+        self.assertTrue(detail, "a failure must carry a reason")
+
+    def test_catching_only_value_errors_is_killed(self):
+        """reverting the gate to ValueError-only makes it crash on a missing file"""
+        import importlib.util
+        src = (HERE / "e09_closeout_selfcheck.py").read_text(encoding="utf-8")
+        needle = "    except (OSError, ValueError) as exc:"
+        self.assertIn(needle, src, "the mutation anchor is missing from the gate")
+        mutated = src.replace(needle, "    except ValueError as exc:")
+        with tempfile.TemporaryDirectory() as tmp:
+            mod_path = Path(tmp) / "mutated_selfcheck.py"
+            mod_path.write_text(mutated, encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("mutated_selfcheck", mod_path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            raised = False
+            try:
+                mod._strict_json(Path(tmp) / "not-there.json")
+            except OSError:
+                raised = True
+        self.assertTrue(raised, "the mutated gate survived a missing file -- no mutation applied")
+
     def test_the_strict_json_gate_has_teeth(self):
         """neutering the gate (always true) must change its verdict on a NaN file"""
         import importlib.util
         src = (HERE / "e09_closeout_selfcheck.py").read_text(encoding="utf-8")
-        needle = '    except ValueError as exc:\n        return False, str(exc)'
+        needle = '    except (OSError, ValueError) as exc:\n        return False, str(exc)'
         self.assertIn(needle, src, "the mutation anchor is missing from the gate")
-        mutated = src.replace(needle, '    except ValueError as exc:\n        return True, ""')
+        mutated = src.replace(needle, '    except (OSError, ValueError) as exc:\n        return True, ""')
         with tempfile.TemporaryDirectory() as tmp:
             mod_path = Path(tmp) / "mutated_selfcheck.py"
             mod_path.write_text(mutated, encoding="utf-8")

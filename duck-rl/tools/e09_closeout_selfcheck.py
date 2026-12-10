@@ -68,10 +68,14 @@ DERIVED_PRODUCTS = ("screen_evidence_v2_scored.json", "closeout.json",
 
 
 def _strict_json(path: Path) -> tuple[bool, str]:
-    """is this file strict JSON?  (a non-finite float makes the round trip raise)"""
+    """is this file strict JSON?  (a non-finite float makes the round trip raise)
+
+    A missing or unreadable file is a failure of this check, not a crash of the whole
+    self-check: the gate must report, whatever the manifest check found before it.
+    """
     try:
         json.dumps(json.loads(path.read_text(encoding="utf-8")), allow_nan=False)
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         return False, str(exc)
     return True, ""
 

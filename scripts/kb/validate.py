@@ -60,6 +60,11 @@ def main():
                 mine, others = refresh_refs.resolve(s["path"])
                 if mine is None and not others:
                     warnings.append(f"{eid}: source_ref path missing {s['path']}")
+                elif s["path"] not in refresh_refs.tracked_paths():
+                    warnings.append(
+                        f"{eid}: source_ref file is not tracked by git (it lives in a gitignored "
+                        f"store, so a fresh clone cannot open it); verify it against the "
+                        f"recorded sha256 {s['path']}")
 
     for r in rels:
         a, b, rel = r.get("from"), r.get("to"), r.get("relation")
