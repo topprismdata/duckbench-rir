@@ -220,6 +220,7 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/tools/test_g0_run.py` | 追记 2026-12-11：**G0 runner 测试**。**赛事测试，非 E09 战役产物** |
 | `duck-rl/tools/test_g0_register.py` | 追记 2026-12-11：**G0 登记完整性测试**。**赛事测试，非 E09 战役产物** |
 | `duck-rl/tools/test_g0_fixes.py` | 追记 2026-12-11：**终审修复回归测试**（C1/C2/I4/I5/I6/M11）。**赛事测试，非 E09 战役产物** |
+| `r29/gpt-verdicts/gpt-g0-gate-ruling-2026-12-11.md` | 追记 2026-12-11：**GPT 对 G0 结果的裁决**（SPRINT-G0-CLOSEOUT：CONFIRM / NOT_EVALUABLE 唯一正确 / 假绿反证 ACCEPT / E01–E02 两项文档整改）。**外部评审原文，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
