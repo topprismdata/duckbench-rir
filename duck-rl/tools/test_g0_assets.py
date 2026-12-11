@@ -70,3 +70,10 @@ def test_manifest_pins_baseline_and_existing_files():
         assert _sha256(p) == recorded, f"digest drift for {rel}"
     assert m["programs"]["c_strict"]["sha256"] == _sha256(STRICT)
     assert m["programs"]["c_stock"]["sha256"] == _sha256(STOCK)
+
+
+def test_program_meta_idea_within_schema_limit():
+    for p in (STRICT, STOCK):
+        prog = _load(p)
+        idea = (prog.get("meta") or {}).get("idea", "")
+        assert len(idea) <= 280, f"{p.name}: meta.idea {len(idea)} > 280 (TS schema rejects it)"

@@ -4,33 +4,59 @@
  "nodes": {
   "launch": {
    "skill": "walk",
-   "params": {"vx": 0.19, "head_pitch": 0.6},
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
    "until": [
-    {"if": "fallen", "go": "recover"},
-    {"if": "t >= 0.3", "go": "drive"}
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "t >= 0.3",
+     "go": "drive"
+    }
    ]
   },
   "drive": {
    "skill": "walk",
-   "params": {"vx": 0.19, "head_pitch": 0.6},
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
    "move": "/Users/guohongbin/1-Projects/duckbench-rir-e09-launch/duck-rl/submissions/r45_sprint_hinge/policy.mlp.json",
    "until": [
-    {"if": "fallen", "go": "recover"},
-    {"if": "t >= 1.8", "go": "finish"}
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "t >= 1.8",
+     "go": "finish"
+    }
    ]
   },
   "finish": {
    "skill": "walk",
-   "params": {"vx": 0.19, "head_pitch": 0.6},
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
    "move": "/Users/guohongbin/1-Projects/duckbench-rir-e09-launch/duck-rl/submissions/r45_sprint_hinge/policy.mlp.json"
   },
   "recover": {
    "skill": "get_up",
-   "until": [{"if": "done", "go": "launch"}]
+   "until": [
+    {
+     "if": "done",
+     "go": "launch"
+    }
+   ]
   }
  },
  "meta": {
   "title": "Sprint 3-phase launch/drive/finish",
-  "idea": "Each phase gets its own policy: the launch policy (first 0.3 s, from a standstill) is trained inside the real program while the drive and finish nodes run the current best policy (r45). K21's retry condition (a stronger base policy) plus K06/K12's invalidation conditions (the three-node handoff training must work)."
+  "idea": "Each phase gets its own policy: launch (first 0.3 s from standstill) trains inside the real program while drive/finish run the current best policy. K21 retry condition plus K06/K12 invalidation conditions."
  }
 }
