@@ -116,3 +116,66 @@ Consequences, in order:
    or a phase/imitation-guided entry into a different attractor (DG-11, gated on the leader's own
    kinematics as the reference), and — legal but labelled — the sim-limit path (#1/#2 win clean, so
    that is not required and is currently not queued).
+
+## DG-1 re-scored at judgment precision (`--json`, 4 decimals; the first pass used --brief = 2 dp)
+
+The first table on this screen was printed with `--brief`, which rounds to 0.01 s — coarser than the
+20 ms MDE the conclusion is supposed to clear, so it proved nothing. Re-run with `--json` on 8-39,
+per-seed paired against the r48/r48 control:
+
+| finish move | best-16/32 | Δ vs r48 | paired mean Δ | paired median |
+|---|---|---|---|---|
+| r45_sprint_hinge | 2.2725 | −1.9 ms | −2.2 ms | 0.0 |
+| r50_q24 | 2.2731 | −1.3 | −1.3 | 0.0 |
+| r44_sprint_seed1203 | 2.2737 | −0.6 | +1.9 | 0.0 |
+| r48 (control) | 2.2744 | 0 | 0 | 0 |
+| r40_sprint_lb | 2.2744 | 0.0 | +2.8 | 0.0 |
+| r52_launch_full | 2.2744 | 0.0 | −1.9 | 0.0 |
+| a2_fin | 2.2750 | +0.6 | +0.3 | 0.0 |
+| r42_sprint_t1a1 | 2.2756 | +1.2 | +1.6 | 0.0 |
+| r47_sprint_control_long | 2.2775 | +3.1 | +3.4 | 0.0 |
+
+**All nine arms sit within ±4 ms of the control, medians exactly 0.** At judgment precision the
+node-assignment verdict holds: swapping the finish move among everything we own changes the race by
+a few milliseconds, an order of magnitude below the 20 ms MDE and ~25× below the 90–107 ms deficit.
+
+## Reconciling the two late-speed definitions (advisory-driven correction)
+
+Zone means from the archived traces (`torso_reach` crossings, 3.5→4.5 m) versus 0.2 s instantaneous
+`root_x` windows, same files, same units:
+
+| | zone mean vx | 1.6–1.8 | 1.8–2.0 | 2.0–2.2 |
+|---|---|---|---|---|
+| @quacker s8 | **2.826** | 2.498 | 2.696 | **2.780** |
+| @bonuck s13 | **2.754** | 2.674 | 2.726 | 2.735 |
+| ours s8 | **2.483** | 2.434 | 2.501 | **2.457** |
+
+So the load-bearing statement is **not** "we actively brake" — ours goes 2.434 → 2.501 → 2.457, i.e.
+**flat with a −0.04 m/s ripple** — it is **"both leaders are still accelerating into the line
+(+0.28 / +0.34 m/s) while our gait has already capped out at ≈2.5 m/s."** The earlier "decelerating"
+phrasing is corrected to *capped / not accelerating*; the K71 §11 amplitude-inversion conclusion
+(same cadence 3.33 Hz, our hip swing largest, ankle swing smallest, step length shortest) is
+unaffected because it rests on the zone means, which agree in sign and size.
+Also: all three files are `DUCKTRJ1`, nq=21, 1501 frames, byte-exact, so the 3-float tail layout is
+identical — yet the middle column reads 9–18 (@quacker), 1–2 (@bonuck), 0 (ours). A biped cannot have
+9–18 feet down, so **that column is not a foot-count in all three recordings**; only @bonuck's is
+interpretable, which is exactly the limitation recorded in K71 §11.
+
+## Donor screening — the reachable alternative basins are all far worse (`duckbench probe`)
+
+`probe sprint programs/sprint-fast.json --node run --candidates …` (practice seeds 0-7, best-4-of-8):
+
+| library move | result | note |
+|---|---|---|
+| base-run-forward@2 | **4.500 s** | the kit's own lineage ancestor; raw vx=0.7 |
+| hurdles-fast-walker@1 | 5.648 s | high-stepping walk |
+| base-hop-forward@3 / @2 | 5.971 / 6.864 s | the only aerial gaits available |
+| base-run-forward@3 | 6.313 s | |
+| base-low-charge@2 | 8.484 s | |
+| steer-walk@1 | 12.048 s | |
+| stock (alpha_walking) | 22.601 s | where every chain of ours starts |
+
+⇒ **No reachable published donor comes within 2× of our 2.27 s**, so a donor swap cannot buy the
+90–107 ms; the basin we are stuck in is, among things we can obtain, already the best one. The only
+untested donor class is upstream's own HF-published velocity-tracking walk policies (same plant,
+~0.75 m/s class gait) — expected to land near the 4.5–5.6 s band above; bounded check, not assumed.

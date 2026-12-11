@@ -293,3 +293,20 @@ cheap half of E12's Plan D (escape-the-basin) and it generalises DG-1's pre-spen
   into constants/thresholds or distilled into the MLP. And structure search is bounded by our own
   measurements (A2b flat-or-worse; C3 −0.07 s per t≥0.3 entry; bonuck wins with 3 nodes and 5
   constants), so thresholds are not where the 0.1 s lives.
+
+## Corrections after review (2026-12-11, same day)
+
+1. **A3's degradation has three confounds, not one.** A3 differs from r48's own training in
+   (a) reward (`w_prog` 1.0 vs 3.0, clip 1.0 vs 2.5, no `fast` hinge), (b) **LR schedule**
+   (`LR_FIXED=1e-4` vs r48's `DESIRED_KL=0.01` with `LR_FIXED=None`), (c) reset distribution
+   (256 fixed t=0 bank draws, `handoff_share=1.0`, vs spawn). The monotone curve is measured;
+   "the reward pulled it to another optimum" is one of three live causes. A2R must therefore
+   inherit **all of r48's recipe** (params **and** DESIRED_KL) and vary only node + bank.
+2. **Run gait/reward work on the single-node program first.** #2 wins with the same 3-phase graph
+   that costs us ~70 ms, so the split is neither the lever nor the barrier; paying a 70 ms tariff
+   while testing a gait term confuses the two. Only re-split after the single-node gait improves.
+3. **DG-11 (donor) is closed on the reachable pool** (probe: best library move 4.500 s vs our
+   2.2744 s) — recorded as negative rather than deferred, with the HF walk policies as a bounded
+   last check.
+4. **DG-8 retired for a measured reason, not taste**: @bonuck's late race has zero flight frames
+   and all three runs share 3.33 Hz cadence, so an air-time bonus pushes away from what wins.
