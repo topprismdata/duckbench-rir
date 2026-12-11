@@ -26,7 +26,7 @@
 
 ## 当前规模
 
-519 实体 / 441 关系；Claim 82、Observation 65、EvaluationRun 39、Hypothesis 22、Exclusion 4、Counterexample 4、EvidenceArtifact 48、Experiment 23、Scope 15、Decision 16、EvaluationProtocol 9、MetricResult 38（2026-12-10 validate 0 errors 29 warnings；29 条均为**source_ref 文件未被 git 跟踪**的告警＝gitignored 产物，与 E09 收口无关）。
+566 实体 / 479 关系；Claim 85、Observation 78、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 6、EvidenceArtifact 51、Experiment 27、Scope 15、Decision 22、EvaluationProtocol 9、MetricResult 38（2026-12-11 E12 重锚；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
@@ -37,6 +37,8 @@
 | [K41](K41-round6-gate-results-2026-12-03.md) | Round 6 gate 结果（12-03） |
 | [K43](K43-saucer-a5-official-champion-2026-12-04.md) | Saucer a5 官方冠军 65.36 #1（12-04） |
 | [K44–K48](K48-steps-fall-count-vs-speed-tradeoff-and-gpt-strategy.md) | Steps 链（12-04/05）：reward audit / v8 / 对角步态 / 发散 clamp / fall-count vs speed |
+| [K63](K63-sprint-leaderboard-architecture-and-web-knowledge-gap-2026-12-11.md) | Sprint 榜单结构读取（多相位策略 vs 单节点）+ 网络侧知识缺口 + 本日两臂的噪声地板修正（12-11） |
+| [K64](K64-sprint-hinge-2x2-adjudication-and-official-receipt-2026-12-11.md) | Sprint hinge 2×2 配对裁决（`DIRECTIONAL_POSITIVE / INCONCLUSIVE`，CI 跨 0）+ r48 官方回执 2.27 s / #4 of 12 + GPT R3 咨询落地 + workbuddy 模型探活（12-11） |
 | [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
 | [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
 | [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
@@ -45,6 +47,7 @@
 | [K57](K57-saucer-a6-official-record-2026-12-09.md) | Saucer a6 官方登顶 **65.86 rpm**（attempt `d3d1t889953h`，2026-12-09，#1 of 6，better than 92% of 25）：新工件（非 a5 重投）、双池门 PASS；但优势只在 best-12/24 截尾口径下成立，均分口径弱于 a5 |
 | [K58](K58-event-lever-map-retrospective-2026-12-10.md) | 逐赛事杠杆映射复盘（12-10）：Sprint/Wheel 未决杠杆（首米赤字 86%，**奖励反事实审计先行**再谈物理干预；Wheel 平衡角课程卡 P0）+ 全赛事已测/已结案表；§8 记增量咨询 R1 裁决（CONFIRM 3/REVISE 4）与我方三处协议错误修正（Spearman 符号、绝对→相对优势、二态→三态门禁）。综合既有 K 记录，不重挖文献；§8.4 追记：spec v1 撤回，首跑结果见 K59 |
 | [K59](K59-sprint-reward-counterfactual-audit-first-run-2026-12-10.md) | 奖励反事实审计首跑（12-10，E09 Task 2/BLK-04）：3 臂 × 种子 8–15 = 24 次重放，逐步 reward-vs-vx 三臂一致为正（sn3 +0.197/A1 +0.193/B1 +0.197）、跨臂 H-R1-OBJECTIVE 0 反转/8 配对、H-R2 0 配对（三臂不跌倒⇒不可判定）；同时**撤回我方 spec v1**（重复实现仓库既有 Task 2 且测量轴更弱）与登记**探针 H-R1 在 clean 分层结构恒为 0** 的工具层缺陷；§6 记咨询 R2 裁决（CONFIRM 1/REVISE 3）：**有条件放行**限定性首米诊断、奖励机制审计**未关闭**、H-R2 判据待冻结（D1–D3）；§3 补逐步奖励分位箱（描述性） |
+| [K62](K62-sprint-lr-unlock-negative-and-direction-2026-12-11.md) | Sprint 预算/MLX 回退陷阱与方向修正（12-11）：**对照臂是坏跑**（`ab_sn_nov0` 的 MLX learner 在 440s 被 SIGTERM(-15) 后回退 CPU learner，454s 收尾）⇒ 首版「lr 锁是瓶颈/2.28 是局部最优」结论作废、降为 INCONCLUSIVE；有效参照 `t1-a1`（同 `sn_chain`、自适应 lr 终值就是 1e-5 地板、满 20min MLX、19.3M steps）→ 本地 best-8/16 **2.2699**、官方 **2.27 s**（attempt `pvlitlb2p9yn`）⇒ **lr 地板不是瓶颈**；附全 run best-8/16 同口径重算表、三份外部评审原文（GPT/Gemini）入库、`DEC:sprint:supervise`（长跑须受监管并核对 `train_s≈1200`） |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 

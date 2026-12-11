@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 470 · relations: 390 · types: 34
+Entities: 566 · relations: 479 · types: 34
 
 ## Claims and their evidence
 
@@ -174,6 +174,14 @@ Entities: 470 · relations: 390 · types: 34
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
+- **CLM:e09:fall-semantics:env-mismatch** — 两个环境的『跌倒』不是同一类事件：训练环境的 reward 相关跌倒终止，计分环境的跌倒非终止 *(MEASURED)*
+  - ← ART:e09:h-r2-fall-stratum (EvidenceArtifact: H-R2 跌倒分层首跑证据包（8 episode，种子 8–15）)
+- **CLM:e09:launch-timing:no-signal** — No schedule in the frozen timing grid met the screen criteria *(MEASURED)*
+  - ← RES:e09:launch-timing:qualifying (MetricResult: Qualifying schedules in the frozen grid)
+- **CLM:e09:launch-timing:phase-shift-intolerance** — The sprint gait has no tolerance for a single-leg launch phase shift *(INTERPRETED)*
+  - ← RES:e09:launch-timing:fall-rate (MetricResult: Schedule seeds that fell)
+- **CLM:e09:reward-probe:hr1-structural-zero** — 探针 analyze_contrast 的 H-R1 在 clean 分层结构恒为 0，不等于『目标对齐』 *(MEASURED)*
+  - ← ART:e09:reward-audit (EvidenceArtifact: E09 Task 2 (BLK-04) 奖励反事实审计首跑 · 证据包)
 - **CLM:raft:hard:competitiveness** — Wobbly-raft competitiveness *(ANECDOTAL)*
 - **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
@@ -182,7 +190,25 @@ Entities: 470 · relations: 390 · types: 34
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG)*
   - ← LB:saucer:2026-12-04 (LeaderboardSnapshot: Saucer LB (2026-12-04, a5 登顶))
+- **CLM:saucer:a6-official-record** — Saucer a6 set the record at 65.86 rpm (2026-12-09) *(STRONG)*
+  - ← ATT:saucer:r37_saucer_a6 (CompetitionAttempt: Saucer a6 official submission (65.86 rpm, #1 of 6))
+  - ← LB:saucer:2026-12-10 (LeaderboardSnapshot: Saucer LB (2026-12-10, a6 holds the record))
+- **CLM:sprint:current-standing** — Sprint standing: rank 4/15 at 2.2725 s *(VERIFIED)*
+  - ← ATT:sprint:t1a1-1210 (CompetitionAttempt: Sprint 2.2725 s (rank 4) — the t1-a1 policy, submitted 2026-12-10)
 - **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
+- **CLM:sprint:lr-floor-not-blocker** — adaptive lr's 1e-5 floor is not the Sprint blocker *(SUPPORTED_LOCAL)*
+  - ← OBS:sprint:best8-leaderboard (Observation: Sprint checkpoints re-scored on one protocol (best-8/16))
+  - ← ATT:sprint:r42_t1a1 (CompetitionAttempt: Sprint submission of the t1-a1 2.2699 policy)
+  - ← DEC:sprint:direction-v2 (Decision: Sprint direction v2: full-length MLX runs + continue the chain)
+- **CLM:sprint:ppo-only** — PPO-only is fine; the first-order issue was budget/MLX, not the optimizer *(SUPPORTED_LOCAL)*
+  - ← CEX:sprint:lr-unlock (Counterexample: WITHDRAWN: LR unlock degradation claim)
+  - ← DEC:sprint:direction (Decision: Sprint direction: change search distribution, not lr/reward)
+  - ← DEC:sprint:direction-v2 (Decision: Sprint direction v2: full-length MLX runs + continue the chain)
+  - ← ART:gemini-ppo-ruling-2026-12-11 (EvidenceArtifact: gemini-ppo-ruling-2026-12-11)
+  - ← ART:gpt-ppo-ruling-2026-12-11 (EvidenceArtifact: gpt-ppo-ruling-2026-12-11)
+- **CLM:sprint:r48-official** — Official 2.27 s: hinge 30min improved the standing but not the rank *(OFFICIAL_RECEIPT)*
+  - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
+  - ← LB:sprint:2026-12-11 (LeaderboardSnapshot: Sprint board at 2026-12-11 receipt)
 - **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
 - **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG)*
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
@@ -216,46 +242,56 @@ Entities: 470 · relations: 390 · types: 34
 - HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
+- HYP:e09:launch-timing:first-meter-lever [OPEN] The sprint first-metre deficit (86% of the time deficit per the sn3 zone ledger) can be cut by a causal launch-dynamics intervention that does not destroy the gait
+- HYP:e09:launch-timing:timing-shift [FALSIFIED] A single-leg action-phase shift of 20-40 ms applied at launch changes the start-zone timing enough to cut the first-metre time without destroying the gait
+- HYP:e10:first-metre:braking-dominance [PROPOSED] 起步区（0-1 m）的净前向冲量里，制动份额足够大，使减少制动成为一个值得立项的物理侧候选
+- HYP:e10:first-metre:launch-reward-deficit [PROPOSED] 在 sprint 的起步区（0-1 m，占时间赤字 86%），每米进度拿到的奖励显著少于 cruise 区 ⇒ 策略没有足够动机缩短起步
+- HYP:sprint:c-arm-hinge [OPEN] 在固定阈值 hinge 奖励（q=2.35, w_fast=40，工作点付 2.6）下，同配方同种子可把本地 best-8/16 压到 <2.2699
+- HYP:sprint:lr-unlock [INCONCLUSIVE] 在满 20min、MLX 不回退的条件下，LR_FIXED=1e-4 是否优于自适应 lr（baseline 自适应终值 1e-5）
+- HYP:sprint:multiphase-strategy [OPEN — 不是新杠杆，而是 K21 的复测（其失效条件『换更强 base 策略后再组合』已满足：base 2.2633 vs 当时 2.41）与 K06 的失效条件（handoff-bank 训练打通）；K58 §2.3② 要求另立 spec + 另批预算；K59 §6.2 奖励错配已非硬门但 H-R2 仍 UNRESOLVED；待 GPT R3 的 Q2 裁决] 把 Sprint 切成 launch(0–0.3 s)/drive(0.3–1.8 s)/finish(1.8 s+)，每段一条独立训练的策略，训练某段时其余段由当前最好策略驱动（kit 的 node_moves / BASE_STRATEGY），逐段迭代后组合成一个 duck-strategy 提交
+- HYP:sprint:novelty [INCONCLUSIVE] 本轮不可判定（不是『novelty 无效』）：① 对照臂是坏跑（MLX 回退），不构成基线；② 首次 A/B 的 w_nov=10 每回合 bonus≈0.15，仅 finish(5.0) 的 3%，量级太小；③ w_nov=150 的 A/B 在 treatment 臂启动前被停。须在受监管、满 20min、w_nov 足够大下重测
 
 ## Exclusions (do not repeat without reopening condition)
 
+- EXC:e09:launch-timing:timing-grid: E09 launch single-leg timing-shift grid (leg x delay_ticks x active_ticks, 8 schedules, dev seeds 8-15) — reopen if a new spec version with a new episode budget and a fresh review; a smaller, earlier or differently-phased intervention, or a different lever (e.g. the first-metre reward), may be tested under a new frozen grid
 - EXC:multinode: 节点拆分/异权重拼接 — reopen if 有状态分布训练支持
 - EXC:saucer:reward-weights: w_spin/w_peak/end_s 调整 — reopen if 改机制（角动量/接触）
+- EXC:sprint:eval-noise: REW:EVAL_NOISE — reopen if 官方评估器暴露噪声参数，或规则允许策略带 std 提交
 - EXC:sprint:lr3e-4: REW:sprint:fast + LR_FIXED=3e-4 — reopen if 换 KL/critic 配置后
 
 ## Types
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 77
+- Claim: 86
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 21
-- Counterexample: 3
-- Decision: 9
+- CompetitionAttempt: 25
+- Counterexample: 6
+- Decision: 23
 - Environment: 2
-- EvaluationProtocol: 7
-- EvaluationRun: 38
-- EvidenceArtifact: 33
-- Exclusion: 3
-- Experiment: 22
+- EvaluationProtocol: 9
+- EvaluationRun: 39
+- EvidenceArtifact: 51
+- Exclusion: 5
+- Experiment: 27
 - HostContract: 2
-- Hypothesis: 18
-- LeaderboardSnapshot: 14
+- Hypothesis: 26
+- LeaderboardSnapshot: 16
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
-- LearningResource: 11
-- LiteratureSource: 31
+- LearningResource: 12
+- LiteratureSource: 33
 - MetricDefinition: 6
-- MetricResult: 36
-- Observation: 62
+- MetricResult: 38
+- Observation: 80
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
-- Scope: 13
+- Scope: 15
 - SeedSet: 3
 - Task: 12
-- TrainingRun: 12
+- TrainingRun: 15
 - TransferAssessment: 2
