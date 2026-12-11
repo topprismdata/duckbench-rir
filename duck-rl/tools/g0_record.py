@@ -115,6 +115,17 @@ def record_replay(entry: str, submission: str, config: str, program: str | None,
     fixed = train.node_moves(cfg_mod, challenge, workdir)
     cfg_mod._FIXED_MOVES = fixed
     prog_path = train.resolve(cfg_mod.PROGRAM)
+    # TRAINED_NODE must name a node the program actually has (baseline=sprint-fast has
+    # `run`; C-strict/C-stock have drive/finish). Pick the first walk node otherwise.
+    try:
+        prog_json = json.loads(Path(prog_path).read_text())
+        pnodes = prog_json.get("nodes") or {}
+        if cfg_mod.TRAINED_NODE not in pnodes:
+            walk = [n for n, nd in pnodes.items() if isinstance(nd, dict) and nd.get("skill") == "walk"]
+            if walk:
+                cfg_mod.TRAINED_NODE = walk[0]
+    except Exception:
+        pass
     compiled = train.compile_program(challenge, prog_path,
                                      workdir / f"compiled-{Path(prog_path).stem}.json")
     try:

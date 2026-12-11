@@ -54,6 +54,8 @@ def _a1_digest(manifest: dict) -> tuple[bool, str]:
     bad = []
     for spec_path, recorded in files.items():
         p = Path(spec_path)
+        if not p.is_absolute() and not p.exists():
+            p = ROOT / spec_path          # pinned paths are repo-relative
         if not p.exists():
             bad.append(f"missing {spec_path}")
             continue
@@ -96,7 +98,9 @@ def _a6_switches(base, strict) -> tuple[bool, str]:
     for seed in _seeds(base):
         bn = base[seed].get("node_events") or []
         sn = strict[seed].get("node_events") or []
-        if bn and sn:
+        if not bn and not sn:
+            problems.append(f"seed {seed}: no node transitions observed on either side (A6 requires them)")
+        elif bn and sn:
             # compare ordered node names and ticks
             if [e["node"] for e in bn] != [e["node"] for e in sn]:
                 problems.append(f"seed {seed}: node order {[e['node'] for e in bn]} vs {[e['node'] for e in sn]}")
@@ -145,7 +149,17 @@ def assert_all(baseline, strict, stock=None, manifest=None,
     assertions["A2"] = {"pass": True, "detail": "command equality checked at asset level (test_g0_assets)"}
     ok, detail = _a3_seeds(base, st)
     assertions["A3"] = {"pass": ok, "detail": detail}
-    assertions["A4"] = {"pass": True, "detail": "initial-state fields; NOT_OBSERVABLE registered in manifest"}
+    no_obs = (manifest or {}).get("not_observable")
+    assertions["A4"] = {"pass": bool(isinstance(no_obs, list) and no_obs),
+                        "detail": "initial-state/controller fields; NOT_OBSERVABLE must be registered in the manifest"
+                                  if not no_obs else f"NOT_OBSERVABLE registered: {no_obs}"}
+    if not base or not st:
+        for k in ("A5", "A6", "A7"):
+            assertions[k] = {"pass": False, "detail": "empty recording (fail-closed)"}
+        assertions.setdefault("A3", {"pass": False, "detail": "empty recording (fail-closed)"})
+        diag = _stock_diagnostics(base, _records(stock), shared_from_tick)
+        return {"assertions": assertions, "diagnostics": {**diag, "action_profile": {}},
+                "strict_pass": False, "verdict": "BLOCKED"}
     ok, detail, profile = _a5_actions(base, st) if base and st and set(base) == set(st) else (False, "seed sets differ", {})
     assertions["A5"] = {"pass": ok, "detail": detail}
     ok6, detail6 = _a6_switches(base, st) if base and st and set(base) == set(st) else (False, "seed sets differ")

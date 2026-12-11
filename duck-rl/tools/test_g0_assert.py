@@ -43,6 +43,7 @@ def _manifest(tmp_path, policy: Path):
         "baseline": {"submission": "submissions/r45_sprint_hinge",
                      "files": {str(policy): sha}},
         "seed_set": list(range(8, 40)),
+        "not_observable": ["actuator_internal_state (fixture)"],
         "programs": {"c_strict": {"path": "programs/sprint-g0-c-strict.json", "sha256": "s"},
                      "c_stock": {"path": "programs/sprint-phase3.json", "sha256": "k"}},
     }

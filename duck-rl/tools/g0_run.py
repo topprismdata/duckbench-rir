@@ -27,6 +27,20 @@ import g0_assert  # noqa: E402
 import g0_record  # noqa: E402
 
 CONFIG = ROOT / "configs/sprint/g0_replay.py"
+SINGLE_NODE_PROGRAM = ROOT / "programs/sprint-fast.json"   # the config's single-node baseline program
+
+
+def parse_seeds(text: str) -> list[int]:
+    """Parse '8-10,12' -> [8,9,10,12]; the only seed parser this module uses."""
+    out: list[int] = []
+    for part in text.split(","):
+        part = part.strip()
+        if "-" in part:
+            lo, hi = part.split("-", 1)
+            out.extend(range(int(lo), int(hi) + 1))
+        elif part:
+            out.append(int(part))
+    return out
 
 
 def _atomic_write(path: Path, payload) -> None:
@@ -60,15 +74,12 @@ def main() -> int:
 
     seeds = list(range(8, 40))
     if a.seeds:
-        seeds = g0_record.__dict__  # noqa: F841  (keep lint quiet; parse below)
-        seeds = []
-        for part in a.seeds.split(","):
-            part = part.strip()
-            if "-" in part:
-                lo, hi = part.split("-", 1)
-                seeds.extend(range(int(lo), int(hi) + 1))
-            elif part:
-                seeds.append(int(part))
+        seeds = parse_seeds(a.seeds)
+    declared = manifest.get("seed_set")
+    if declared is not None and seeds != list(declared) and a.seeds is None:
+        print(f"OPERATIONAL ERROR: manifest seed_set {declared} != default; pass --seeds explicitly",
+              file=sys.stderr)
+        return 3
 
     baseline_dir = ROOT / manifest["baseline"]["submission"]
     c_strict = ROOT / manifest["programs"]["c_strict"]["path"]
@@ -83,7 +94,7 @@ def main() -> int:
 
     try:
         print("[g0] recording baseline (single node)...", flush=True)
-        base = record("baseline", c_strict)
+        base = record("baseline", SINGLE_NODE_PROGRAM)
         print("[g0] recording C-strict (same policy on every node)...", flush=True)
         strict = record("c_strict", c_strict)
         print("[g0] recording C-stock (stock launch)...", flush=True)

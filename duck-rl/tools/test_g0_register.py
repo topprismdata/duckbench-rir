@@ -77,3 +77,10 @@ def test_closeout_pinned_digests_match_disk():
                     found += 1
                     assert r["sha256"] == want, "pinned digest drifted"
     assert found == 4, f"expected 4 pins, found {found}"
+
+
+def test_plan_states_g0_admission():
+    """PLAN.md is the team's polling entry; it must carry the G0 admission status."""
+    plan = (ROOT / "kb/PLAN.md").read_text()
+    assert "K65-g0-clone-equivalence-gate-2026-12-11.md" in plan
+    assert "NOT_EVALUABLE" in plan and "LAUNCH_ONLY" in plan
