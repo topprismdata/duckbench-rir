@@ -18,19 +18,30 @@ single matched trace pair `quacker_s8`/`ours_s8`): **+1 ms @1 m, +13 ms @2 m, +3
   2.27 s is a pre-emption snapshot. It also used the control reward (`a2_finish_handoff.py`,
   no `fast` term) — a reward that pays nothing for finishing inside 2.35 s, while K64 rates the
   hinge DIRECTIONAL_POSITIVE. Two defects, one arm.
-- **single variable vs A2 (so the re-run is interpretable)**: same program
-  (`programs/sprint-a2-deploy.json`), same `TRAINED_NODE=finish`, same handoff bank
-  (`home/banks/a2-finish-handoff.json`, t=1.8 / x≈3.2–3.37 m), same warm start (r48), same seed
-  family, `--learner mlx` under `run_with_lock.sh`, **30 min wall clock with `train_s` verified
-  ≈1800 s and `MLX learner failed` count = 0**. The reward changes to the hinge form
-  (`w_fast=40, fast_q=2.35, w_prog=3.0, clip 2.5, w_smooth=0.1` = `sn_chain_hinge.py`), which
-  makes this arm *two* variables against A2 — so the control is **A3-with-hinge**, not A2. Both
-  hinge arms then differ only in the trained node.
-- **expected observation**: single-node TS of the exported finish move faster than r48's own
-  single-node 2.27 on the same seeds; assembled drive(r48)→finish(new) best-12 below 2.27.
-- **falsification**: full-budget hinge finish arm completes, its move is faster single-node, and
-  the assembly gains < 20 ms on the fresh 472-855 panels (CI lower bound ≥ −20 ms) → the finish
-  segment is not reachable by this reward/initialiser, and the remaining candidate is a new basin.
+- **single variable = the trained node, nothing else** (revised 2026-12-11 after review; the first
+  version of this gate changed the reward *and* the duration and named a control arm —
+  "A3-with-hinge" — that does not exist, since A3 runs the control reward):
+  same program (`programs/sprint-a2-deploy.json`), same `TRAINED_NODE=finish`, same handoff bank
+  (`home/banks/a2-finish-handoff.json`, t=1.8 / x≈3.2–3.37 m), same warm start (r48), **same
+  control reward / LR / STD / TS_EVAL as A3** (`configs/sprint/a2_finish_handoff.py`, i.e.
+  `w_prog=1.0`, forward clip 1.0, no `fast` term), `--learner mlx` under `run_with_lock.sh`,
+  **30 min with `train_s` verified ≈1800 s and `MLX learner failed` count = 0**.
+  So **A3 (drive) and A2R (finish) are a clean two-cell comparison** — same reward, same dose,
+  differing only in which node is retrained — which is exactly the question K70 §9 poses.
+  The reward variable (hinge `w_fast=40, fast_q=2.35`) is **not** folded in here; it gets its own
+  gate only if both cells come back flat.
+- **vs the killed A2**: duration and dose are repaired, but the arm is *not* single-variable
+  against it (2.52 min CPU-fallback vs 30 min MLX), so A2 is retracted as evidence and A2R is
+  the first valid measurement of this cell.
+- **expected observation** (no OOD probe: a t≥1.8-handoff-trained move has never seen a spawn
+  start, so scoring it single-node over the whole race is meaningless):
+  assembled `drive(r48)→finish(A2R)` best-12 < 2.27 s, **and** the finish-node dwell
+  `median(finish_t) − 1.8 s` shorter than the r48/r48 control's (0.47 s on 456-471) — computable
+  from the same `simulate --json` (`seeds[].finish_t`), no new tooling.
+- **falsification**: A2R completes at full dose and assembled best-12 gains < 20 ms on the fresh
+  472-855 panels (paired CI lower bound ≥ −20 ms), with the finish dwell unchanged → the finish
+  segment is not reachable by this reward/initialiser either, and the remaining candidate is a
+  new basin (different donor / curriculum), not another node.
 - **budget**: 30 min training + ~2 min TS. **stop_condition**: SIGTERM/CPU fallback detected → the
   arm is INVALID, not a null, and is re-run rather than reported.
 - **decision owner / independent approver**: user (the 30 min spend needs their go-ahead).
