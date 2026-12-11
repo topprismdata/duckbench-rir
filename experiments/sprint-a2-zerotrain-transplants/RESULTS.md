@@ -19,3 +19,21 @@ On r48's weights, none of the champion's *structural* components helps:
 ⇒ The gap is **not** reachable by grafting the champion's schedule/feedback onto our policy.
 The remaining untested candidates are the ones that change the WEIGHTS:
 raw-host moves trained per phase (champion) / different reward (A1) / a fresh gait.
+
+## Confounds and the decisive control (2026-12-11 addendum)
+
+1. **The `feed` port is OOD, so it does not condemn `feed`.** r48 was trained at `wz=0`; the port
+   applies a `wz` command it never saw. "No gain" is consistent with both "steering is irrelevant"
+   and "this policy cannot act on `wz`". A fair test requires a move trained *with* the feed.
+2. **@bonuck is the decisive control.** He is 2.171 s with plain `walk-stand` moves, **no `feed`**,
+   **no raw host**, **no gait reference**, **no body_0** — so none of the champion's scriptable
+   inputs is the necessary cause. The common cause across #1 and #2 is a **faster trained gait**.
+3. **Why a finish-only move cannot close the gap.** Whatever speed the preceding node hands the
+   finish node at t=1.8 (~2.4 m/s for r48) is the finish node's starting speed; training 1.8→2.2 s
+   cannot manufacture the champion's 2.87 m/s. Bonuck trained launch *and* drive gaits too.
+4. **4-phase start targets a tied segment.** Time to 1.0 m is 0.82 s for both (K70), so a start
+   schedule has nothing to recover, and each node entry costs 0.05 s (C3).
+
+⇒ Next lever that is actually supported: **train the `drive` gait for sustained top speed**
+(it owns t=0.3→1.8, i.e. the segment where the speed deficit accumulates), not more structural grafts.
+Open question that would settle `feed` fairly: train a drive move *with* `wz` in its command space.
