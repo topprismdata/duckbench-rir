@@ -206,6 +206,19 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/generated/GRAPH.md` | 追记 2026-12-11：**KG 重建产物**（566 实体/479 关系）。**repo-wide 生成物，非 E09 战役产物** |
 | `r29/gpt-verdicts/gpt-r3-execution-ruling-2026-12-11.md` | 追记 2026-12-11：**GPT R3 对执行结果的复核裁决**（CONFIRM / K64 ACCEPT_WITH_ERRATA / hinge HOLD / 战役 CLOSED_INCONCLUSIVE / 四项 ERRATA 与 bootstrap 校验缺口）。**外部评审原文，非 E09 战役产物** |
 
+| `kb/K65-g0-clone-equivalence-gate-2026-12-11.md` | 追记 2026-12-11：**G0 门禁结案**——工具建成、18 项单测、裁决 NOT_EVALUABLE（sprint 缺 info.runtime）。**赛事文档，非 E09 战役产物** |
+| `duck-rl/docs/specs/2026-12-11-g0-clone-equivalence-gate-design.md` | 追记 2026-12-11：**G0 spec v2**（two-clones；A1–A7 可判定口径）。**赛事文档，非 E09 战役产物** |
+| `duck-rl/docs/plans/2026-12-11-g0-clone-equivalence-gate.md` | 追记 2026-12-11：**G0 实施计划**（5 tasks）。**赛事文档，非 E09 战役产物** |
+| `duck-rl/programs/sprint-g0-c-strict.json` | 追记 2026-12-11：**C-strict 克隆程序**（launch/drive/finish 同绑 r45 policy）。**kit 侧程序资产，非 E09 战役产物** |
+| `duck-rl/configs/sprint/g0_replay.py` | 追记 2026-12-11：**G0 门禁专用 env 配置**（RUN_PROGRAM=True）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/tools/g0_record.py` | 追记 2026-12-11：**逐 tick 动作/节点事件记录器**。**赛事工具，非 E09 战役产物** |
+| `duck-rl/tools/g0_assert.py` | 追记 2026-12-11：**A1–A7 fail-closed 断言器**。**赛事工具，非 E09 战役产物** |
+| `duck-rl/tools/g0_run.py` | 追记 2026-12-11：**一条命令 runner**（NOT_EVALUABLE→exit 3）。**赛事工具，非 E09 战役产物** |
+| `duck-rl/tools/test_g0_assets.py` | 追记 2026-12-11：**G0 资产测试**。**赛事测试，非 E09 战役产物** |
+| `duck-rl/tools/test_g0_record.py` | 追记 2026-12-11：**G0 记录器测试**。**赛事测试，非 E09 战役产物** |
+| `duck-rl/tools/test_g0_assert.py` | 追记 2026-12-11：**G0 断言测试**。**赛事测试，非 E09 战役产物** |
+| `duck-rl/tools/test_g0_run.py` | 追记 2026-12-11：**G0 runner 测试**。**赛事测试，非 E09 战役产物** |
+| `duck-rl/tools/test_g0_register.py` | 追记 2026-12-11：**G0 登记完整性测试**。**赛事测试，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |

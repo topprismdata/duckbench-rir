@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 566 · relations: 479 · types: 34
+Entities: 568 · relations: 481 · types: 34
 
 ## Claims and their evidence
 
@@ -269,7 +269,7 @@ Entities: 566 · relations: 479 · types: 34
 - Competition: 1
 - CompetitionAttempt: 25
 - Counterexample: 6
-- Decision: 23
+- Decision: 24
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 39
@@ -286,7 +286,7 @@ Entities: 566 · relations: 479 · types: 34
 - LiteratureSource: 33
 - MetricDefinition: 6
 - MetricResult: 38
-- Observation: 80
+- Observation: 81
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7

@@ -26,7 +26,7 @@
 
 ## 当前规模
 
-566 实体 / 479 关系；Claim 86、Observation 80、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 6、EvidenceArtifact 51、Experiment 27、Scope 15、Decision 23、EvaluationProtocol 9、MetricResult 38（2026-12-11 E12 重锚；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
+568 实体 / 481 关系；Claim 86、Observation 81、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 6、EvidenceArtifact 51、Experiment 27、Scope 15、Decision 24、EvaluationProtocol 9、MetricResult 38（2026-12-11 E12 重锚；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
@@ -38,6 +38,7 @@
 | [K43](K43-saucer-a5-official-champion-2026-12-04.md) | Saucer a5 官方冠军 65.36 #1（12-04） |
 | [K44–K48](K48-steps-fall-count-vs-speed-tradeoff-and-gpt-strategy.md) | Steps 链（12-04/05）：reward audit / v8 / 对角步态 / 发散 clamp / fall-count vs speed |
 | [K63](K63-sprint-leaderboard-architecture-and-web-knowledge-gap-2026-12-11.md) | Sprint 榜单结构读取（多相位策略 vs 单节点）+ 网络侧知识缺口 + 本日两臂的噪声地板修正（12-11） |
+| [K65](K65-g0-clone-equivalence-gate-2026-12-11.md) | G0 零训练克隆等价门禁：工具全建成并通过 18 项单测，但 sprint 缺 info.runtime ⇒ 裁决 **NOT_EVALUABLE**（假绿警报：不开 RUN_PROGRAM 时三份记录逐 seed 相同）；LAUNCH_ONLY 保持 BLOCKED（12-11） |
 | [K64](K64-sprint-hinge-2x2-adjudication-and-official-receipt-2026-12-11.md) | Sprint hinge 2×2 配对裁决（`DIRECTIONAL_POSITIVE / INCONCLUSIVE`，CI 跨 0）+ r48 官方回执 2.27 s / #4 of 12 + GPT R3 咨询落地 + workbuddy 模型探活（12-11） |
 | [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
 | [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
