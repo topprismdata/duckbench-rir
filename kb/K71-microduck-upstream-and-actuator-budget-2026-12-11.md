@@ -153,3 +153,26 @@ action-rate smoothing"**。我们的配方（`sn_chain*` / A2 / A3 全部）把 
 判据同 K69 §7 的 16 面板配对 best-12 + K70 §10 的全名次/中位平移要求。
 同时给正在跑的 A3 记录加一条限制：**A3 的 `w_smooth=0.2` 是上游认为应当退火的稳定器**，
 其平坦结果不能读成"drive 段训练无效"，只能读成"该盆地 + 该平滑常数下无效"（与 §1 的 K32 同配置续训重叠）。
+
+## 8. 作者的速度配方里有三项是我们完全没有的（`microduck_velocity_env_cfg.py` 原文）
+
+原文入库：`kb/external/microduck-velocity-env-cfg.raw.py`（sha 见提交），
+`kb/external/duckbench-guide.raw.md`。逐行证据：
+
+| 上游项 | 原文参数 | 我们缺什么 |
+|---|---|---|
+| **`air_time`**（滞空时间奖励） | `weight = 3.0`，`command_threshold = 0.01`，窗口 `threshold_min = 0.125`–`0.300 s`，接触传感器 `track_air_time=True` | 我们的奖励里**没有任何滞空/摆动相项**。这正是把"走路"推向"跑/跳"的机制——而 K71 §2/§6 已说明本案需要的是**每步更大冲量 + 更长离地**，不是更大指令 |
+| **`foot_slip`**（脚底滑移惩罚） | 与 `foot_clearance` 同属带 `site_names` 的足端项 | E09-P2 早测到"滑移被摩擦锥吸收"，我们**只观测、从未惩罚**。滑移直接吃掉的正是 §2 那个 26.7% 自税扭矩预算 |
+| **`foot_clearance` / foot_swing_height** | mjlab 1.3.0 起存在；另注 "**the robot can only lift its feet ~1–2 cm, so steps are capped at 1.5 cm**" | 我们不知道足端行程预算，却假设过提高 `vx` 命令即可加速（K12 已否证）。作者给的 1–2 cm 上限解释了为什么步幅不是自由变量 |
+| 其它：`self_collisions −1.0`、`upright`(trunk_base)、`body_ang_vel`(trunk_base)、CoM DR **±3mm→±8mm 课程**、standing_envs 课程（~25%） | 同上文件 | 我们的 DR 是关的（`act_rand=False`），且无自碰撞惩罚 |
+
+**注意适用边界**（不得过度外推）：上游是**真机 sim2real 的速度跟踪任务**，命令 vx 是自由变量、目标是"跟住命令"；DuckBench Sprint 是"10 秒内尽量远"。所以这些项**不能整体照搬**——尤其 `air_time` 奖励在零命令时会给站立发钱，作者专门用 `command_threshold=0.01` 与站立课程压住它（原文有这段说明）。
+
+## 9. 队列（接在 DG-1…DG-6 之后）
+- **DG-7** `w_smooth` 退火调度 0.2→0.1（§7.2）。
+- **DG-8** 单变量加 **`air_time`** 项（滞空奖励，窗口取我们的实测步频对应的 0.10–0.20 s），
+  先做**零更新梯度检查**（E12 GEG-04 形状）确认它把梯度压到摆动/离地动作上，再谈 30 min。
+- **DG-9** 单变量加 **`foot_slip`** 惩罚，**权重必须取作者的 −0.1 而不是 −1.0**：文件里两处逐字说明
+  "foot_slip deliberately weak (-0.1, not -1.0): -1.0 was too restrictive"（更强的滑移惩罚会把步态锁死）。
+  另需 `command_threshold=0.01`，避免站立/低速时被误罚。针对 §2 的自税预算。
+- `trunk_speed` 杠杆**暂不追**：#1/#2 零 flag 证明目标分数可在不越阈值下达成（§7.1）。
