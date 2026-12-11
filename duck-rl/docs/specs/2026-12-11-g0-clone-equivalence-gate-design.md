@@ -1,6 +1,6 @@
 # G0 零训练克隆等价性门禁 — 设计草稿 v2（2026-12-11）
 
-状态：**DRAFT（待用户签署）** · 上游：GPT R3 执行裁决 `SPRINT-GPT-R3-EXECUTION-CLOSEOUT`（G0 OPEN，LAUNCH_ONLY BLOCKED）、K59 条件放行纪律、E12 管线契约、K21/K06 失效条件、K64 §3。
+状态：**v2.1（已实施；用户 2026-12-11 批准执行；GPT `SPRINT-G0-CLOSEOUT` 判 ACCEPT_WITH_MINOR_ERRATA，E01/E02 已回填）** · 上游：GPT R3 执行裁决 `SPRINT-GPT-R3-EXECUTION-CLOSEOUT`（G0 OPEN，LAUNCH_ONLY BLOCKED）、K59 条件放行纪律、E12 管线契约、K21/K06 失效条件、K64 §3。
 v2 变更：按 builder-check（2026-12-11）修正 A1/A2/A5/A6/A7 的可实现性，按用户裁决采用 **two-clones** 口径（严格放行 + 诊断放行分离）。
 
 ## 0. 一句话
@@ -60,7 +60,15 @@ v2 变更：按 builder-check（2026-12-11）修正 A1/A2/A5/A6/A7 的可实现�
 - B2：平台期均值/best-half 差与 CI（工具 e12_paired_bootstrap），并标注「CI 跨 0 ≠ 等价」。
 - B3：`g0_diagnostics.json` 记录首个动作差异 tick/维度/幅值、切换差异、完赛差、recover 计数差，供 GPT/人工判断 FAIL 来源。
 
-**判定**：`PASS ⇔ C-strict 的 A1..A7 全真`。C-stock 只产出诊断，不影响放行。任一 A FAIL ⇒ BLOCKED，LAUNCH_ONLY 不得准入；判据不得在看到结果后修改（K53 纪律）。
+**判定（三态，互不覆盖）**：
+
+| 状态 | 含义 | 退出码 |
+|---|---|---|
+| `PASS` | 程序真实执行（非等同记录、节点事件非空），且 A1–A7 全真 | 0 |
+| `BLOCKED` | 程序真实执行，但至少一项 A 不满足 | 2 |
+| `NOT_EVALUABLE` | 程序未能真实执行（如 challenge 缺 `info.runtime`），无法取得等价性证据 | 3 |
+
+`NOT_EVALUABLE` 既不是 PASS 也不是 FAIL：它不证明等价，也不证明不等价，不得计入 K21 类否证。C-stock 只产出诊断，不影响放行；判据不得在看到结果后修改（K53 纪律）。
 
 ## 6. 证据包与复算
 
@@ -74,7 +82,7 @@ v2 变更：按 builder-check（2026-12-11）修正 A1/A2/A5/A6/A7 的可实现�
 | `g0_diagnostics.json` | C-stock 诊断 + C-strict FAIL 剖面 |
 | `g0_verdict.json` | `{strict_pass, stock_summary, verdict: PASS|BLOCKED, notes}` |
 
-复算：一条命令重建三套回放与断言，退出码 0=PASS、2=BLOCKED、3=操作错误（缺文件/环境不一致）。
+复算：一条命令重建三套回放与断言；退出码 0=PASS、2=BLOCKED、3=NOT_EVALUABLE（程序模式不可用）或操作错误（缺文件/环境不一致）。
 
 ## 7. 失败处置（预注册，不得事后改）
 

@@ -18,7 +18,7 @@ GPT R3 Q2 定的干预是 `CLONE_THEN_PHASE_SPECIALIZE`：先证明「三相位�
 | `configs/sprint/g0_replay.py` | 门禁专用 env 配置（`RUN_PROGRAM=True`、`TRAINED_NODE=drive`） |
 | `docs/specs/2026-12-11-g0-clone-equivalence-gate-design.md` | two-clones 口径（C-strict 放行 / C-stock 诊断） |
 
-单测：`test_g0_assets` / `test_g0_record` / `test_g0_assert` / `test_g0_run`，合计 18 passed。
+单测：初始实现 18 passed（assets/record/assert/run）；终审整改（C1/C2/I4/I5/I6/M11）后合计 **27 passed**（加 `test_g0_register` 与 `test_g0_fixes`）。
 
 ## 3. 实测裁决：NOT_EVALUABLE（诚实终态）
 
@@ -32,7 +32,17 @@ G0 要能被评估，须先满足其一：
 1. sprint 的 info 导出 `runtime` 块（ts/prepare 对已移植 mechanic 的 solo Challenge 才写它）；
 2. kit 让 `program_runtime` 可直接驱动 env 程序模式。
 
-在此之前：**G0 = OPEN，LAUNCH_ONLY = BLOCKED，训练预算不得用于 launch 节点**（与 GPT 裁决一致）。工具不需重写，条件满足后一条命令重跑。
+在此之前（三态分离，勿互相覆盖）：
+
+```yaml
+G0:
+  gate_lifecycle: OPEN          # 门禁本身尚未关闭
+  evaluation_result: NOT_EVALUABLE
+  admission_granted: false
+LAUNCH_ONLY: BLOCKED            # 训练预算不得用于 launch 节点
+```
+
+（GPT 最终裁决 `SPRINT-G0-CLOSEOUT`：CONFIRM / K65 `ACCEPT_WITH_MINOR_ERRATA`；原文 `r29/gpt-verdicts/gpt-g0-gate-ruling-2026-12-11.md`。）工具不需重写，条件满足后一条命令重跑。
 
 ## 5. 证据文件
 
