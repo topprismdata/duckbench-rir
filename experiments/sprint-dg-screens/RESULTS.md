@@ -1,0 +1,81 @@
+# Sprint DG-1 / DG-2 / DG-4 — zero-training screens (2026-12-11, official CLI + m0_replay)
+
+All runs after the A3 training lock released (no concurrency, per K62 §6.2 / R-lock).
+
+## DG-1 pre-spend falsifier — node assignment is not the lever (8-39, official sim)
+
+`drive = r48` fixed; only the `finish` node's move swapped. Program `sprint-a2-deploy.json`
+(drive → finish at t≥1.8, recover=BACK).
+
+| finish move | result | finished |
+|---|---|---|
+| r48_sprint_hinge_long (control) | **2.27** | 32/32 |
+| r45_sprint_hinge | 2.27 | 32/32 |
+| r50_q24 | 2.27 | 32/32 |
+| r44_sprint_seed1203 | 2.27 | 32/32 |
+| r40_sprint_lb | 2.27 | 32/32 |
+| r47_sprint_control_long | 2.28 | 32/32 |
+| r42_sprint_t1a1 | 2.28 | 32/32 |
+| r52_launch_full | 2.27 | 32/32 |
+| a2_fin (the SIGTERM-killed finish arm) | 2.27 | 32/32 |
+| single-node r48 (no handoff at all) | 2.27 | 32/32 |
+
+**Verdict: the pre-registered falsifier fired.** No available move holds more speed through
+1.8 s → line than the incumbent; the whole spread is ≤10 ms, i.e. within panel noise. Therefore
+**the deficit is not a node-assignment problem**, and A2R's prize cannot come from swapping or
+specialising a node — only from a gait that is not in this set. (All nine are same-basin
+descendants, which is exactly the limitation K68 described.)
+
+## DG-2 r52 checkpoint mining — a selection finding, not a promotion (8-39)
+
+r52's 40-minute launch arm was published as `choice: last` with `ts_evals: []` (never scored).
+
+| launch move (same 3-phase graph) | result | finished |
+|---|---|---|
+| ckpt-8257536 | 2.33 | 23/32 |
+| ckpt-12500992 | 2.33 | 27/32 |
+| ckpt-27000832 | **2.33** | **29/32** |
+| ckpt-54050816 (the published export) | **2.37** | 27/32 |
+| control: launch = r48 | 2.34 | 20/32 |
+
+**Verdicts:** (a) the export really was the worst point of that run — intermediates recover ~40 ms
+and 2 more finished seeds, confirming the checkpoint-selection lesson from Steps/r48 (K64, K49);
+(b) but every variant loses to the single-node incumbent 2.27/32-32 by ~60-100 ms, and the
+control row reproduces K66's 2.335/20-32 ⇒ **the 3-phase graph itself costs ~70 ms** (node-entry
+penalty, C3). This is a diagnosis of unscored runs, **not** evidence for phase training, and it
+does not unlock LAUNCH_ONLY (K65 G0 stays NOT_EVALUABLE).
+
+## DG-4 first-ever per-zone actuator telemetry for r48 (8-39, m0_replay, Python env)
+
+`home/dg4-r48-zones.json`; 32 seeds, 31 finished, bar 4.5 m, `scale_cur=1.0` (nominal physics).
+
+| zone | bound | zone_s | vx m/s | atlim | copper W | mech W | mech/copper | h_std | vz_rms | vy_rms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| start | 1.00 | 0.825 | 1.275 | 0.624 | 38.11 | 15.33 | 0.402 | 0.0187 | 0.254 | 0.407 |
+| accel | 2.00 | 0.442 | 2.368 | 0.534 | 39.72 | 18.22 | 0.459 | 0.0054 | 0.255 | 0.355 |
+| cruise | 3.50 | 0.623 | 2.488 | 0.471 | 37.17 | 18.12 | 0.487 | 0.0071 | 0.284 | 0.381 |
+| finish | 4.50 | 0.414 | 2.531 | **0.472** | 36.42 | **18.53** | 0.509 | 0.0077 | **0.303** | **0.404** |
+
+**Readings:**
+1. The stored-knowledge claim "cruise/finish atlim is low ⇒ top speed is not torque-limited" is
+   **refuted**: finish `atlim = 0.472` — 47 % of substeps sit at the commanded-current limit, and
+   `mech = 18.5 W` against the per-joint envelope (K71 §2: 0.641 N·m plateau, ~2.4–3.2 W/joint ×
+   10 leg joints ⇒ 24–32 W only if every joint peaks at once) means roughly **60–75 % of a bound
+   that is not simultaneously reachable**. Little room to add force; the honest reading is
+   *not current-limited but close to the envelope*, consistent with E09-P2's null.
+2. **Efficiency improves with speed** (mech/copper 0.402 → 0.509), so the late-window problem is
+   not a degrading engine.
+3. **New mechanism lead: the late window leaks speed sideways and vertically.** finish is the worst
+   zone for both `vz_rms` (0.303) and `vy_rms` (0.404). Our reward penalises heading *angle*
+   (`1 − cos hdg`) and has never penalised **lateral velocity**. An upper bound on the recoverable
+   gain from zeroing the lateral leak is Δv_x ≈ v_y²/2v_x ≈ 0.404²/5.06 ≈ **0.032 m/s ≈ 12 ms over
+   the race** — not the missing 75 ms, but it is measured, cheap to test, and direction-correct.
+
+## What this changes in the plan
+- A2R (finish-node arm): expected prize collapses to ~0 on this evidence; it is only worth running
+  if the recipe also changes (r48's own hinge reward + a gait-level term), never as a node swap.
+- The live hypotheses are now: (i) a different gait family (DG-6 archive screen running now;
+  if nothing in 786 exports holds speed late, K68's latch claim upgrades to the whole explored
+  family); (ii) gait-shape terms absent from our recipe — air_time with the run-tightened swing
+  window gated on measured body speed, foot_slip at −0.1, and a **vy (lateral-velocity) penalty**
+  from reading 3.
