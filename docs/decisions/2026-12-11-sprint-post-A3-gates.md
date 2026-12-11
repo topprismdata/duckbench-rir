@@ -115,3 +115,19 @@ refuses, `trunk_speed` flags on 8 of 24 seeds); LR/`INIT_STD`/scratch sweeps (K6
   it as "r48 loses speed via mechanism X", never "the champion avoids X".
 - **cost**: replay only (the skill measures ~4 s for 32 seeds); zero training, zero submissions.
   Run after the lock releases, before committing another 30-min arm.
+
+### Mechanics knowledge: what to read and what to skip (calibration, 2026-12-11, zero cost)
+
+Hip height 0.12 m (the bank's `qpos[2]`); leg length taken as 0.12–0.20 m. At our 2.49 m/s and the
+leader's 2.87 m/s: $Fr = v^2/gL \approx 3.2\text{–}7.0$, $v/\sqrt{gL}\approx1.8\text{–}2.6$, and the
+swing budget is only **42–80 ms** per half-cycle.
+
+| branch | verdict |
+|---|---|
+| spring-mass / Froude dynamic similarity, gravity-limited running, airtime scaling (Blickhan, Full, Farley) | **skip** — $Fr\gg2.5$ is outside the regime where those scalings bound speed; importing them would produce false ceilings or false permission. Cannot be used to argue "2.87 m/s is near the plant's limit". |
+| actuator bandwidth: torque–speed curve, back-EMF, gear ratio, $P[0]/P[5]$ limits (DYNAMIXEL XL330 class) | **read next if DG-4 says frequency-limited** — a 42–80 ms swing budget implies large joint angular rates, where available torque collapses with speed. E09-P2's "peak τ frozen at max_pwm" plus E12-D7's "atlim = *commanded* current" are exactly this signature, not a torque-magnitude ceiling. |
+| impulse-based stance mechanics: $\Delta v = J/m$ per stance, duty factor, negative fore-aft impulse at touchdown, friction-cone saturation | **read now** — the cone is already observed saturated (slip absorbed), so only the *direction* of force is available; this is the branch DG-4 tests in the 3.5–4.5 m window. |
+
+No tooling is missing for the branch we need: `m0_replay.py` already records world-frame signed
+contact forces and per-zone `atlim`/`copper`/`mech`. Read theory only after DG-4 says which of the
+three outcomes holds — otherwise it is unfalsifiable background.
