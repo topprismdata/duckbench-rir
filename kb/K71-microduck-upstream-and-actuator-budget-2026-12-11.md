@@ -176,3 +176,25 @@ action-rate smoothing"**。我们的配方（`sn_chain*` / A2 / A3 全部）把 
   "foot_slip deliberately weak (-0.1, not -1.0): -1.0 was too restrictive"（更强的滑移惩罚会把步态锁死）。
   另需 `command_threshold=0.01`，避免站立/低速时被误罚。针对 §2 的自税预算。
 - `trunk_speed` 杠杆**暂不追**：#1/#2 零 flag 证明目标分数可在不越阈值下达成（§7.1）。
+
+## 10. DG-8 的可行性与正确形状（读 `mdv_mdp.py` 原文后重写）
+
+**可行性**：本 kit 的观测/状态里**已有**所需列 —— `duck_rl/env.py` 的 LAYOUT 注释列出
+`feet_contact`、`feet_z`、`lin_vel`、`joint_vel`（"lab columns" 行）。⇒ 加 `air_time` / `foot_slip`
+**不需要改环境**，只写 `reward(s, p)` 的新项即可。
+
+**上游不是"奖励滞空更久"**。它的函数是 `air_time_adaptive(...)`，签名逐字：
+`command_threshold=0.01`（低于此不发钱：站立不给奖励）、`running_threshold=0.5`、
+`walk_threshold_min/max = 0.10 / 0.25`、`run_threshold_min/max = **0.05 / 0.25**`。
+即**命令越高，要求的摆动时间窗越短**（0.05–0.25 s 而非 0.10–0.25 s）——奖励的是**更快摆腿**，
+惩罚"飘着不掉脚"。这与我们 K71 §2 的执行器结论一致：速度增量只能来自**每步冲量 × 步频**，
+而步频恰恰是反电动势限制的那一维。
+
+**移植时必须改的一处（否则静默失效）**：我们的 Sprint 命令是**固定 `vx=0.19`**，
+`command > running_threshold(0.5)` **永远不触发** ⇒ "adaptive" 会恒取走路窗，等于没加。
+正确做法是用**实测机体前向速度**（`lin_vel[0]`，或 `dmetric/DT`）替代命令做门控：
+`v_now < 1.8 → 0.10–0.25`、`v_now ≥ 2.3 → 0.05–0.25`，中间线性混合。
+并在文档里保留作者的另一条教训：**`foot_slip` 用 −0.1，"−1.0 was too restrictive"**。
+
+**判据（先零成本，再训练）**：GEG-04 形状——冻结 r48、真 batch、生产 GAE+backward、不 step，
+确认新项的 actor 梯度质量落在**摆动相 tick**上；不落则该项死，不花 30 分钟。
