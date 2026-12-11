@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 571 · relations: 483 · types: 34
+Entities: 580 · relations: 490 · types: 34
 
 ## Claims and their evidence
 
@@ -197,10 +197,19 @@ Entities: 571 · relations: 483 · types: 34
 - **CLM:sprint:current-standing** — Sprint standing: rank 4/15 at 2.2725 s *(VERIFIED)*
   - ← ATT:sprint:t1a1-1210 (CompetitionAttempt: Sprint 2.2725 s (rank 4) — the t1-a1 policy, submitted 2026-12-10)
 - **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
+- **CLM:sprint:late-segment-deficit** — Sprint 与冠军的缺口在 2.0–2.2 s 进线段（65/78 ms），不在首米 *(MEASURED)*
+  - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
+  - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
+  - ← CEX:sprint:first-metre-deficit (Counterexample: 『首米占 86% 缺口』被同 seed 轨迹否证)
 - **CLM:sprint:lr-floor-not-blocker** — adaptive lr's 1e-5 floor is not the Sprint blocker *(SUPPORTED_LOCAL)*
   - ← OBS:sprint:best8-leaderboard (Observation: Sprint checkpoints re-scored on one protocol (best-8/16))
   - ← ATT:sprint:r42_t1a1 (CompetitionAttempt: Sprint submission of the t1-a1 2.2699 policy)
   - ← DEC:sprint:direction-v2 (Decision: Sprint direction v2: full-length MLX runs + continue the chain)
+- **CLM:sprint:node-entry-cost** — 0.3 s 节点入口单独使 r48 2.27→2.34 s、32/32→20/32；1.8 s 入口与 get_up 免费 *(MEASURED)*
+  - ← ART:k70:phase (EvidenceArtifact: A2 phase-structure negative control)
+- **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
+  - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
+  - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
 - **CLM:sprint:ppo-only** — PPO-only is fine; the first-order issue was budget/MLX, not the optimizer *(SUPPORTED_LOCAL)*
   - ← CEX:sprint:lr-unlock (Counterexample: WITHDRAWN: LR unlock degradation claim)
   - ← DEC:sprint:direction (Decision: Sprint direction: change search distribution, not lr/reward)
@@ -264,17 +273,17 @@ Entities: 571 · relations: 483 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 87
+- Claim: 90
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 25
-- Counterexample: 6
+- Counterexample: 7
 - Decision: 25
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 39
-- EvidenceArtifact: 51
+- EvidenceArtifact: 56
 - Exclusion: 5
 - Experiment: 27
 - HostContract: 2
