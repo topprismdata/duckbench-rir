@@ -26,14 +26,15 @@
 
 ## 当前规模
 
-636 实体 / 539 关系；Claim 116、Observation 82、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 16、EvidenceArtifact 69、Experiment 27、Scope 15、Decision 25、EvaluationProtocol 9、MetricResult 38（2026-12-12 K72 入账：DG-11R 官方回执 + 本地↔官方换算，+1 EvidenceArtifact、+2 Claim、+1 ATT、+1 LB、+5 SUPPORTS；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
+644 实体 / 545 关系；Claim 118、Observation 83、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 16、EvidenceArtifact 73、Experiment 28、Scope 15、Decision 25、EvaluationProtocol 9、MetricResult 38（2026-12-12 K73 入账：DG-14 黑盒末层搜索协议 + 箱上臂结算 + 测量安全 + GPT 第 2 轮评审原文，+8 实体 / +6 关系；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
 
 | 文件 | 内容 |
 |---|---|
-| [K72](K72-sprint-dg11r-official-receipt-and-local-official-conversion-2026-12-12.md) | **DG-11R 官方回执 + 本地↔官方换算**（12-12）：attempt `hxzlzqhcks5n` **2.233 s**、24/24、最差 2.28、第 4/12、优于 87 次提交中的 55%；**换算首次在同一策略字节上闭合**——r48 锚点本地 2.2440 / 官方 2.270（+26.0 ms）、DG-11R 本地 2.2130 / 官方 2.233（+20.0 ms），按锚点外推 2.239 实测 2.233；本地确认带逐种子中位差 −41.0 ms、CI [−41.0,−35.6]、16/16 chunk 改善、**跌倒事件 424 vs 273** |
+| [K73](K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md) | **DG-14 黑盒末层搜索（进行中）+ 箱上臂结算**（12-12）：同机 384 配对种子（472–855）、官方同形 per-panel best-12-of-24 —— **22 份逐种子 map 中 21 份显著差于 r48 基线**（最好的一份 +2.6 ms `[+2.3,+7.5]`），**唯一胜者是 Mac 训练的 DG-11R 导出 −37.9 ms `[−41.0,−35.6]`、16/16 panel、跌倒 424**；DG-14 协议**搜前登记**（只动最后一层 1806/197896 参数、dev 带 32–63、confirm 带 472–855 一次性）+ GPT R1 判决 APPROVE WITH CONDITIONS（G07/G08 为 BLOCKER）；**花预算前**修掉 7 个 harness 缺陷（18 个测试钉住）；σ 阶梯：0.005 已 +5.8 ms（可测地板）、0.10 起出现 DNF、≥0.25 全 32/32 DNF、可行性方向相关 ⇒ 串行 + 每次 120 s 墙钟。live 搜索状态**不是结果** |
+| [K72](K72-sprint-dg11r-official-receipt-and-local-official-conversion-2026-12-12.md) | **DG-11R 官方回执 + 本地↔官方换算**（12-12）：attempt `hxzlzqhcks5n` **2.233 s**、24/24、最差 2.28、第 4/12、优于 87 次提交中的 55%；**换算首次在同一策略字节上闭合**——r48 锚点本地 **2.2701** / 官方 **2.270**（**−0.1 ms**）、DG-11R 本地 **2.2318** / 官方 **2.233**（**+1.2 ms**），按锚点外推 **2.2317** 实测 **2.233**（误差 1.3 ms）⇒ **没有可检出的偏差**；本地确认带逐种子中位差 −41.0 ms、CI [−41.0,−35.6]、16/16 chunk 改善、**跌倒事件 424 vs 273** |
 | [K70](K70-sprint-champion-compare-measured-2026-12-11.md) | **Sprint 冠军公开 artifact 实测对照**（12-11）：attempt JSON 解出 #1 的 10 个 raw move/16 节点、#2 的 3 个 walk-stand move；DUCKTRJ1 逐帧对账（同 seed）——过线 champ 2.20/ours 2.26/bonuck 2.18 s，**首米不是缺口**，65/78 ms 在 2.0–2.2 s 进线段（2.87 vs 2.49 m/s）；`torso−root` 恒 ~5 cm ⇒ 倾斜无收益。追记：摔倒时点核对 + A1 处置 |
 | [K69](K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md) | **Sprint 精华/预注册验收**（12-11）：官方 best-12-of-24 vs 训练均值+罚摔倒的四条错配；姿态杠杆实测证死（roulade 1.80–2.20 m）；384 新种子面板基线（best-12 2.2707±0.0047，截尾增益 16.2 ms，16 面板 SE 1.7 ms）；16 面板配对 20 ms MDE 协议 |
 | [K68](K68-causal-mechanism-identification-sprint-local-basin-2026-12-11.md) | **因果机制识别组件**首落（12-11，GPT L2 关键缺口）：零训练扰动探针（`e12_perturbation_probe.py`，本轮加 `--t0/--t1` 窗口可配置）×3 窗口（0.1–0.5/0.4–0.8/0.6–1.0 s）正控全 PASS（**c_max=1.5 档此正控属退化通过**：只靠跌倒达成——L2 0.022、4/4 topple、best_c≈0），Δpost_vx 最大 +0.004（判据 ≥ +0.10）⇒ **H3 策略锁定局部盆地**；**追记 2026-12-11（第二轮）：加 `--c-max` 阶梯 0.3/0.6/1.0 去退化** —— c_max=0.3（≈0.25·窗内动作 std≈1.17）正控**非退化**（存活 seed 31 上 L2=0.157>0.05、持续非跌倒偏离），CEM 仍 4/4 存活弹回、Δpost_vx=+0.014≪+0.10 ⇒ **搜索有效性与 H3 同时成立，退化 CEM 缺口关闭**；奖励再平衡对当前策略无效，下一步步态/课程/初始化。诚实边界：局部陈述，不排除换初始化落更好盆地（12-11） |

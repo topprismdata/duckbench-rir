@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 636 · relations: 539 · types: 34
+Entities: 644 · relations: 545 · types: 34
 
 ## Claims and their evidence
 
@@ -229,6 +229,10 @@ Entities: 636 · relations: 539 · types: 34
   - ← ATT:sprint:dg11r-60min (CompetitionAttempt: Sprint 2.233 s — DG-11R (w_smooth 0.05, r48 warm start, MLX 60.37 min), attempt hxzlzqhcks5n)
   - ← LB:sprint:2026-12-12 (LeaderboardSnapshot: Sprint v6 榜单快照 2026-12-12（record 2.17 s @quacker-yyc）)
   - ← CLM:sprint:local-official-conversion (Claim: 本地 384 种子面板（官方同形统计）对官方分数没有可测偏差：同策略字节锚点 r48 与 DG-11R)
+- **CLM:sprint:dg14-arm-settlement** — 盒子臂结算（等墙钟）：八条臂各 60 min 只训练了 1.9–5.8× 更少的步数，每个盒子 checkpoint 仍显著慢于 r48 基线（CI 全在 0 以上）；唯一更快的是步数可比的 Mac 训练 DG-11R 导出 −37.9 ms *(REPLICATED)*
+  - ← ART:sprint:arms-472-855-2026-12-12 (EvidenceArtifact: 盒子臂 384 配对种子面板证据包（22 个逐种子 map + r48 分母 + 结算表）)
+- **CLM:sprint:dg14-measurement-safety** — DG-14 搜索前修掉 7 个 harness 缺陷（18 测试钉住）；串并行等价对照 6 次失败 3 次 ⇒ 搜索必须串行 *(REPLICATED)*
+  - ← ART:sprint:dg14-search-2026-12-12 (EvidenceArtifact: DG-14 搜索输入与 sigma 标定证据包（base 策略/程序/strategy + 4 份标定阶梯）)
 - **CLM:sprint:donor-pool-negative** — 可达的其它盆地全部更远：库内最强 base-run-forward@2 在我们节点上 4.500 s vs 我们 2.2744 s *(MEASURED)*
   - ← ART:RESULTS.md (EvidenceArtifact: raw evidence: experiments/sprint-a2-zerotrain-transplants/RESULTS.md)
 - **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
@@ -249,6 +253,7 @@ Entities: 636 · relations: 539 · types: 34
 - **CLM:sprint:local-official-conversion** — 本地 384 种子面板（官方同形统计）对官方分数没有可测偏差：同策略字节锚点 r48 与 DG-11R *(REPLICATED)*
   - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
   - ← ATT:sprint:dg11r-60min (CompetitionAttempt: Sprint 2.233 s — DG-11R (w_smooth 0.05, r48 warm start, MLX 60.37 min), attempt hxzlzqhcks5n)
+  - ← CLM:sprint:dg14-arm-settlement (Claim: 盒子臂结算（等墙钟）：八条臂各 60 min 只训练了 1.9–5.8× 更少的步数，每个盒子 checkpoint 仍显著慢于 r48 基线（CI 全在 0 以上）；唯一更快的是步数可比的 Mac 训练 DG-11R 导出 −37.9 ms)
 - **CLM:sprint:lr-floor-not-blocker** — adaptive lr's 1e-5 floor is not the Sprint blocker *(SUPPORTED_LOCAL)*
   - ← OBS:sprint:best8-leaderboard (Observation: Sprint checkpoints re-scored on one protocol (best-8/16))
   - ← ATT:sprint:r42_t1a1 (CompetitionAttempt: Sprint submission of the t1-a1 2.2699 policy)
@@ -343,7 +348,7 @@ Entities: 636 · relations: 539 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 116
+- Claim: 118
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -353,9 +358,9 @@ Entities: 636 · relations: 539 · types: 34
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 39
-- EvidenceArtifact: 69
+- EvidenceArtifact: 73
 - Exclusion: 5
-- Experiment: 27
+- Experiment: 28
 - HostContract: 2
 - Hypothesis: 26
 - LeaderboardSnapshot: 17
@@ -366,7 +371,7 @@ Entities: 636 · relations: 539 · types: 34
 - LiteratureSource: 36
 - MetricDefinition: 6
 - MetricResult: 38
-- Observation: 82
+- Observation: 83
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
