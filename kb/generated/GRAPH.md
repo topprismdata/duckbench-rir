@@ -228,7 +228,7 @@ Entities: 636 · relations: 539 · types: 34
 - **CLM:sprint:dg11r-official** — DG-11R 官方 2.233 s（第 4/12）：比 r48 attempt 快 37 ms，但榜位不变 *(REPLICATED)*
   - ← ATT:sprint:dg11r-60min (CompetitionAttempt: Sprint 2.233 s — DG-11R (w_smooth 0.05, r48 warm start, MLX 60.37 min), attempt hxzlzqhcks5n)
   - ← LB:sprint:2026-12-12 (LeaderboardSnapshot: Sprint v6 榜单快照 2026-12-12（record 2.17 s @quacker-yyc）)
-  - ← CLM:sprint:local-official-conversion (Claim: 本地 384 种子面板相对官方偏乐观 20–26 ms：同策略字节锚点（r48 mv_309871ec9f73）实测)
+  - ← CLM:sprint:local-official-conversion (Claim: 本地 384 种子面板（官方同形统计）对官方分数没有可测偏差：同策略字节锚点 r48 与 DG-11R)
 - **CLM:sprint:donor-pool-negative** — 可达的其它盆地全部更远：库内最强 base-run-forward@2 在我们节点上 4.500 s vs 我们 2.2744 s *(MEASURED)*
   - ← ART:RESULTS.md (EvidenceArtifact: raw evidence: experiments/sprint-a2-zerotrain-transplants/RESULTS.md)
 - **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
@@ -246,7 +246,7 @@ Entities: 636 · relations: 539 · types: 34
   - ← ART:champ_quacker.json (EvidenceArtifact: raw evidence: experiments/sprint-champion-compare/champ_quacker.json)
 - **CLM:sprint:leaders-flag-free** — 榜一榜二 attempt 零 flag ⇒ 2.17 可在不越 sim 阈值下达成，trunk_speed 不是必需品 *(MEASURED)*
   - ← ART:champ_quacker.json (EvidenceArtifact: raw evidence: experiments/sprint-champion-compare/champ_quacker.json)
-- **CLM:sprint:local-official-conversion** — 本地 384 种子面板相对官方偏乐观 20–26 ms：同策略字节锚点（r48 mv_309871ec9f73）实测 *(REPLICATED)*
+- **CLM:sprint:local-official-conversion** — 本地 384 种子面板（官方同形统计）对官方分数没有可测偏差：同策略字节锚点 r48 与 DG-11R *(REPLICATED)*
   - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
   - ← ATT:sprint:dg11r-60min (CompetitionAttempt: Sprint 2.233 s — DG-11R (w_smooth 0.05, r48 warm start, MLX 60.37 min), attempt hxzlzqhcks5n)
 - **CLM:sprint:lr-floor-not-blocker** — adaptive lr's 1e-5 floor is not the Sprint blocker *(SUPPORTED_LOCAL)*
