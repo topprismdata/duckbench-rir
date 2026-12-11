@@ -100,3 +100,29 @@ print({k:m['actuator']['params'][k] for k in ('kt','R','max_current') if k in m[
 PY
 ```
 净扭矩/拐点的算式在 §2 表内，全部输入来自 `manifest` + `plant.xml`，无外部假设（力臂项除外，已标 [INFERENCE]）。
+
+## 6. 文献（一手，已核到摘要/正文）+ 功率包络
+
+| 来源 | 可用结论 | 对本案的用法 |
+|---|---|---|
+| Duclusaud et al., **Extended Friction Models for the Physics Simulation of Servo Actuators**, ICRA 2025, arXiv **2410.08650**(v4 2025-11) | BAM 就是本 plant 的执行器模型；扩展摩擦（Stribeck + 随载）**显著优于**标准 Coulomb-Viscous；摩擦以"对停止扭矩取夹"的方式施加，不是附加力 | 解释 §2 那 26.7%：它是**模型内建的物理**，不是可优化掉的数值；也是 E09-P2 放宽电流无效的原因 |
+| Margolis et al., **Rapid Locomotion via Reinforcement Learning**, arXiv **2205.02824**（IJRR 2024） | RL + **速度跟踪型奖励 + 课程**得到高速步态（我先前把 ID 记成 2210.04873，那是 NLP 的 CORE，已更正） | 支持 DG-5 的"跟踪参考速度斜坡"路线，而非终点单 tick 大奖 |
+| Oke et al., **Allometric Scaling Laws for Bipedal Robots**, arXiv **2603.22560**(v5) | 双足 $v\propto L^{1/2}$、**需求扭矩 $\tau\propto mL$**（不是 $\propto mL^2$）；且明确告警："more highly actuated bipeds, **running gaits**, compliant legs, active stabilization may follow different coefficients"；机器人实测质量标度 $m\propto L^2$ | 只可用于**定标**（我们 L≈0.13 m、m≈0.8 kg ⇒ $\tau_{mgL}\approx1.0$ N·m 量级 > 净可用 0.47），**不可**当"2.87 m/s 不可达"的证据——它自己声明适用范围是 pendular walking |
+| Planar Elliptical Runner / Fast self-stable planar bipedal running | 实测平面双足无摔速度带 **v = 1.2–2.0 √(gL)** | 我们 2.49 m/s 已是 $2.2\sqrt{gL}$、冠军 2.87 是 $2.5\sqrt{gL}$ ⇒ **双方都在这条经验带之上**，再次说明"理论上限"既不能否证目标也不能解释差距（K70 §10 的 15% 是带内效率差） |
+| Burden et al., **Why animals can outrun robots**, Science Robotics 2024（上文的被引文献，未取全文） | 主题正是"同等尺寸下生物更快"的机制差 | 待读：若引入，只作为 DG-4 结果的解释框架，不作为判据 |
+
+### 6.1 功率包络（由 §2 的扭矩-转速线直接导出，零测量）
+
+线性 $\tau(\omega)$ 的峰值机械功率在中点：$P_{max}=\tau_{stall}\omega_{nl}/4=0.641\times20.2/4\approx\textbf{3.2 W/关节}$；
+扣除 M6 随载摩擦后 $\approx2.4\text{W/关节}$。腿有 10 个关节 ⇒ **量级 24–32 W** 的上界（且需所有关节同时工作在中点，实际达不到）。
+
+**这是一条从未被测的关键量。** `duck_rl/env.py` 已经记录 `mech`（腿部正机械功率 W）与 `atlim`
+**分区间**（`tools/m0_replay.py:299-336` 会打印 `atlim/copper/mech by zone`），但**本仓没有任何存盘的
+分区间遥测工件**（`home/evals/t1-*/m0.json` 不存在；`home/e12*/perturbation*.json` 是扰动探针的
+schema，不含 zone 列）。所以技能文档里那句"cruise/finish 的 atlim 低 ⇒ 极速不受扭矩限制"
+**没有工件支撑**，本文不采信，列为 DG-4 的首要测量项：
+
+> DG-4 必须先回答：**3.5–4.5 m 区间的 atlim、mech、mech/copper 分别是多少，mech 是否接近
+> 每关节 2.4–3.2 W 的包络**。低 ⇒ 预算没花完，问题在控制/信用分配（DG-5、A2R 有意义）；
+> 高 ⇒ 末段已到执行器边界，任何同预算的训练臂都注定平，必须换步态族（改 donor/课程）。
+> 一次 32-seed 回放 ≈ 4 s，是本案性价比最高的一个数字。
