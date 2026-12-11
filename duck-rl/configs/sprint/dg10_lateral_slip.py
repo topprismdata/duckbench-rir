@@ -21,13 +21,20 @@ schedule AND reset distribution (CEX:sprint:a3-single-cause-overclaim). Single n
 DESIRED_KL adaptive, w_prog 3.0, forward clip 2.5, w_smooth 0.1, fast hinge 40 @ 2.35. Compared with
 `sn_chain_hinge.py` the ONLY change is the two added penalty terms.
 
-MAGNITUDES, CALIBRATED BY EXECUTION not by estimate (smoke run of reward() on synthetic r48-like
-state: |vy| up to 0.5 m/s, |q̇_leg| up to 14 rad/s, both feet cycling): continuous positives were
-metric +4.58/s, progress +7.09/s, and the existing smooth brake −0.80/s (≈6.4 % of the positive
-rate). At the first weights (w_lat 2.0, w_slip 0.5) the two new terms totalled only −0.255/s = 2 %
-— weaker than smooth by 3×, i.e. the arm would have measured almost nothing. Weights raised to
-w_lat 6.0 / w_slip 2.0 ⇒ lateral ≈ −0.20/s and slip ≈ −0.75/s, combined ≈ 7.6 % of the continuous
-positive rate, i.e. same order as smooth but not dominant. AUDIT before believing the arm: at it≈20 read `terms` in
+MAGNITUDES, MEASURED on a shape-corrected fixture (4096 samples of r48-like state: |vy| ≤ 0.5 m/s,
+|q̇_leg| ≤ 14 rad/s, both feet cycling; continuous positives metric +4.51/s, progress +7.01/s =
+11.49/s, existing smooth brake −0.933/s = 8.1 %):
+
+| weights | lateral | slip | combined | share of positives |
+|---|---|---|---|---|
+| `w_lat 2.0, w_slip 0.5` (first draft) | −0.057 | −0.212 | **−0.269/s** | **2.3 %** (3.5× weaker than smooth) |
+| `w_lat 6.0, w_slip 2.0` (shipped) | −0.170 | −0.849 | **−1.019/s** | **8.9 %** ≈ smooth's 8.1 % |
+
+So the first draft would have measured almost nothing; the shipped weights put both terms in the same
+order as the existing smooth brake without dominating it. (An even earlier reading of these numbers
+came from a fixture with a shape bug — 2-D draws were `(N,2)` instead of `(N,14)/(N,2)/(N,3)` — the
+table above is the corrected run.)
+AUDIT before believing the arm: at it≈20 read `terms` in
 home/runs/<label>/log.jsonl and confirm both new terms are non-zero and < 10 % of metric — if either
 is ~0 the weight is mis-scaled and the arm measures nothing.
 
