@@ -98,12 +98,16 @@ refuses, `trunk_speed` flags on 8 of 24 seeds); LR/`INIT_STD`/scratch sweeps (K6
   was aimed at a window that is already tied. Nothing new has to be built; the window changes.
 - **question** (one, falsifiable): in 3.5–4.5 m, is r48's speed loss per stance dominated by
   **negative fore-aft impulse at touchdown** (braking), by **insufficient positive impulse**, or
-  by **stance frequency** (legs cannot cycle faster)?
+  by **stance frequency** (legs cannot cycle faster)? See DG-4b for the quantitative version:
+  the plant's own BAM puts the current-limited plateau at 0.641 N·m up to ω≈6.8 rad/s, after which
+  back-EMF and viscous damping (0.51–0.58 N·m at ω=12, i.e. 78–90% of the plateau) take it away.
 - **measurement**: frozen r48, nominal physics (`--scale-cur 1.0`; the ×1.5 arm is modified physics
   per K60 and must not be used as a nominal robustness arm), per-foot signed impulses split into
   J+ / J− **before summing the two feet** (summing first hides one foot braking while the other
   pushes), plus stance/swing durations from the same trace, and COM/pitch to check trunk bob.
 - **what each outcome buys**:
+  Datasheet reasoning stays out: the plant is the model of record (its own `kt/R/eg/max_cur/vin`
+  and the sag term below are what bind).
   | outcome | consequence |
   |---|---|
   | large repeatable J− at touchdown | the lever is force *direction* (consistent with atlim=0.60 being commanded-current, E12-D7) → a gait-shape/curriculum arm, not a reward weight |
@@ -131,3 +135,53 @@ swing budget is only **42–80 ms** per half-cycle.
 No tooling is missing for the branch we need: `m0_replay.py` already records world-frame signed
 contact forces and per-zone `atlim`/`copper`/`mech`. Read theory only after DG-4 says which of the
 three outcomes holds — otherwise it is unfalsifiable background.
+
+## DG-4b — the actuator budget, computed from the plant's own BAM (2026-12-11)
+
+`plant.xml` + `manifest.json` (`microduck-legs-bam-v1`), equations in `lab/duck.py:85-101`:
+`tau = kt(vin·duty − kt·ω)/R`, `duty ∈ [ktω/vin ± R·max_cur/vin] ∩ [−1, 1]`,
+`vin = max(7.4 − 0.1·Σ|τ_prev|, 6.0)` (leg joints: damping 0.041–0.048, armature 0.002,
+`frictionloss` per class, BAM friction base/Stribeck 0.0048/0.0047).
+
+| quantity | value | note |
+|---|---|---|
+| current-limited plateau τ = kt·max_cur | **0.641 N·m** | equals `tlim = P[0]·P[5]·0.999` (env.py:762), independent of `vin` |
+| knee where PWM saturates | **ω ≈ 6.8 rad/s** (8.1 at full sag) | below this, torque is flat |
+| no-load speed | 20.2 rad/s (16.4 at full sag) | τ → 0 |
+| viscous damping @ ω=12 | **0.51–0.58 N·m ≈ 78–90% of the plateau** | dominant parasitic; Coulomb/Stribeck ≤0.01 N·m is noise |
+| supply sag | couples **all** leg joints through Σ\|τ\| | simultaneous hard push lowers `vin`, cutting torque in the PWM-limited region only |
+
+**Corrections this forces on the record:**
+1. My earlier "the plant has no speed-dependent torque" is wrong — the sim models back-EMF
+   (`kt²ω/R`); and XLT-330 **datasheet** curves must not be imported (advisory: the plant is the
+   model of record). No speed-independent-torque reading either.
+2. E09-P2's null ("widening current/PWM did not shorten the first metre") is **not** "not
+   torque-limited". The accurate reading: not **current**-limited; the binding ceilings above
+   ω≈7 rad/s are back-EMF and viscous damping. K64's closure of the current/torque lever stands,
+   but its stated *reason* was wrong.
+3. `atlim` (commanded-current saturation share, E12-D7) can therefore be high while the useful
+   torque ceiling is already collapsing with joint rate — the two are different instruments.
+
+**What DG-4 must now record** (same replay, no new tooling): per-leg-joint |ω| and per-foot signed
+J+/J− through 3.5–4.5 m, against the 6.8 / 20.2 rad/s line, plus Σ|τ| as the sag channel.
+Predictive form of the hypothesis: +0.1 s needs 2.49→2.87 m/s, i.e. either Δv per stance up ~15%
+from removing braking impulse, or stride frequency up ~15% — and the frequency route is only open
+while the joints stay below the knee. **Falsification is specific**: measured joint rates already
+sit above ~7 rad/s *and* net per-stance impulse is already near the friction-cone limit ⇒ neither
+axis has room in this basin. Fr ≈ 5–7 is **not** evidence the target is unreachable (human sprint
+reaches Fr ≈ 10); it only says gravity-based scaling cannot set the bound.
+
+## Acceptance rule required by the uniform-shift finding (K70 §10)
+
+Because the deficit is a distribution-wide ~90–107 ms shift, best-12 alone cannot decide an arm —
+that is exactly the statistic that hid K69's 16 ms truncation gain. Required for A3/A2R:
+paired **per-rank comparison over all 24 ranks** + the **median of per-seed deltas** as the shift
+estimate, with best-12 reported alongside. A gain that appears only in the tail at unchanged
+median contradicts every current hypothesis and must be treated as a shape artifact, not progress.
+Two mechanical notes: the dwell control (`median(finish_t) − 1.8`) is computed from the saved
+control JSON over seeds that actually entered `finish` — not asserted from the 2.27 best-half
+(456-471 spans 2.256–2.363 with 9/16 falls after the line), so the control must be re-run and
+persisted; and `simulate` caps one call at 64 seeds (R31 G02), so the 472-855 acceptance is
+**16 separate 24-seed invocations**. If `drive` improves, `finish` inherits a faster entry state,
+so the 38 ms / 37 ms split is **not additive** — only the assembled strategy on the fresh panels
+counts; never accept on a single-node drive gain.
