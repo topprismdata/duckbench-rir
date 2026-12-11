@@ -37,3 +37,19 @@ raw-host moves trained per phase (champion) / different reward (A1) / a fresh ga
 ⇒ Next lever that is actually supported: **train the `drive` gait for sustained top speed**
 (it owns t=0.3→1.8, i.e. the segment where the speed deficit accumulates), not more structural grafts.
 Open question that would settle `feed` fairly: train a drive move *with* `wz` in its command space.
+
+## Correction (same day): the A2 arm this section leans on is INVALID
+
+Point 3 ("a finish-only move cannot outrun the speed handed to it") was justified with the
+`a2_fin` run. That run did **not** complete 30 minutes: `home/runs/a2_fin/stats.json` records
+`minutes 2.52`, `steps 2,244,608`, `stopped: sigterm`, `train_s: null`, and `home/a2_fin.log:65`
+`MLX learner failed ... exit code -15. Continuing on the CPU learner` — the exact K62 §6.2 failure.
+Its 2.27 s is a pre-emption snapshot, **not** a 30-minute null, so it does not support the claim.
+
+The reasoning itself is also weaker than stated: the arm used the **control** reward
+(`a2_finish_handoff.py`: no `fast` term, `w_prog=1.0`), which pays nothing for finishing inside
+2.35 s, while r48's own lineage uses the hinge (`sn_chain_hinge.py`: `w_fast=40, fast_q=2.35`,
+rated DIRECTIONAL_POSITIVE in K64). A finish arm that never actually ran was also a
+different-reward arm. The zero-training transplant rows above are unaffected (measured directly
+on the official CLI); only the A2-derived conclusion is withdrawn, pending a full-budget
+finish arm.
