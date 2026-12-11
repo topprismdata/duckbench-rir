@@ -108,6 +108,10 @@ refuses, `trunk_speed` flags on 8 of 24 seeds); LR/`INIT_STD`/scratch sweeps (K6
   **first 0.8 s** and concluded "reduce braking may beat adding propulsion". K70 §9 then measured
   that we are +1 ms at 1 m and +75 ms at 4.5 m, ~49 ms accruing after 3.5 m — so the instrument
   was aimed at a window that is already tied. Nothing new has to be built; the window changes.
+- **frame (corrected, K71 §1)**: Microduck is a **biped** — two feet, alternating single support.
+  "front foot braking vs rear foot pushing" and quadruped duty-factor reasoning do not apply; the
+  admissible axes are per-stance impulse, stance/aerial time ratio and leg stiffness (SLIP), and a
+  duty factor near 0.5 is already the ceiling before it becomes hopping.
 - **question** (one, falsifiable): in 3.5–4.5 m, is r48's speed loss per stance dominated by
   **negative fore-aft impulse at touchdown** (braking), by **insufficient positive impulse**, or
   by **stance frequency** (legs cannot cycle faster)? See DG-4b for the quantitative version:
@@ -152,16 +156,22 @@ three outcomes holds — otherwise it is unfalsifiable background.
 
 `plant.xml` + `manifest.json` (`microduck-legs-bam-v1`), equations in `lab/duck.py:85-101`:
 `tau = kt(vin·duty − kt·ω)/R`, `duty ∈ [ktω/vin ± R·max_cur/vin] ∩ [−1, 1]`,
-`vin = max(7.4 − 0.1·Σ|τ_prev|, 6.0)` (leg joints: damping 0.041–0.048, armature 0.002,
-`frictionloss` per class, BAM friction base/Stribeck 0.0048/0.0047).
+`vin = max(7.4 − 0.1·Σ|τ_prev|, 6.0)`. **Every joint instantiates one class only —
+`chosen_actuator`: damping 0.005359668, armature 0.0018077, `frictionloss="0"`,
+`<motor gear="1" forcerange="±1.06755">`.** The 0.041/0.044/0.048 dampings belong to
+`chosen_actuator_old/_new/_antoine`, which nothing in the file uses (an earlier version of this
+section read those, and its numbers were wrong — amended 2026-12-11).
 
-| quantity | value | note |
+| quantity | value | source |
 |---|---|---|
-| current-limited plateau τ = kt·max_cur | **0.641 N·m** | equals `tlim = P[0]·P[5]·0.999` (env.py:762), independent of `vin` |
-| knee where PWM saturates | **ω ≈ 6.8 rad/s** (8.1 at full sag) | below this, torque is flat |
-| no-load speed | 20.2 rad/s (16.4 at full sag) | τ → 0 |
-| viscous damping @ ω=12 | **0.51–0.58 N·m ≈ 78–90% of the plateau** | dominant parasitic; Coulomb/Stribeck ≤0.01 N·m is noise |
-| supply sag | couples **all** leg joints through Σ\|τ\| | simultaneous hard push lowers `vin`, cutting torque in the PWM-limited region only |
+| current-limited plateau τ = kt·max_cur | **0.641 N·m** | `manifest /actuator/params/kt=0.36601`, `max_current=1.75`; equals `tlim` (env.py:762); `forcerange` 1.0676 never binds |
+| knee where PWM saturates | **ω ≈ 6.8 rad/s** (8.1 at full sag) | `span = R·max_cur/vin` vs `max_pwm=1` |
+| no-load speed | 20.2 rad/s (16.4 at full sag) | `kt²ω/R` term → 0 |
+| viscous damping @ ω=12 | **0.064 N·m ≈ 10% of the plateau** | class `chosen_actuator` damping 0.00536 — small, **not** the brake |
+| BAM M6 load-dependent friction | **≈26.7% of the commanded torque** + up to 8.1% of external torque, + 0.0095 N·m Coulomb/Stribeck at low speed | `fl = P10 + s·P11 + \|P12·τ_ext − P13·τ_m\| + s·\|P14·τ_ext − P15·τ_m\| + s·quad` (`lab/duck.py:66-70`, params `load_friction_motor=0.26679`, `_external=8.5e-6`, `_external_stribeck=0.08078`) |
+| **net usable joint torque** | **≈0.47 N·m** at ω→0, decaying linearly to 0 at ω≈20 | plateau × (1 − 0.267) − Coulomb − damping |
+| servo model actually used | **`xl330` (plastic), one parameter set for all 14 joints** | `manifest /actuator/motor`; so upstream's metal-gear `xl330m288t-MG` and its **1 A supply-current limit do NOT apply to this plant** |
+| supply sag | couples **all** joints through Σ\|τ\| | `vin = 7.4 − 0.1·Σ\|τ_prev\|`, floor 6.0 |
 
 **Corrections this forces on the record:**
 1. My earlier "the plant has no speed-dependent torque" is wrong — the sim models back-EMF
@@ -175,7 +185,10 @@ three outcomes holds — otherwise it is unfalsifiable background.
    torque ceiling is already collapsing with joint rate — the two are different instruments.
 
 **What DG-4 must now record** (same replay, no new tooling): per-leg-joint |ω| and per-foot signed
-J+/J− through 3.5–4.5 m, against the 6.8 / 20.2 rad/s line, plus Σ|τ| as the sag channel.
+J+/J− through 3.5–4.5 m, against the 6.8 / 20.2 rad/s line, plus Σ|τ| as the sag channel, plus
+stance vs aerial time per stride (K71 §2 correction: viscous damping is only ~10% of the plateau —
+the earlier 78–90% figure read an unused default class — so the two live ceilings are back-EMF at
+ω>6.8 rad/s and BAM M6's **26.7 % of commanded torque returned as friction**).
 Predictive form of the hypothesis: +0.1 s needs 2.49→2.87 m/s, i.e. either Δv per stance up ~15%
 from removing braking impulse, or stride frequency up ~15% — and the frequency route is only open
 while the joints stay below the knee. **Falsification is specific**: measured joint rates already
@@ -227,6 +240,15 @@ ONE move, vx 0.19 / head 0.6** — no 1.8 s handoff at all. bonuck = 3 walk-stan
 - **the untested form**: pay **per tick while the duck is late in the race**, i.e. a dense term
   gated on state, e.g. `w_late · clip(vx − 2.6, 0, ·) · [x > 3.2]`, which is credited to the very
   actions inside the same 64-tick rollout that produce it — no bootstrap crossing needed.
+- **primary-source support added by K71 §3**: upstream's canonical task is **velocity tracking**
+  (command in the observation, pay for following it), and its AGENTS.md rule "*no jackpots: any
+  'reach X' reward must be rate-limited or slewed*" names exactly the shape our reward uses today —
+  a one-tick `finish = 5.0` plus a hinge paid at the finish step, which E12-D8 measured must cross
+  ≥1 bootstrap boundary (γ⁶⁴ ≈ 0.53) to influence anything earlier. So the concrete design is a
+  **rate-limited reference-speed ramp** (pay Δ progress against v_ref per tick, zero for beating the
+  ramp) rather than a bigger terminal payment.
+- **do not re-add a per-step jackpot**: a term that pays every tick once `vx > v_ref` holds is the
+  failure mode upstream reports (the policy farms it); slew the target instead.
 - **why this is not just another weight tweak**: it changes *where in the episode the gradient
   lands*, which is the specific failure K32/K59 hit (their terms paid at the end or globally).
 - **pre-declared check that costs nothing first**: replay r48 with this reward shape (no updates,
