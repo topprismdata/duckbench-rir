@@ -353,3 +353,33 @@ of the Mac's DG-11R under a different learner and different silicon: agreement d
 claim, disagreement says the effect is learner-specific. Acceptance uses the same box's TS panel
 (no cross-machine comparison), against the staged 472-855 denominator + `/tmp/ssh187/accept.py`.
 Logs: `C:\Users\ghb\tw_ctl.log` / `tw_cand.log`; kit at `C:\Users\ghb\duck-rl`.
+
+## Addendum 4: DG-10 verdict (official panel, same machine, 384 paired seeds)
+
+`submissions/dg10_ls60` (move mv_80e12489a2e8), run integrity **VALID** (full 60-min budget,
+`learner: mlx` end to end, 57.67 M steps, median 17 444 sps). In-loop: start 2.27 s -> best 2.26 s
+at 35.5 M steps.
+
+Paired against the staged r48 denominator (seeds 472-855, both scored on ghb-win, `accept.py`):
+
+| statistic | value |
+|---|---|
+| per-seed median difference | **-7.0 ms** |
+| per-chunk board-score delta (best-12 of 24), median | **-7.8 ms** |
+| bootstrap CI over the 16 chunks | **[-9.4, -5.7] ms -> does not cross 0** |
+| chunks improved | **16 / 16** |
+| mean rank shift | 0.00 (a uniform translation, not a reordering) |
+
+So DG-10 (lateral-velocity + loaded-foot-slip penalties) **works, and is worth ~8 ms**, taking the
+board score from 2.2699 to roughly 2.262 -- still #4. It confirms the mechanism (the live term means
+moved lateral -0.49 -> -0.14 and training vx 1.785 -> 1.916 m/s) and simultaneously bounds it: killing
+the lateral/slip leaks cannot close the ~97 ms that separates us from @quacker. Per K71/the champion
+replay (same gait cycles to the line, +6.3 % frequency), the remaining gap is leg cycling rate, which
+is what `w_smooth` caps -- hence DG-11R (0.05) on the Mac and the server pair (`tw_ctl` 0.1 /
+`tw_cand` 0.05 / `tw_zero` 0.0, all seed 1201, CPU learner, same-machine acceptance).
+Submission of DG-10 is held until DG-11R lands, so one attempt carries the best recipe.
+
+Also recorded: the box reaches `download.pytorch.org` at only ~308 KB/s, and the Windows cu128 torch
+wheel is a single ~3 GB file, so the CUDA learner path (which would target the 58 %-of-iteration
+`t_update`) is bandwidth-blocked tonight; the arms stay on the CPU learner, and adding arms beat
+adding workers (12 workers/arm measured 6.8-7.0k sps vs 8 workers 7.4-7.6k; ~14.3 cores busy at 3 arms).
