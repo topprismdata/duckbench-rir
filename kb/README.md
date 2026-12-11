@@ -33,7 +33,7 @@
 
 | 文件 | 内容 |
 |---|---|
-| [K68](K68-causal-mechanism-identification-sprint-local-basin-2026-12-11.md) | **因果机制识别组件**首落（12-11，GPT L2 关键缺口）：零训练扰动探针（`e12_perturbation_probe.py`，本轮加 `--t0/--t1` 窗口可配置）×3 窗口（0.1–0.5/0.4–0.8/0.6–1.0 s）正控全 PASS，Δpost_vx 最大 +0.004（判据 ≥ +0.10）⇒ **H3 策略锁定局部盆地**；奖励再平衡对当前策略无效，下一步步态/课程/初始化。诚实边界：局部陈述，不排除换初始化落更好盆地（12-11） |
+| [K68](K68-causal-mechanism-identification-sprint-local-basin-2026-12-11.md) | **因果机制识别组件**首落（12-11，GPT L2 关键缺口）：零训练扰动探针（`e12_perturbation_probe.py`，本轮加 `--t0/--t1` 窗口可配置）×3 窗口（0.1–0.5/0.4–0.8/0.6–1.0 s）正控全 PASS（**c_max=1.5 档此正控属退化通过**：只靠跌倒达成——L2 0.022、4/4 topple、best_c≈0），Δpost_vx 最大 +0.004（判据 ≥ +0.10）⇒ **H3 策略锁定局部盆地**；**追记 2026-12-11（第二轮）：加 `--c-max` 阶梯 0.3/0.6/1.0 去退化** —— c_max=0.3（≈0.25·窗内动作 std≈1.17）正控**非退化**（存活 seed 31 上 L2=0.157>0.05、持续非跌倒偏离），CEM 仍 4/4 存活弹回、Δpost_vx=+0.014≪+0.10 ⇒ **搜索有效性与 H3 同时成立，退化 CEM 缺口关闭**；奖励再平衡对当前策略无效，下一步步态/课程/初始化。诚实边界：局部陈述，不排除换初始化落更好盆地（12-11） |
 | [K67](K67-embodied-optimization-framework-system-level-2026-12-11.md) | 体系层定位（12-11，GPT 91,581 字符咨询）：**Evidence-Driven Embodied Agent Optimization Framework**；三层（L1 测量/L2 优化/L3 研究）+ 一阶/二阶优化对象；四组件协议通用但须逐任务重实例化；六缺口（因果识别、跨任务迁移、体系自评为关键）。范围边界：未做跨形态/跨仿真器/真机验证（12-11） |
 | [K38](K38-five-event-closeout-2026-12-02.md) | 五赛收口（12-02）：sprint/saucer/sumo/wheel/raft 官方结果 + 收敛 |
 | [K41](K41-round6-gate-results-2026-12-03.md) | Round 6 gate 结果（12-03） |
