@@ -310,3 +310,26 @@ cheap half of E12's Plan D (escape-the-basin) and it generalises DG-1's pre-spen
    last check.
 4. **DG-8 retired for a measured reason, not taste**: @bonuck's late race has zero flight frames
    and all three runs share 3.33 Hz cadence, so an air-time bonus pushes away from what wins.
+
+## Addendum 2026-12-11 (late): the 472-855 denominator now exists, and the comparator is calibrated
+
+- **Baseline staged on ghb-win** (node -> file -> scp -> Python, zero parse failures): `r48`
+  (move mv_309871ec9f73) over seeds **472-855 = 384/384 seeds, all finished**,
+  **best-12 mean 2.2437 s**, median 2.288, worst 2.386, falls 273.
+  Map persisted at `/tmp/ssh187/base_472_855.json`. Cross-machine rule still applies:
+  the candidate must be scored **on the same box**, and r48 itself must be re-run there as the control.
+- **Comparator** `/tmp/ssh187/accept.py` reports: per-chunk board delta + bootstrap CI over the 16
+  chunks, **per-seed median difference** (with IQR), mean rank shift, and improved-chunk count.
+  Population equality across all 384 seeds is asserted, so a partial run cannot silently score.
+  - Positive control (candidate == baseline): every statistic +0.0, rank shift 0.00, verdict
+    "CI crosses 0 = NO EVIDENCE".
+  - Negative control (+30 ms injected on every other seed): per-seed median +15.0 ms, 192/384 worse,
+    board delta +12.0 ms with CI [+10.9, +13.0].
+  - **Consequence for reporting**: best-12-of-24 *compresses a partial-population shift to ~0.4x*
+    (30 ms -> 12 ms), because membership of the fastest 12 changes. So the **per-seed median
+    difference is the detection statistic**; the board delta only answers "would this actually win".
+- **Correction to a review note**: `home/runs/r52_launch_full/ts_eval/ckpt-47251456/` does contain
+  `policy.mlp.bin` (791 584 B), so that checkpoint was exportable and WAS scored in the official sim
+  (2.28 s, 24/24 finished, 11 seeds with a fall). The blank earlier was my PowerShell parse, not a
+  missing weight. DG-6/DG-2 therefore close on **measured scores** (best archive candidate 2.266-2.280
+  vs control 2.267; no valid row reaches 2.7 m/s in the finish zone), not on absent artefacts.
