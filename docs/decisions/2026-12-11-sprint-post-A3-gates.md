@@ -383,3 +383,37 @@ Also recorded: the box reaches `download.pytorch.org` at only ~308 KB/s, and the
 wheel is a single ~3 GB file, so the CUDA learner path (which would target the 58 %-of-iteration
 `t_update`) is bandwidth-blocked tonight; the arms stay on the CPU learner, and adding arms beat
 adding workers (12 workers/arm measured 6.8-7.0k sps vs 8 workers 7.4-7.6k; ~14.3 cores busy at 3 arms).
+
+## Addendum 5: DG-14 protocol (black-box fine-tune of the exported move) — registered BEFORE any search
+
+Motivation (the one new lever the external Gemini report contributed): PPO optimises a discounted
+dense proxy; the metric that decides the board is best-12-of-24 **finish time**, which is directly
+optimisable now that one 24-seed official-panel evaluation costs ~2 s on ghb-win and the net itself
+runs 12.98x faster on GPU than on the box's CPU.
+
+Scope is deliberately small: search **only the last layer + its bias** of `duck-mlp/1`
+(128x14 + 14 = **1 806 parameters**, out of 197 896 in the whole blob). Full-net ES is out of scope.
+
+Seed-band contract (this is the anti-overfit spine):
+* **DEV band = seeds 32-63 (32 seeds)** — the only seeds the search may ever see. Fixed set, reused for
+  every candidate, i.e. common random numbers; `simulate` is deterministic per seed (proved by the
+  `vxcap` control reproducing base bit-for-bit), so the failure mode is not evaluation noise but
+  **selection bias on the dev band** — hence a held-out band is the only real defence.
+* **CONFIRM band = seeds 472-855 (384 seeds)** — the already-staged baseline denominator. Untouched by
+  the search; **evaluated exactly once** per accepted candidate, same machine, paired per seed via
+  `accept.py` (per-seed median difference + bootstrap CI over chunks). A CI crossing 0 = no evidence.
+* Third band 856-879 stays reserved for the in-loop evals so the three never overlap.
+
+Acceptance rule: promote only if (a) dev best-12 improves by >= 10 ms, (b) clean-finish count does not
+drop below the baseline's on the same seeds, and (c) the one-shot confirm shows a per-seed median
+improvement with CI excluding 0. Any candidate whose fitness rises while its fall count rises is
+rejected outright (an unstable run is voided server-side regardless of score).
+Budget: population 32 x 150 generations = 4 800 dev evaluations ~ 2.7 h of panel time; run only when the
+CPU arms are done so panel calls and training never contend on the same cores.
+
+Rejected from the same report, with the measurements that kill it: `w_head` ablation is a no-op (the
+term is yaw heading `-w_head*(1-cos hdg)`, live -0.0063 = 0.06 % of positives); the "raise/remove the
+vx command cap" item is void because the race runs at 2.4-2.5 m/s under a 0.19 command (the clamp
+governs stock walk only); the 5-metal/9-plastic servo split does not apply (the challenge plant carries
+one actuator parameter set); and its phase-time table is uncalibrated because it assumed a 2.0 m track
+while Sprint v6 finishes at `torso_reach >= 4.5 m`.
