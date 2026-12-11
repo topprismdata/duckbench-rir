@@ -83,6 +83,12 @@ def _node_of(env) -> str | None:
     return node if isinstance(node, str) else None
 
 
+class ProgramRuntimeUnavailable(RuntimeError):
+    """The challenge's info has no `runtime` block, so the kit cannot run the
+    duckscript in the training env (sprint 2026-12-11: only `program_runtime`).
+    G0 is NOT_EVALUABLE on such a challenge; never fall back to a single-node run."""
+
+
 def record_replay(entry: str, submission: str, config: str, program: str | None,
                   seeds: list[int], out: Path, max_ticks: int | None = None) -> dict:
     """Replay each seed and record actions/ticks/node events/finish/done/hash."""
@@ -111,10 +117,14 @@ def record_replay(entry: str, submission: str, config: str, program: str | None,
     prog_path = train.resolve(cfg_mod.PROGRAM)
     compiled = train.compile_program(challenge, prog_path,
                                      workdir / f"compiled-{Path(prog_path).stem}.json")
-    env_cfg = train.env_config(cfg_mod, challenge, compiled)
-    runner = load_runner((Path(submission) / "policy.mlp.json").resolve())
-
-    probe = make_env(env_cfg, 0)
+    try:
+        env_cfg = train.env_config(cfg_mod, challenge, compiled)
+        runner = load_runner((Path(submission) / "policy.mlp.json").resolve())
+        probe = make_env(env_cfg, 0)
+    except ValueError as e:
+        if "has no runtime block" in str(e):
+            raise ProgramRuntimeUnavailable(str(e)) from e
+        raise
     cols = m0_replay.columns(probe.info)
     fell_i = __import__("lab.duck", fromlist=["LAYOUT"]).LAYOUT["fell"][0]
     del probe
