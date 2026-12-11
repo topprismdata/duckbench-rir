@@ -87,3 +87,31 @@ positive control); fixed `wz` feed grafts (A2b + OOD); multi-phase splits withou
 (C3: 0.07 s / 12 seeds at t≥0.3); rolling the finish into the ground (K70 §7: `torso−root`
 constant ≈4.5–5.2 cm through the line); re-deriving #3 as a control (weights private, `pull`
 refuses, `trunk_speed` flags on 8 of 24 seeds); LR/`INIT_STD`/scratch sweeps (K62, K01, K22).
+
+## DG-4 `LATE-IMPULSE` — point the existing force instrumentation at the right window
+
+- **why this is the mechanics gap, not a knowledge gap**: `duck-rl/tools/m0_replay.py` already
+  exposes world-frame signed contact forces (`duck_contact_forces`, `mj_contactForce` + `frame`),
+  per-zone `atlim`/`copper`/`mech`, and a `--scale-cur` ablation. E09/K55 used them on the
+  **first 0.8 s** and concluded "reduce braking may beat adding propulsion". K70 §9 then measured
+  that we are +1 ms at 1 m and +75 ms at 4.5 m, ~49 ms accruing after 3.5 m — so the instrument
+  was aimed at a window that is already tied. Nothing new has to be built; the window changes.
+- **question** (one, falsifiable): in 3.5–4.5 m, is r48's speed loss per stance dominated by
+  **negative fore-aft impulse at touchdown** (braking), by **insufficient positive impulse**, or
+  by **stance frequency** (legs cannot cycle faster)?
+- **measurement**: frozen r48, nominal physics (`--scale-cur 1.0`; the ×1.5 arm is modified physics
+  per K60 and must not be used as a nominal robustness arm), per-foot signed impulses split into
+  J+ / J− **before summing the two feet** (summing first hides one foot braking while the other
+  pushes), plus stance/swing durations from the same trace, and COM/pitch to check trunk bob.
+- **what each outcome buys**:
+  | outcome | consequence |
+  |---|---|
+  | large repeatable J− at touchdown | the lever is force *direction* (consistent with atlim=0.60 being commanded-current, E12-D7) → a gait-shape/curriculum arm, not a reward weight |
+  | J+ already near the friction cone, J− small | amplitude-bound at the tested knobs → E09's closure extends to the late window; stop retraining in this basin and change donor/curriculum |
+  | stance frequency, not impulse, separates us | stride-frequency limit → power-density/leg-cycle problem, again a different gait family |
+- **hard limit on inference**: the archived leader `.traj` files are 50 Hz **kinematics only** — no
+  forces. The leader cannot be replayed (weights private). So this arm measures our own impulse
+  profile against the Δv the leader's kinematics imply; it cannot compare forces directly. Report
+  it as "r48 loses speed via mechanism X", never "the champion avoids X".
+- **cost**: replay only (the skill measures ~4 s for 32 seeds); zero training, zero submissions.
+  Run after the lock releases, before committing another 30-min arm.
