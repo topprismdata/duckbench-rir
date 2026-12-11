@@ -224,6 +224,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/K66-sprint-speed-continuity-diagnosis-2026-12-11.md` | 追记 2026-12-11：**Sprint 挤时间诊断**——速度持续性算术（2.63 m/s ⇒ 1.711 s）、6 组零训练变体否证、speed 奖励 +12% 而 TS 不变、切段惩罚（+0.066 s/跌 12 seed）、段训练两条操作规则（窗口饱和 / TS eval 盲训）。**赛事文档，非 E09 战役产物** |
 | `duck-rl/tools/sprint_ledger.py` | 追记 2026-12-11：**假设账本工具**（GPT 方法论落地：refuse-without-hypothesis/control/falsification、双层裁决、MDE 自动判定）。**赛事工具，非 E09 战役产物** |
 | `duck-rl/configs/sprint/sn_launch_full.py` | 追记 2026-12-11：**launch 段整场窗口训练配置**。**kit 侧配置，非 E09 战役产物** |
+| `kb/K67-embodied-optimization-framework-system-level-2026-12-11.md` | 追记 2026-12-11：**体系层定位**——证据驱动的具身智能体优化框架（L1/L2/L3 三层、四组件通用性判定、六缺口、双证据链、核心命题）。**体系文档，非 E09 战役产物** |
+| `r29/gpt-verdicts/gpt-system-level-consultation-2026-12-11.md` | 追记 2026-12-11：**GPT 体系层咨询全文**（91,581 字符，SPRINT-SYSTEM-LEVEL-REVIEW）。**外部评审原文，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |

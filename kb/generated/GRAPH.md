@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 568 · relations: 481 · types: 34
+Entities: 571 · relations: 483 · types: 34
 
 ## Claims and their evidence
 
@@ -182,6 +182,7 @@ Entities: 568 · relations: 481 · types: 34
   - ← RES:e09:launch-timing:fall-rate (MetricResult: Schedule seeds that fell)
 - **CLM:e09:reward-probe:hr1-structural-zero** — 探针 analyze_contrast 的 H-R1 在 clean 分层结构恒为 0，不等于『目标对齐』 *(MEASURED)*
   - ← ART:e09:reward-audit (EvidenceArtifact: E09 Task 2 (BLK-04) 奖励反事实审计首跑 · 证据包)
+- **CLM:framework:protocol-vs-instance** — 闸门/双层裁决/MDE/账本的协议层通用，执行层每任务实例化 *(CROSS_MODEL_CHALLENGED)*
 - **CLM:raft:hard:competitiveness** — Wobbly-raft competitiveness *(ANECDOTAL)*
 - **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
@@ -263,13 +264,13 @@ Entities: 568 · relations: 481 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 86
+- Claim: 87
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 25
 - Counterexample: 6
-- Decision: 24
+- Decision: 25
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 39
@@ -286,7 +287,7 @@ Entities: 568 · relations: 481 · types: 34
 - LiteratureSource: 33
 - MetricDefinition: 6
 - MetricResult: 38
-- Observation: 81
+- Observation: 82
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
