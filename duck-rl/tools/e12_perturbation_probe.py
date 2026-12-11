@@ -169,9 +169,18 @@ def main() -> int:
     ap.add_argument("--pop", type=int, default=10)
     ap.add_argument("--dim", type=int, default=4)
     ap.add_argument("--c-max", type=float, default=1.5)
+    ap.add_argument("--t0", type=float, default=0.4, help="perturbation window start (s)")
+    ap.add_argument("--t1", type=float, default=0.8, help="perturbation window end (s)")
     ap.add_argument("--seed", type=int, default=0, help="CEM random seed")
     ap.add_argument("--json", default=None)
     a = ap.parse_args()
+
+    # re-derive the window-dependent globals so --t0/--t1 shift POST/TRANSIENT with the window
+    global T0, T1, K0, K1, POST, TRANSIENT
+    T0, T1 = a.t0, a.t1
+    K0, K1 = int(round(T0 / DT)), int(round(T1 / DT))
+    POST = (T1 + 0.4, T1 + 1.2)            # steady-state verdict window: 0.4 s past T1
+    TRANSIENT = (T1, T1 + 0.8)             # rebound transient: report only
 
     cfg_path = Path(a.config).resolve()
     cfg_mod = train.load_config(cfg_path)
