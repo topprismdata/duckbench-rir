@@ -1,0 +1,59 @@
+{
+ "format": "duck-program/2",
+ "start": "drive",
+ "nodes": {
+  "drive": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "t >= 1.8",
+     "go": "finish"
+    }
+   ],
+   "feed": {
+    "wz": "-0.09 * clamp(yaw_spill / 0.13, -1, 1)"
+   }
+  },
+  "finish": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ],
+   "feed": {
+    "wz": "-0.09 * clamp(yaw_spill / 0.13, -1, 1)"
+   }
+  },
+  "recover": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "BACK"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "A2 drive->finish (deployment)",
+  "idea": "K70 \u00a78 baseline 2.27/32-32; finish trained from bank"
+ },
+ "let": {
+  "gait_yaw": "choose(t < 0.75, 0.00175, choose(t < 0.85, 0.03835, choose(t < 0.95, -0.18205, choose(t < 1.05, 0.0722, choose(t < 1.15, -0.20435, choose(t < 1.25, -0.15415, choose(t < 1.35, 0.11585, -0.23)))))))",
+  "yaw_spill": "(heading - gait_yaw) - clamp(heading - gait_yaw, -0.026, 0.026)"
+ }
+}
