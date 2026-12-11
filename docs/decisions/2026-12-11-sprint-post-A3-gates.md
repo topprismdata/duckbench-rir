@@ -34,14 +34,22 @@ single matched trace pair `quacker_s8`/`ours_s8`): **+1 ms @1 m, +13 ms @2 m, +3
   version of this gate changed the reward *and* the duration and named a control arm —
   "A3-with-hinge" — that does not exist, since A3 runs the control reward):
   same program (`programs/sprint-a2-deploy.json`), same `TRAINED_NODE=finish`, same handoff bank
-  (`home/banks/a2-finish-handoff.json`, t=1.8 / x≈3.2–3.37 m), same warm start (r48), **same
-  control reward / LR / STD / TS_EVAL as A3** (`configs/sprint/a2_finish_handoff.py`, i.e.
-  `w_prog=1.0`, forward clip 1.0, no `fast` term), `--learner mlx` under `run_with_lock.sh`,
-  **30 min with `train_s` verified ≈1800 s and `MLX learner failed` count = 0**.
-  So **A3 (drive) and A2R (finish) are a clean two-cell comparison** — same reward, same dose,
-  differing only in which node is retrained — which is exactly the question K70 §9 poses.
-  The reward variable (hinge `w_fast=40, fast_q=2.35`) is **not** folded in here; it gets its own
-  gate only if both cells come back flat.
+  (`home/banks/a2-finish-handoff.json`, t=1.8 / x≈3.2–3.37 m), same warm start (r48),
+  **reward = r48's OWN recipe** (`configs/sprint/sn_chain_hinge.py`: `w_prog=3.0`, forward clip 2.5,
+  `w_smooth=0.1`, `w_fast=40`, `fast_q=2.35`) with LR / STD / TS_EVAL as the baseline recipe,
+  `--learner mlx` under `run_with_lock.sh`, **30 min with `train_s` verified ≈1800 s and
+  `MLX learner failed` count = 0**.
+- **A3 is no longer a valid control (K70 §11, measured)**: under the control recipe the assembly
+  degraded from the **first** checkpoint (start 2.27 → best 2.3133 @254k → 3.08 s / 9-16 at 24.5 M)
+  and never once beat the start. Pairing a null against a known-harmful reward is not a
+  single-variable design, so the earlier "A3 (drive) vs A2R (finish) two-cell at the control
+  reward" plan is **withdrawn**. If a two-cell is still wanted, it must be {drive, finish} both
+  under the hinge recipe, preceded by one reproduction of r48's recipe as the true control.
+- **rule, from the same curve**: the training-side metrics stayed *perfect* throughout
+  (`success 1.00`, `fall 0.00`, `metric@end 4.52`, `ret 13.3`) while the deployed assembly lost
+  0.8 s ⇒ **never gate an arm on `ret` / `success` / `metric@end`**; the training env is not a proxy
+  for the deployed program (K66 §7.1's saturating window, and now its converse). Only TS eval of the
+  assembled strategy decides.
 - **vs the killed A2**: duration and dose are repaired, but the arm is *not* single-variable
   against it (2.52 min CPU-fallback vs 30 min MLX), so A2 is retracted as evidence and A2R is
   the first valid measurement of this cell.
