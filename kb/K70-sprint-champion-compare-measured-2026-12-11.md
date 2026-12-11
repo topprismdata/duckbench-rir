@@ -59,3 +59,22 @@
 - 解码器：`experiments/sprint-champion-compare/decode.py`（DUCKTRJ1：magic 8B + nq u32 + frames u32 + frames×(nq+3) f32；qpos=21，tail=[torso_reach, feet_on_ground, y]；root x = qpos[0]）。
 - 轨迹下载：attempt JSON 不内嵌轨迹；在浏览器里打开 attempt 页触发 `<seed>.traj` 签名 URL（5 分钟有效），同 seed 取三方。
 - 原始 JSON：`champ_quacker.json`、`champ_bonuck.json`、`ours_dk3.json`、`sprint_board.json`。
+
+## 7. 追记（同日，摔倒时点核对；修正 §4-2 的措辞）
+
+逐帧核对 `upright = 1−2(qx²+qy²)` 与 `torso_reach`：
+
+| 选手 | 摔倒（upright<0.5）首帧 | root_x 过 4.5 | torso_reach 过 4.5 | 判读 |
+|---|---|---|---|---|
+| @quacker (s8) | **2.24** | 2.20 | 2.18 | **过线后**墙撞（正常） |
+| @bonuck (s13) | **2.16** | 2.18 | **2.16** | 过线那一刻在倾，**但**在 2.16 只是 upright 0.47（仅 28° 倾） |
+| ours (s8) | 不倾 | 2.26 | 2.26 | 稳态直走 |
+
+**关键测量**：两冠军在 2.0–2.2 s 的 `torso_reach − root_x` 恒为 **+0.045…+0.052 m**，**倾斜/摔倒没有增加任何前伸**；过线靠的是前向速度，不是姿态。
+⇒ 修正：bonuck **不是**"用摔倒换时间"，他的倾角在过线瞬间才刚过 28°，且不贡献额外前伸。**"摔倒免费"是安全的，但没有收益，"扑倒解锁"仍然无收益**（与我方 roulade 扫描 ±0 一致）。
+
+## 8. 修正后的 A1 处置
+
+- A1 的**跌倒惩罚/终止规则**半边：**无证据要求放松**（冠军摔倒不在过线前换时间）。
+- A1 的 **`up32` 前向门控**半边：保留但上界有限——0–1.5 m 每 0.5 s 只差 3–4 cm（≈17 ms）。
+- **A2（多相位 + 末段相位）是本轮唯一有直接测量支持的杠杆**：冠军末段 2.78 m/s vs 我们 2.49，差 65 ms；且 bonuck 证明 **walk-stand 就够**。
