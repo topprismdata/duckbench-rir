@@ -126,3 +126,30 @@ schema，不含 zone 列）。所以技能文档里那句"cruise/finish 的 atli
 > 每关节 2.4–3.2 W 的包络**。低 ⇒ 预算没花完，问题在控制/信用分配（DG-5、A2R 有意义）；
 > 高 ⇒ 末段已到执行器边界，任何同预算的训练臂都注定平，必须换步态族（改 donor/课程）。
 > 一次 32-seed 回放 ≈ 4 s，是本案性价比最高的一个数字。
+
+## 7. 两条会改变策略的规则事实（原文核对，2026-12-11）
+
+### 7.1 exploit 标签**不否定名次**——我之前把它当成"不作数"是错的
+`https://duckbench.app/guide.md` §2 与 §32 逐字：
+> "**The sim is fixed; everything else is yours.** … Exploiting the sim is legal: such attempts stay
+> on the board with an 'exploit' label."
+> "A seed's `flags` (e.g. `penetration`, `trunk_speed`, `trunk_height`: a contact, speed or height
+> past the sim's limit) put an 'exploit' label on the attempt and **don't change its rank**; only
+> `unstable` (the physics broke) makes an attempt invalid."
+
+⇒ 修正本案记录：
+- #3 @astro 的 **2.222 是合法上榜成绩**；"不可复现/不可作对照"依然成立，但**理由只是权重私有**（`pull` 被拒），与标签无关。此前把标签当作分数可疑的依据，撤回。
+- **`trunk_speed` 是一条开放杠杆**：越过 sim 的速度阈值只会贴标签。是否追求被贴标签的成绩是**价值选择，归用户决定**，不是规则已经关闭的方向。
+- 判定杠杆是否值得试，只需一次零成本核对：**#1/#2 的 attempt 有没有 flags**（我们本地存了它们的 attempt JSON）。
+  若榜首干净 ⇒ 2.17 不需要越过阈值，`trunk_speed` 只是 #3 的取巧路径；若榜首也带标 ⇒ 竞争现实已经如此。
+
+### 7.2 动作平滑在上游是**课程项**，不是常数
+上游 `microduck_velocity_env_cfg.py` 的课程注释逐字包含 **"gait/feet terms, curriculum-ramped
+action-rate smoothing"**。我们的配方（`sn_chain*` / A2 / A3 全部）把 `w_smooth=0.2` 当**固定常数**。
+这与 S-N1 的实测一致：`w_smooth 0.2→0.1` 在 8-39 上 **−0.009 s**，配对 CI **[−0.0199, −0.0036]**、
+24/32 种子改善——即"惩罚项压低了可达步频"这一方向有显著证据，而 K68 否证的是**动作残差可达性**，
+两者不冲突（不同干预）。
+⇒ **DG-7**：把 `w_smooth` 做成**训练期递减调度**（0.2 → 0.1，或 →0.05）而非二选一常数，单变量臂；
+判据同 K69 §7 的 16 面板配对 best-12 + K70 §10 的全名次/中位平移要求。
+同时给正在跑的 A3 记录加一条限制：**A3 的 `w_smooth=0.2` 是上游认为应当退火的稳定器**，
+其平坦结果不能读成"drive 段训练无效"，只能读成"该盆地 + 该平滑常数下无效"（与 §1 的 K32 同配置续训重叠）。
