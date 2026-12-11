@@ -204,6 +204,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/tools/e12_paired_bootstrap.py` | 追记 2026-12-11：**同 seed 配对 bootstrap**（GPT R3 Q5.3 口径，20k 次重采样）可复算工具。**赛事工具，非 E09 战役产物** |
 | `duck-rl/tools/e12_perturbation_probe.py` | 追记 2026-12-11：**扰动探针**。**赛事工具，非 E09 战役产物** |
 | `kb/generated/GRAPH.md` | 追记 2026-12-11：**KG 重建产物**（566 实体/479 关系）。**repo-wide 生成物，非 E09 战役产物** |
+| `r29/gpt-verdicts/gpt-r3-execution-ruling-2026-12-11.md` | 追记 2026-12-11：**GPT R3 对执行结果的复核裁决**（CONFIRM / K64 ACCEPT_WITH_ERRATA / hinge HOLD / 战役 CLOSED_INCONCLUSIVE / 四项 ERRATA 与 bootstrap 校验缺口）。**外部评审原文，非 E09 战役产物** |
+
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
