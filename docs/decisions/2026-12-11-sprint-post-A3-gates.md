@@ -197,3 +197,39 @@ persisted; and `simulate` caps one call at 64 seeds (R31 G02), so the 472-855 ac
 **16 separate 24-seed invocations**. If `drive` improves, `finish` inherits a faster entry state,
 so the 38 ms / 37 ms split is **not additive** — only the assembled strategy on the fresh panels
 counts; never accept on a single-node drive gain.
+
+## What the program shapes of the three archived attempts settle (2026-12-11, zero cost)
+
+Decoded from the attempt JSONs: **ours `dk3btg8dotam` = `start: run`, 2 nodes (`run`,`recover`),
+ONE move, vx 0.19 / head 0.6** — no 1.8 s handoff at all. bonuck = 3 walk-stand moves
+(launch/drive/finish). quacker = 19 nodes / 10 raw moves.
+
+1. The measured **2.50 → 2.45 m/s deceleration after t=1.8 s is intrinsic to r48's gait**, not a
+   splice artifact: there is no node entry in that trace. So the ~49 ms late deficit is
+   "the policy stops accelerating", not "the handoff costs something".
+2. **A3's own identity must be downgraded accordingly.** Its env runs one move over the whole
+   episode from a t=0 bank (= spawn), with the control reward and warm r48 — that is
+   **K32's falsified "same-configuration continuation"**, differing only in node name and in which
+   node the TS eval binds. A flat A3 result therefore *confirms K32*; it does not refute
+   phase-specialisation. Read it that way and do not write "training drive does not help".
+3. The informative cell is the one whose **state distribution actually differs from the incumbent's
+   training distribution** — A2R's bank (t=1.8 / x≈3.2–3.37 m), which no full-race run ever
+   conditions on. That is the arm A2 never completed. Priority therefore **flips: A2R before any
+   further drive-side or LR/dose arm.**
+
+## DG-5 `LATE-VX-DENSE` — the reward variant that targets the measured profile (untested)
+
+- **what is already closed**: raising the existing hinge does nothing — `w_fast 40→60`,
+  `fast_q 2.35→2.40`, 20 min from the best checkpoint: training reward +12%, TS best-half
+  2.2612 vs 2.2610 (skill: reward↔clock decoupled, r≈0.19 per K59). That is a *sparse,
+  finish-step-only* payment, and E12-D8 shows a finish-step reward must cross ≥1 bootstrap
+  boundary (γ⁶⁴≈0.53) to influence earlier actions.
+- **the untested form**: pay **per tick while the duck is late in the race**, i.e. a dense term
+  gated on state, e.g. `w_late · clip(vx − 2.6, 0, ·) · [x > 3.2]`, which is credited to the very
+  actions inside the same 64-tick rollout that produce it — no bootstrap crossing needed.
+- **why this is not just another weight tweak**: it changes *where in the episode the gradient
+  lands*, which is the specific failure K32/K59 hit (their terms paid at the end or globally).
+- **pre-declared check that costs nothing first**: replay r48 with this reward shape (no updates,
+  E12 GEG-04 style) and confirm the actor-gradient mass actually concentrates on ticks in
+  x>3.2 m. If the gradient does not move, the arm is dead before any training minutes are spent.
+- gate: same acceptance rule as above (paired 24 ranks + median shift, fresh 472-855 panels).
