@@ -13,6 +13,18 @@ single matched trace pair `quacker_s8`/`ours_s8`): **+1 ms @1 m, +13 ms @2 m, +3
 
 - **hypothesis**: the ~49 ms that accrues after 3.5 m is the largest single block of the 75 ms
   deficit, and it belongs to the node r48 currently owns unchanged from t=1.8 to the line.
+- **objective, stated as a behaviour (measured this session, `/tmp/{quacker_s8,ours_s8}.traj`)**:
+  the finish node is not merely slower than the leader's, it is **decelerating** — root vx over
+  1.8–2.0 s / 2.0–2.18 s is **2.501 → 2.450 m/s for r48** against **2.696 → 2.784 m/s for the
+  leader**, while at t=1.8 the two are within 6 cm and 0.002 m/s. So the target is
+  **"hold speed through 1.8 s → line"**, not "retrain the node" in general.
+- **cheap pre-spend falsifier (16-seed TS eval, ~15 s, before the 30 min)**: score the finish
+  segment of an *existing* assembly — no new arm is needed to test whether deceleration after
+  1.8 s is a policy choice at all. Bind r48 to `drive` and the *fastest available* alternative move
+  to `finish` (r45/r47/r42 from the same chain) and read per-seed `finish_t` and, where the JSON
+  carries it, the post-1.8 s speed from `seeds[].trace`. If **no** available move holds ≥2.5 m/s
+  after 1.8 s, the deficit is not a node-assignment problem and A2R's expected prize collapses to
+  whatever the reward can buy; record that and skip the spend.
 - **why the old A2 does not answer it**: `home/runs/a2_fin/stats.json` = 2.52 min, 2,244,608 steps,
   `stopped: sigterm`, `train_s: null`; `home/a2_fin.log:65` = MLX exit -15 → CPU learner. The
   2.27 s is a pre-emption snapshot. It also used the control reward (`a2_finish_handoff.py`,
