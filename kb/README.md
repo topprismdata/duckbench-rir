@@ -33,6 +33,8 @@
 
 | 文件 | 内容 |
 |---|---|
+| [K68](K68-causal-mechanism-identification-sprint-local-basin-2026-12-11.md) | **因果机制识别组件**首落（12-11，GPT L2 关键缺口）：零训练扰动探针（`e12_perturbation_probe.py`，本轮加 `--t0/--t1` 窗口可配置）×3 窗口（0.1–0.5/0.4–0.8/0.6–1.0 s）正控全 PASS，Δpost_vx 最大 +0.004（判据 ≥ +0.10）⇒ **H3 策略锁定局部盆地**；奖励再平衡对当前策略无效，下一步步态/课程/初始化。诚实边界：局部陈述，不排除换初始化落更好盆地（12-11） |
+| [K67](K67-embodied-optimization-framework-system-level-2026-12-11.md) | 体系层定位（12-11，GPT 91,581 字符咨询）：**Evidence-Driven Embodied Agent Optimization Framework**；三层（L1 测量/L2 优化/L3 研究）+ 一阶/二阶优化对象；四组件协议通用但须逐任务重实例化；六缺口（因果识别、跨任务迁移、体系自评为关键）。范围边界：未做跨形态/跨仿真器/真机验证（12-11） |
 | [K38](K38-five-event-closeout-2026-12-02.md) | 五赛收口（12-02）：sprint/saucer/sumo/wheel/raft 官方结果 + 收敛 |
 | [K41](K41-round6-gate-results-2026-12-03.md) | Round 6 gate 结果（12-03） |
 | [K43](K43-saucer-a5-official-champion-2026-12-04.md) | Saucer a5 官方冠军 65.36 #1（12-04） |
