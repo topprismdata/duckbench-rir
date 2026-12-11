@@ -185,7 +185,25 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/kb/evidence/e09-h-r2-asset-inventory-2026-12-10/**` | 追记 2026-12-10：**H-R2 资产盘点证据包**（README + `p0_a1_seed30_fall.json` + MANIFEST.sha256）——把唯一的认证真实跌倒从 gitignored 资产库抽取到**可从克隆核验**的字节上（源 `home/evals/t1-a1/m0.json`，sha256 `a62fe1b7…`），并随记两条口径：**不可重新计分**（只有每 episode 聚合、无逐步行）、**不可入 H-R2 排序配对**（finish 区 DNF）。**盘点证据包，非 E09 战役产物** |
 | `r29/lever-map-consult-r2-brief.md` | 追记 2026-12-10：**增量咨询 R2 简报**（4 问 + §0 边界）——问的是**实测结果**而非协议：(a) 工具 H-R1 语义缺陷是否成立、plan 措辞的正确问题是什么；(b) 这批实测是否足以放行首米物理干预；(c) H-R2 不造数据的取证路径；(d) H-R2 可预注册统计判据；附件为实测原始输出 `three-arm.json`。**咨询简报，非 E09 战役产物** |
 | `r29/gpt-verdicts/lever-map-consult-r2.md` | 追记 2026-12-10：**GPT 增量咨询 R2 裁决原文**（`ART:GPT-LEVERMAP-R2`，sha256 `e1634f9f1b6827ae6395d3db6ea1c3007d3b0991b862f6f7d37199b82c9f6f93`，会话 `chatgpt.com/c/6b1aa990-811c-83e9-8469-5141df9696ca`，1 条 assistant 消息 `finished_successfully`，15040 字符）——**CONFIRM 1 / REVISE 3 / FALSIFY 0**；(a) 工具缺陷**结构性成立**（"检测器对目标缺陷结构性失明，增加种子不能修复"）；(b) **有条件放行**限定性首米诊断，但**不足以关闭奖励机制审计**（8 配对 + 零跌倒覆盖）；(c) H-R2 取证**优先复用既有历史跌倒资产**，**禁止结果导向采样**；(d) 待冻结工程判据（40 有效独立配对、95% Clopper–Pearson 精确 CI、10% 实质性反转阈值）。等级 `CROSS_MODEL_CHALLENGED`。**咨询裁决产物，非 E09 战役产物** |
+| `kb/K62-sprint-lr-unlock-negative-and-direction-2026-12-11.md` | 追记 2026-12-11：**Sprint 预算/MLX 回退陷阱与方向修正**——对照臂是坏跑（MLX learner 被 SIGTERM(-15) 后回退 CPU learner）⇒ 首版结论作废降为 INCONCLUSIVE；有效参照 `t1-a1`（满 20 min、MLX 活、19.3M steps、本地 best-8/16 2.2699、官方 2.27 s）⇒ **lr 地板不是瓶颈**；附全 run 同口径重算表、三份外部评审原文入库、`DEC:sprint:supervise`（长跑须受监管并核对 `train_s≈预算`）。**KB 条目，非 E09 战役产物** |
+| `kb/K63-sprint-leaderboard-architecture-and-web-knowledge-gap-2026-12-11.md` | 追记 2026-12-11：**Sprint 榜单结构读取 + 网络侧知识缺口 + 本日臂的噪声地板修正**——领先者（#1 2.17 s 用 10 个独立训练的 move、#2 2.17 s 用 3 个且 meta 写明「克隆后分别训练」）是**多相位策略**，本仓只有单节点一条策略 ⇒ 差距是结构性的（2.27→2.17），非奖励项 7 ms 可补；本仓策略 0.197M MACs vs kit 上限 1M（5× 余量）；KB 的 40 条外部引用**全是学术论文、零条 DuckBench 网络侧知识**（缺口交 GPT R3 Q1）；同日记 r45 的单点差 0.58σ（平局级）、三处纠错（r44 非合法对照／eval 37% 为乘法非测量／冠军吞吐不稳）、以及 `skill.md` 的四条规范事实（8–39 选 + 40–71 确认、提交须本人授权、model 戳、每日 20 次）。**KB 条目，非 E09 战役产物** |
+| `kb/external/gpt-ppo-ruling-2026-12-11.raw.md` | 追记 2026-12-11：**外部评审原文（PPO 裁决）**——外部模型对 PPO 配置的原始意见，逐字留档供复算，不作结论源。**外部评审原文，非 E09 战役产物** |
+| `kb/external/gemini-ppo-ruling-2026-12-11.raw.md` | 追记 2026-12-11：**外部评审原文（PPO 裁决，Gemini）**——同上，逐字留档。**外部评审原文，非 E09 战役产物** |
+| `kb/external/gemini-pipeline-review-2026-12-11.raw.md` | 追记 2026-12-11：**外部评审原文（管线评审，Gemini）**——同上，逐字留档。**外部评审原文，非 E09 战役产物** |
+| `duck-rl/docs/gpt-consult-r3-sprint-web-and-phase-arm-2026-12-11.md` | 追记 2026-12-11：**增量咨询 R3 包**（Q1 网络侧知识检索 / Q2 多相位干预的确认-否证 / Q3 head_pitch / Q4 网络尺寸 / Q5 选型与确认协议）——按 K58 §6 的纪律只问增量、附**完整已测杠杆矩阵**（R1 缺项已补）、含本日实测与读榜事实与官网规范事实。**咨询包，非 E09 战役产物** |
+| `duck-rl/programs/sprint-phase3.json` | 追记 2026-12-11：**Sprint 三相位 duckscript**（launch 0–0.3 s / drive 0.3–1.8 s / finish 1.8 s+，drive 与 finish 节点绑定当前最好策略的 move，训练节点由 config 的 WARM_MLP 覆盖）——K21 复测（其失效条件「换更强 base 策略后再组合」已满足）与 K06 失效条件（「handoff-bank 训练打通」）下的**程序内**多相位训练载体。**kit 侧程序资产，非 E09 战役产物** |
 
+| `kb/K64-sprint-hinge-2x2-adjudication-and-official-receipt-2026-12-11.md` | 追记 2026-12-11：**E12 2×2 裁决与官方回执**——r48 hinge 30min 官方 2.27 s / #4 of 12（`dk3btg8dotam`，24/24 完赛）、同 seed 配对 bootstrap Δ=−0.0057 s CI [−0.0146,+0.0036] ⇒ `DIRECTIONAL_POSITIVE / INCONCLUSIVE`、GPT R3 五问裁决落地、workbuddy 模型探活清单。**赛事文档，非 E09 战役产物** |
+| `r29/gpt-verdicts/lever-map-consult-r3.md` | 追记 2026-12-11：**GPT R3 增量咨询全文**（backend-api 取回去重后 35,043 B）——Q1 REVISE / Q2 CONFIRM / Q3 CONFIRM / Q4 REVISE / Q5 CONFIRM，证据等级 CROSS_MODEL_CHALLENGED。**外部评审原文，非 E09 战役产物** |
+| `duck-rl/configs/sprint/sn_chain_hinge.py` | 追记 2026-12-11：**hinge 奖励配置**（r45/r48 使用；q=2.35、w_fast=40 工作点）——2×2 实验臂配置。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/sn_chain_r20.py` | 追记 2026-12-11：**r20 warm 卡对照配置**（r47 使用）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/docs/plans/2026-12-11-e12-pipeline-contract.md` | 追记 2026-12-11：**E12 管线契约**（配对 bootstrap 口径、提交闸）。**赛事文档，非 E09 战役产物** |
+| `duck-rl/docs/specs/2026-12-11-e11-sprint-launch-bonus-training.md` | 追记 2026-12-11：**E11 起步奖励训练 spec**。**赛事文档，非 E09 战役产物** |
+| `duck-rl/docs/specs/2026-12-11-e12-pipeline-contract-design.md` | 追记 2026-12-11：**E12 契约设计**。**赛事文档，非 E09 战役产物** |
+| `duck-rl/tools/e12_noise_floor.py` | 追记 2026-12-11：**噪声地板探针**。**赛事工具，非 E09 战役产物** |
+| `duck-rl/tools/e12_paired_bootstrap.py` | 追记 2026-12-11：**同 seed 配对 bootstrap**（GPT R3 Q5.3 口径，20k 次重采样）可复算工具。**赛事工具，非 E09 战役产物** |
+| `duck-rl/tools/e12_perturbation_probe.py` | 追记 2026-12-11：**扰动探针**。**赛事工具，非 E09 战役产物** |
+| `kb/generated/GRAPH.md` | 追记 2026-12-11：**KG 重建产物**（566 实体/479 关系）。**repo-wide 生成物，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
@@ -202,6 +220,9 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `scripts/kb/refresh_refs.py` | 追记 2026-12-10：引用解析改为 **worktree 感知**（此前只查当前工作树，把主检出里存在的 29 条 gitignored 引用误判为缺失）；哈希漂移改为记 UNVERIFIED 并保留原摘要，**不再静默覆盖**——repo-wide KB 工具，非 E09 战役产物；追记 2026-12-10（第二轮）：新增 `missing_verified` 计数与门——可达不变式取**跟踪文件**一侧：「无 VERIFIED 引用指向一个缺失的 **git 跟踪** 文件」由 dry 模式**非零退出**强制（写模式降级为 UNVERIFIED + 备注）；gitignored 产物在新克隆里合法缺席（核对方式是登记的 sha256），不进计数 |
 | `scripts/kb/validate.py` | 追记 2026-12-10：同上——"source_ref path missing" 告警改为 worktree 感知（29 条误报清零）；无其它行为改动；追记 2026-12-10（第二轮）：新增第二类告警「not tracked by git … verify it against the recorded sha256」——**告警数仍是 29，不是 0**（信号没被"改检测器"消掉），措辞给出核对方式 |
 | `papers/methodology-sop.md` | 追记 2026-12-10（第二轮）：§12 复现清单里「`refresh_refs.py --dry` ⇒ missing 应为 0」是**过期验收式**（12 条 `.work/` 临时产物已清理，其记录早已 UNVERIFIED + 备注）⇒ 改为**新克隆的期望结果 + 任何检出都成立的不变式**「无 VERIFIED 引用指向缺失的 git 跟踪文件」（违例非零退出），并写明 gitignored 产物按登记的 sha256 核对；**正文语义未动**，只改这一行验收式——repo-wide 文档，非 E09 战役产物 |
+| `kb/data/knowledge.jsonl` | 追记 2026-12-11：Sprint 链的本日记录（`RUN:sprint:seed1203`、`RUN:sprint:hinge20`、`OBS:sprint:hinge-working-point`（含**训练态工作点**反推修正）、`OBS:sprint:r44-not-a-control`、`OBS:sprint:eval-contention-not-serialized`（取代已撤回的「eval 占 37% 预算」）、`OBS:kb:web-knowledge-gap-duckbench`、`OBS:sprint:leaderboard-multiphase-architecture`、`HYP:sprint:multiphase-strategy`、`EXP:sprint:hinge-x-duration-2x2`（含**预注册**主判据＝平台期均值、min 只作出货指标）） |
+| `kb/data/relations.jsonl` | 追记 2026-12-11：Sprint 本日链的关系边（含「撤回记录 ⇒ 新记录」的 REFUTES 边，与指向新实体的 SUPPORTS 边） |
+| `kb/README.md` | 追记 2026-12-11（E12 二次追记）：+K64 索引行 + 逐类型计数同步至 566/479（Claim 86/Observation 80/Decision 23）；此前 +K63 索引行与计数复原（127/127）。**repo-wide 索引，非 E09 战役产物**。原记：**索引行恢复 checker 要求的格式与真实逐类型计数**（`N 实体 / M 关系；Claim …、Observation …`）——此前一次编辑把它压成只有总数，导致 closeout 门禁的 14 项 KB 索引检查变红（已复原，127/127） |
 
 ### 7.3 完全未触碰组（字节未动，与 `HEAD` 逐字节相同）
 
