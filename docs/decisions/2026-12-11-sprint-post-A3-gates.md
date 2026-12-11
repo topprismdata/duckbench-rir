@@ -333,3 +333,23 @@ cheap half of E12's Plan D (escape-the-basin) and it generalises DG-1's pre-spen
   (2.28 s, 24/24 finished, 11 seeds with a fall). The blank earlier was my PowerShell parse, not a
   missing weight. DG-6/DG-2 therefore close on **measured scores** (best archive candidate 2.266-2.280
   vs control 2.267; no valid row reaches 2.7 m/s in the finish zone), not on absent artefacts.
+
+## Addendum 3 (late): the Windows box now runs a PAIRED twin arm (CPU learner, off the Mac)
+
+`ghb-win` (i7-14700KF 20C/28T) was proven able to run the kit end-to-end: uv + CPython 3.12.11, the
+pinned deps import, `duckbench-kit.json` regenerated for Windows paths (must be written BOM-less:
+`Set-Content -Encoding utf8` adds a BOM and `json.loads` then dies), and a 2-minute probe trained,
+ran its in-loop TS eval and exported `policy.mlp.json/.bin` (onnx-vs-numpy max |diff| 2.29e-05, OK).
+
+Measured, so nobody pretends it is a free 2nd GPU:
+* **throughput 7795 sps vs the Mac MLX ~17000** (a 60-min arm ≈ 26M steps vs ≈ 61M);
+* `learner: cpu`, `CRITIC_EPOCHS 10` is MLX-only (CPU runs 5), `nice` skipped on nt -- **the CPU
+  learner is a different implementation, so a Windows arm is NOT comparable to an MLX arm.**
+
+Therefore the arm is designed as a **same-machine pair**, both seed 1201, both 60 min:
+`tw_ctl` = `configs/sprint/tw_control_r48.py` (r48's recipe untouched, w_smooth 0.1) and
+`tw_cand` = `configs/sprint/dg11_smooth_cut.py` (w_smooth 0.05). This is an **independent replication**
+of the Mac's DG-11R under a different learner and different silicon: agreement doubles the mechanism
+claim, disagreement says the effect is learner-specific. Acceptance uses the same box's TS panel
+(no cross-machine comparison), against the staged 472-855 denominator + `/tmp/ssh187/accept.py`.
+Logs: `C:\Users\ghb\tw_ctl.log` / `tw_cand.log`; kit at `C:\Users\ghb\duck-rl`.
