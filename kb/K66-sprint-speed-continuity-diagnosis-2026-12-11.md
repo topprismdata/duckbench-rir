@@ -156,3 +156,65 @@ GPT 的审计（`SPRINT-K66-DATA-INTEGRITY-AUDIT`，`INSUFFICIENT_FOR_STRATEGIC_
 2. 其程序结构（五段 + `body_0` 槽 + `feed.wz` 纠偏）。
 
 ⇒ **现状**：我们能解释"我们自己的种子差异"（14.7%，首米），但不能解释"我们 vs 冠军"的 0.10 s 差距来源。这是 GPT 判 `INSUFFICIENT_FOR_STRATEGIC_DECISION` 的直接理由。
+
+## 9. 双层裁决首次应用：r52 launch 段训练（2026-12-11）
+
+按 GPT 方法论咨询（`r29/gpt-verdicts/gpt-method-consultation-2026-12-11.md`，`Q5 = STRUCTURAL_REVISION_REQUIRED`）的两维表，对 r52 做第一次正式裁决。
+
+### 9.1 实验身份（补齐 GPT 要求的字段）
+
+| 字段 | 值 |
+|---|---|
+| `hypothesis_id` | H-launch-specialise |
+| 机制假设 | 训练 launch 段（0–0.3 s 专用策略）能压缩起步加速时间 |
+| 预期方向 | best-half 下降 ≥ 0.0129 s（GPT 给的 16-seed MDE） |
+| 否证条件 | 机制未发生（launch 段行为不变）**或** 机制发生但整体不改善 |
+| `control_id` | r48_sprint_hinge_long（单节点，2.2610 本地 / 2.27 官方） |
+| 配置差异 | PROGRAM phase3-r48；TRAINED_NODE launch；BASE_STRATEGY=r48；整场 episode |
+| 初始权重 SHA | r48 ckpt（同 control） |
+| 训练 seed | 1201（与 control 相同） |
+| 执行 | 54,050,816 步 / train_s 2401.9 / MLX 无回退（`MLX learner failed` 计数 0） |
+| 异常 | **训练内 TS eval 全部失败**（`.onnx` vs `--policy` 只收 `.mlp.json`）⇒ 40 min 盲训 |
+| 导出缺陷 | `submission.json` 混入 `run` 节点 base move，而 program 无 `run` 节点 ⇒ 首次评估 `Error: no node "run"`；删该条目后可用 |
+
+### 9.2 机制层：launch 段行为**改变了**
+
+`duckbench probe`（同 control，仅换 launch 节点候选，32 seeds）：
+
+| launch 候选 | best-half | 完赛 |
+|---|---:|---|
+| r48 policy | 2.335 | **20/32** |
+| r52 policy（训练后） | 2.368 | **27/32** |
+
+⇒ 训练**确实改变了 launch 段**：完赛率 20→27（更稳健），但该段本身慢了 0.033 s。
+
+### 9.3 成绩层：整体**未改善**
+
+`eval_ts --submission submissions/r52_launch_full`（32 seeds，删无效 move 后）：
+
+| 结构 | best-half | 完赛 |
+|---|---:|---|
+| r48 单节点（control） | **2.2700** | **32/32** |
+| r52 三段（launch=trained） | 2.37 | 27/32 |
+
+⇒ 差 **0.10 s**，且跌 5 个种子。
+
+### 9.4 裁决（二维表第二行）
+
+| 机制 | 成绩 | 获得的知识 |
+|---|---|---|
+| **发生** | **未改善** | launch 段可以训得更稳健（完赛率 +7），但稳健的代价是慢；**起步段的瓶颈不是稳健性，是速度** |
+
+**这不是"launch 训练无效"**（旧二分类会这么写），而是"训练达成了它被奖励的目标（少摔/稳），但该目标不是计分瓶颈"。
+
+### 9.5 对下一步的直接含义
+
+1. 若要训练 launch 段，**奖励必须显式奖励速度/时间**，而不是只奖励"跑完全程"——本轮用的是整场奖励，其中 `finish`/`fast` 项在 0.3 s 的 launch 节点上几乎不产生梯度（节点只有 0.3 s，但 episode 是整场；策略在 launch 段看不到终点）。
+2. 更强的结论：**切段本身损失 0.066 s**（§6），而 launch 段可压缩的空间经 §8 量测只有约 0.011 s sd ⇒ **即使完美训练 launch 段，净收益也可能为负**。
+3. ⇒ 多相位路线在当前证据下**不是冠军路径**。要拿 0.09 s，必须改变"速度持续性"本身（§1），而不是靠切段分配。
+
+### 9.6 方法论变更（本轮的真正产出）
+
+采纳 GPT 的四表账本与双层裁决，**研究单位从 Run 提升为 Hypothesis**。最小必记字段：
+`hypothesis_id` / `control_id` / `falsification_rule` / 机制遥测 / Δ+CI+MDE(0.0129 s) / 知识更新。
+缺这三项的实验，只能算运行，不能算实验。
