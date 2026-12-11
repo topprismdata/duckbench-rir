@@ -226,6 +226,71 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/configs/sprint/sn_launch_full.py` | 追记 2026-12-11：**launch 段整场窗口训练配置**。**kit 侧配置，非 E09 战役产物** |
 | `kb/K67-embodied-optimization-framework-system-level-2026-12-11.md` | 追记 2026-12-11：**体系层定位**——证据驱动的具身智能体优化框架（L1/L2/L3 三层、四组件通用性判定、六缺口、双证据链、核心命题）。**体系文档，非 E09 战役产物** |
 | `r29/gpt-verdicts/gpt-system-level-consultation-2026-12-11.md` | 追记 2026-12-11：**GPT 体系层咨询全文**（91,581 字符，SPRINT-SYSTEM-LEVEL-REVIEW）。**外部评审原文，非 E09 战役产物** |
+| `docs/decisions/2026-12-11-sprint-post-A3-gates.md` | 追记 2026-12-12：**Sprint DG 闸门登记**（A3/A2R/DG-1…DG-14 + 附录 4「DG-10 的提交压到 DG-11R 落地后」+ 附录 5 DG-14 黑盒协议）。**赛事决策文件，非 E09 战役产物** |
+| `duck-rl/configs/sprint/a3_drive_speed.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/dg10_lateral_slip.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/dg11_smooth_cut.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/dg12_smooth_zero.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/sn_chain_hinge_lb.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/sn_chain_hinge_q24.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/sn_launch_seg.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/configs/sprint/tw_control_r48.py` | 追记 2026-12-12：**Sprint 臂训练配置**（DG-10 lateral/slip、DG-11 smooth 0.05、DG-12 smooth 0.0、A3 drive、tw 对照等）。**kit 侧配置，非 E09 战役产物** |
+| `duck-rl/programs/sprint-phase3-r48.json` | 追记 2026-12-12：**Sprint 三阶段程序**（K66/K70 用的 r48 三相程序）。**赛事程序文件，非 E09 战役产物** |
+| `duck-rl/tools/archive_late_speed_screen.py` | 追记 2026-12-12：**Sprint 零训练筛工具**（archive late-speed 筛 / r52 launch 屏）。**赛事工具，非 E09 战役产物** |
+| `duck-rl/tools/r52_launch_screen.sh` | 追记 2026-12-12：**Sprint 零训练筛工具**（archive late-speed 筛 / r52 launch 屏）。**赛事工具，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/RESULTS.md` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-c2-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-c2.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-c2r-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-c2r.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-c3-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-c3.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-clone-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-clone.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-cloneB-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-cloneB.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-cloneC-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/sprint-a2-cloneC.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/RESULTS.md` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-deploy-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-deploy.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-feedplain-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-feedplain.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-feedyaw-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-feedyaw.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-phase4-strat.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-a2-zerotrain-transplants/sprint-a2-phase4.json` | 追记 2026-12-12：**Sprint A2 零训练移植/相位结构筛查产物**（K69/K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/champ_bonuck.json` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/champ_quacker.json` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/dec3.py` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/dec4.py` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/dec5.py` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/decode.py` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/fallcheck.py` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/mt.js` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/ours_dk3.json` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-champion-compare/sprint_board.json` | 追记 2026-12-12：**冠军公开 attempt 解码与逐帧对照产物**（K70）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-dg-screens/RESULTS.md` | 追记 2026-12-12：**DG 族零训练/剂量对照结果汇总**（DG-10 判定、库内 donor 池负结果）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-panel-baseline/README.md` | 追记 2026-12-12：**Sprint 面板基线分母**（K69 预注册面板基线）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-panel-baseline/panel_baseline.json` | 追记 2026-12-12：**Sprint 面板基线分母**（K69 预注册面板基线）。**赛事实验产物，非 E09 战役产物** |
+| `experiments/sprint-panel-baseline/strat_single.json` | 追记 2026-12-12：**Sprint 面板基线分母**（K69 预注册面板基线）。**赛事实验产物，非 E09 战役产物** |
+| `kb/K68-causal-mechanism-identification-sprint-local-basin-2026-12-11.md` | 追记 2026-12-12：**Sprint 战役 K 文档**（因果机制识别 / 精华与预注册验收 / 冠军实测对照 / Microduck 上游与执行器预算）。**赛事文档，非 E09 战役产物** |
+| `kb/K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md` | 追记 2026-12-12：**Sprint 战役 K 文档**（因果机制识别 / 精华与预注册验收 / 冠军实测对照 / Microduck 上游与执行器预算）。**赛事文档，非 E09 战役产物** |
+| `kb/K70-sprint-champion-compare-measured-2026-12-11.md` | 追记 2026-12-12：**Sprint 战役 K 文档**（因果机制识别 / 精华与预注册验收 / 冠军实测对照 / Microduck 上游与执行器预算）。**赛事文档，非 E09 战役产物** |
+| `kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md` | 追记 2026-12-12：**Sprint 战役 K 文档**（因果机制识别 / 精华与预注册验收 / 冠军实测对照 / Microduck 上游与执行器预算）。**赛事文档，非 E09 战役产物** |
+| `kb/external/bam-README.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/duckbench-guide.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/gemini-neon-sprint-consult-a1.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/gemini-neon-sprint-consult-a2.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/microduck-57-bam-source-and-microduck.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/microduck-AGENTS.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/microduck-rl-README.raw.md` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/external/microduck-velocity-env-cfg.raw.py` | 追记 2026-12-12：**外部材料只读快照**（官方指南、Microduck 上游、GPT 咨询原文、BAM 说明）。**外部引用快照，非 E09 战役产物** |
+| `kb/generated/graph.sqlite` | 追记 2026-12-12：**KG 生成物**（由 `scripts/kb/build.py` 重建，只读生成图）。**repo-wide 生成物，非 E09 战役产物** |
+| `r29/gpt-verdicts/gpt-data-gap-audit-2026-12-11.md` | 追记 2026-12-12：**GPT 咨询裁决原文**（Sprint 方法论/数据缺口审计）。**外部评审原文，非 E09 战役产物** |
+| `r29/gpt-verdicts/gpt-method-consultation-2026-12-11.md` | 追记 2026-12-12：**GPT 咨询裁决原文**（Sprint 方法论/数据缺口审计）。**外部评审原文，非 E09 战役产物** |
+| `kb/K72-sprint-dg11r-official-receipt-and-local-official-conversion-2026-12-12.md` | 追记 2026-12-12：**DG-11R 官方回执 `hxzlzqhcks5n`（2.233 s，24/24，第 4/12）+ 本地↔官方换算实测**（同策略字节锚点 r48：本地 2.2440 / 官方 2.270 ⇒ +26.0 ms；DG-11R 本地 2.2130 / 官方 2.233 ⇒ +20.0 ms；按锚点外推 2.239 实测 2.233）。**赛事文档，非 E09 战役产物** |
+| `duck-rl/kb/evidence/sprint-dg11r-official-2026-12-12/**` | 追记 2026-12-12：**DG-11R 回执与换算证据包**（r48 384 种子分母 + DG-11R 导出面板 + 比较器 + 复算命令 + MANIFEST）。**赛事证据包，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |

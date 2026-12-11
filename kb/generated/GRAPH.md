@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 580 · relations: 490 · types: 34
+Entities: 636 · relations: 539 · types: 34
 
 ## Claims and their evidence
 
@@ -183,30 +183,80 @@ Entities: 580 · relations: 490 · types: 34
 - **CLM:e09:reward-probe:hr1-structural-zero** — 探针 analyze_contrast 的 H-R1 在 clean 分层结构恒为 0，不等于『目标对齐』 *(MEASURED)*
   - ← ART:e09:reward-audit (EvidenceArtifact: E09 Task 2 (BLK-04) 奖励反事实审计首跑 · 证据包)
 - **CLM:framework:protocol-vs-instance** — 闸门/双层裁决/MDE/账本的协议层通用，执行层每任务实例化 *(CROSS_MODEL_CHALLENGED)*
+- **CLM:method:seed-panel-nesting** — 验收泄漏：456-471 ⊂ 72-455，且已被 A2/A3 用作选点集 ⇒ 确认面板必须换到 472-855 *(MEASURED)*
+  - ← ART:2026-12-11-sprint-post-A3-gates.md (EvidenceArtifact: raw evidence: docs/decisions/2026-12-11-sprint-post-A3-gates.md)
+  - ← ART:K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md)
+- **CLM:plant:actuator-envelope** — 生效执行器预算：平台 0.641 N·m 至 ω≈6.8 rad/s，空载 20.2 rad/s，扣 M6 随载摩擦后净 ≈0.47 N·m、峰值 ≈3.2 W/关节 *(MEASURED)*
+  - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
+  - ← ART:microduck-velocity-env-cfg.raw.py (EvidenceArtifact: raw evidence: kb/external/microduck-velocity-env-cfg.raw.py)
+  - ← LIT:bam (LiteratureSource: Extended Friction Models for the Physics Simulation of Servo Actuators (ICRA 2025))
+- **CLM:plant:damping-dominant-withdrawn** — [已撤回] 粘性阻尼吃掉扭矩平台的 78–90% *(INSUFFICIENT)*
+  - ← CEX:plant-damping-dominant (Counterexample: refutes CLM:plant:damping-dominant-withdrawn)
+- **CLM:plant:microduck-biped-identity** — DuckBench plant = Pollen Microduck：约 800g / 25cm 双足，14×XL330 塑料齿单套参数，BAM M6，200Hz sim / 50Hz policy *(PRIMARY_SOURCE)*
+  - ← ART:microduck-AGENTS.raw.md (EvidenceArtifact: raw evidence: kb/external/microduck-AGENTS.raw.md)
+  - ← ART:microduck-rl-README.raw.md (EvidenceArtifact: raw evidence: kb/external/microduck-rl-README.raw.md)
+  - ← LIT:allometric-biped (LiteratureSource: Allometric Scaling Laws for Bipedal Robots)
 - **CLM:raft:hard:competitiveness** — Wobbly-raft competitiveness *(ANECDOTAL)*
 - **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL)*
 - **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
+- **CLM:rule:exploit-label-rank-neutral** — 平台规则：exploit 标签不改名次，仅 unstable 作废 ⇒ #3 的 2.222 是合法上榜成绩 *(PRIMARY_SOURCE)*
+  - ← ART:duckbench-guide.raw.md (EvidenceArtifact: raw evidence: kb/external/duckbench-guide.raw.md)
 - **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG)*
   - ← LB:saucer:2026-12-04 (LeaderboardSnapshot: Saucer LB (2026-12-04, a5 登顶))
 - **CLM:saucer:a6-official-record** — Saucer a6 set the record at 65.86 rpm (2026-12-09) *(STRONG)*
   - ← ATT:saucer:r37_saucer_a6 (CompetitionAttempt: Saucer a6 official submission (65.86 rpm, #1 of 6))
   - ← LB:saucer:2026-12-10 (LeaderboardSnapshot: Saucer LB (2026-12-10, a6 holds the record))
+- **CLM:sprint:a2-finish-null-withdrawn** — [已撤回] A2 finish 相位训练 30 min 无增益 *(INSUFFICIENT)*
+  - ← CEX:sprint-a2-null (Counterexample: refutes CLM:sprint:a2-finish-null-withdrawn)
+- **CLM:sprint:a3-is-k32-continuation** — A3 的实际干预 = 同配置续训（K32 已否证），不是相位专训 *(MEASURED)*
+  - ← ART:2026-12-11-sprint-post-A3-gates.md (EvidenceArtifact: raw evidence: docs/decisions/2026-12-11-sprint-post-A3-gates.md)
+  - ← CEX:sprint:a3-flat-null (Counterexample: refutes CLM:sprint:a3-is-k32-continuation)
+- **CLM:sprint:a3-negative-arm** — A3 是负臂：起点 2.27，最好 checkpoint 2.3133@254k，24.5M 劣化到 3.08/9-16，从未低于起点 *(MEASURED)*
+  - ← ART:K70-sprint-champion-compare-measured-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K70-sprint-champion-compare-measured-2026-12-11.md)
+  - ← CLM:sprint:warm-reward-mismatch (Claim: 根因：从 r48 续训却换成 r48 未被优化过的 control 奖励（缺 fast hinge、w_prog 1 vs 3、clip 1 vs 2.5、smooth 0.2 vs 0.1）)
+- **CLM:sprint:archive-has-fast-late-policies** — 全档案筛选 595 个导出：13 个的末段（3.5–4.5m）均速 ≥2.7 m/s，而 r48 为 2.53 *(WEAK)*
+  - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
+  - ← CEX:sprint:archive-fast-late-artifact (Counterexample: refutes CLM:sprint:archive-has-fast-late-policies)
+- **CLM:sprint:archive-late-ceiling** — 全档案 212 种不同表现的末段均速上限 2.608 m/s，无一 ≥2.7；r48 为 2.535–2.582 ⇒ 已探索步态族锁死 *(MEASURED)*
+- **CLM:sprint:cruise-atlim-low-withdrawn** — [已撤回] cruise/finish 的 atlim 低 ⇒ 极速不受扭矩限制 *(INSUFFICIENT)*
+  - ← CEX:cruise-atlim-unmeasured (Counterexample: refutes CLM:sprint:cruise-atlim-low-withdrawn)
 - **CLM:sprint:current-standing** — Sprint standing: rank 4/15 at 2.2725 s *(VERIFIED)*
   - ← ATT:sprint:t1a1-1210 (CompetitionAttempt: Sprint 2.2725 s (rank 4) — the t1-a1 policy, submitted 2026-12-10)
+- **CLM:sprint:dg11r-official** — DG-11R 官方 2.233 s（第 4/12）：比 r48 attempt 快 37 ms，但榜位不变 *(REPLICATED)*
+  - ← ATT:sprint:dg11r-60min (CompetitionAttempt: Sprint 2.233 s — DG-11R (w_smooth 0.05, r48 warm start, MLX 60.37 min), attempt hxzlzqhcks5n)
+  - ← LB:sprint:2026-12-12 (LeaderboardSnapshot: Sprint v6 榜单快照 2026-12-12（record 2.17 s @quacker-yyc）)
+  - ← CLM:sprint:local-official-conversion (Claim: 本地 384 种子面板相对官方偏乐观 20–26 ms：同策略字节锚点（r48 mv_309871ec9f73）实测)
+- **CLM:sprint:donor-pool-negative** — 可达的其它盆地全部更远：库内最强 base-run-forward@2 在我们节点上 4.500 s vs 我们 2.2744 s *(MEASURED)*
+  - ← ART:RESULTS.md (EvidenceArtifact: raw evidence: experiments/sprint-a2-zerotrain-transplants/RESULTS.md)
 - **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
+- **CLM:sprint:hip-knee-amplitude-inversion** — 我们髋幅程最大（1.44 vs 1.25/1.03 rad）、踝幅程最小（1.10 vs 1.41），每步前进反而最少（0.78 vs 0.82–0.84 m）⇒ 损失在接触界面 *(MEASURED)*
+  - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
+- **CLM:sprint:late-gap-is-capping-not-braking** — 末段真相是我们封顶在 ≈2.5 m/s 走平，而两位领先者到线前仍在加速（zone 均速 2.483 vs 2.754/2.826） *(MEASURED)*
+  - ← ART:RESULTS.md (EvidenceArtifact: raw evidence: experiments/sprint-a2-zerotrain-transplants/RESULTS.md)
 - **CLM:sprint:late-segment-deficit** — Sprint 与冠军的缺口在 2.0–2.2 s 进线段（65/78 ms），不在首米 *(MEASURED)*
   - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
   - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
   - ← CEX:sprint:first-metre-deficit (Counterexample: 『首米占 86% 缺口』被同 seed 轨迹否证)
+  - ← CEX:late-deficit-unit-error (Counterexample: refutes CLM:sprint:late-segment-deficit)
+- **CLM:sprint:late-window-split-v2** — Sprint 缺口按官方 torso_reach 重算：+1ms@1m / +38ms@3.2m / +75ms@4.5m，约 49ms 在 3.5m 之后 *(MEASURED)*
+  - ← ART:K70-sprint-champion-compare-measured-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K70-sprint-champion-compare-measured-2026-12-11.md)
+  - ← ART:champ_quacker.json (EvidenceArtifact: raw evidence: experiments/sprint-champion-compare/champ_quacker.json)
+- **CLM:sprint:leaders-flag-free** — 榜一榜二 attempt 零 flag ⇒ 2.17 可在不越 sim 阈值下达成，trunk_speed 不是必需品 *(MEASURED)*
+  - ← ART:champ_quacker.json (EvidenceArtifact: raw evidence: experiments/sprint-champion-compare/champ_quacker.json)
+- **CLM:sprint:local-official-conversion** — 本地 384 种子面板相对官方偏乐观 20–26 ms：同策略字节锚点（r48 mv_309871ec9f73）实测 *(REPLICATED)*
+  - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
+  - ← ATT:sprint:dg11r-60min (CompetitionAttempt: Sprint 2.233 s — DG-11R (w_smooth 0.05, r48 warm start, MLX 60.37 min), attempt hxzlzqhcks5n)
 - **CLM:sprint:lr-floor-not-blocker** — adaptive lr's 1e-5 floor is not the Sprint blocker *(SUPPORTED_LOCAL)*
   - ← OBS:sprint:best8-leaderboard (Observation: Sprint checkpoints re-scored on one protocol (best-8/16))
   - ← ATT:sprint:r42_t1a1 (CompetitionAttempt: Sprint submission of the t1-a1 2.2699 policy)
   - ← DEC:sprint:direction-v2 (Decision: Sprint direction v2: full-length MLX runs + continue the chain)
 - **CLM:sprint:node-entry-cost** — 0.3 s 节点入口单独使 r48 2.27→2.34 s、32/32→20/32；1.8 s 入口与 get_up 免费 *(MEASURED)*
   - ← ART:k70:phase (EvidenceArtifact: A2 phase-structure negative control)
+- **CLM:sprint:node-swap-null-at-precision** — 九条 finish 节点替换臂的配对差全在 ±4 ms 内（中位 0.0），比 20ms MDE 低一个量级 *(MEASURED)*
+  - ← ART:RESULTS.md (EvidenceArtifact: raw evidence: experiments/sprint-a2-zerotrain-transplants/RESULTS.md)
 - **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
   - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
   - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
@@ -216,6 +266,8 @@ Entities: 580 · relations: 490 · types: 34
   - ← DEC:sprint:direction-v2 (Decision: Sprint direction v2: full-length MLX runs + continue the chain)
   - ← ART:gemini-ppo-ruling-2026-12-11 (EvidenceArtifact: gemini-ppo-ruling-2026-12-11)
   - ← ART:gpt-ppo-ruling-2026-12-11 (EvidenceArtifact: gpt-ppo-ruling-2026-12-11)
+- **CLM:sprint:quadruped-frame-withdrawn** — [已撤回] 以四足前后脚刹车/推进 + 占空比框架分析本案 *(INSUFFICIENT)*
+  - ← CEX:sprint-quadruped-frame (Counterexample: refutes CLM:sprint:quadruped-frame-withdrawn)
 - **CLM:sprint:r48-official** — Official 2.27 s: hinge 30min improved the standing but not the rank *(OFFICIAL_RECEIPT)*
   - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
   - ← LB:sprint:2026-12-11 (LeaderboardSnapshot: Sprint board at 2026-12-11 receipt)
@@ -224,6 +276,24 @@ Entities: 580 · relations: 490 · types: 34
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
 - **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG)*
   - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
+- **CLM:sprint:stride-frequency-identical** — 三方步频同为 3.33Hz、峰值关节转速同为 12–14 rad/s ⇒ 步频/转速不是差距来源 *(MEASURED)*
+  - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
+- **CLM:sprint:uniform-distribution-shift** — 与两名领先者的差距是整条分布平移 90–107 ms，不是尾部、方差或种子专精 *(MEASURED)*
+  - ← ART:K70-sprint-champion-compare-measured-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K70-sprint-champion-compare-measured-2026-12-11.md)
+  - ← ART:champ_bonuck.json (EvidenceArtifact: raw evidence: experiments/sprint-champion-compare/champ_bonuck.json)
+- **CLM:sprint:upstream-smooth-is-curriculum** — w_smooth 在上游是课程退火项而非常数；S-N1 已实测 0.2→0.1 得到显著 −0.009 s *(MIXED)*
+  - ← ART:microduck-velocity-env-cfg.raw.py (EvidenceArtifact: raw evidence: kb/external/microduck-velocity-env-cfg.raw.py)
+  - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
+- **CLM:sprint:upstream-terms-untested** — 作者速度配方含我们从没用的三项：air_time(w=3.0、窗 0.125–0.300s、command_threshold=0.01)、foot_slip(−0.1)、foot_clearance *(PRIMARY_SOURCE)*
+  - ← ART:microduck-velocity-env-cfg.raw.py (EvidenceArtifact: raw evidence: kb/external/microduck-velocity-env-cfg.raw.py)
+  - ← ART:microduck-AGENTS.raw.md (EvidenceArtifact: raw evidence: kb/external/microduck-AGENTS.raw.md)
+  - ← LIT:rapid-locomotion (LiteratureSource: Rapid Locomotion via Reinforcement Learning)
+  - ← CEX:sprint:air-time-lever-refuted (Counterexample: refutes CLM:sprint:upstream-terms-untested 中的 air_time 分支)
+- **CLM:sprint:warm-reward-mismatch** — 根因：从 r48 续训却换成 r48 未被优化过的 control 奖励（缺 fast hinge、w_prog 1 vs 3、clip 1 vs 2.5、smooth 0.2 vs 0.1） *(MEASURED)*
+  - ← ART:K70-sprint-champion-compare-measured-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K70-sprint-champion-compare-measured-2026-12-11.md)
+  - ← CEX:sprint:a3-single-cause-overclaim (Counterexample: A3 劣化不能单归因于奖励错配：还有 LR 调度与初始分布两项同时变了)
+- **CLM:sprint:winner-has-no-flight-phase** — @bonuck 末段 1.16s 内 feet_on_ground 恒为 1–2（每脚占空比≈0.65、腾空 0%）⇒ 2.171s 靠走不靠跑 *(MEASURED)*
+  - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
 - **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
@@ -273,27 +343,27 @@ Entities: 580 · relations: 490 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 90
+- Claim: 116
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 25
-- Counterexample: 7
+- CompetitionAttempt: 26
+- Counterexample: 16
 - Decision: 25
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 39
-- EvidenceArtifact: 56
+- EvidenceArtifact: 69
 - Exclusion: 5
 - Experiment: 27
 - HostContract: 2
 - Hypothesis: 26
-- LeaderboardSnapshot: 16
+- LeaderboardSnapshot: 17
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 12
-- LiteratureSource: 33
+- LiteratureSource: 36
 - MetricDefinition: 6
 - MetricResult: 38
 - Observation: 82
@@ -301,7 +371,7 @@ Entities: 580 · relations: 490 · types: 34
 - ResearchSession: 1
 - RewardVersion: 7
 - Scope: 15
-- SeedSet: 3
+- SeedSet: 6
 - Task: 12
 - TrainingRun: 15
 - TransferAssessment: 2
