@@ -233,3 +233,33 @@ ONE move, vx 0.19 / head 0.6** — no 1.8 s handoff at all. bonuck = 3 walk-stan
   E12 GEG-04 style) and confirm the actor-gradient mass actually concentrates on ticks in
   x>3.2 m. If the gradient does not move, the arm is dead before any training minutes are spent.
 - gate: same acceptance rule as above (paired 24 ranks + median shift, fresh 472-855 panels).
+
+## DG-6 `ARCHIVE-QD` — mine the 229 already-exported policies for one that does not decelerate
+
+*Added after the OR-engine discussion (2026-12-11). Zero training, zero new weights; this is the
+cheap half of E12's Plan D (escape-the-basin) and it generalises DG-1's pre-spend falsifier.*
+
+- **population**: every exported `policy.mlp.json` on this box (K60 P1: 229 export dirs across the
+  whole Sprint chain — r20 sprintf*/r25/r27/r28 P0-P2/t1-a1/r38/r40/r45/r47/r48/r50/r52), described
+  by behaviour, not lineage: `peak vx`, `vx over 3.5–4.5 m`, `sign of dvx after t=1.8`,
+  `falls`, `first_fall_t`, `best-12`.
+- **screen**: `simulate sprint <strategy> --seeds 8-39 --json` per policy (~5 s), so a first pass over
+  the top-40 by `result` plus every distinct reward-era representative ≈ 15–20 min CPU, **0 training
+  minutes**. Pair per seed (common random numbers) so the comparison is a paired design.
+- **decision it produces** (this is the point — it settles the K68 boundary without any training):
+  | archive outcome | consequence |
+  |---|---|
+  | some policy holds or gains speed after 1.8 s **and** finishes < 2.27 | a non-decelerating gait exists in the explored family ⇒ the blocker is **reward / credit assignment**, not capacity → DG-5 and A2R are the right spends |
+  | **every** policy decelerates after 1.8 s, at every dose/reward variant tried | upgrade K68's H3 from "this policy's action neighbourhood" to "the whole explored gait family is latched" ⇒ stop all continuation arms; only a genuinely different donor / curriculum can move it |
+  | a policy is faster late but slower overall (net loss) | the trade-off is real: log it as the speed-continuity vs stability boundary (cf. r52: finishes 20→27 while 33 ms slower) |
+- **why OR/optimisation is not needed to run this, and where it belongs instead**: the objective is
+  `best-12-of-24`, a rank functional of a noisy simulator — non-smooth, non-convex, no constraint
+  matrix. Solvers (MIP/CP-SAT/OR-Tools) do not apply; what applies from OR is **ranking & selection**:
+  OCBA-style allocation across the ~40 candidates, F-RACE screening to drop dominated policies after
+  a few panels, and an indifference-zone stop so we do not keep paying the measured 37 % eval overhead
+  (K47: 40 TS evals ≈ 440 s of a 20-min run) on arms that cannot reach the 20 ms MDE.
+- **runtime infeasibility, stated once**: the submission contract is `duck-mlp/1` (61→14, ≤1 M MACs)
+  plus a declarative duckscript. An optimiser can only run **offline**; its output must be compiled
+  into constants/thresholds or distilled into the MLP. And structure search is bounded by our own
+  measurements (A2b flat-or-worse; C3 −0.07 s per t≥0.3 entry; bonuck wins with 3 nodes and 5
+  constants), so thresholds are not where the 0.1 s lives.
