@@ -77,3 +77,50 @@
 **机制**：节点切换时 `t_state` 重置，且 walk 的 kick/控制器状态在切换点被重建；r48 的策略在训练时从未见过节点边界。
 
 **含义**：多相位不是"把时间切开"就自动变快——必须**同时训练**切换后的恢复行为（这正是 GPT 要求的 CLONE_THEN_PHASE_SPECIALIZE 与 G0 的用意）。零训练切段不可行。
+
+## 7. 段训练的两条操作规则（2026-12-11 实测，比"此路不通"更可复用）
+
+本轮试训 launch 段时先后踩了两个坑，各自都有干净对照。它们不是"某个配置失败"，而是**任何分段训练的流程规则**。
+
+### 7.1 段窗口必须包含能被奖励感知的终点事件，否则梯度枯竭
+
+`configs/sprint/sn_launch_seg.py`：`END_S=1.5`、`end_on_finish=False`，训练节点 `launch`（0–0.3 s）。
+
+| 指标 | 全程 16 万步的表现 |
+|---|---|
+| `ret` | **恒 11.0**（11.03 / 10.82 / 11.07 / 11.05 …） |
+| `metric@end` | **恒 2.56–2.58 m** |
+| 变化 | 无 |
+
+机制：1.5 s 窗口内跑不到 4.5 m ⇒ `finish` 与 `fast` 两项**永不触发**，只剩 `progress`，而 progress 在步态平台期饱和 ⇒ 梯度为零。
+
+**对照（同一节点、同一 init、同一 config，只改窗口）** ——`sn_launch_full.py`：`end_on_finish=True`（整场 episode，仍只训练 `launch` 节点）：
+
+| 指标 | 全程 |
+|---|---|
+| `ret` | **26.7 → 27.1**（缓慢上升） |
+| `metric@end` | 4.52 m（跑完全场） |
+| `success` | 1.00 |
+
+⇒ **唯一差别是窗口是否包含终点事件**。规则：段训练用整场 episode + 训练节点限定，不要用短窗口硬截。
+（代价：整场窗口下首 0.3 s 只占 episode 的 ~13%，信号被稀释；这是可接受的折衷，短窗口的代价是零信号。）
+
+### 7.2 训练内 TS eval 在段训练配置下不可用 ⇒ 盲训
+
+实测日志（两次训练都出现，跨两个 config）：
+
+```
+[duck-rl] TS eval of ckpt-8257536.onnx failed (exit 1)
+```
+
+根因（手工复现）：`tools/eval_ts.py --policy <ref>` 只接受 **`.mlp.json`**；训练中期的 checkpoint 只有 `.onnx`，`moves.resolve_path` 抛 `FileNotFoundError`。
+
+⇒ 段训练期间**拿不到质量信号**，40 min 相当于盲训。可用的只有训练侧 `ret` / `metric@end`，而 7.1 已证明二者在错误窗口下会静默饱和。
+
+**规避**：段训练不看 in-loop TS eval，改为训练结束后对**导出目录**（含 `policy.mlp.json`）跑多节点评估。多节点用法：程序里已有 `move` 的节点**不能**再传 `--policy`（`Error: node "X" has two policies`），只给没有内置 move 的节点传。
+
+### 7.3 与既有记录的关系
+
+- 7.1 补充 K66 §3（"奖励加大无效"）——那里是**奖励权重**饱和，这里是**窗口**饱和，同一失效类（奖励感知不到目标）。
+- 7.2 补充技能 `duckbench-zone-telemetry-diagnostic` 的"multi-phase training reality"段。
+- 两条都不改变 §6 的结论（切段本身有代价），但说明：**要评估切段收益，必须先能训出段策略，而段训练有这两个前置条件。**
