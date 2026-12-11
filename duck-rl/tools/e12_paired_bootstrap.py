@@ -57,7 +57,14 @@ def curve_points(summary: dict) -> list[tuple[int, float, float]]:
 
 
 def per_seed_map(rec: dict) -> dict[int, float]:
-    return {int(seed): float(t) for seed, t in rec["per_seed"]}
+    pairs = [(int(seed), float(t)) for seed, t in rec["per_seed"]]
+    seeds = [s for s, _ in pairs]
+    if len(seeds) != len(set(seeds)):
+        raise SystemExit("duplicate seed ids in per_seed data")
+    # Unfinished runs count as 30 s under the official metric. The kit's TS
+    # export already emits 30.0; make the conversion explicit so an upstream
+    # change cannot silently slip an unfinished marker into the statistic.
+    return {s: (UNFINISHED if not 0 < t < UNFINISHED else t) for s, t in pairs}
 
 
 def best_half(times: list[float]) -> float:
@@ -67,8 +74,14 @@ def best_half(times: list[float]) -> float:
 
 
 def paired_bootstrap(a: dict[int, float], b: dict[int, float], iters: int = BOOTSTRAP) -> dict:
-    """Same-seed resampling; re-sort each arm; difference of best-half (b - a)."""
-    seeds = sorted(set(a) & set(b))
+    """Same-seed resampling; re-sort each arm; difference of best-half (b - a).
+
+    Fail closed when the seed sets differ: a set intersection would silently
+    drop seeds and change the statistic.
+    """
+    if set(a) != set(b):
+        raise SystemExit(f"seed sets differ: only A={sorted(set(a)-set(b))}, only B={sorted(set(b)-set(a))}")
+    seeds = sorted(a)
     if not seeds:
         raise SystemExit("no shared seeds between arms")
     n = len(seeds)
