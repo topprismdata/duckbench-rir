@@ -1,0 +1,62 @@
+{
+ "format": "duck-program/2",
+ "start": "launch",
+ "nodes": {
+  "launch": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "t >= 0.3",
+     "go": "drive"
+    }
+   ]
+  },
+  "drive": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
+   "move": "/Users/guohongbin/1-Projects/duckbench-rir-e09-launch/duck-rl/submissions/r48_sprint_hinge_long/policy.mlp.json",
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "t >= 1.8",
+     "go": "finish"
+    }
+   ]
+  },
+  "finish": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.6
+   },
+   "move": "/Users/guohongbin/1-Projects/duckbench-rir-e09-launch/duck-rl/submissions/r48_sprint_hinge_long/policy.mlp.json"
+  },
+  "recover": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "launch"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "Sprint 3-phase launch/drive/finish",
+  "idea": "Each phase gets its own policy: launch (first 0.3 s from standstill) trains inside the real program while drive/finish run the current best policy. K21 retry condition plus K06/K12 invalidation conditions."
+ }
+}
