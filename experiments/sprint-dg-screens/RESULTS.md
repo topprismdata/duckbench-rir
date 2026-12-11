@@ -79,3 +79,40 @@ does not unlock LAUNCH_ONLY (K65 G0 stays NOT_EVALUABLE).
   family); (ii) gait-shape terms absent from our recipe — air_time with the run-tightened swing
   window gated on measured body speed, foot_slip at −0.1, and a **vy (lateral-velocity) penalty**
   from reading 3.
+
+## DG-6 archive screen — decisive negative (595 scored exports, 212 distinct behaviours)
+
+`tools/archive_late_speed_screen.py` over every `policy.mlp.json` on this box, 16 seeds, Python env
+(`home/archive-screen/summary.json`).
+
+First pass reported **13 policies with finish-zone vx ≥ 2.7 m/s** — **that was an artifact**: every
+one of them had `total_t = NaN`, and the same numbers repeated across 9 run dirs (the same ckpt file
+copied per run), i.e. the E12 §116 failure mode (`speed_fin` computed over NaN/`zone_s=nan`
+episodes). After filtering non-finite rows and deduplicating by (total_t, finish, cruise):
+
+| stage | count |
+|---|---|
+| scored rows | 595 |
+| finite rows | 530 |
+| distinct behaviours | **212** |
+| finish-zone vx ≥ 2.7 m/s | **0** |
+| archive maximum | **2.608 m/s** (`r52 ckpt-47251456`), r48 itself 2.535–2.582 |
+| best total_t in the archive | 2.291 (`r52 ckpt-23756800`) / 2.295 (r48 ckpt-19505152) |
+| unscored | 191 (missing `.bin`, e.g. `r1/supplement/**`) |
+
+**Verdict — DG-6's pre-declared decisive branch fires**: nothing in our own history (all reward eras,
+every dose, 12 checkpoint taps per run) sustains a materially better late speed than r48. Within a
+single consistent measurement scale the headroom is **+0.06 m/s**, while the leaders hold ~0.3 m/s
+more than us in the same window (TS traces). ⇒ **K68's attractor claim upgrades from "this policy's
+action neighbourhood" to "the explored gait family is latched."**
+
+Consequences, in order:
+1. More continuation training in this basin is not a candidate for the missing 90–107 ms (A3's
+   downhill curve is the same story from the other side).
+2. Within-basin reward surgery (DG-10 anti-brake/slip, DG-7 smoothing ramp) is still worth one arm,
+   but must be sized honestly: the archive says the basin's late ceiling is ≈2.6 m/s, so its upside
+   is tens of ms, not 100.
+3. The only routes with actual support for ~0.1 s are **out-of-basin**: a different donor/initialiser
+   or a phase/imitation-guided entry into a different attractor (DG-11, gated on the leader's own
+   kinematics as the reference), and — legal but labelled — the sim-limit path (#1/#2 win clean, so
+   that is not required and is currently not queued).
