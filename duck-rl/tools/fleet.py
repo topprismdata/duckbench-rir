@@ -18,6 +18,7 @@ import base64
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -156,6 +157,96 @@ def strategy_filenames(strategy_dir: Path | str) -> list[str]:
     d = Path(strategy_dir)
     return sorted(p.name for p in d.iterdir()
                   if p.is_file() and (p.name in STRATEGY_FILES or p.name.startswith(STRATEGY_PATTERNS)))
+
+
+def stage_strategy(strategy_dir: Path | str, local_stage: Path | str) -> list[str]:
+    """Copy a strategy to a flat dir, resolving every referenced file by its real path.
+
+    Builders (a2_assemble_eval.py and friends) reference their program and moves by
+    absolute Mac path. We copy those exact bytes in under their basename, so the
+    remote box sees a self-contained directory with bare filenames.
+    """
+    src = Path(strategy_dir)
+    stage = Path(local_stage)
+    # A reused staging dir would ship the PREVIOUS run's files under today's names.
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True, exist_ok=True)
+    sp = src / "strategy.json"
+    if not sp.exists():
+        raise ValueError(f"no strategy.json in {src}")
+    strat = json.loads(sp.read_text(encoding="utf-8-sig"))
+
+    refs: list[str] = []
+    program = strat.get("program")
+    if isinstance(program, str) and program:
+        refs.append(program)
+    for mv in strat.get("moves") or []:
+        ref = mv.get("move")
+        if isinstance(ref, str) and ref:
+            refs.append(ref)
+
+    staged: list[str] = []
+    for ref in refs:
+        candidate = Path(ref)
+        source = candidate if candidate.is_absolute() else (src / candidate)
+        if not source.exists():
+            raise ValueError(f"strategy.json references {ref!r} which does not exist locally")
+        base = source.name
+        if not (stage / base).exists():
+            shutil.copy2(source, stage / base)
+        staged.append(base)
+
+    shutil.copy2(sp, stage / "strategy.json")
+    staged.append("strategy.json")
+    for name in strategy_filenames(src):
+        if name == "strategy.json":
+            continue
+        if not (stage / name).exists():
+            shutil.copy2(src / name, stage / name)
+        if name not in staged:
+            staged.append(name)
+    return sorted(set(staged))
+
+
+def normalize_strategy_paths(strategy_dir: Path | str) -> dict[str, str]:
+    """Rewrite strategy.json to bare filenames before it crosses to a Windows box.
+
+    Builders (e.g. tools/a2_assemble_eval.py) write absolute Mac paths into
+    "program" and "moves[].move"; on Windows those resolve against the remote CWD
+    and the remote simulate dies with "the strategy's program ... is missing".
+    Every referenced file must exist in the same dir, or we refuse loudly.
+    """
+    d = Path(strategy_dir)
+    sp = d / "strategy.json"
+    if not sp.exists():
+        raise ValueError(f"no strategy.json in {d}")
+    strat = json.loads(sp.read_text(encoding="utf-8-sig"))
+    changed: dict[str, str] = {}
+
+    program = strat.get("program")
+    if isinstance(program, str) and program:
+        base = Path(program).name
+        if not (d / base).exists():
+            raise ValueError(f"strategy.json program {program!r} -> {base!r} is not in {d}")
+        if program != base:
+            changed["program"] = program
+            strat["program"] = base
+
+    for mv in strat.get("moves") or []:
+        ref = mv.get("move")
+        if not isinstance(ref, str) or not ref:
+            continue
+        base = Path(ref).name
+        if not (d / base).exists():
+            raise ValueError(f"strategy.json move {ref!r} -> {base!r} is not in {d}")
+        if ref != base:
+            changed[ref] = base
+            mv["move"] = base
+
+    if changed:
+        sp.write_text(json.dumps(strat, indent=1, ensure_ascii=False), encoding="utf-8")
+    return changed
 
 
 def compare_panels(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
@@ -331,9 +422,8 @@ class Fleet:
         if not files:
             raise ValueError(f"no strategy files in {strategy} (expected some of {STRATEGY_FILES})")
         local_stage = self.workdir_local / machine
-        local_stage.mkdir(parents=True, exist_ok=True)
-        for name in files:
-            (local_stage / name).write_bytes((strategy / name).read_bytes())
+        files = stage_strategy(strategy, local_stage)
+        normalize_strategy_paths(local_stage)
 
         workdir = self.paths.get("workdir", {}).get(machine, f"C:/Users/{m.user}/fleet")
         cli = self.paths.get("cli", {}).get(machine, "C:/Users/ghb/duckbench/node_modules/duckbench/dist/main.js")

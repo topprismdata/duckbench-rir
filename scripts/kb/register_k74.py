@@ -29,6 +29,25 @@ refs = [
     {"kind": "REPOSITORY_FILE", "path": f"{EV}/B_finish18_sameweight.json", "sha256": sha(f"{EV}/B_finish18_sameweight.json"), "verification": "VERIFIED"},
 ]
 
+obs_switch = {
+    "id": "OBS:sprint:phase-switch-policy-instance-cost",
+    "type": "Observation", "schema_version": "0.2.0",
+    "label": "多相位交接的策略实例切换成本：同一权重拆成两个 move 条目即付 ~38 ms",
+    "recorded_at": NOW, "created_by": "agent", "origin": "CAMPAIGN",
+    "source_refs": refs,
+    "data": {
+        "statement": (
+            "Same policy bytes, same program (run->finish at t>=1.8), same host (ghb-dell), same seeds "
+            "32-63: one move covering both nodes scores 2.231 s; two move entries carrying the SAME "
+            "weight score 2.269 s. The ~38 ms is the cost of switching to a different policy INSTANCE, "
+            "not of different weights. Therefore the earlier observation that a t>=1.8 handoff is free "
+            "holds only while one policy instance spans the node; any multi-phase assembly that binds a "
+            "separately trained phase move must also pay this switching cost."
+        ),
+        "observed_at": NOW, "source_refs": refs,
+    },
+}
+
 art = {
     "id": "ART:K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md",
     "type": "EvidenceArtifact", "schema_version": "0.2.0",
@@ -176,11 +195,12 @@ def upsert_relations(records: list[dict]) -> None:
     print(f"relations.jsonl: +{added} (total {len(existing)})")
 
 
-upsert(KB / "knowledge.jsonl", [art, obs_struct, obs_fals, exp, hyp])
+upsert(KB / "knowledge.jsonl", [art, obs_struct, obs_fals, obs_switch, exp, hyp])
 upsert_relations([
     {"from": "EXP:sprint:dg1-a2r-finish-handoff", "relation": "TESTED_BY", "to": "HYP:sprint:finish-phase-speed-hold"},
     {"from": "OBS:sprint:finish-phase-handoff-free-same-weight", "relation": "SUPPORTS", "to": "HYP:sprint:finish-phase-speed-hold"},
     {"from": "OBS:sprint:finish-weight-assignment-irrelevant", "relation": "SUPPORTS", "to": "HYP:sprint:finish-phase-speed-hold"},
+    {"from": "OBS:sprint:phase-switch-policy-instance-cost", "relation": "REVISES", "to": "OBS:sprint:finish-phase-handoff-free-same-weight"},
     {"from": "EXP:sprint:dg1-a2r-finish-handoff", "relation": "YIELDS_KNOWLEDGE", "to": "ART:K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md"},
 ])
 print("registered")

@@ -65,4 +65,9 @@ def reward(s, p):
     }
 
 
-TS_EVAL = dict(enabled=True, seeds="8-39", every_s=30.0, nice=10, select="best", final=True)
+# 2026-12-12 correction: the first run selected checkpoints on 8-39, which OVERLAPS DG-14's
+# selection band (32-63) on seeds 32-39. DG-1 says "TS_EVAL as the baseline recipe", and the
+# baseline recipe (configs/sprint/sn_chain_hinge.py) uses 100-115 -- disjoint from DG-14 (32-63)
+# and from A2/A3 (456-471). The arm is re-run with the clean band so checkpoint selection is not
+# shared with another campaign's reads. The aborted 8-39 run is kept as logs/dg1_a2r_hinge.band8-39-aborted.log.
+TS_EVAL = dict(enabled=True, seeds="100-115", every_s=30.0, nice=10, select="best", final=True)

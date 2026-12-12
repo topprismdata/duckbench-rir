@@ -178,18 +178,20 @@ class Panel(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             strategy = Path(td) / "strat"
             strategy.mkdir()
-            (strategy / "strategy.json").write_text("{}")
-            (strategy / "policy.mlp.bin").write_bytes(b"\x01")
+            (strategy / "strategy.json").write_text(json.dumps({
+                "format": "duck-strategy/1", "program": "program.json",
+                "moves": [{"nodes": ["run"], "move": "policy.mlp.json"}]}))
+            (strategy / "program.json").write_text("{}")
+            (strategy / "policy.mlp.json").write_text("{}")
             tr = FakeTransport(responses={"--json": json.dumps(PANEL_JSON), "__panel_json__": json.dumps(PANEL_JSON)})
             fl = self._fleet(tr, td)
             fl.panel(machine="dell58", seeds="32-63", strategy_dir=strategy, out=Path(td) / "o.json")
             uploads = [(r, l) for r, l in tr.scp_calls if not r.endswith("out_panel.json")]
-            self.assertEqual(len(uploads), 2)
+            self.assertGreaterEqual(len(uploads), 3)
             for remote, local in uploads:
                 self.assertIn("@", remote, "upload target must be the remote path")
-                self.assertTrue(local.endswith(local.split("/")[-1]))
-                self.assertTrue(local.endswith("policy.mlp.bin") or local.endswith("strategy.json"))
                 self.assertTrue(Path(local).exists(), "local source must still exist after upload")
+                self.assertNotIn("/Users/guohongbin", remote, "no Mac path may reach the remote side")
             fetches = [(r, l) for r, l in tr.scp_calls if r.endswith("out_panel.json")]
             self.assertEqual(len(fetches), 1)
             self.assertTrue(fetches[0][1].endswith(".json"))
