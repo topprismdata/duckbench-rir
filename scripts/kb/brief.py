@@ -42,6 +42,14 @@ EXTRA_INPUT_GLOBS = (
     "sop-package/manifest.yaml",
     "sop-package/rules/*.yaml",
 )
+
+# normative inputs: without them the rule package itself is incomplete, which is
+# a blocker, not a footnote.  The R7 tables are evidence inputs and stay optional.
+NORMATIVE_INPUT_GLOBS = (
+    "kb/decision-policy/*",
+    "sop-package/manifest.yaml",
+    "sop-package/rules/*.yaml",
+)
 ENTITY_REQUIRED = ("id", "type", "label", "recorded_at", "created_by", "origin",
                    "source_refs", "data")
 
@@ -94,7 +102,9 @@ def parse_instant(value):
     except ValueError:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        # a naive timestamp is an unknown time, not an instant: it may not be
+        # compared against a cutoff and it may not pass as "before the cutoff".
+        return None
     return dt
 
 
@@ -379,6 +389,22 @@ def _seed_entities(snap, task_id, scope_ids, challenge_key):
             continue
         if _namespace_match(eid, challenge_key):
             affinity.add(eid)
+    # the full-table backfill consults reason_ref as well: a record that points at
+    # a seed through reason_ref belongs to the task, and so does the record a seed
+    # points at.
+    reason_owners = {}
+    for eid, e in snap["entities"].items():
+        ref = _reason_ref(e)
+        if ref:
+            reason_owners.setdefault(ref, set()).add(eid)
+    seeds = bound | affinity
+    for eid in list(seeds):
+        ref = _reason_ref(snap["entities"][eid])
+        if ref and ref in snap["entities"]:
+            bound.add(ref)
+    for ref, owners in reason_owners.items():
+        if ref in seeds:
+            bound |= owners
     return bound, affinity
 
 
@@ -458,27 +484,35 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
     """build the task brief.  Never raises for data problems: returns a status."""
     if snap.get("query_status") == "ERROR":
         err = snap.get("error") or {}
-        return _envelope(snap, task, cutoff, status="ERROR", scope_match="unknown",
+        return _envelope(snap, task, cutoff, status="ERROR", scope_match="MISMATCH",
                          blockers=[err.get("code", "snapshot_error")],
                          caveats=[f"snapshot_error:{err.get('code')}"],
                          complete=False)
 
+    cutoff_dt = parse_instant(cutoff)
+    if cutoff_dt is None:
+        # an unparsable cutoff would silently disable the point-in-time filter
+        return _envelope(snap, task, cutoff, status="ERROR", scope_match="MISMATCH",
+                         blockers=["invalid_cutoff"],
+                         caveats=["invalid_cutoff"],
+                         complete=False)
+
     task_entity, scope_ids, challenge_key, match = _resolve_task(snap, task)
     if match == "none":
-        return _envelope(snap, task, cutoff, status="EMPTY", scope_match="MISMATCH",
+        # an unknown task is a caller error, not "there is no knowledge"
+        return _envelope(snap, task, cutoff, status="ERROR", scope_match="MISMATCH",
                          blockers=["task_not_found"],
-                         caveats=["no_matching_knowledge"],
-                         complete=True)
+                         caveats=["task_not_found"],
+                         complete=False)
     if match == "ambiguous":
         cands = sorted(t["id"] for t in _tasks(snap)
                        if _challenge_of(t) == challenge_key)
-        return _envelope(snap, task, cutoff, status="EMPTY", scope_match="MISMATCH",
+        return _envelope(snap, task, cutoff, status="ERROR", scope_match="MISMATCH",
                          blockers=["ambiguous_task"],
-                         caveats=["no_matching_knowledge", "task_binding_required"],
-                         complete=True, extra={"candidates": cands})
+                         caveats=["ambiguous_task", "task_binding_required"],
+                         complete=False, extra={"candidates": cands})
 
     task_id = task_entity["id"]
-    cutoff_dt = parse_instant(cutoff)
     bound, affinity = _seed_entities(snap, task_id, scope_ids, challenge_key)
     reached = _traverse(snap, bound | affinity)
     candidate_hits = _candidate_matches(snap, candidate, scope_ids, challenge_key)
@@ -489,25 +523,28 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
     selected = set(bound) | set(affinity) | reached
     selected |= set(candidate_hits)
 
-    # cutoff filter: a record registered after the cutoff is not part of the brief.
-    after_cutoff = []
-    if cutoff_dt is not None:
-        for eid in list(selected):
-            rec = parse_instant(snap["entities"][eid].get("recorded_at"))
-            if rec is not None and rec > cutoff_dt:
-                after_cutoff.append(eid)
-                selected.discard(eid)
+    # cutoff filter: a record registered after the cutoff is not part of the brief,
+    # and a record whose time is unknown may not pass as "before the cutoff".
+    after_cutoff, unknown_time = [], []
+    for eid in list(selected):
+        rec = parse_instant(snap["entities"][eid].get("recorded_at"))
+        if rec is None:
+            unknown_time.append(eid)
+            selected.discard(eid)
+        elif rec > cutoff_dt:
+            after_cutoff.append(eid)
+            selected.discard(eid)
 
     items, conflicts, reopen_conditions, gaps = [], [], [], []
     caveats = ["brief_is_input_not_qualification"]
     seen_scopes = {}
 
-    def add(eid, section, kind, basis, risk):
+    def add(eid, section, kind, basis, risk, extra=None):
         e = snap["entities"].get(eid)
         if e is None or eid in {i["id"] for i in items}:
             return
         data = e.get("data", {}) or {}
-        items.append({
+        item = {
             "id": eid,
             "type": e.get("type"),
             "label": e.get("label"),
@@ -523,7 +560,10 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
             "reason_ref": _reason_ref(e),
             "source_refs": e.get("source_refs", []),
             "candidate_match": candidate_hits.get(eid),
-        })
+        }
+        if extra:
+            item.update(extra)
+        items.append(item)
 
     for eid in sorted(selected):
         e = snap["entities"][eid]
@@ -553,22 +593,19 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
         if eid in refuted:
             add(eid, "adverse", "refuted_record", _basis(eid, bound, affinity, task_id), "high")
             continue
-        if _is_negative_result(e):
+        if _is_negative_result(e)[0]:
             add(eid, "adverse", "negative_result",
-                _basis(eid, bound, affinity, task_id), "high")
+                _basis(eid, bound, affinity, task_id), "high",
+                extra={"negative_basis": _is_negative_result(e)[1]})
             continue
         if etype == "Hypothesis":
             if str(data.get("status", "")).upper() == "OPEN":
                 add(eid, "open_hypothesis", "open_hypothesis",
                     _basis(eid, bound, affinity, task_id), "medium")
             continue
-        if etype == "Exclusion":
-            continue
         if etype == "Scope" or etype == "Task":
             continue
         # transferable method: records that span more than one task scope
-        multi = [tok for tok in tokens if tok.startswith("SCP:")
-                 and len(seen_scopes.get(tok, ())) > 0]
         scope_tokens = [tok for tok in tokens if tok.startswith("SCP:")]
         cross = len(scope_tokens) > 1 or any(
             tok.lower() in ("scp:all", "scp:method") for tok in tokens)
@@ -580,8 +617,18 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
             _basis(eid, bound, affinity, task_id), "low")
 
     # exclusions: full-table scan.  zero edges is not a reason to drop a record.
+    # the scan is task-scoped and point-in-time; the off-task remainder is listed
+    # for adjudication in its own field, not injected into this task's evidence.
+    pending_exclusions = []
     for exc in sorted(_exclusions(snap), key=lambda e: e["id"]):
         eid = exc["id"]
+        exc_rec = parse_instant(exc.get("recorded_at"))
+        if exc_rec is None:
+            unknown_time.append(eid)
+            continue
+        if exc_rec > cutoff_dt:
+            after_cutoff.append(eid)
+            continue
         tokens = _entity_scope_tokens(exc)
         reason = _reason_ref(exc)
         reason_entity = snap["entities"].get(reason) if reason else None
@@ -596,19 +643,27 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
             if reason_entity is None:
                 gaps.append({"kind": "dangling_reason_ref", "id": eid, "ref": reason})
         else:
-            add(eid, "unknown", "exclusion_pending_route", "unbound", "medium")
-        if reason:
-            if reason_entity is None:
-                pass
-            else:
-                rt = {t for t in reason_tokens if t.startswith("SCP:")}
-                if rt and not (rt & set(scope_ids)):
-                    conflicts.append({
-                        "kind": "cross_task_reason_ref",
-                        "id": eid,
-                        "ref": reason,
-                        "reason_scopes": sorted(rt),
-                    })
+            # old exclusions without a structured task binding are listed for
+            # adjudication (design §2: all of them, none of them as this task's
+            # evidence) -- they are not items and they do not block the brief.
+            pending_exclusions.append({
+                "id": eid,
+                "type": "Exclusion",
+                "route": exc.get("data", {}).get("route"),
+                "reason_ref": reason,
+                "reopen_condition": exc.get("data", {}).get("reopen_condition"),
+                "binding_basis": "unbound",
+            })
+            continue
+        if reason and reason_entity is not None:
+            rt = {t for t in reason_tokens if t.startswith("SCP:")}
+            if rt and not (rt & set(scope_ids)):
+                conflicts.append({
+                    "kind": "cross_task_reason_ref",
+                    "id": eid,
+                    "ref": reason,
+                    "reason_scopes": sorted(rt),
+                })
         rc = exc.get("data", {}).get("reopen_condition")
         if rc:
             reopen_conditions.append({"id": eid, "reopen_condition": rc})
@@ -623,12 +678,16 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
 
     for eid in sorted(after_cutoff):
         gaps.append({"kind": "recorded_after_cutoff", "id": eid})
+    for eid in sorted(unknown_time):
+        gaps.append({"kind": "unknown_recorded_at", "id": eid})
 
     if not items:
         return _envelope(snap, task, cutoff, status="EMPTY", scope_match=_scope_match(match),
                          blockers=["no_matching_knowledge"],
                          caveats=["no_matching_knowledge"], complete=True,
-                         extra={"task_id": task_id, "scope_ids": scope_ids})
+                         extra={"task_id": task_id, "scope_ids": scope_ids,
+                                "pending_exclusions": pending_exclusions,
+                                "evidence_gaps": gaps})
 
     risk_rank = {"high": 0, "medium": 1, "low": 2}
     items.sort(key=lambda i: (SECTION_ORDER.index(i["section"]),
@@ -641,14 +700,18 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
         caveats.append("manifest_inputs_missing:" + ",".join(missing_inputs))
     if any(i["binding_basis"] == "id_namespace" for i in items):
         caveats.append("namespace_affinity_unverified")
+    if any(i.get("negative_basis") == "token_heuristic" for i in items):
+        caveats.append("negative_result_token_heuristic_used")
     if conflicts:
         caveats.append("cross_task_reference_requires_review")
 
     blockers = []
     if gaps:
         blockers.append("evidence_gaps_present")
-    if any(i["binding_basis"] in ("id_namespace", "unbound") for i in items):
+    if any(i["binding_basis"] == "id_namespace" for i in items):
         blockers.append("route_binding_unverified")
+    if any(p in NORMATIVE_INPUT_GLOBS for p in missing_inputs):
+        blockers.append("manifest_incomplete")
 
     return _envelope(snap, task, cutoff, status="OK", scope_match=_scope_match(match),
                      blockers=blockers, caveats=caveats, complete=True,
@@ -660,6 +723,7 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
                          "conflicts": conflicts,
                          "reopen_conditions": reopen_conditions,
                          "evidence_gaps": gaps,
+                         "pending_exclusions": pending_exclusions,
                      })
 
 
@@ -683,23 +747,25 @@ NEGATIVE_TOKENS = ("fail", "failed", "failure", "refuted", "negative", "regressi
                    "worse", "not-generalize", "错误", "失败")
 
 
-def _is_negative_result(entity) -> bool:
+def _is_negative_result(entity):
     """is this record a negative result about the task's route?
 
-    structured markers first (epistemic status, explicit verdict fields), then a
-    narrow identifier/label token check.  The token check is a heuristic and the
-    brief says so in its caveats.
+    returns (is_negative, basis).  Structured markers first (epistemic status,
+    explicit verdict fields), then a narrow identifier/label token check.  The
+    token check is a heuristic and the brief discloses it as such.
     """
     data = entity.get("data", {}) or {}
     if str(data.get("epistemic_status", "")).upper() in NEGATIVE_STATUS:
-        return True
+        return True, "epistemic_status"
     for field in NEGATIVE_FIELDS:
         value = data.get(field)
         if isinstance(value, str) and value.strip().upper() in ("FAIL", "FAILED",
                                                                  "NEGATIVE", "NO"):
-            return True
+            return True, f"verdict_field:{field}"
     blob = f"{entity.get('id', '')} {entity.get('label', '')}".lower()
-    return any(token in blob for token in NEGATIVE_TOKENS)
+    if any(token in blob for token in NEGATIVE_TOKENS):
+        return True, "token_heuristic"
+    return False, None
 
 
 def _summary(entity):
@@ -730,6 +796,7 @@ def _envelope(snap, task, cutoff, status, scope_match, blockers, caveats, comple
         "conflicts": (extra or {}).get("conflicts", []),
         "reopen_conditions": (extra or {}).get("reopen_conditions", []),
         "evidence_gaps": (extra or {}).get("evidence_gaps", []),
+        "pending_exclusions": (extra or {}).get("pending_exclusions", []),
         "candidates": (extra or {}).get("candidates", []),
         "sources": ([{"path": p, "sha256": h}
                      for p, h in sorted(snap.get("fact_files", {}).items())]
@@ -746,11 +813,14 @@ def claim(snap, topic) -> dict:
     """structured topic lookup: explicit matches, aliases and unresolved gaps."""
     if snap.get("query_status") == "ERROR":
         err = snap.get("error") or {}
-        return {"query_status": "ERROR", "topic": topic, "items": [],
+        return {"query_status": "ERROR", "topic": topic, "items": [], "truncated": False,
+                "scope_match": "MISMATCH",
+                "required_caveats": [f"snapshot_error:{err.get('code')}"],
                 "blockers": [err.get("code", "snapshot_error")], "complete": False}
     tokens = [t for t in re.split(r"[\s,;]+", (topic or "").strip().lower()) if t]
     if not tokens:
-        return {"query_status": "EMPTY", "topic": topic, "items": [],
+        return {"query_status": "EMPTY", "topic": topic, "items": [], "truncated": False,
+                "scope_match": "MISMATCH", "required_caveats": ["empty_topic"],
                 "blockers": ["empty_topic"], "complete": True}
     hits, weak = [], []
     for eid, e in sorted(snap["entities"].items()):
@@ -765,15 +835,26 @@ def claim(snap, topic) -> dict:
             "source_refs": e.get("source_refs", []),
         })
     status = "OK" if hits else "EMPTY"
+    weak_cap = 20
+    weak_window = weak[:weak_cap]
+    caveats = ["claim_is_input_not_qualification"]
+    if len(weak) > weak_cap:
+        caveats.append("weak_matches_truncated")
     return {
         "query_status": status,
         "topic": topic,
         "items": hits,
-        "weak_matches": weak[:20],
+        "weak_matches": weak_window,
+        "truncated": len(weak) > weak_cap,
+        "scope_match": "MATCH" if hits else "MISMATCH",
+        "required_caveats": caveats,
         "blockers": [] if hits else ["no_matching_knowledge"],
         "complete": True,
         "snapshot_id": snap.get("snapshot_id"),
         "counts": snap.get("counts", {}),
+        "pagination": {"offset": 0, "limit": None, "total": len(hits),
+                       "returned": len(hits), "weak_total": len(weak),
+                       "weak_returned": len(weak_window)},
     }
 
 
@@ -793,7 +874,9 @@ def paginate(payload, limit=None, offset=0):
     window = items[start:start + limit]
     payload = dict(payload)
     payload["items"] = window
-    payload["truncated"] = (start + limit) < total
+    # a page that does not carry the whole set is truncated -- including a page
+    # that starts past the end of the set: an empty page must not look complete.
+    payload["truncated"] = (start + limit) < total or (start > 0 and len(window) < limit)
     payload["pagination"] = {"offset": start, "limit": limit, "total": total,
                              "returned": len(window)}
     return payload
@@ -806,12 +889,24 @@ def main(argv=None):
     ap.add_argument("--task", required=True)
     ap.add_argument("--cutoff", required=True)
     ap.add_argument("--candidate", default=None)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--offset", type=int, default=0)
     args = ap.parse_args(argv)
     snap = snapshot(Path(args.root))
     candidate = None
     if args.candidate:
-        candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
+        try:
+            candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(json.dumps({"query_status": "ERROR", "truncated": False,
+                              "scope_match": "MISMATCH",
+                              "required_caveats": ["candidate_unreadable"],
+                              "blockers": ["candidate_unreadable"],
+                              "error": {"code": "candidate_unreadable", "detail": str(exc)}},
+                             ensure_ascii=False, indent=2, sort_keys=True))
+            return 1
     payload = brief(snap, args.task, args.cutoff, candidate)
+    payload = paginate(payload, args.limit, args.offset)
     print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if payload["query_status"] in ("OK", "EMPTY") else 1
 

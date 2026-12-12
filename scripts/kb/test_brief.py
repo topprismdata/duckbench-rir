@@ -122,10 +122,63 @@ def test_unlinked_exclusions():
     f_item = item_by_id(wheel, "CLM:wheel:r37:g3-f-direction-fail")
     check("the F failure sits in the adverse section, not among the positive records",
           f_item is not None and f_item["section"] == "adverse", str(f_item.get("section")))
+    check("the negative-result classification states its basis",
+          f_item is not None and bool(f_item.get("negative_basis")),
+          str(f_item.get("negative_basis")) if f_item else "missing")
     sections = [i["section"] for i in wheel.get("items", [])]
     check("adverse records are summarised before the positive ones",
-          not sections or sections.index("adverse") < len(sections)
-          and sections[0] == "adverse", str(sections[:5]))
+          bool(sections) and sections[0] == "adverse", str(sections[:5]))
+    check("the wheel brief reports scope_match MATCH",
+          wheel["scope_match"] == "MATCH", wheel.get("scope_match"))
+    check("the brief blocks while the normative manifest is incomplete",
+          "manifest_incomplete" in wheel.get("blockers", []), str(wheel.get("blockers")))
+
+
+def test_exclusion_scoping():
+    payload, _ = brief_for(ROOT, "sprint")
+    item_ids = ids_of(payload)
+    check("a task-scoped brief does not carry another task's exclusion as evidence",
+          "EXC:multinode" not in item_ids, str([i for i in item_ids if i.startswith("EXC:")]))
+    pending = [p["id"] for p in payload.get("pending_exclusions", [])]
+    check("the off-task exclusions are listed for adjudication instead",
+          "EXC:multinode" in pending, str(pending))
+    check("pending exclusions are not silently dropped",
+          len(pending) >= 1 and all(p.get("reopen_condition") for p in
+                                    payload.get("pending_exclusions", [])),
+          str(pending))
+    reopen_ids = [r["id"] for r in payload.get("reopen_conditions", [])]
+    check("reopen_conditions are task-scoped",
+          "EXC:multinode" not in reopen_ids and "EXC:sprint:eval-noise" in reopen_ids,
+          str(reopen_ids))
+
+
+def test_cutoff_validation():
+    payload = B.brief(B.snapshot(ROOT), "sprint", "not-a-time")
+    check("an unparsable cutoff is an ERROR, not a disabled filter",
+          payload["query_status"] == "ERROR" and "invalid_cutoff" in payload["blockers"],
+          f"{payload['query_status']} {payload['blockers']}")
+    check("the invalid-cutoff error still reports a contract scope_match",
+          payload["scope_match"] in ("MATCH", "MISMATCH"), payload.get("scope_match"))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = copy_kb(Path(tmp))
+        path = root / "kb" / "data" / "knowledge.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        patched = []
+        for line in lines:
+            obj = json.loads(line)
+            if obj["id"] == "OBS:sprint:eval-deterministic":
+                obj["recorded_at"] = "2026-12-05T10:00:00"      # naive: unknown time
+            patched.append(json.dumps(obj, ensure_ascii=False))
+        path.write_text("\n".join(patched) + "\n", encoding="utf-8")
+        payload, _ = brief_for(root, "sprint")
+        check("a record with an unknown time does not pass a cutoff brief",
+              "OBS:sprint:eval-deterministic" not in ids_of(payload))
+        check("the unknown time is reported as an evidence gap",
+              any(g.get("kind") == "unknown_recorded_at"
+                  and g.get("id") == "OBS:sprint:eval-deterministic"
+                  for g in payload.get("evidence_gaps", [])),
+              str(payload.get("evidence_gaps", [])[:5]))
 
 
 # ------------------------------------------------------------------ broken fact layer
@@ -207,11 +260,15 @@ def test_unreadable():
         check("the derived database is never used as a source",
               snap["derived_db"].get("used") is False)
 
-        # 7. nothing matches: a real EMPTY answer
+        # 7. an unknown task is a caller error, not "no knowledge"
         payload = B.brief(snap, "not-a-challenge", CUTOFF)
-        check("a topic with no match is EMPTY, not ERROR",
-              payload["query_status"] == "EMPTY" and payload["blockers"] == ["task_not_found"],
+        check("an unknown task is an ERROR, not an empty success",
+              payload["query_status"] == "ERROR" and payload["blockers"] == ["task_not_found"],
               f"{payload['query_status']} {payload['blockers']}")
+        check("the unknown-task error reports scope_match MISMATCH",
+              payload["scope_match"] == "MISMATCH", payload.get("scope_match"))
+        check("a non-resolvable task id is an ERROR as well",
+              B.brief(snap, "duckbench:sprint", CUTOFF)["query_status"] == "ERROR")
 
         # 8. the counterexample on the last page is not dropped
         payload = B.brief(snap, "wheel", CUTOFF)
@@ -243,6 +300,10 @@ def test_cutoff_and_pagination():
     check("pagination is stable and reports the total",
           page["pagination"]["total"] == len(late_ids) and page["pagination"]["returned"] == 5)
     check("the unpaginated brief is never truncated", late["truncated"] is False)
+    beyond = B.paginate(late, limit=5, offset=999)
+    check("a page past the end of the set is not mistaken for a complete brief",
+          beyond["truncated"] is True and beyond["items"] == [],
+          f"truncated={beyond['truncated']} items={len(beyond['items'])}")
 
 
 # ------------------------------------------------------------------ candidate stage
@@ -280,6 +341,22 @@ def test_cli():
     except json.JSONDecodeError:
         ok = False
     check("query.py claim prints structured status", ok, r.stdout[-300:])
+    try:
+        payload = json.loads(r.stdout)
+        ok = ("truncated" in payload and "required_caveats" in payload
+              and payload["scope_match"] in ("MATCH", "MISMATCH"))
+    except json.JSONDecodeError:
+        ok = False
+    check("the claim payload carries the full JSON protocol", ok, r.stdout[-300:])
+
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "kb" / "query.py"), "brief",
+                        "--task", "no-such-challenge", "--cutoff", CUTOFF],
+                       capture_output=True, text=True, cwd=str(ROOT), env=env)
+    check("an unresolvable task exits non-zero", r.returncode != 0, str(r.returncode))
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "kb" / "query.py"), "brief",
+                        "--task", "sprint", "--cutoff", "not-a-time"],
+                       capture_output=True, text=True, cwd=str(ROOT), env=env)
+    check("an invalid cutoff exits non-zero", r.returncode != 0, str(r.returncode))
 
     for legacy in (["support", "CLM:wheel:r37:g2-pass"], ["open"], ["exclusions"],
                    ["chain", "CLM:K17:01"]):
@@ -291,6 +368,8 @@ def test_cli():
 
 def main():
     test_unlinked_exclusions()
+    test_exclusion_scoping()
+    test_cutoff_validation()
     test_unreadable()
     test_cutoff_and_pagination()
     test_candidate_stage()

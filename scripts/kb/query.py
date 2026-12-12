@@ -54,6 +54,7 @@ def _emit(payload, code=0):
 
 
 def _cmd_claim(argv):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from brief import snapshot, claim
     if not argv:
         return _emit({"query_status": "EMPTY", "topic": None, "items": [],
@@ -65,6 +66,7 @@ def _cmd_claim(argv):
 
 def _cmd_brief(argv):
     import argparse
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from brief import snapshot, brief, paginate
     ap = argparse.ArgumentParser(prog="query.py brief", add_help=True)
     ap.add_argument("--task", required=True)

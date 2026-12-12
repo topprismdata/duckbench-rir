@@ -103,9 +103,9 @@ $PY scripts/kb/query.py brief --task <task-id> --cutoff <instant> \
 
 输出统一 JSON 协议：`query_status` 不得把查询失败伪装成空结果；`truncated` 必须显式；`required_caveats` 必须随结果一起处理。
 
-`brief` 的输出字段：`query_status`（OK / EMPTY / ERROR）、`truncated`、`scope_match`（只有 `MATCH` 与 `MISMATCH` 两种取值）、`required_caveats`、`cutoff`、`task_id` / `task_version` / `scope_ids`、`snapshot_id`、`items`（每条含原始 `id` / `type` / `data`，便于下游判定 `epistemic_status` / `scope` / `evidence_level`）、`conflicts`、`reopen_conditions`、`evidence_gaps`、`blockers`、`sources`、`missing_inputs`。
+`brief` 的输出字段：`query_status`（OK / EMPTY / ERROR）、`truncated`、`scope_match`（只有 `MATCH` 与 `MISMATCH` 两种取值）、`required_caveats`、`cutoff`、`task_id` / `task_version` / `scope_ids`、`snapshot_id`、`items`（每条含原始 `id` / `type` / `data`，便于下游判定 `epistemic_status` / `scope` / `evidence_level`）、`conflicts`、`reopen_conditions`、`evidence_gaps`、`pending_exclusions`、`blockers`、`sources`、`missing_inputs`。
 
-读事实层的硬规则：清单读两遍必须一致；坏行、重复 ID、悬空边、读中替换、缺库都是 `ERROR`，不是零命中；真正没有匹配才是 `EMPTY`。无边排除项（`EXC:sprint:eval-noise`、`EXC:saucer:reward-weights`）必须召回，并解析其 `reopen_condition`。派生 SQLite 不是权威来源，缺失或过期只作为 `required_caveats` 报出。
+读事实层的硬规则：清单读两遍必须一致；坏行、重复 ID、悬空边、读中替换、缺库都是 `ERROR`，不是零命中。任务 id 解析不出来也是 `ERROR`（`task_not_found` / `ambiguous_task`），不是"查无证据"；真正没有匹配才是 `EMPTY`。截止时间必须是带偏移的瞬间，解析不了就是 `ERROR`；`recorded_at` 缺失或无偏移的记录时间未知，不进简报，只进 `evidence_gaps`。无边排除项（`EXC:sprint:eval-noise`、`EXC:saucer:reward-weights`）必须召回，并解析其 `reopen_condition`；没有结构化任务绑定的旧排除项列在 `pending_exclusions` 里待判，不算本任务的证据。派生 SQLite 不是权威来源，缺失或过期只作为 `required_caveats` 报出；规范输入（`sop-package/`、`kb/decision-policy/`）缺失会记为 `manifest_incomplete` 阻塞项。
 
 简报是给模型的输入，不是合格证明：它不证明证据合格，也不替代 §4 的决策闸门。
 
