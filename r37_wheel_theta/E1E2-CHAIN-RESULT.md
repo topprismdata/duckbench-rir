@@ -75,13 +75,27 @@ eligible **72/99**;冠军 **ckpt-25755648**:result 5.1825 / mean 5.3575 / worst 
 - 链导出件(ckpt-41500672)对基线 result −0.1730 但 mean **+0.5113** —— seed 104 DNF(记 15 s)且 kit result 为 best-8-of-16 统计;**稳健口径的冠军是 ckpt-25755648**。
 - 工件:`r37_wheel_theta/cli-eval-20261212-121012-e5faff-champion.json` · `r37_wheel_theta/cli-eval-20261212-121057-bf4898-baseline.json`。
 
+## 8c. 冻结门 G2(seeds 8-39,32 配对,best-16-of-32)
+
+- 口径:**decision metric = 确定性 local eval(seeds 8-39,32 seeds,best-16-of-32,DNF=15 s)**(P0-FREEZE §4/§5 + docs/P0-freeze-2026-12-01.md);100-115 只是开发/选择池,上两节的 Δ 不作成绩。
+- 方法:官方 kit CLI `simulate wheel <submission> --seeds 8-39 --json`(0.3.87 / kit 1.31.2);三枚策略同一 program(vx 0.19 run + recover)+ `to_mlp.py` 转换(numpy vs torch ≤1.19e-06,numpy vs onnx ≤2.24e-06,tol 3.5e-04 OK);pin = `mv_`+sha256(policy.mlp.bin)[:12](与 kit 校验一致)。三次均带 `DUCKBENCH_NO_UPLOAD=1`(JSON `on_site: no`,未上传)。
+- **参照 bg_212(baseline r17_w741)**:run 20261212-121546-8fa75b · best-16-of-32 **5.2812** / kit result 5.281 / 32-32 / worst 7.12(seed 14)——与冻结标定 bg_212 = 5.281 s、worst 7.12 s @ seed 14 **逐位一致**,协议口径复现。
+- **G2 主候选 = 75M 终点 ckpt-75005952**(§6.5 主候选):run 20261212-121652-722c4f · best-16-of-32 **5.2112** / 32-32 / worst 5.98(seed 14)。
+  - 配对 Δ(候选−参照,32 全配对,DNF=15 s):**Δ̄ = −0.1169 s**;paired-t 95% CI **[−0.2010, −0.0327]**(upper < 0 ✓);bootstrap 95% CI [−0.2044, −0.0481](10k,seed 20261212);快于参照 **27/32**、慢 4/32。
+  - 判据:Δ̄ ≤ −0.084 s ✓(−0.1169);95% CI upper < 0 ✓(−0.0327)→ **G2 PASS**。
+  - best-16 单报:**5.2112 vs 5.2812 → −0.0700 s**。
+- **§6.5 稳健资格门冠军并列登记**(ckpt-25755648,TS 池选出;S 池一次性评,不据 S 选参照):run 20261212-121710-61e84a · best-16-of-32 **5.1787** / 32-32 / worst **7.96(seed 28)**;配对 Δ̄ = **+0.0281 s**(CI [−0.2200, +0.1638],含 0)→ **未过 G2**;best-16 单报 −0.1025 s。
+  - **选择偏置实证**:该 ckpt 在 TS dev 池看似 −0.137 s,冻结门池全 32 配对 Δ̄ 实为 **+0.028 s(更慢)**、尾部更差(7.96 vs 参照 7.12)。§6.5 资格门冠军**不可**替代 G2 主候选。
+- **E0 匹配步数参照:盘上不可复算(欠账)**——E0 run 目录 `duck-rl/home/runs/r37_wheel_e0/` 已删除,仅余 E0-ACCEPTANCE.md 聚合读数(E0 终点 75005952 = 5.36 s、16/16、TS best-8-of-16 口径);其 policy 与 S 池 per-seed 数据随目录消失 → 双参照并报的第二腿欠账;G3(H/F) 的「E0 匹配步数配对参照」同样受阻,需裁决(换参照 or 重建 E0)。
+- 工件:`cli-eval-20261212-121546-8fa75b-baseline-s8-39.json` · `cli-eval-20261212-121652-722c4f-g2endpoint-s8-39.json` · `cli-eval-20261212-121710-61e84a-gatewinner-s8-39.json`。
+
 ## 9. 观察(非失败)
 
-1. **seed 104 DNF**(0.634 turns,2 falls)——与 E0 §4「select-best 选中脆弱 ckpt」同类;资格门冠军(16/16)才是 G2 稳健候选。
+1. **seed 104 DNF**(0.634 turns,2 falls)——与 E0 §4「select-best 选中脆弱 ckpt」同类;**§6.5 稳健资格门冠军(16/16)≠ G2 主候选**:G2 主候选 = 75M 终点 ckpt-75005952(§6.5 冻结),资格门冠军 ckpt-25755648 在同一冻结门池未过(Δ̄ +0.0281 s,尾部 worst 7.96 vs 参照 7.12)——并列登记备查,见 §8c。
 2. **60M 边界无 TS eval**——登记缺口(eval 节拍跳过该拍);ckpt 文件在,可补测。
 3. **washout 终局回退**(75M mean 6.3013 vs 中段 5.40–5.50)——G1 领域。
 4. DNF 普查:链内 15/16 类 DNF 散布(E0 86 evals 中 14 个含 DNF 的同族现象)。
 
 ## 10. 结论
 
-链跑干净完成并登记:1:1 达标(0.306%)、select-best/资格门/边界/CLI 四路读数一致 + 同 CLI 匹配评测(冠军 vs 基线 result −0.1370,16/16 无 DNF)。G1/G2 未做(后续阶段);本轮不投 GPT。提交范围:本记录 + 3 份 CLI 工件(链导出/冠军/基线)(budget-ledger.jsonl 行 345 留工作区——共享运行时日志,归因引擎标 unrecorded 且与他人行同 unit 不可拆,由后续 ledger 提交纳管)。
+链跑干净完成并登记:1:1 达标(0.306%)、select-best/资格门/边界/CLI 四路读数一致;**冻结门 G2 已跑(seeds 8-39,32 配对,best-16-of-32):主候选 ckpt-75005952 PASS(Δ̄ −0.1169 ≤ −0.084,paired-t 95% CI upper −0.0327 < 0,best-16 5.2112 vs 参照 5.2812)**;100-115 的 −0.1370 只是 dev 池口径,不构成成绩;资格门冠军 ckpt-25755648 在门池未过(Δ̄ +0.0281 s)。G1 未做;G3(H/F) 因 E0 匹配步数参照缺失欠账;本轮不投 GPT。100-115 的 3 次评测为 practice run(已上传 player 页,无榜单条目);8-39 的 3 次带 DUCKBENCH_NO_UPLOAD=1,未上传。提交范围:本记录 + 6 份 CLI 工件(3×100-115 + 3×8-39)(budget-ledger.jsonl 行 345 留工作区——共享运行时日志,归因引擎标 unrecorded 且与他人行同 unit 不可拆,由后续 ledger 提交纳管)。
