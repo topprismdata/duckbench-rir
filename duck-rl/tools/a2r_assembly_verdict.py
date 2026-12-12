@@ -1,10 +1,16 @@
 #!/usr/bin/env python
 """A2R assembly verdict: drive(r48) -> finish(A2R) vs the r48/r48 control assembly.
 
-The arm's success criterion (pre-registered in DG-1):
-  assembled best-16-of-32 on the acceptance band beats the r48/r48 control by >= 20 ms,
-  the paired bootstrap CI lower bound is >= -20 ms, AND the finish dwell
+The arm's success criterion (DG-1, as amended by its 2026-12-12 addendum):
+  the assembled strategy on the COMPARISON band (8-39, official "choose" band; the
+  untouched confirmation band 2002-2385 stays reserved for a final one-shot) beats the
+  SAME-STRUCTURE control (drive=r48 + finish=r48 as two move entries) by >= 20 ms, the
+  paired bootstrap CI lower bound is >= -20 ms, the median of per-seed deltas improves
+  (a best-half-only gain is a tail artifact), AND the finish dwell
   (median finish_t - 1.8 s) is shorter.
+  Statistic note: DG-1 pre-registered "best-12" over its 24-seed chunks; the CLI's own
+  headline on a 32-seed panel is the best half of 32 (the official-shaped analogue of
+  best-12-of-24). The tool prints the CLI's own number, never a recomputed one.
 
 Reads two official-CLI panel JSONs (one per assembly, same host, same seeds) and prints
 the verdict. It never trusts a training-side metric.
@@ -97,6 +103,26 @@ def main() -> None:
         raise SystemExit(2)
     cand, cand_result = load(sys.argv[1])
     ctrl, ctrl_result = load(sys.argv[2])
+    for name, value in (("candidate", cand_result), ("control", ctrl_result)):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise SystemExit(f"{name} panel JSON has no numeric 'result' headline "
+                             f"(got {value!r}); the CLI JSON looks incomplete")
+    for name, rows in (("candidate", cand), ("control", ctrl)):
+        if not rows:
+            raise SystemExit(f"{name} panel JSON has no seed rows; a truncated or empty panel "
+                             f"cannot be scored (the CLI always writes one row per seed)")
+    # The two panels must be the same seeds. Intersecting them silently would compare two
+    # different populations while the headline gain came from each panel's own best half.
+    cand_seeds, ctrl_seeds = set(cand), set(ctrl)
+    if cand_seeds != ctrl_seeds:
+        only_c = sorted(cand_seeds - ctrl_seeds)
+        only_k = sorted(ctrl_seeds - cand_seeds)
+        raise SystemExit(
+            "candidate and control panels cover different seeds, so their headline 'best half' "
+            f"numbers come from different populations and cannot be paired. "
+            f"only in candidate: {only_c[:8]}{'...' if len(only_c) > 8 else ''} "
+            f"(n={len(only_c)}); only in control: {only_k[:8]}{'...' if len(only_k) > 8 else ''} "
+            f"(n={len(only_k)}). Re-run both arms on the same seed band.")
     label = sys.argv[3] if len(sys.argv) > 3 else "A2R"
     mean_d, lo, hi, n = paired_ci(cand, ctrl)
     dc, n_dc = dwell(cand)
@@ -106,8 +132,9 @@ def main() -> None:
     gain_ms = (ctrl_result - cand_result) * 1000
     print(f"[{label}] CLI result (best half of {len(cand)}): candidate {cand_result:.4f} s | "
           f"control {ctrl_result:.4f} s | gain {gain_ms:+.1f} ms")
-    print(f"[{label}] paired per-seed score diff {mean_d*1000:+.1f} ms, bootstrap 95% CI "
-          f"[{lo*1000:+.1f}, {hi*1000:+.1f}] ms (n={n} paired seeds)")
+    print(f"[{label}] paired per-seed score diff (cand-ctrl) {mean_d*1000:+.1f} ms, bootstrap 95% CI "
+          f"[{lo*1000:+.1f}, {hi*1000:+.1f}] ms (n={n} paired seeds); on the GAIN scale (ctrl-cand) "
+          f"the CI is [{-hi*1000:+.1f}, {-lo*1000:+.1f}] ms")
     print(f"[{label}] per-rank comparison: candidate faster on {wins}/{n_ranks} ranks; "
           f"median rank delta {statistics.median(rank_deltas):+.1f} ms")
     print(f"[{label}] median of per-seed deltas (shift estimate): {shift_ms:+.1f} ms (n={n_shift})")
@@ -121,7 +148,12 @@ def main() -> None:
     # DG-1 acceptance: gain >= 20 ms, CI lower bound >= -20 ms, dwell shorter, AND the gain must
     # not be a tail-only artifact (the per-seed median shift must also improve).
     ok_gain = gain_ms >= 20.0
-    ok_ci = lo * 1000 >= -20.0
+    # DG-1: "paired CI lower bound >= -20 ms" is stated on the GAIN scale (positive = candidate
+    # faster). Our per-seed diffs are cand-ctrl, so the gain-scale CI is [-hi, -lo] and its lower
+    # bound is -hi. Checking `lo` here tested the OPTIMISTIC end of the candidate-minus-control
+    # diff, which a genuine 24 ms improvement failed (lo = -24 < -20) and only a tail artifact
+    # could pass.
+    ok_ci = -hi * 1000 >= -20.0
     ok_dwell = dctrl - dc > 0
     ok_shift = shift_ms < 0
     if ok_gain and not ok_shift:

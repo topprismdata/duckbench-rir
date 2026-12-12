@@ -11,10 +11,16 @@ Pre-registered (docs/decisions/2026-12-11-sprint-post-A3-gates.md §DG-1, 2026-1
                   (configs/sprint/sn_chain_hinge.py: w_prog=3.0, forward clip 2.5, w_smooth=0.1,
                   w_fast=40, fast_q=2.35). The earlier A2 arm used the control reward with no
                   `fast` term and was killed by SIGTERM at 2.52 min; A2 is retracted as evidence.
+  what the 38 ms costs   a handoff at t>=1.8 is free ONLY while one policy instance spans the
+                  node; binding the finish node to another instance costs ~38 ms even with
+                  bit-identical weights (2026-12-12, K74 §1b). The paired control is therefore
+                  the SAME structure (drive=r48 + finish=r48, two move entries), so that cost
+                  cancels in the gain instead of being charged to the arm.
   why the handoff bank   a finish move has never seen a spawn start, so it must be trained on the
                   deployment state distribution (t=1.8, x≈3.2–3.37 m). A node entry at t>=0.3 costs
                   0.07 s / 12 seeds (experiments/sprint-a2-phasestructure C3); an entry at t>=1.8
-                  measured free (variant C), re-verified 2026-12-12 with our own best weight on
+                  measured free (variant B: one instance across the node; variant C is the two-entry
+                  assembly that PAYS the 38 ms), re-verified 2026-12-12 with our own best weight on
                   ghb-dell (A single 2.229 s vs B same-weight run->finish@1.8 2.231 s, 8/32 seeds
                   differing by 0.01 s rounding, falls 22 vs 19, 32/32 finished in both).
   what may NOT gate it   training-side `ret`/`success`/`metric@end` stay perfect while the deployed
@@ -27,7 +33,9 @@ Pre-registered (docs/decisions/2026-12-11-sprint-post-A3-gates.md §DG-1, 2026-1
                   segment is not reachable with this reward/initialiser and the remaining
                   candidate is a different donor/curriculum, not another node.
   budget            30 min training (train_s verified ~1800 s, MLX learner failures = 0) + TS.
-  TS band           8-39 (the official "choose" band). NOT 456-471: that band was already the
+  TS band           100-115 (the baseline recipe's band; disjoint from DG-14's 32-63 and
+                   A2/A3's 456-471). NOT 8-39: it overlaps DG-14's selection band on 32-39.
+                   NOT 456-471: that band was already the
                   in-loop selection set of A2/A3, so it cannot serve as a fresh measurement.
 """
 import numpy as np
@@ -40,7 +48,13 @@ WARM_START = "alpha_walking"
 WARM_MLP = "../submissions/r48_sprint_hinge_long/policy.mlp.json"
 INIT_STD = 0.1
 LR = 1e-4
-LR_FIXED = 1e-4
+# r48's schedule, NOT fixed LR: DG-1 requires A2R to inherit all of r48's recipe (params AND
+# DESIRED_KL) and vary only the node + the bank. The 2026-12-12 11:0x run used LR_FIXED=1e-4
+# with no DESIRED_KL, i.e. it varied the actor LR schedule as well -- a two-variable arm whose
+# reading cannot decide DG-1. That run is retracted as evidence
+# (logs/dg1_a2r_hinge.lr-fixed-confound.log).
+DESIRED_KL = 0.01
+LR_FIXED = None
 
 ENV = dict(start="handoff", bank="home/banks/a2-finish-handoff.json", handoff_share=1.0,
            fall="tilt45", end_on_finish=True, act_rand=False)
