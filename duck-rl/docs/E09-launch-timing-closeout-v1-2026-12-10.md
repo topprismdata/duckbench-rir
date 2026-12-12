@@ -312,6 +312,7 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/external/gpt-dg14-review-r2.dispatch.json` | 追记 2026-12-12：**GPT 第 2 轮派发记录**（会话、附件字节数、sha256、发送时间）。**外部评审记录，非 E09 战役产物** |
 | `duck-rl/docs/dg14-gpt-consult-packet-v1-2026-12-12.md` | 追记 2026-12-12：**DG-14 协议评审第 1 轮投递包**（7848 B）。**赛事文档，非 E09 战役产物** |
 | `duck-rl/docs/dg14-gpt-consult-packet-r2-2026-12-12.md` | 追记 2026-12-12：**DG-14 协议评审第 2 轮投递包**（7167 B，实测输出 + 五个待定问题）。**赛事文档，非 E09 战役产物** |
+| `duck-rl/docs/dg14-gpt-consult-packet-r4-attribution-framework-2026-12-12.md` | 追记 2026-12-12：**DG-14 归因框架咨询第 4 轮投递包**（要求带可解析标识符的引用、查不到须标 `UNVERIFIED (from memory)`，并声明会过 `scripts/kb/verify_citations.py` 核验）。**赛事文档，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
