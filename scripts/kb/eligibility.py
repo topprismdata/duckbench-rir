@@ -428,6 +428,9 @@ class _Adjudicator:
                         continue
                     impact = tx.get("impact")
                     if impact is not None and impact != "I3":
+                        # declared and not I3: not a suspension, but not dropped either
+                        self.plan_unmatched.append(
+                            f"{tx.get('id')}: {target} (impact={impact}, not suspended)")
                         continue
                     matched = self._plan_target_matches(target)
                     if not matched:
@@ -445,10 +448,16 @@ class _Adjudicator:
                             else:
                                 self.suspended.add(eid)
                     else:
-                        for eid, _conf in matched:
-                            self._mark_needs_review(
-                                eid, f"correction-plan transaction {tx.get('id')} targets "
-                                     f"{eid} without declaring an impact level")
+                        for eid, conf in matched:
+                            if conf == "block_convention":
+                                self._mark_needs_review(
+                                    eid, f"correction-plan transaction {tx.get('id')} "
+                                         f"names the block of {eid} without naming the "
+                                         f"record itself")
+                            else:
+                                self._mark_needs_review(
+                                    eid, f"correction-plan transaction {tx.get('id')} "
+                                         f"targets {eid} without declaring an impact level")
 
     def _mark_needs_review(self, eid, reason):
         if eid not in self.needs_review:
