@@ -1,8 +1,10 @@
 """Rebuild admission.json for the Sprint R6 P1 admission check (deterministic, offline).
 
 Reads only bytes that exist in this checkout; writes admission.json next to this script.
-Re-run after any change to a pinned input to see the digest move (the frozen inputs are
-the digests recorded in freeze/inputs.sha256 and in the P0 evidence package).
+The file is deterministic: re-running it on unchanged inputs reproduces the same bytes (no
+timestamp, no live network reading - the host probe is printed to stdout instead). Re-run
+after any change to a pinned input to see the digest move (the frozen inputs are the digests
+recorded in freeze/inputs.sha256 and in the P0 evidence package).
 """
 import hashlib
 import json
@@ -47,7 +49,6 @@ def main():
     work_config = sha(DUCK / "configs/sprint/dg1_a2r_hinge.py")
     head_verdict = git("show", "HEAD:duck-rl/tools/a2r_assembly_verdict.py")
     head_verdict_sha = hashlib.sha256(head_verdict.encode()).hexdigest() if head_verdict else None
-
     gates = {
         "G01": {"verdict": "PASS",
                 "donor_bin": sha(DUCK / "submissions/r48_sprint_hinge_long/policy.mlp.bin"),
@@ -120,14 +121,14 @@ def main():
                 "log": "home/runs/<label>/train.log + train.pid + log.jsonl/ts_eval.jsonl/stats.json",
                 "label_guard": "exit 2 when a live label exists (train.py:264-269); a re-run needs a new label"},
     }
-    verdict = {"created_at": subprocess.run(["date", "-u", "+%FT%TZ"], capture_output=True, text=True).stdout.strip(),
-               "admission": "BLOCKED", "pass_count": 7, "block_count": 2, "conflict_count": 1,
+    verdict = {"admission": "BLOCKED", "pass_count": 7, "block_count": 2, "conflict_count": 1,
                "blocked": ["G05", "G06"], "conflict": ["G09"],
                "training_started": False, "submission": False, "confirmation_band_read": False,
-               "gates": gates, "host_probe": host_probe()}
+               "gates": gates}
     (ROOT / "admission.json").write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n")
     print(f"admission={verdict['admission']} pass={verdict['pass_count']} block={verdict['block_count']} "
           f"conflict={verdict['conflict_count']}")
+    print("host probe (a live reading, not part of the pinned file):", json.dumps(host_probe(), ensure_ascii=False))
 
 
 if __name__ == "__main__":
