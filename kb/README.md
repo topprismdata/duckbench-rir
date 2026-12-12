@@ -15,7 +15,7 @@
 - `scripts/kb/validate.py`：结构 + 引用 + 闭环门禁（claim 必须有证据、closed 假设必须有 TESTED_BY、排除必须有 reason）。
 - `scripts/kb/build.py`：生成 `generated/graph.sqlite` 与 `generated/GRAPH.md`（只读生成物）。
 - `scripts/kb/query.py`：`support <id>` / `open` / `exclusions` / `chain <id>`。
-- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（validate 11 例 + sweep 4 例，含干净树正控）。
+- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（validate 11 例 + sweep 5 例，含干净树正控）。
 
 ## 纪律
 

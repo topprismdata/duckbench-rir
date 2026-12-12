@@ -101,8 +101,29 @@ def check_dispatches(root):
             continue
         if sent_dt.tzinfo is None:
             failures.append(f"{name}: sent_at carries no offset: {sent!r}")
-        if not str(rec.get("sent_at_source", "")).strip():
-            failures.append(f"{name}: sent_at_source missing (a timestamp without a machine source is a claim without evidence)")
+        # Tiered re-derivation: the source claim is recomputed, not trusted. A merely
+        # earlier fabricated timestamp (the original r1 defect) must fail here.
+        src = str(rec.get("sent_at_source", ""))
+        cid = str(rec.get("conversation_id", ""))
+        prefix_epoch = None
+        try:
+            prefix_epoch = int(cid[:8], 16)
+        except ValueError:
+            pass
+        if "prefix" in src and prefix_epoch is not None:
+            if abs(sent_dt.timestamp() - prefix_epoch) > 300:
+                failures.append(f"{name}: sent_at {sent} disagrees with the conversation-id prefix epoch it cites (>300s) -- fabricated-but-earlier timestamps must fail too")
+        elif "create_time" in src:
+            m = re.search(r"epoch (\d+(?:\.\d+)?)", src)
+            if not m:
+                failures.append(f"{name}: sent_at_source cites create_time but carries no epoch value to re-derive from")
+            elif abs(sent_dt.timestamp() - float(m.group(1))) > 2:
+                failures.append(f"{name}: sent_at {sent} disagrees with the create_time epoch it cites (>2s)")
+        elif "mtime" in src:
+            if prefix_epoch is not None and prefix_epoch - sent_dt.timestamp() > 0:
+                failures.append(f"{name}: sent_at {sent} precedes its own conversation creation (prefix epoch {prefix_epoch})")
+        else:
+            failures.append(f"{name}: sent_at_source names no re-derivable machine source (prefix epoch / create_time epoch / mtime)")
         raw_rel = rec.get("verdict_path", "")
         raw = root / raw_rel
         if raw_rel and raw.exists():

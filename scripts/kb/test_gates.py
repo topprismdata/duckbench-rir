@@ -144,6 +144,9 @@ sweep_cases = [
           '"sent_at": "2026-12-12T08:15:18+08:00"', '"sent_at": "2026-12-12T23:59:59+08:00"'), True),
     ("dispatch without sent_at_source",
      _sub("external/gpt-dg14-review-r4.dispatch.json", '"sent_at_source":', '"sent_at_s0urce":'), True),
+    ("fabricated-but-earlier dispatch sent_at (source untouched)",
+     _sub("external/gpt-dg14-review-r1.dispatch.json",
+          '"sent_at": "2026-12-12T07:23:31+08:00"', '"sent_at": "2026-12-12T07:00:00+08:00"'), True),
 ]
 ok = all(run_case(n, m) for n, m in cases) and all(run_sweep_case(n, m, f) for n, m, f in sweep_cases)
 sys.exit(0 if ok else 1)
