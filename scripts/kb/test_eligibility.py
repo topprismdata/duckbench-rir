@@ -860,6 +860,28 @@ class RealGraphSmokeTest(unittest.TestCase):
     def _report(self):
         return report(snapshot_id="real-graph-smoke", cutoff=CUTOFF)
 
+    def test_real_correction_plan_is_not_inert(self):
+        """the real kb/r7/correction-plan.json names works by inventory key and
+        declares no per-transaction impact: the records it touches must be bound
+        and flagged for review, not silently ignored and not suspended."""
+        inventory = (ROOT / "kb" / "r7" / "citation-inventory.jsonl")
+        snap = dict(self.snap)
+        snap["files"] = dict(self.snap["files"])
+        snap["files"]["kb/r7/citation-inventory.jsonl"] = (
+            inventory.read_bytes() if inventory.exists() else b"")
+        res = assess(snap, self._report(), proposal(refs=["CLM:K17:01"]), AT)
+        self.assertTrue(res["needs_review"],
+                        "the real correction plan must bind records for review")
+        self.assertEqual(res["eligible"], ["CLM:K17:01"],
+                         str(res["reasons"].get("CLM:K17:01")))
+        # no transaction declares an impact level, so nothing may be suspended
+        plan = json.loads((ROOT / "kb" / "r7" / "correction-plan.json").read_text(encoding="utf-8"))
+        declared = [t for t in plan.get("transactions", [])
+                    if isinstance(t, dict) and t.get("impact") == "I3"]
+        if not declared:
+            self.assertTrue(res["plan_unmatched_transactions"],
+                            "transactions that name no graph record must be reported")
+
     def test_clean_positive_certified(self):
         res = assess(self.snap, self._report(),
                      proposal(refs=["CLM:K17:01"]), AT)

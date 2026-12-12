@@ -231,7 +231,9 @@ def _report_blockers(report, snap, proposal, at_dt) -> list[str]:
 def _reject_all(ref_ids, blockers):
     reasons = {eid: list(blockers) for eid in ref_ids}
     return {"eligible": [], "adverse": [], "unresolved": sorted(ref_ids),
-            "reasons": reasons, "dependencies": {}, "blockers": list(blockers)}
+            "reasons": reasons, "dependencies": {}, "blockers": list(blockers),
+            "pending_exclusions": [], "needs_review": [],
+            "plan_unmatched_transactions": [], "warnings": []}
 
 
 # --------------------------------------------------------------------------
@@ -265,6 +267,8 @@ class _Adjudicator:
         self.warnings: list[str] = []
         self.pending_exclusions: list[str] = []
         self.needs_review: list[str] = []
+        self.needs_review_reason: dict[str, str] = {}
+        self._alias_index: dict[str, list[str]] = {}
         self.plan_unmatched: list[str] = []
         self._load_reviews()
         self._load_corrections()
@@ -412,6 +416,7 @@ class _Adjudicator:
         #   * a transaction that names no entity in the graph      -> reported
         self.suspended: set[str] = set()
         self._inventory_keys = self._load_inventory_keys()
+        self._alias_index = self._load_alias_index()
         if self.plan is not None:
             meta = self.plan.get("meta") if isinstance(self.plan.get("meta"), dict) else {}
             if meta.get("status") == "PROPOSED_NOT_APPLIED":
@@ -429,11 +434,26 @@ class _Adjudicator:
                         self.plan_unmatched.append(f"{tx.get('id')}: {target}")
                         continue
                     if impact == "I3":
-                        self.suspended.update(matched)
+                        for eid, conf in matched:
+                            if conf == "block_convention":
+                                # a naming convention is not an id: it may flag the
+                                # record for review, but it never suspends it
+                                self._mark_needs_review(
+                                    eid, f"correction-plan transaction {tx.get('id')} "
+                                         f"names the block of {eid} without naming the "
+                                         f"record itself")
+                            else:
+                                self.suspended.add(eid)
                     else:
-                        for m in matched:
-                            if m not in self.needs_review:
-                                self.needs_review.append(m)
+                        for eid, _conf in matched:
+                            self._mark_needs_review(
+                                eid, f"correction-plan transaction {tx.get('id')} targets "
+                                     f"{eid} without declaring an impact level")
+
+    def _mark_needs_review(self, eid, reason):
+        if eid not in self.needs_review:
+            self.needs_review.append(eid)
+        self.needs_review_reason.setdefault(eid, reason)
 
     def _load_inventory_keys(self) -> dict[str, str]:
         """inventory key -> work entity id (the plan names works by their key)."""
@@ -455,19 +475,82 @@ class _Adjudicator:
                 out[key] = work
         return out
 
-    def _plan_target_matches(self, target: str) -> list[str]:
-        """conservative match of a plan target onto graph entities."""
+    def _plan_target_matches(self, target: str) -> list[tuple[str, str]]:
+        """conservative match of a plan target onto graph entities.
+
+        Returns [(entity_id, confidence)] with confidence in
+
+          explicit          the entity id appears as a whole token in the target
+          inventory         the target names an inventory key and that key resolves
+                            to the work entity through the recorded identifier
+          block_convention  the target names a knowledge block ("k26-...") and the
+                            graph encodes that block in entity ids ("CLM:K26:*").
+                            A naming convention, not an id -- it may mark a record
+                            for review, but it never suspends one.
+
+        The real plan names works by their inventory key, so the inventory join is
+        the precise route; the block convention is the last, weakest one.
+        """
+        out: list[tuple[str, str]] = []
+        seen: set[str] = set()
         low = target.lower()
-        matched = [eid for eid in self.entities if eid.lower() in low]
-        if matched:
-            return matched
-        for key, work in self._inventory_keys.items():
-            if key.lower() not in low:
+
+        def push(eid, conf):
+            if eid in self.entities and eid not in seen:
+                seen.add(eid)
+                out.append((eid, conf))
+
+        for eid in self.entities:
+            if len(eid) < 6 or ":" not in eid:
                 continue
+            if re.search(r"(?<![0-9A-Za-z_:-])" + re.escape(eid.lower()) +
+                         r"(?![0-9A-Za-z_:-])", low):
+                push(eid, "explicit")
+        if out:
+            return out
+
+        for key, work in self._inventory_keys.items():
+            if not re.search(r"(?<![0-9A-Za-z])" + re.escape(key.lower()) +
+                             r"(?![0-9A-Za-z])", low):
+                continue
+            for eid in self._alias_index.get(work, ()):
+                push(eid, "inventory")
+
+        # the block convention is the weakest join: it may flag records for review,
+        # but it is never enough to suspend one.
+        m = re.search(r"(?<![0-9A-Za-z])(k\d{1,3})[-_]", low)
+        if m:
+            block = m.group(1)
             for eid in self.entities:
-                if eid.lower() == work.lower() or eid.lower().endswith(work.lower()):
-                    matched.append(eid)
-        return matched
+                if any(seg.lower() == block for seg in eid.split(":") if seg):
+                    push(eid, "block_convention")
+        return out
+
+    def _load_alias_index(self) -> dict[str, list[str]]:
+        """recorded identifier -> entity ids.
+
+        The inventory keys point at works by identifier ("doi:10.1109/2.351001")
+        while the graph records the same identifier on the entity, so this is the
+        precise join between a plan target and a graph record.
+        """
+        out: dict[str, list[str]] = {}
+        fields = ("identifier_as_given", "verified_identifier", "identifier",
+                  "work_entity_id", "doi", "pmid", "arxiv_id")
+        for eid, ent in self.entities.items():
+            data = self._data(ent)
+            values = [eid, eid.lower()]
+            for f in fields:
+                v = data.get(f)
+                if isinstance(v, str) and v.strip():
+                    v = v.strip()
+                    values.append(v)
+                    values.append(v.lower())
+                    if f in ("doi", "pmid", "arxiv_id"):
+                        values.append(f"{f}:{v}")
+                        values.append(f"{f}:{v}".lower())
+            for v in values:
+                out.setdefault(v, []).append(eid)
+        return out
 
     # -- per-entity helpers ----------------------------------------------
     def _correction(self, eid, field):
@@ -868,13 +951,15 @@ class _Adjudicator:
             if m in self.suspended:
                 add(f"I3 suspension pending: correction plan targets {m}")
             if m in self.needs_review:
-                add(f"correction plan targets {m} without a declared impact level: "
-                    "pending review")
+                add(self.needs_review_reason.get(
+                    m, f"correction plan targets {m} without a declared impact level: "
+                       "pending review"))
         if eid in self.suspended:
             add(f"I3 suspension pending: correction plan targets {eid}")
         if eid in self.needs_review:
-            add(f"correction plan targets {eid} without a declared impact level: "
-                "pending review")
+            add(self.needs_review_reason.get(
+                eid, f"correction plan targets {eid} without a declared impact level: "
+                   "pending review"))
 
         # negative scan: incoming REFUTES / SUPERSEDES over closure members
         for m in sorted(members):
