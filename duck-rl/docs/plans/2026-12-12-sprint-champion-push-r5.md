@@ -111,7 +111,11 @@
 - Produces: 判定输出三行（gain / CI / dwell）+ `VERDICT: PASS|NOT CONFIRMED`。
 
 - [ ] **Step 1: 组装候选**：`program = sprint-a2-deploy.json`（drive→finish@1.8→recover BACK），`moves = [{nodes:["drive"],move:<r48 card>},{nodes:["finish"],move:<A2R card>}]`
-- [ ] **Step 2: 组装对照**：同一 program，`moves = [{nodes:["drive","finish"],move:<r48 card>}]`（**一个实例跨节点**，避免 38 ms 罚）
+- [ ] **Step 2: 组装对照（必须同结构）**：同一 program，`moves = [{nodes:["drive"],move:<r48 card>},{nodes:["finish"],move:<r48 card>}]`
+  —— **两个实例、与候选同结构**（2026-12-12 实测该对照 = 2.274 s @8-39）。理由：候选必然是两个实例、
+  必然承担 ~38 ms 的实例切换成本；若拿「一个实例跨节点」（2.231 s）当对照，会把切换成本错算到候选头上。
+  一个实例的读数**只作旁注**（用来量化切换成本），不参与判定。
+  DG-1 原文亦要求「the control must be re-run and persisted」——对照必须本次重跑并落盘。
 - [ ] **Step 3: 两臂在 ghb-dell 同种子跑官方 CLI**（`fleet panel --machine dell58 --seeds 8-39`；种子带与 DG-14/A2/A3 都不重叠）
 - [ ] **Step 4: 跑判定器**：`python3 duck-rl/tools/a2r_assembly_verdict.py <cand.json> <ctrl.json> A2R`
 - [ ] **Step 5: 读全部五项结论**：① CLI result（best half）增益 ≥20 ms；② 配对逐 seed 差 bootstrap CI 下界 ≥ −20 ms；③ **全 rank 配对**（候选在多少个 rank 上更快）；④ **逐 seed delta 中位数 < 0**（分布位移估计；尾部增益不算进展）；⑤ finish dwell 变短。五项全满足才 CONFIRMED，并写明哪一条不满足

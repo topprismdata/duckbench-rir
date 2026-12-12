@@ -417,3 +417,21 @@ vx command cap" item is void because the race runs at 2.4-2.5 m/s under a 0.19 c
 governs stock walk only); the 5-metal/9-plastic servo split does not apply (the challenge plant carries
 one actuator parameter set); and its phase-time table is uncalibrated because it assumed a 2.0 m track
 while Sprint v6 finishes at `torso_reach >= 4.5 m`.
+
+## Addendum 2026-12-12 (mid): the acceptance band is superseded, and the control must match the candidate's structure
+
+- **band**: the "fresh 472-855 panels" wording above (lines 58, 61-62) is superseded. 472-855 was read 22 times
+  during A2/A3 and is downgraded to a descriptive control (K73 §4b); the untouched confirmation band is
+  2002-2385 and gets ONE shot per accepted candidate. Arm-to-arm comparison therefore runs on 8-39 (the
+  official "choose" band), and no claim of confirmation may rest on it.
+- **control structure**: the A2R candidate is necessarily a TWO-INSTANCE assembly (drive=r48 card + finish=A2R card),
+  so it necessarily pays the measured policy-instance switch cost (~38 ms; 2026-12-12, same bytes, same host,
+  same seeds 32-63: one move spanning run+finish = 2.231 s, two move entries carrying the same weight = 2.269 s;
+  K74 §1b). The comparator must therefore be the SAME structure with the same weights -- drive=r48 + finish=r48
+  as two move entries (measured 2.274 s on 8-39, 2026-12-12) -- not a one-instance assembly. Comparing a
+  two-instance candidate against a one-instance control would charge the switch cost to the arm.
+  The one-instance reading stays as a side note that quantifies the switch cost.
+- **statistics**: the acceptance statistics above (paired per-rank comparison over all ranks, median of per-seed
+  deltas as the shift estimate, best-half reported alongside, tail-only gains are shape artifacts) are unchanged
+  and are now implemented in `duck-rl/tools/a2r_assembly_verdict.py`.
+- the original lines are left as written; this addendum is the current reading.

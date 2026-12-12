@@ -352,6 +352,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/docs/sprint-r5-closeout-gpt-consult-packet-v1-2026-12-12.md` | 追记 2026-12-12：**R5 收口轮 GPT 咨询包 v1**（标记 R5CLOSE-1；四问：38 ms 实例切换是否改变路线、A2R 读数怎么判、可证伪差距分解表、下一轮押哪条）——**Sprint 战役产物，非 E09 战役产物** |
 | `duck-rl/tools/a2r_assembly_verdict.py` | 追记 2026-12-12：**A2R 装配判定器**（headline 用 CLI 自己的 result；配对逐 seed 差 + bootstrap CI；dwell；三条判据合取）——**Sprint 战役工具，非 E09 战役产物** |
 
+| `duck-rl/logs/decisions-sprint-2026-12-12.tsv` | 追记 2026-12-12：**Sprint 当日决策账**（14 次尝试：假设/改动/前/后/差/测试/裁决/证据；范式沿用 r29/decisions.tsv）——**Sprint 战役产物，非 E09 战役产物** |
+
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |

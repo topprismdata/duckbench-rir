@@ -124,10 +124,13 @@ def main() -> None:
     ok_ci = lo * 1000 >= -20.0
     ok_dwell = dctrl - dc > 0
     ok_shift = shift_ms < 0
-    ok_tail = not (ok_gain and not ok_shift)
+    if ok_gain and not ok_shift:
+        print(f"[{label}] SHAPE ARTIFACT WARNING (DG-1): the best-half gain is >= 20 ms but the median of "
+              f"per-seed deltas is {shift_ms:+.1f} ms (not a distribution-wide shift) -> the gain is a tail "
+              f"artifact, not progress.")
     print(f"[{label}] VERDICT: gain>=20ms {ok_gain} | CI lower>=-20ms {ok_ci} | dwell shorter {ok_dwell} "
-          f"| median shift improves {ok_shift} | not tail-only {ok_tail} "
-          f"=> {'PASS' if (ok_gain and ok_ci and ok_dwell and ok_shift and ok_tail) else 'NOT CONFIRMED'}")
+          f"| median shift improves {ok_shift} "
+          f"=> {'PASS' if (ok_gain and ok_ci and ok_dwell and ok_shift) else 'NOT CONFIRMED'}")
 
 
 if __name__ == "__main__":
