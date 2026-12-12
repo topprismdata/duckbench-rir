@@ -34,7 +34,7 @@ class FakeTransport:
         self.scp_calls: list[tuple[str, str]] = []
         self.files: dict[str, bytes] = {}
 
-    def run(self, argv: list[str], timeout: int = 120) -> str:
+    def run(self, argv: list[str], timeout: int = 120, env=None) -> str:
         self.calls.append(argv)
         joined = " ".join(argv)
         for key in self.raises:
@@ -47,7 +47,7 @@ class FakeTransport:
             return "WORKDIR_OK"
         return ""
 
-    def scp(self, argv: list[str], timeout: int = 300) -> None:
+    def scp(self, argv: list[str], timeout: int = 300, env=None) -> None:
         self.calls.append(argv)
         a, b = argv[-2], argv[-1]
         remote, local = (a, b) if self._is_remote(a) else (b, a)

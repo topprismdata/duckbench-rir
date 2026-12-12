@@ -78,17 +78,17 @@ class Machine:
 class SSHTransport:
     """Real transport: one multiplexed master per host, reused for every call."""
 
-    def run(self, argv: list[str], timeout: int = 120) -> str:
+    def run(self, argv: list[str], timeout: int = 120, env: dict[str, str] | None = None) -> str:
         # Windows consoles emit GBK/CLIXML, not UTF-8 — decode defensively rather than crash.
-        proc = subprocess.run(argv, capture_output=True, timeout=timeout)
+        proc = subprocess.run(argv, capture_output=True, timeout=timeout, env=env)
         out = _decode_windows(proc.stdout)
         err = _decode_windows(proc.stderr)
         if proc.returncode != 0:
             raise subprocess.CalledProcessError(proc.returncode, argv, out, err)
         return out
 
-    def scp(self, argv: list[str], timeout: int = 300) -> None:
-        proc = subprocess.run(argv, capture_output=True, timeout=timeout)
+    def scp(self, argv: list[str], timeout: int = 300, env: dict[str, str] | None = None) -> None:
+        proc = subprocess.run(argv, capture_output=True, timeout=timeout, env=env)
         if proc.returncode != 0:
             raise subprocess.CalledProcessError(proc.returncode, argv,
                                                 _decode_windows(proc.stdout), _decode_windows(proc.stderr))
@@ -188,30 +188,48 @@ class Fleet:
     # ---------- low-level remote calls ----------
 
     def _ssh_argv(self, m: Machine, remote_cmd: str) -> list[str]:
-        argv = ["ssh"]
+        """Every call can (re)create the master: ControlMaster=auto + a password via sshpass.
+
+        `-S <sock>` alone dies the moment the ControlPersist window lapses — the framework
+        would then be the same manual re-auth chore it replaced.
+        """
+        argv = []
+        password = m.password or os.environ.get("FLEET_PASS", "")
+        if password:
+            argv += ["sshpass", "-e"]
+        argv += ["ssh"]
         if m.control_path:
-            argv += ["-S", m.control_path]
+            argv += ["-o", "ControlMaster=auto", "-o", f"ControlPath={m.control_path}",
+                     "-o", "ControlPersist=1800"]
         argv += ["-o", "ConnectTimeout=15", m.target, remote_cmd]
         return argv
 
+    def _env_for(self, m: Machine) -> dict[str, str]:
+        password = m.password or os.environ.get("FLEET_PASS", "")
+        return dict(os.environ, SSHPASS=password) if password else dict(os.environ)
+
     def _scp_argv(self, m: Machine, remote: str, local: Path) -> list[str]:
         """Fetch direction: remote -> local."""
-        argv = ["scp"]
-        if m.control_path:
-            argv += ["-o", f"ControlPath={m.control_path}"]
-        argv += [remote, str(local)]
-        return argv
+        return self._scp_base(m) + [remote, str(local)]
 
     def _scp_upload_argv(self, m: Machine, local: Path, remote: str) -> list[str]:
         """Upload direction: local -> remote (the reverse silently overwrites the local copy)."""
-        argv = ["scp"]
+        return self._scp_base(m) + [str(local), remote]
+
+    def _scp_base(self, m: Machine) -> list[str]:
+        argv = []
+        password = m.password or os.environ.get("FLEET_PASS", "")
+        if password:
+            argv += ["sshpass", "-e"]
+        argv += ["scp"]
         if m.control_path:
-            argv += ["-o", f"ControlPath={m.control_path}"]
-        argv += [str(local), remote]
+            argv += ["-o", "ControlMaster=auto", "-o", f"ControlPath={m.control_path}",
+                     "-o", "ControlPersist=1800"]
         return argv
 
     def _remote(self, m: Machine, remote_cmd: str, timeout: int = 120) -> str:
-        return self._with_retry(lambda: self.transport.run(self._ssh_argv(m, remote_cmd), timeout=timeout))
+        env = self._env_for(m)
+        return self._with_retry(lambda: self.transport.run(self._ssh_argv(m, remote_cmd), timeout=timeout, env=env))
 
     def _with_retry(self, call):
         """A dead ControlMaster looks like a random auth failure — re-establish once, then retry."""
@@ -231,7 +249,7 @@ class Fleet:
                 continue
             password = m.password or os.environ.get("FLEET_PASS", "")
             if not password:
-                continue
+                continue  # no credential in the environment: the operator must re-auth
             argv = ["sshpass", "-e", "ssh",
                     "-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no",
                     "-o", "IdentityAgent=none", "-o", "NumberOfPasswordPrompts=1",
@@ -319,7 +337,7 @@ class Fleet:
 
         self._ensure_workdir(m, workdir)
         for name in files:
-            self.transport.scp(self._scp_upload_argv(m, local_stage / name, f"{m.user}@{m.host}:{workdir}/{name}"))
+            self.transport.scp(self._scp_upload_argv(m, local_stage / name, f"{m.user}@{m.host}:{workdir}/{name}"), env=self._env_for(m))
 
         remote_json = "out_panel.json"
         # No inner quotes: the path has no spaces, and nested quotes break cmd /c "...".
@@ -330,7 +348,7 @@ class Fleet:
         self._remote(m, remote_cmd, timeout=600)
 
         local_json = Path(out) if out else (local_stage / remote_json)
-        self.transport.scp(self._scp_argv(m, f"{m.user}@{m.host}:{workdir}/{remote_json}", local_json))
+        self.transport.scp(self._scp_argv(m, f"{m.user}@{m.host}:{workdir}/{remote_json}", local_json), env=self._env_for(m))
         payload = json.loads(Path(local_json).read_text(encoding="utf-8-sig"))
         seeds_rows = payload.get("seeds", []) or payload.get("results", [])
         res = {
@@ -353,7 +371,7 @@ class Fleet:
         m = self.machines[machine]
         local = Path(local)
         local.parent.mkdir(parents=True, exist_ok=True)
-        self.transport.scp(self._scp_argv(m, f"{m.user}@{m.host}:{remote_path}", local))
+        self.transport.scp(self._scp_argv(m, f"{m.user}@{m.host}:{remote_path}", local), env=self._env_for(m))
         row = append_ledger(self.ledger, {"machine": machine, "task": task, "artifact": str(local),
                                           "artifact_sha256": sha256_file(local)})
         return row
