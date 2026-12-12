@@ -353,6 +353,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/tools/a2r_assembly_verdict.py` | 追记 2026-12-12：**A2R 装配判定器**（headline 用 CLI 自己的 result；配对逐 seed 差 + bootstrap CI；dwell；三条判据合取）——**Sprint 战役工具，非 E09 战役产物** |
 
 | `duck-rl/logs/decisions-sprint-2026-12-12.tsv` | 追记 2026-12-12：**Sprint 当日决策账**（14 次尝试：假设/改动/前/后/差/测试/裁决/证据；范式沿用 r29/decisions.tsv）——**Sprint 战役产物，非 E09 战役产物** |
+| `duck-rl/docs/sprint-r6-plan-gpt-consult-packet-v2-2026-12-12.md` | 追记 2026-12-12：**R6 整改后执行案 v4（本地冻结版）**——剂量区间 1740≤train_s≤1920、出带边界、钉死调用式、种子带登记、P0/P1/P2 分段与自动门禁——**Sprint 战役产物，非 E09 战役产物** |
+| `experiments/sprint-r6-p0-2026-12-12/**` | 追记 2026-12-12：**Sprint R6 P0 零训练诊断证据包**（freeze/ 冻结件 27 项 + raw/ 4 个正式面板 + diagnostic/ 6 次诊断与 2 次申报输入重放 + results.json + analyze.py 可离线复算与四个负向控制 + MANIFEST.sha256）——**Sprint 战役产物，非 E09 战役产物** |
 
 ### 7.2 修改组（本轮改动既有字节）
 
