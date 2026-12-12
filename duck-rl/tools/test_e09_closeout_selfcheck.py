@@ -118,6 +118,28 @@ class TestCloseoutSelfcheck(unittest.TestCase):
             ok, _ = mod._strict_json(bad)
         self.assertTrue(ok, "the mutated gate still rejects the NaN -- the mutation did not apply")
 
+    def test_the_kb_validate_gate_rejects_a_duplicate_ledger_id(self):
+        """the 2026-12-12 double-write: a duplicated ledger line must fail _kb_validate"""
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for d in ("scripts/kb", "kb/ontology", "kb/data"):
+                (root / d).mkdir(parents=True, exist_ok=True)
+            for name in ("validate.py", "refresh_refs.py"):
+                shutil.copy(sc.ROOT / "scripts/kb" / name, root / "scripts/kb" / name)
+            shutil.copy(sc.ROOT / "kb/ontology/ontology.json", root / "kb/ontology/ontology.json")
+            for f in (sc.ROOT / "kb/data").glob("*.jsonl"):
+                shutil.copy(f, root / "kb/data" / f.name)
+            ok, tail = sc._kb_validate(root / "scripts/kb" / "validate.py")
+            self.assertTrue(ok, f"the clean copy must pass the KB gate: {tail}")
+            p = root / "kb/data/knowledge.jsonl"
+            lines = p.read_text(encoding="utf-8").splitlines()
+            lines.append(lines[0])
+            p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            ok, tail = sc._kb_validate(root / "scripts/kb" / "validate.py")
+            self.assertFalse(ok, "a duplicated ledger id passed the KB gate")
+            self.assertNotIn("errors=0", tail)
+
 
 if __name__ == "__main__":
     unittest.main()

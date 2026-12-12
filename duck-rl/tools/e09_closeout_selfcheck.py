@@ -202,6 +202,23 @@ def _campaign_changed_files():
         return None, None
     return base, set(_git("diff", "--name-only", f"{base}..HEAD").split())
 
+def _kb_validate(script):
+    """Run scripts/kb/validate.py against ITS OWN repo root; return (pass, last output line).
+
+    Section 6 above checks only this campaign's records. The ledger-wide gate is what
+    rejects a duplicate id anywhere in kb/data/*.jsonl (validate.py records "duplicate
+    id" as an error and exits 1). Without this call, a double-written ledger line --
+    both copies of a record in HEAD -- passed every check here, 2026-12-12.
+    """
+    try:
+        r = subprocess.run([sys.executable, str(script)],
+                           cwd=str(Path(script).resolve().parents[2]),
+                           capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
+    lines = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0, (lines[-1] if lines else f"exit {r.returncode}")
+
 
 def main(doc_text=None):
     checks = []
@@ -323,6 +340,11 @@ def main(doc_text=None):
     ids_in_relations = {r["from"] for r in rels} | {r["to"] for r in rels}
     check("every campaign record is wired into the ledger",
           all(i in ids_in_relations for i in e09), str([i for i in e09 if i not in ids_in_relations]))
+    # 6b. the ledger-wide KB gate: no duplicate ids anywhere in kb/data/*.jsonl,
+    # not just among this campaign's records (section 6 cannot see those).
+    validate_py = ROOT / "scripts" / "kb" / "validate.py"
+    kb_ok, kb_tail = _kb_validate(validate_py) if validate_py.exists() else (False, "validate.py missing")
+    check("scripts/kb/validate.py passes (errors=0)", kb_ok, kb_tail)
 
     # 7. the KB index counts against the ledger
     readme = (ROOT / README_REL).read_text(encoding="utf-8")
