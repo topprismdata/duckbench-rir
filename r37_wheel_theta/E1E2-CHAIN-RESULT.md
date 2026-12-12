@@ -75,4 +75,4 @@ eligible **72/99**;冠军 **ckpt-25755648**:result 5.1825 / mean 5.3575 / worst 
 
 ## 10. 结论
 
-链跑干净完成并登记:1:1 达标(0.306%)、select-best/资格门/边界/CLI 四路读数一致。G1/G2 未做(后续阶段);本轮不投 GPT。提交范围:本记录 + CLI 工件 + budget-ledger.jsonl 的 r37_wheel_chain 行。
+链跑干净完成并登记:1:1 达标(0.306%)、select-best/资格门/边界/CLI 四路读数一致。G1/G2 未做(后续阶段);本轮不投 GPT。提交范围:本记录 + CLI 工件(budget-ledger.jsonl 行 345 留工作区——共享运行时日志,归因引擎标 unrecorded 且与他人行同 unit 不可拆,由后续 ledger 提交纳管)。
