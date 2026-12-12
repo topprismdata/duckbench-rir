@@ -84,13 +84,33 @@ eligible **72/99**;冠军 **ckpt-25755648**:result 5.1825 / mean 5.3575 / worst 
   - 配对 Δ(候选−参照,32 全配对,DNF=15 s):**Δ̄ = −0.1169 s**;paired-t 95% CI **[−0.2010, −0.0327]**(upper < 0 ✓);bootstrap 95% CI [−0.2044, −0.0481](10k,seed 20261212);快于参照 **27/32**、慢 4/32。
   - 判据:Δ̄ ≤ −0.084 s ✓(−0.1169);95% CI upper < 0 ✓(−0.0327)→ **G2 PASS**。
   - best-16 单报:**5.2112 vs 5.2812 → −0.0700 s**。
-- **§6.5 稳健资格门冠军并列登记**(ckpt-25755648,TS 池选出;S 池一次性评,不据 S 选参照):run 20261212-121710-61e84a · best-16-of-32 **5.1787** / 32-32 / worst **7.96(seed 28)**;配对 Δ̄ = **+0.0281 s**(CI [−0.2200, +0.1638],含 0)→ **未过 G2**;best-16 单报 −0.1025 s。
+- **§6.5 稳健资格门冠军并列登记**(ckpt-25755648,TS 池选出;S 池一次性评,不据 S 选参照):run 20261212-121710-61e84a · best-16-of-32 **5.1787** / 32-32 / worst **7.96(seed 28)**;配对 Δ̄ = **+0.0281 s**(paired-t 95% CI **[−0.1637, +0.2200]**,含 0;bootstrap [−0.1306, +0.2325])→ **未过 G2**;best-16 单报 −0.1025 s。
   - **选择偏置实证**:该 ckpt 在 TS dev 池看似 −0.137 s,冻结门池全 32 配对 Δ̄ 实为 **+0.028 s(更慢)**、尾部更差(7.96 vs 参照 7.12)。§6.5 资格门冠军**不可**替代 G2 主候选。
-- **E0 匹配步数参照:盘上不可复算(欠账)**——E0 run 目录 `duck-rl/home/runs/r37_wheel_e0/` 已删除,仅余 E0-ACCEPTANCE.md 聚合读数(E0 终点 75005952 = 5.36 s、16/16、TS best-8-of-16 口径);其 policy 与 S 池 per-seed 数据随目录消失 → 双参照并报的第二腿欠账;G3(H/F) 的「E0 匹配步数配对参照」同样受阻,需裁决(换参照 or 重建 E0)。
+- **E0 匹配步数参照:「不可复算」判错、「非同代码对照」也判错,两处已更正**——原始 E0 完好存在于**另一克隆**(`/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/r37_wheel_e0`:301 ckpt、`ckpt-75005952`、86 条 ts_eval、status=stopped/exit 0),其 TS 100-115 在本克隆复现 **5.36 / 16-16**(与 E0 自有 ts_eval 行逐位一致)。两次 run 的 `kit_files.json` **运行时**源码 sha256 显示共有 66 文件中 **63 个逐位相同、3 个不同**(`duck_rl/env.py` `0530cd4e→dfb93e35`、`lab/learn.py` `553dbb09→c9ca0382`、`train.py` `549b412d→78bb2bf9`;另 55 个 `tools/*` 只在链的 manifest 登记,属新增非漂移)。**逐条 diff 证明这三处对 baseline 路径惰性**(E0 运行期字节可从 git 历史恢复:env.py @`b802e37ffc`、learn.py @`c7dffa9db6`、train.py @`df0bf80236`):env.py 仅加默认 `None` 的只读 substep 钩子;learn.py 仅加 `ckpt_from_start` 形参(baseline `bool([])=False` 同路径);train.py 仅把 `curriculum=[]`/`final_curriculum=not[]=True`/`steps=None` 接进去(= 原硬编码值)。**在当前克隆重建 E0 后,两条 ts_eval 曲线在共同的 35 个步数上逐位相同(result/finished/mean/worst 全等,max|Δ|=0.0),select-best 同为 ckpt-51257344 读数 5.2525** ⇒ **原始 E0 是有效对照**,不是只能作旁证;重建的价值是同配方 provenance 复现 + F 池判决前的加强复核(见 §8d)。证据:`r37_wheel_theta/evidence/runtime_drift_audit.json`。
 - **旧规则 select-best ckpt-41500672 并列登记**(TS 池选出的 kit select-best / 导出件):run 20261212-122035-2bcf8e · best-16-of-32 **5.1113** / 32-32 / worst 6.66(seed 14);配对 Δ̄ = **−0.1231 s**(CI [−0.1983, −0.0480],快 26/32)。
   - 归属闭环:官方导出目录(`duck-rl/submissions/r37_wheel_chain/`)与 ckpt-41500672.pt 独立 `to_mlp` 转换两条路径的 per-seed 数组**逐一相同**(run 122035-2bcf8e / 122038-e68f65,pin 均 mv_77d03d9cbfbc = sha256(policy.mlp.bin)[:12])。
 - **§6.5 新旧规则同池对照**(同一 S 统计):新规则冠军 − 旧规则 = Δ̄ **+0.1513 s**(CI [−0.0407, +0.3432];新规则仅快 11/32)、best-16 差 **+0.0675**、尾部 7.96 vs 6.66 **更差** → **E0 的「7.5 ms result 代价换尾部稳定性」在本对未复现**(新规则三统计全劣);G2 判定仍锚定预注册主候选,并列登记不作候选改选(禁见 S 结果后选参照/选候选)。
 - 工件:`cli-eval-20261212-121546-8fa75b-baseline-s8-39.json` · `cli-eval-20261212-121652-722c4f-g2endpoint-s8-39.json` · `cli-eval-20261212-121710-61e84a-gatewinner-s8-39.json` · `cli-eval-20261212-122035-2bcf8e-selectbest-s8-39.json`。
+
+## 8d. E0 重建(同配方、同代码)+ G3 泛化腿(2026-12-12 追记)
+
+**重建 run**:`r37_wheel_e0_rebuild`(config `configs/wheel/baseline.py` 无 curriculum ⇒ 默认路径;seed 741;init `submissions/r17_w741/ckpt.pt`;recipe sha256 `c433ff2231dc264a`;watcher 在首个 ≥75M 且体积稳定的 ckpt 处 kill)· started 12:25:20Z · ended 13:48:22Z · exit 0 · charged 4981.9 s · steps 75,153,408 · ckpt 300 个 · ts_eval 99 行 · learner mlx / fallback null · stopped=sigterm(watcher kill,契约预期)· ledger 行 `71819-1797078320887`。
+**有效性门**:mlx_fallback null ✓ · stopped_by=sigterm 且 ckpt 达 ≥75M ✓ · **TS 曲线逐位复现原始 E0** ✓(见下)· train_s 记为 null(kit 在 watcher kill 下未回填 summary;以 charged 秒 + 步数 + ckpt 网格一致性代替,登记为已知缺口)。
+
+**曲线逐位复现**(`evidence/runtime_drift_audit.py`,读本仓内证据文件):重建与原始 E0 的 `ts_eval.jsonl` 在**共同的 35 个步数**上 result/finished/mean/worst **四项全等**(max|Δresult| = 0.0);select-best 同为 `ckpt-51257344`、读数同为 **5.2525**(15/16, mean 6.0975, worst 15.0);重建另产出与链终点**同步数**的 `ckpt-75005952`(字节不同:训练态序列化含非确定性元数据,曲线才是行为判据)。
+
+**G3 三腿(参照 = 重建 E0 的匹配步数件 `ckpt-75005952`,同代码)**:
+
+| 腿 | 池 | n | Δ̄ | paired-t 95% CI | bootstrap 95% CI | 更快 | DNF | 方向门 |
+|---|---|---|---|---|---|---|---|---|
+| 第二腿 | 8-39 | 32 | −0.06875 | [−0.1238, −0.0137] | [−0.1200, −0.0175] | 24/32 | 无 | 并报(未达 0.084 s 实质门槛) |
+| G3-H | 128-191 | 64 | **−0.35938** | [−0.7681, +0.0494] | [−0.8144, −0.0456] | 47/64 | 参照 DNF@130(贡献 −0.1528;剔除后 −0.2098) | **PASS** |
+| G3-F | 256-319 | 64 | **+0.24625** | [−0.2783, +0.7708] | [−0.2400, +0.7887] | 40/64 | 候选 DNF@287,@309;参照 DNF@262(剔除后 +0.3813) | **FAIL** |
+
+同一参照换成**原始 E0** 时三条腿的数字**完全相同**(逐 seed 一致)⇒ 两个 E0 在评分口径上等价,§8c 的「非同代码对照」判断不成立。
+TS 末测(回归检查,非独立泛化):E2 终点 5.3575 / 15-16(mean 6.3013,worst 15.0)vs E0 终点 5.36 / 16-16(mean 5.4975,worst 5.92)——名义快 0.0025 s,均值差 0.80 s、尾部多 1 个 DNF,与 F 池同向。
+工件:`r37_wheel_theta/g3-panels/`(每腿两份原始 panel + `paired_stats.json`;判据常数与脚本摘要由 `g3_stats.py` 从 `P0-FREEZE.md` 读入并记录文件摘要)· `r37_wheel_theta/evidence/`(三份 kit_files manifest + 两条 ts_eval 曲线 + `runtime_drift_audit.json`)。
+**未收口**:本轮按 `kb/SOP-round-close-gpt-2026-12-12.md` §1 需一轮 GPT 讨论,尚未发起 ⇒ 记 `GPT_ROUND_UNAVAILABLE` 欠账(见 `kb/K75` 与 `kb/PLAN.md` 轮次台账)。
 
 ## 9. 观察(非失败)
 

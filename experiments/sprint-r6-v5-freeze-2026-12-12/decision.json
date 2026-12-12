@@ -1,0 +1,96 @@
+{
+  "decision_id": "D-SPRINT-R6-V5-FREEZE",
+  "created_at": "2026-12-12T08:05:00Z",
+  "decision": {
+    "action": "FREEZE",
+    "reason": "user approved the recommended v5 revision of the R6 plan (local freeze, no GPT review)",
+    "scope": "Sprint R6 plan v5 only; P1/P2 training, confirmation and submission remain unauthorized"
+  },
+  "supersedes": {
+    "plan_version": "v4",
+    "file": "duck-rl/docs/sprint-r6-plan-gpt-consult-packet-v2-2026-12-12.md",
+    "sha256": "4bfcb6873310432d26c905b012c6edad5b4c24d8e28d5a86a73f9c5b24471d94",
+    "bytes_untouched": true,
+    "note": "v4 stays as the historical frozen package (experiments/sprint-r6-p0-2026-12-12/freeze/); the live plan now points at v5"
+  },
+  "changes": [
+    {
+      "id": "V5-1",
+      "what": "G09 selection rule: drop --ts-select last; restore DG-1's pre-registered baseline TS_EVAL (select=\"best\", band 100-115). Gate rewritten: selection only via the pre-registered TS band and the baseline's mechanical best-by-TS; forbidden: selecting on 8-39 or 2002-2385, or re-selecting after seeing the assembly result.",
+      "because": "the CLI flag overrides the config (train.py:2324-2326), so v4's invocation added a second variable relative to the pre-registration - the same defect class that voided the 11:0x arm's LR_FIXED change",
+      "cost": "the export is a best-by-TS checkpoint (same rule r48 itself used) instead of the last weights; no stronger 'last weights' guarantee",
+      "band_leak_check": "100-115 is disjoint from 8-39 and from 2002-2385 (0 seeds each)"
+    },
+    {
+      "id": "V5-2",
+      "what": "config docstring: remove the refuted '~38 ms instance-switch cost' and 'variant C PAYS the 38 ms' sentences; record that P0 retracted the attribution (historical arms ran different weights)",
+      "because": "P0 measured C-B = 0 ms with matched weights on 32-63 and 1264-1295; the 38 ms is a weight difference (+38.773 ms)",
+      "cost": "config bytes change (762009b2 -> 47b89521); behaviour is provably unchanged (behavior-parity.txt: AST identical without the docstring, code after the docstring line-identical)",
+      "sha256_old": "762009b2e9b4bef55f33e2a249f64fefd27d29bef74d766282a99a63f95e42e5",
+      "sha256_new": "47b895212c407e671808722f41326c17d69f61c3a81bf9f627393fd36e7dab76"
+    },
+    {
+      "id": "V5-3",
+      "what": "training host named concretely: 192.168.31.191 (the ssh-config WSL training server, User ghb, key id_ed25519_191); Windows hosts excluded as training hosts",
+      "because": "'ghb-dell' is neither an ssh alias nor a fleet name (ssh falls back to DNS 198.18.3.109 and is refused); the kit's uv project declares only darwin/arm64 and linux, so win187/dell58 cannot run train.py",
+      "cost": "G05/G06 remain BLOCKED - that host is currently ping-down / ssh-closed"
+    },
+    {
+      "id": "V5-4",
+      "what": "G07 discloses that the TS selection band is not fresh: all 16 seeds of 100-115 lie inside the historical evaluation pool 72-871 (16/16 already read)",
+      "because": "a reader must not take 'the three bands are disjoint' as 'the selection band is clean'",
+      "cost": "the in-loop selection carries a mild optimism bias; it never enters a reported number because the measurement bands are disjoint from it"
+    },
+    {
+      "id": "V5-5",
+      "what": "section 2.3 rationale: the same-structure control isolates the TRAINING effect; the multi-phase competition value is downgraded to an unproven hypothesis",
+      "because": "P0 measured same-weight split C-B = 0 ms",
+      "cost": "the same-structure control stays mandatory (A2R binds a different trained move to the finish node)"
+    },
+    {
+      "id": "V5-6",
+      "what": "new section 1.8 records the P0 closeout: the 38 ms attribution is retracted, Z0-0a is REPRODUCTION_FAILED, the five-point scan was not executed, G-Z0-3 was not evaluated, P3 stays HOLD",
+      "because": "the plan must state what the executed branch actually did",
+      "cost": "none"
+    }
+  ],
+  "unchanged": {
+    "dose_band": "1740<=train_s<=1920 (inclusive); primary clock train_s; charged is ledger-only; mlx failures == 0; out-of-band if startup overhead + reserve > 60 s",
+    "seed_bands": "TS 100-115 / comparison 8-39 / confirmation 2002-2385 SEALED / second band 1264-1295",
+    "gates_unchanged": ["G01", "G03", "G04", "G08", "G10"],
+    "training_gate": "P1 still requires 10/10 admission PASS before any training; no training started",
+    "confirmation_band": "2002-2385 untouched; the whole R6 plan excludes a 384-seed confirmation run"
+  },
+  "p0_outcome": {
+    "gate": "REPRODUCTION_FAILED",
+    "attribution": "INVALID_CONTROL: the historical pair differed in weights (old B = DG-11R mv_1eb43cdeffba, old C = r48 mv_309871ec9f73)",
+    "matched_c_minus_b_ms": 0.0,
+    "weight_only_gap_ms": 38.773,
+    "bands": ["32-63", "1264-1295"],
+    "z0_4_scan_executed": false,
+    "g_z0_3_evaluated": false,
+    "p3": "HOLD",
+    "evidence": "experiments/sprint-r6-p0-2026-12-12/RESULTS.md"
+  },
+  "admission_status_at_freeze": {
+    "pass": 7,
+    "blocked": ["G05", "G06"],
+    "conflict": [],
+    "resolved_by_v5": ["G09 (was CONFLICT in v4: the --ts-select last contradiction is removed by V5-1)"],
+    "training_started": false,
+    "record": "experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md"
+  },
+  "freeze_package": {
+    "dir": "experiments/sprint-r6-v5-freeze-2026-12-12",
+    "manifest": "MANIFEST.sha256",
+    "members": ["plan.md", "verdict-v1.md", "dg1_a2r_hinge.py", "sn_chain_hinge.py", "duckbench-kit.json",
+                "seed-bands.tsv", "inputs.sha256", "cli.sha256", "behavior-parity.txt", "decision.json"]
+  },
+  "evidence_refs": [
+    "kb/K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md",
+    "kb/K72-sprint-dg11r-official-receipt-and-local-official-conversion-2026-12-12.md",
+    "experiments/sprint-r6-p0-2026-12-12/RESULTS.md",
+    "experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md",
+    "docs/decisions/2026-12-11-sprint-post-A3-gates.md"
+  ]
+}

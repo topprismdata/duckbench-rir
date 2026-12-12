@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 662 · relations: 561 · types: 34
+Entities: 694 · relations: 614 · types: 34
 
 ## Claims and their evidence
 
@@ -302,6 +302,20 @@ Entities: 662 · relations: 561 · types: 34
 - **CLM:sprint:winner-has-no-flight-phase** — @bonuck 末段 1.16s 内 feet_on_ground 恒为 1–2（每脚占空比≈0.65、腾空 0%）⇒ 2.171s 靠走不靠跑 *(MEASURED)*
   - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
 - **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
+- **CLM:wheel:r37:e0-second-leg-report-only** — 双参照第二腿（对 E0 匹配步数参照）方向正确但未达 0.084 s 门槛 ⇒ 只并报 *(EXPLORATORY)*
+  - ← EV:wheel:r37:e0-second-leg-s839 (EvaluationRun: wheel r37 dual-reference second leg (E2 vs E0 matched-step reference, seeds 8-39))
+  - ← ART:wheel-r37-g3-panels (EvidenceArtifact: raw evidence: the H-pool candidate panel (the full panel set is under r37_wheel_theta/g3-panels/))
+  - ← OBS:wheel:r37:runtime-source-drift (Observation: E0 与链的运行时源码三文件字节不同但对 baseline 路径惰性；重建逐位复现原始 E0 曲线 ⇒ 原始 E0 是有效对照)
+- **CLM:wheel:r37:g2-pass** — r37 链终点 ckpt-75005952 在冻结门（8-39）过 G2 *(STRONG)*
+  - ← EV:wheel:r37:g2-s839 (EvaluationRun: wheel r37 G2 frozen gate panel (candidate ckpt-75005952 vs bg_212, seeds 8-39))
+  - ← OBS:wheel:r37:ts-pool-winner-reversed (Observation: TS 开发池选出的资格门冠军在冻结门池反向（+0.0281 s，更慢且尾部更差）)
+  - ← ART:wheel-r37-g3-paired-stats-2026-12-12.json (EvidenceArtifact: raw evidence: paired statistics of all wheel r37 legs, recomputed from the CLI panels)
+- **CLM:wheel:r37:g3-f-direction-fail** — G3 F 池（256-319）对 E0 匹配步数参照方向门失败：链在 F 池更慢 *(STRONG)*
+  - ← EV:wheel:r37:g3-f256-319 (EvaluationRun: wheel r37 G3 F pool leg (E2 vs E0 matched-step reference, seeds 256-319))
+  - ← ART:wheel-r37-g3-paired-stats-2026-12-12.json (EvidenceArtifact: raw evidence: paired statistics of all wheel r37 legs, recomputed from the CLI panels)
+- **CLM:wheel:r37:g3-h-direction-pass** — G3 H 池（128-191，对 E0 匹配步数参照）方向门通过；t-CI 含 0 与 bootstrap 不含 0 并列披露 *(STRONG)*
+  - ← EV:wheel:r37:g3-h128-191 (EvaluationRun: wheel r37 G3 H pool leg (E2 vs E0 matched-step reference, seeds 128-191))
+  - ← ART:wheel-r37-g3-paired-stats-2026-12-12.json (EvidenceArtifact: raw evidence: paired statistics of all wheel r37 legs, recomputed from the CLI panels)
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
@@ -351,19 +365,19 @@ Entities: 662 · relations: 561 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 119
+- Claim: 123
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 26
-- Counterexample: 17
-- Decision: 26
+- Counterexample: 18
+- Decision: 30
 - Environment: 2
 - EvaluationProtocol: 9
-- EvaluationRun: 39
-- EvidenceArtifact: 80
+- EvaluationRun: 43
+- EvidenceArtifact: 88
 - Exclusion: 5
-- Experiment: 29
+- Experiment: 30
 - HostContract: 2
 - Hypothesis: 27
 - LeaderboardSnapshot: 17
@@ -373,13 +387,13 @@ Entities: 662 · relations: 561 · types: 34
 - LearningResource: 12
 - LiteratureSource: 36
 - MetricDefinition: 6
-- MetricResult: 38
-- Observation: 89
+- MetricResult: 42
+- Observation: 91
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
-- Scope: 15
+- Scope: 16
 - SeedSet: 6
 - Task: 12
-- TrainingRun: 15
+- TrainingRun: 18
 - TransferAssessment: 2

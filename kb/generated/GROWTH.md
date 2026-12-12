@@ -1,55 +1,103 @@
 # Growth dashboard (generated)
 
-entities=154 relations=121 tasks=6 claims=18 hypotheses=7
+entities=694 relations=614 tasks=12 claims=123 hypotheses=27
 
 ## Evidence distribution
 
-- REPLICATED: 6
-- EXPLORATORY: 5
-- STRONG: 3
-- FALSIFIED: 2
-- ANECDOTAL: 2
+- EXPLORATORY: 24
+- REPLICATED: 23
+- MEASURED: 21
+- STRONG: 17
+- SUPPORTED: 11
+- ANECDOTAL: 6
+- FALSIFIED: 5
+- INSUFFICIENT: 4
+- PRIMARY_SOURCE: 3
+- SUPPORTED_LOCAL: 2
+- UNKNOWN: 1
+- INTERPRETED: 1
+- VERIFIED: 1
+- OFFICIAL_RECEIPT: 1
+- CROSS_MODEL_CHALLENGED: 1
+- MIXED: 1
+- WEAK: 1
 
 ## Hypothesis status
 
-- FALSIFIED: 3
+- FALSIFIED: 5
+- OPEN: 5
+- PROPOSED: 5
+- TESTABLE: 4
 - PARTIAL: 2
+- INCONCLUSIVE: 2
 - SUPPORTED: 1
 - REFUTED: 1
+- OPEN — 不是新杠杆，而是 K21 的复测（其失效条件『换更强 base 策略后再组合』已满足：base 2.2633 vs 当时 2.41）与 K06 的失效条件（handoff-bank 训练打通）；K58 §2.3② 要求另立 spec + 另批预算；K59 §6.2 奖励错配已非硬门但 H-R2 仍 UNRESOLVED；待 GPT R3 的 Q2 裁决: 1
+- TESTING: 1
 
 ## Coverage per task
 
-- TASK:duckbench:hurdles:v4: claims 4, hypotheses 0
-- TASK:duckbench:saucer:v1: claims 1, hypotheses 1
-- TASK:duckbench:sprint:v6: claims 9, hypotheses 1
-- TASK:duckbench:steps:v4: claims 1, hypotheses 0
+- TASK:duckbench:cliff:v1: claims 2, hypotheses 0
+- TASK:duckbench:egg-run:v1: claims 1, hypotheses 0
+- TASK:duckbench:hurdles:v4: claims 5, hypotheses 0
+- TASK:duckbench:mamas-brood:v2: claims 1, hypotheses 0
+- TASK:duckbench:saucer:v1: claims 7, hypotheses 1
+- TASK:duckbench:seesaw-race:v1: claims 1, hypotheses 0
+- TASK:duckbench:sprint:v6: claims 52, hypotheses 6
+- TASK:duckbench:steps:v4: claims 13, hypotheses 1
+- TASK:duckbench:sumo:v3: claims 1, hypotheses 0
 - TASK:duckbench:turntable:v1: claims 1, hypotheses 1
-- TASK:duckbench:wheel:v2: claims 2, hypotheses 1
+- TASK:duckbench:wheel:v2: claims 12, hypotheses 1
+- TASK:duckbench:wobbly-raft:v5: claims 1, hypotheses 0
 
 ## Exclusions (reopen condition)
 
 - EXC:sprint:lr3e-4: 换 KL/critic 配置后
 - EXC:saucer:reward-weights: 改机制（角动量/接触）
 - EXC:multinode: 有状态分布训练支持
+- EXC:e09:launch-timing:timing-grid: a new spec version with a new episode budget and a fresh review; a smaller, earlier or differently-phased intervention, or a different lever (e.g. the first-metre reward), may be tested under a new frozen grid
+- EXC:sprint:eval-noise: 官方评估器暴露噪声参数，或规则允许策略带 std 提交
 
 ## Decision evidence use
 
-- DEPENDS_ON: 4 edges
+- EVALUATED_ON: 11 edges
+- DEPENDS_ON: 9 edges
+- SUPPORTS: 6 edges
+- DERIVES_FROM: 4 edges
+- REVISES: 3 edges
+- BOUND_TO: 2 edges
+- SUPERSEDES: 2 edges
 
 ## Orphan claims (no SUPPORTS/REFUTES)
 
 - CLM:K17:01
 - CLM:K21:01
 - CLM:S3:04
+- CLM:STACK:04
+- CLM:STACK:05
+- CLM:K26:perf
+- CLM:K26:methodology
+- CLM:K33:01
+- CLM:K33:02
+- CLM:K35:01
+- CLM:sprint:sn1:generalization
+- CLM:wheel:wn1:leaderboard
+- CLM:raft:hard:official
+- CLM:raft:hard:competitiveness
+- CLM:wheel:w50:no-improve
+- CLM:sprint:fwd-clip-binds
+- CLM:sumo:m1-local-vs-baseline
+- CLM:framework:protocol-vs-instance
+- CLM:sprint:archive-late-ceiling
 
 ## Growth metrics (v0.2, DB-KG-04 honest denominators)
 
-- M01a_task_registration: 6/6 tasks have ≥1 claim or hypothesis (registration, not knowledge coverage)
+- M01a_task_registration: 12/12 tasks have ≥1 claim or hypothesis (registration, not knowledge coverage)
 - M01b_target_knowledge_coverage: NO_TARGET_LIST — 未定义每任务目标知识点，无法计算真正覆盖率
 - M02_competency_attainment: 3/3 competencies passed by a CAS whose spec matches
-- M03_evidence_distribution: {'REPLICATED': 6, 'STRONG': 3, 'FALSIFIED': 2, 'ANECDOTAL': 2, 'EXPLORATORY': 5}
-- M04_hypothesis_cycle: 40 min (n=5)
-- M05_hypothesis_throughput: 5 closed in session SES:2026-11-28 (window 20:00Z→06:00Z)
-- M06_experiment: registered 10/11; protocol-valid 9/11; repeated 1/11
+- M03_evidence_distribution: {'REPLICATED': 23, 'STRONG': 17, 'FALSIFIED': 5, 'ANECDOTAL': 6, 'EXPLORATORY': 24, 'SUPPORTED': 11, 'UNKNOWN': 1, 'MEASURED': 21, 'INTERPRETED': 1, 'SUPPORTED_LOCAL': 2, 'VERIFIED': 1, 'OFFICIAL_RECEIPT': 1, 'CROSS_MODEL_CHALLENGED': 1, 'PRIMARY_SOURCE': 3, 'MIXED': 1, 'INSUFFICIENT': 4, 'WEAK': 1}
+- M04_hypothesis_cycle: 42 min (n=8)
+- M05_hypothesis_throughput: 8 closed in session SES:2026-11-28 (window 20:00Z→06:00Z)
+- M06_experiment: registered 23/30; protocol-valid 12/30; repeated 1/43
 - M07_transfer: METHOD: 1/1 positive; POLICY: 0/1 positive
-- M08_decision_evidence: 1/2 decisions cite in-scope, non-retracted, pre-decision evidence
+- M08_decision_evidence: 5/30 decisions cite in-scope, non-retracted, pre-decision evidence

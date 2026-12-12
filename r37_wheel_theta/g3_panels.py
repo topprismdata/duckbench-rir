@@ -117,18 +117,82 @@ def best_k(values: dict, k: int) -> float:
     return sum(sorted(values.values())[:k]) / k
 
 
+def _betacf(a: float, b: float, x: float) -> float:
+    maxit, eps, fpmin = 300, 3e-16, 1e-300
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c, d = 1.0, 1.0 - qab * x / qap
+    if abs(d) < fpmin:
+        d = fpmin
+    d = 1.0 / d
+    h = d
+    for m in range(1, maxit + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        de = d * c
+        h *= de
+        if abs(de - 1.0) < eps:
+            break
+    return h
+
+
+def betai(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    lbeta = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return math.exp(lbeta + a * math.log(x) + b * math.log(1.0 - x)) * _betacf(a, b, x) / a
+    return 1.0 - math.exp(lbeta + b * math.log(1.0 - x) + a * math.log(x)) * _betacf(b, a, 1.0 - x) / b
+
+
+def t_cdf(t: float, df: int) -> float:
+    x = df / (df + t * t)
+    p = 0.5 * betai(df / 2.0, 0.5, x)
+    return 1.0 - p if t > 0 else p
+
+
+def t_ppf(p: float, df: int) -> float:
+    """Exact Student-t quantile by bisection (no scipy dependency)."""
+    lo, hi = -200.0, 200.0
+    for _ in range(200):
+        mid = (lo + hi) / 2.0
+        if t_cdf(mid, df) < p:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
+
+
 def paired(cand: dict, base: dict, bootstrap_seed: int = 20261212, draws: int = 10000) -> dict:
     seeds = sorted(set(cand) & set(base))
     deltas = [cand[s] - base[s] for s in seeds]
     n = len(deltas)
     mean = st.mean(deltas)
     se = st.stdev(deltas) / math.sqrt(n)
-    tcrit = 2.02 if n > 30 else 2.04
+    tcrit = t_ppf(0.975, n - 1)
     rnd = random.Random(bootstrap_seed)
     boots = sorted(sum(deltas[rnd.randrange(n)] for _ in range(n)) / n for _ in range(draws))
     return {
         "n": n,
         "mean_delta": mean,
+        "t_crit": tcrit,
         "t95ci": (mean - tcrit * se, mean + tcrit * se),
         "boot95ci": (boots[int(0.025 * draws)], boots[int(0.975 * draws) - 1]),
         "cand_faster": sum(1 for d in deltas if d < 0),
@@ -169,6 +233,8 @@ def main() -> int:
     ap.add_argument("--pools", default="S", help="comma list of pools: S,H,F,TS")
     ap.add_argument("--ref-ckpt", type=Path, help="reference checkpoint .pt (E0 matched steps)")
     ap.add_argument("--ref-label", default="E0 matched-steps")
+    ap.add_argument("--ref-kind", choices=["baseline", "e0"], default="e0",
+                    help="baseline = the frozen G2 reference (bg_212); e0 = the E0 matched-steps reference (report only)")
     ap.add_argument("--out-dir", type=Path, help="where to write the panel JSONs")
     args = ap.parse_args()
 
@@ -210,9 +276,12 @@ def main() -> int:
         stats["best_k_delta"] = arm_map[cand_name]["best_k_mean"] - arm_map[ref_name]["best_k_mean"]
         print(f"\n[{pool}] {cand_name} vs {ref_name}")
         print(json.dumps(stats, indent=2, default=str))
-        if pool == "S":
+        if pool == "S" and args.ref_kind == "baseline":
             verdict = "PASS" if (stats["mean_delta"] <= -THRESHOLD_S and stats["t95ci"][1] < 0) else "FAIL"
             print(f"  G2 gate (Δ̄ ≤ -{THRESHOLD_S} s and 95% CI upper < 0): {verdict}")
+        elif pool == "S":
+            print("  S leg against the E0 matched-steps reference: REPORT ONLY "
+                  "(the frozen G2 gate is the bg_212 baseline leg; the E0 leg is reported, not gated)")
         else:
             verdict = "PASS" if stats["mean_delta"] < 0 else "FAIL"
             print(f"  {pool} direction gate (Δ̄ < 0): {verdict}  [DNF disclosure: candidate {cand_dnf or 'none'} | reference {ref_dnf or 'none'}]")

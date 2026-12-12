@@ -1,0 +1,74 @@
+{
+  "q1_which_runtime_files_differ": {
+    "e0_manifest_keys": 66,
+    "chain_manifest_keys": 121,
+    "shared_files": 66,
+    "content_differing": [
+      "duck_rl/env.py",
+      "lab/learn.py",
+      "train.py"
+    ],
+    "identical_shared": 63,
+    "chain_only_keys": 55,
+    "e0_only_keys": 0,
+    "note": "a file listed by only one manifest was added after E0 ran; that is not a runtime drift of a shared file"
+  },
+  "q2_is_the_drift_behavioural": {
+    "duck_rl/env.py": {
+      "e0_runtime_sha256": "0530cd4e7bb128b40b184553a4f44c82ac18e31959dd7786fb7c011181ea1f1d",
+      "e0_runtime_sha256_matches_manifest": true,
+      "e0_runtime_recovered_from_commit": "b802e37ffc",
+      "git_path": "duck-rl/duck_rl/env.py",
+      "changed_lines": 6,
+      "diff": "--- e0-runtime:duck_rl/env.py\n+++ chain-runtime:duck_rl/env.py\n@@ -375,2 +375,6 @@\n             self._fused = solo_tick(self)\n+        # per-substep observer for replay instrumentation (tools/m0_replay.py): called as\n+        # hook(model, data) after each mujoco.mj_step of the stock loop in _step1; None = stock\n+        # behavior. The fused kernel hides substeps, so replay_one refuses observers on fused envs.\n+        self._substep_hook = None\n         # the Challenge's runtime mechanics (duck_rl/movers.py; None: the old code path) and program mode (module doc)\n@@ -773,2 +777,4 @@\n                 mujoco.mj_step(m, dd)\n+                if self._substep_hook is not None:\n+                    self._substep_hook(m, dd)  # read-only contract: the observer must not mutate state\n                 if check_out and self.t_out is None and dd.ncon and _floor_touch(dd.contact.geom, dd.ncon, self.floor, self.duck_mask):"
+    },
+    "lab/learn.py": {
+      "e0_runtime_sha256": "553dbb097a5239df747e36c525b4700233a8bf2f44825fb9963485ea1279be1d",
+      "e0_runtime_sha256_matches_manifest": true,
+      "e0_runtime_recovered_from_commit": "c7dffa9db6",
+      "git_path": "duck-rl/lab/learn.py",
+      "changed_lines": 11,
+      "diff": "--- e0-runtime:lab/learn.py\n+++ chain-runtime:lab/learn.py\n@@ -377,3 +377,4 @@\n           final_curriculum=False, rollout_steps=64, gamma=0.99, lam=0.95, value_clip=0.2, critic_epochs=None,\n-          std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0) -> dict:\n+          std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0,\n+          ckpt_from_start=False) -> dict:\n     \"\"\"`env` = \"fast\" (numba env, default) | \"ref\" (lab/duck.py DuckEnv; bit-identical, slower). `learner` = \"cpu\"\n@@ -383,3 +384,4 @@\n     copy is one batch behind the collected steps; checkpoints never change the training itself), taken only once the\n-    weights have trained in the final CURRICULUM stage; with `probe` (the move's primary probe) each is scored and the\n+    weights have trained in the final CURRICULUM stage (`ckpt_from_start`: from the first checkpoint on instead); with\n+    `probe` (the move's primary probe) each is scored and the\n     round ships the best one (lab/probestop.py); `stop_on_probe` = stop after 2 consecutive passes; `probe_pool` = a\n@@ -424,3 +426,4 @@\n     final_from = 0 if final_curriculum or last_start == 0 else None  # trained steps from which the weights have seen\n-    #                                                                   final-stage batches (checkpoints start there)\n+    #                                                                   final-stage batches (checkpoints start there;\n+    #                                                                   ckpt_from_start: from the first checkpoint on)\n \n@@ -603,3 +606,3 @@\n             if ckpt_every_steps and trained >= next_ckpt:\n-                if final_from is not None and trained >= final_from:\n+                if ckpt_from_start or (final_from is not None and trained >= final_from):\n                     rec[\"ckpt\"], rec[\"ckpt_pass\"] = trained, checkpoint(trained, n_trained)"
+    },
+    "train.py": {
+      "e0_runtime_sha256": "549b412db8f977cf25cfbe41020160e0501282bba2524be8461766e9973c4b0d",
+      "e0_runtime_sha256_matches_manifest": true,
+      "e0_runtime_recovered_from_commit": "df0bf80236",
+      "git_path": "duck-rl/train.py",
+      "changed_lines": 6,
+      "diff": "--- e0-runtime:train.py\n+++ chain-runtime:train.py\n@@ -2293,3 +2293,4 @@\n     move = ChallengeMove(env_cfg, path=cfg_path, slug=f\"{challenge}-{a.label}\", warm_start=warm, lo=z, hi=z, eval_cmd=z,\n-                    episode_s=episode_s, terminations={}, terms={n: \"bonus\" for n in names}, curriculum=[],\n+                    episode_s=episode_s, terminations={}, terms={n: \"bonus\" for n in names},\n+                    curriculum=getattr(cfg_mod, \"CURRICULUM\", []),\n                     reward_terms=reward_fn(cfg_mod, params, names))\n@@ -2462,4 +2463,5 @@\n         summary = L.train(move, out, minutes=minutes, workers=a.workers, per_worker=a.per_worker, seed=a.seed,\n-                          init_from=a.init, init_critic=init_critic, final_curriculum=True, learner=a.learner,\n+                          init_from=a.init, init_critic=init_critic, final_curriculum=not move.curriculum, learner=a.learner,\n                           overlap=a.learner == \"mlx\", ckpt_every_steps=a.ckpt_every, probe=None, log_fn=log_fn,\n+                          steps=getattr(cfg_mod, \"CHAIN_STEPS\", None), ckpt_from_start=bool(move.curriculum),\n                           init_std=k[\"INIT_STD\"], lr=k[\"LR\"], lr_fixed=k[\"LR_FIXED\"], warmup_iters=k[\"WARMUP_ITERS\"],"
+    }
+  },
+  "q3_does_the_rebuild_reproduce_the_curve": {
+    "e0_ts_rows": 86,
+    "rebuild_ts_rows": 94,
+    "common_steps": 33,
+    "identical_readings": 33,
+    "differing_readings": [],
+    "max_abs_delta_result": 0.0,
+    "verdict": "the rebuild reproduces the original E0's training curve step for step",
+    "note": "the rebuild was still running at snapshot time; this is the prefix it had reached"
+  },
+  "inputs": {
+    "e0_manifest": {
+      "path": "r37_wheel_theta/evidence/kit-files/e0_original_run_kit_files.json",
+      "sha256": "07e00caa6decc7240e73d57cb9f2573aba16d9f8e8c6480cf022740aec198063"
+    },
+    "chain_manifest": {
+      "path": "r37_wheel_theta/evidence/kit-files/chain_run_kit_files.json",
+      "sha256": "9959df9ffa0991eb3ad28b192ba27e4dce0b6b1d27bc23a4642679e376d68a9a"
+    },
+    "rebuild_manifest": {
+      "path": "r37_wheel_theta/evidence/kit-files/e0_rebuild_kit_files.json",
+      "sha256": "9ec3a9d7a8ede2fa6b7b1bd284211beb40a9686ce75d845aa43f1ce212fa5684"
+    },
+    "e0_ts_curve": {
+      "path": "r37_wheel_theta/evidence/ts-curve/e0_original_ts_eval.jsonl",
+      "sha256": "51e489cbb952c3098f9086c8d0fe48ab59a7e30e3ddcbe49aed97cbd8fc51f9a"
+    },
+    "rebuild_ts_curve": {
+      "path": "r37_wheel_theta/evidence/ts-curve/e0_rebuild_ts_eval.jsonl",
+      "sha256": "b925512044d561d92dc4cb051544a9b947be6719a1815cec846e63d9af063e35"
+    }
+  }
+}

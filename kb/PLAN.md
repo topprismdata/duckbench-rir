@@ -4,9 +4,9 @@
 
 ## 现状
 
-**Sprint R6（2026-12-12，取代下表启动时快照）**：官方 2.233 s，距目标 ≤2.1692 s 差 63.8 ms。DG-14 已结束；R5 A2R 因 SIGTERM 中断，不是阴性结果。[本地冻结 v4](../experiments/sprint-r6-p0-2026-12-12/freeze/plan.md) 仅放行 P0；[P0 已收口](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md)，撤回 38 ms 切换归因，P3 HOLD；[P1 准入](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) 8 PASS / 2 BLOCKED（G05/G06，目标机不可达）⇒ 训练未启动。其他赛事暂停。
+**Sprint R6（2026-12-12，取代下表启动时快照）**：官方 2.233 s，距目标 ≤2.1692 s 差 63.8 ms。DG-14 已结束；R5 A2R 因 SIGTERM 中断，不是阴性结果。[v4 冻结件（历史）](../experiments/sprint-r6-p0-2026-12-12/freeze/plan.md) 仅放行 P0；[P0 已收口](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md)，撤回 38 ms 切换归因，P3 HOLD；**[当前生效方案 v5](../experiments/sprint-r6-v5-freeze-2026-12-12/plan.md)**（G09 恢复 DG-1 基线选择规则、配置 docstring 更正且行为字节未变、训练主机写实、TS 选带不新鲜已披露）；[P1 准入](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) 8 PASS / 2 BLOCKED / 0 CONFLICT（G05/G06，192.168.31.191 不可达）⇒ 训练未启动。其他赛事暂停。
 
-旧 `NBPLAN-1` 仅留作历史，不再送审。更正：2.2287 s 是 DG-14 开发带 32–63 基线，不是确认值；2002–2385 未启用。本轮登记册 662 实体、561 关系。
+旧 `NBPLAN-1` 仅留作历史，不再送审。更正：2.2287 s 是 DG-14 开发带 32–63 基线，不是确认值；2002–2385 未启用。本轮登记册 664 实体、563 关系。
 
 | 赛事 | 已核实的官方结果 | 目前的决定 |
 |---|---|---|
@@ -55,13 +55,14 @@
 | R4 | 2026-12-12 | DG-14 归因框架（刹车/节奏/盆地） | 因果识别分级 | 刹车 A2 NOT IDENTIFIED；节奏 A3 HYPOTHESIS；盆地 A3 NOT ESTABLISHED | `kb/K73 §4c`、`kb/external/gpt-dg14-review-r1.raw.md` |
 | NBPLAN-1 | 2026-12-12 | NotebookLM 接入定位与门禁 | GO_WITH_GATES 四问 | GO_WITH_GATES（发现层定位；选 (b) 精选包；12 探针门槛；四条 DEAD_END） | `duck-rl/docs/notebooklm-plan-gpt-verdict-v1-2026-12-12.md` |
 | **R5（待 GPT 讨论）** | 2026-12-12 | A2R 中断、DG-14 终局、同权重拆实例对照 | DG-1 五项装配判据不变；DG-14 dev ≥10 ms | DG-14：`SEARCH_NEGATIVE_AT_BUDGET`（150 代，0/4774 达门）；DG-1：`INVALID`（train_s 472.1，未完成 30 min），假设未决 | [R5 咨询包](../duck-rl/docs/sprint-r5-closeout-gpt-consult-packet-v1-2026-12-12.md)，未取得裁决 |
+| **W1 Wheel r37（未收口，GPT 欠账）** | 2026-12-12 | E1/E2 θ-链 + 冻结门 G2 + 双参照第二腿 + G3 H/F 池 + 代码代次审计 | G2：S 8-39 配对 Δ̄ ≤ −0.084 s 且 paired-t 95% CI upper < 0（参照 bg_212）；G3：H 128-191 → F 256-319 方向门 Δ̄ < 0（参照 E0 匹配步数），全 DNF 披露 | **G2 PASS**（Δ̄ −0.1169，CI [−0.2010, −0.0327]，27/32 更快）；**G3-H PASS**（Δ̄ −0.3594，t-CI 含 0 / bootstrap 不含 0 并列披露）；**G3-F FAIL**（Δ̄ **+0.2463**，链在 F 池更慢，剔除参照 DNF 后 +0.3813）；第二腿并报（Δ̄ −0.0688 < 0.084 s 实质门槛）；E0 参照有效性经「三文件字节不同但对 baseline 路径惰性 + 重建曲线逐位复现」判定为**有效对照** | [K75](K75-wheel-r37-chain-frozen-gate-pass-and-dual-reference-2026-12-12.md) · `DEC:wheel:r37:gpt-round-debt`（`GPT_ROUND_UNAVAILABLE`，本轮**未收口**，SOP §1/§4 欠账须在下一轮补做） |
 
 ## 下一轮
 
 | 顺序 | 工作 | 完成判据 |
 |---|---|---|
 | P0 对账 | 按账号与赛事分别核对唯一回执、独立工件、有效性证据及上传授权；有缺口标 `UNKNOWN` | Steps 本轮仍不上传；不重新提交相同工件 S-N1 或 S-N2a |
-| P1 Sprint | 未授权。准入已核：**7 PASS / 2 BLOCKED / 1 CONFLICT**——G05 断连存活与 G06 Mac→Linux 等价登记 BLOCKED（无可达 Linux 训练机：`192.168.31.191` down、`ghbstudio` banner 超时、`ghb-dell` 非 ssh 别名、win187/dell58 是 Windows 而 kit 的 uv 环境只声明 darwin/arm64+linux）；G09 CONFLICT（冻结 v4 的 `--ts-select last` 与 DG-1 预注册的「TS_EVAL as the baseline recipe」= `select="best"` 冲突 ⇒ 相对预注册多一变量，与 11:0x 双变量作废同类）。[准入记录](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) | 冻结门要求 10/10 PASS 才启动训练 ⇒ **训练未启动**。解锁须：目标机可达后实测 systemd-run 断连存活并审计 SIGTERM 发送者 + 登记 learner 后端/版本/精度/并行数 + 一次 v5 修订（去掉 `--ts-select last`、更正配置 docstring 的 38 ms 旧说法并重锚、把机器名写实）。8–39 只作比较；2002–2385 仍封存。未达 ≤2.1692 s 不切赛事 |
+| P1 Sprint | 未授权。准入已核：**8 PASS / 2 BLOCKED / 0 CONFLICT**——G05 断连存活与 G06 Mac→Linux 等价登记 BLOCKED（唯一登记的 Linux 训练机 `192.168.31.191` 当前 ping down / ssh closed；win187/dell58 虽可达但是 Windows，kit 的 uv 环境只声明 darwin/arm64+linux ⇒ 不能跑 train.py）；G09 的 v4 冲突已由 **v5** 解决（删 `--ts-select last`，恢复 DG-1 预注册的基线 `TS_EVAL select="best"`/选带 100-115，并把「禁择优」改写为可判定版：只许在预注册选带上按基线机械 best-by-TS 选择，禁止在 8-39/2002-2385 上择优、禁止事后重选）。[准入记录](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) · [v5 方案](../experiments/sprint-r6-v5-freeze-2026-12-12/plan.md) | 冻结门要求 10/10 PASS 才启动训练 ⇒ **训练未启动**。解锁须：`192.168.31.191` 可达后实测 systemd-run 断连存活并审计 SIGTERM 发送者 + 登记 learner 后端/版本/精度/并行数/步数速率。TS 选带 100-115 **不新鲜**（16/16 在历史池 72-871 内），只作 in-loop 选择、不承担测量职责；8–39 只作比较；2002–2385 仍封存。未达 ≤2.1692 s 不切赛事 |
 | P1b Sprint·结构对照 | 旧 B 是 DG-11R、旧 C 是 r48，38 ms 归因撤回。t≥1.8 同权重拆分在两个开发带的 DG-11R 上均为 0 ms。[P0 结果](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md) | 按冻结分支停止扫描；机制未证，不解锁 P3 |
 | P2 Wheel 与对抗赛（暂停） | Wheel 保留减速与接触诊断；对抗赛保留固定多对手、换边和同种子对局设计 | Sprint 达标前不启动 |
 
