@@ -347,6 +347,11 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/configs/sprint/dg1_a2r_hinge.py` | 追记 2026-12-12：**DG-1 A2R 配置**（单变量=被训练节点 finish，交接分布 bank，奖励=r48 自己的 hinge 配方，TS 选带 8-39）——**非 E09 战役产物** |
 | `experiments/sprint-a2-phasestructure/falsifier-2026-12-12/**` | 追记 2026-12-12：进线段零训练对照与九权重伪证器的官方 CLI 原始 JSON——**非 E09 战役产物** |
 
+| `kb/SOP-round-close-gpt-2026-12-12.md` | 追记 2026-12-12：**SOP 卡**——每轮实验收口必须以一轮 GPT 总结讨论收尾（触发判据/五要素/入册位置/限流降级/自检口径）——**Sprint 战役产物，非 E09 战役产物** |
+| `duck-rl/docs/plans/2026-12-12-sprint-champion-push-r5.md` | 追记 2026-12-12：**冲冠军计划 R5**（现状总结 + Task 0–4 逐步可检查计划，含 Global Constraints 与 Review Focus）——**Sprint 战役产物，非 E09 战役产物** |
+| `duck-rl/docs/sprint-r5-closeout-gpt-consult-packet-v1-2026-12-12.md` | 追记 2026-12-12：**R5 收口轮 GPT 咨询包 v1**（标记 R5CLOSE-1；四问：38 ms 实例切换是否改变路线、A2R 读数怎么判、可证伪差距分解表、下一轮押哪条）——**Sprint 战役产物，非 E09 战役产物** |
+| `duck-rl/tools/a2r_assembly_verdict.py` | 追记 2026-12-12：**A2R 装配判定器**（headline 用 CLI 自己的 result；配对逐 seed 差 + bootstrap CI；dwell；三条判据合取）——**Sprint 战役工具，非 E09 战役产物** |
+
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |

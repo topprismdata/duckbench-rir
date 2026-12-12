@@ -1,0 +1,96 @@
+#!/usr/bin/env python
+"""A2R assembly verdict: drive(r48) -> finish(A2R) vs the r48/r48 control assembly.
+
+The arm's success criterion (pre-registered in DG-1):
+  assembled best-16-of-32 on the acceptance band beats the r48/r48 control by >= 20 ms,
+  the paired bootstrap CI lower bound is >= -20 ms, AND the finish dwell
+  (median finish_t - 1.8 s) is shorter.
+
+Reads two official-CLI panel JSONs (one per assembly, same host, same seeds) and prints
+the verdict. It never trusts a training-side metric.
+"""
+from __future__ import annotations
+
+import json
+import random
+import statistics
+import sys
+from pathlib import Path
+
+
+def load(path: str) -> tuple[dict, float]:
+    """Return (per-seed rows, the CLI's own headline result).
+
+    The headline must be the CLI's `result` (best half of the seeds; a DNF counts as
+    30 s). Recomputing it from `finish_t` alone silently drops DNF seeds and would
+    measure something else than the board.
+    """
+    d = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    rows = d.get("seeds") or d.get("results") or []
+    return {int(r["seed"]): r for r in rows if r.get("seed") is not None}, d.get("result")
+
+
+def seed_metric(row: dict) -> float | None:
+    """Per-seed score in the CLI's own units (DNF = 30 s)."""
+    val = row.get("result")
+    return float(val) if isinstance(val, (int, float)) else None
+
+
+def dwell(rows: dict, entry: float = 1.8) -> tuple[float, int]:
+    ts = [r["finish_t"] for r in rows.values() if r.get("finish_t") is not None]
+    return (statistics.median(ts) - entry if ts else float("nan")), len(ts)
+
+
+def paired_ci(cand: dict, ctrl: dict, n_boot: int = 20000, seed: int = 1204) -> tuple[float, float, float, int]:
+    """Paired per-seed difference on the CLI's own per-seed score, bootstrap over seeds."""
+    common = sorted(set(cand) & set(ctrl))
+    diffs = []
+    for s in common:
+        ca, cb = seed_metric(cand[s]), seed_metric(ctrl[s])
+        if ca is None or cb is None:
+            continue
+        diffs.append(ca - cb)
+    if not diffs:
+        return float("nan"), float("nan"), float("nan"), 0
+    rnd = random.Random(seed)
+    boots = []
+    for _ in range(n_boot):
+        sample = [diffs[rnd.randrange(len(diffs))] for _ in diffs]
+        boots.append(sum(sample) / len(sample))
+    boots.sort()
+    lo = boots[int(0.025 * n_boot)]
+    hi = boots[int(0.975 * n_boot) - 1]
+    return sum(diffs) / len(diffs), lo, hi, len(diffs)
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        print("usage: a2r_assembly_verdict.py <candidate.json> <control.json> [label]")
+        raise SystemExit(2)
+    cand, cand_result = load(sys.argv[1])
+    ctrl, ctrl_result = load(sys.argv[2])
+    label = sys.argv[3] if len(sys.argv) > 3 else "A2R"
+    mean_d, lo, hi, n = paired_ci(cand, ctrl)
+    dc, n_dc = dwell(cand)
+    dctrl, n_dctrl = dwell(ctrl)
+    gain_ms = (ctrl_result - cand_result) * 1000
+    print(f"[{label}] CLI result (best half of {len(cand)}): candidate {cand_result:.4f} s | "
+          f"control {ctrl_result:.4f} s | gain {gain_ms:+.1f} ms")
+    print(f"[{label}] paired per-seed score diff {mean_d*1000:+.1f} ms, bootstrap 95% CI "
+          f"[{lo*1000:+.1f}, {hi*1000:+.1f}] ms (n={n} paired seeds)")
+    print(f"[{label}] finish dwell (median finish_t - 1.8 s): candidate {dc:.3f} s (n={n_dc}) | "
+          f"control {dctrl:.3f} s (n={n_dctrl}) | change {(dctrl-dc)*1000:+.1f} ms")
+    falls_c = sum(1 for r in cand.values() if r.get("falls"))
+    falls_k = sum(1 for r in ctrl.values() if r.get("falls"))
+    fin_c = sum(1 for r in cand.values() if r.get("finished"))
+    fin_k = sum(1 for r in ctrl.values() if r.get("finished"))
+    print(f"[{label}] falls {falls_c} vs {falls_k} | finished {fin_c} vs {fin_k}")
+    ok_gain = gain_ms >= 20.0
+    ok_ci = lo * 1000 >= -20.0
+    ok_dwell = dctrl - dc > 0
+    print(f"[{label}] VERDICT: gain>=20ms {ok_gain} | CI lower>=-20ms {ok_ci} | dwell shorter {ok_dwell} "
+          f"=> {'PASS' if (ok_gain and ok_ci and ok_dwell) else 'NOT CONFIRMED'}")
+
+
+if __name__ == "__main__":
+    main()
