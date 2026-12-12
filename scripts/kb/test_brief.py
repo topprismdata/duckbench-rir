@@ -69,12 +69,20 @@ def test_unlinked_exclusions():
           str(list(snap.get("files", {}))[:6]))
     check("the R7 verification table is part of the manifest",
           "kb/r7/verification-events.jsonl" in snap.get("files", {}))
-    check("an absent manifest input is recorded, not omitted",
-          "kb/decision-policy/*" in snap.get("missing_inputs", []),
-          str(snap.get("missing_inputs")))
-    check("the absent manifest input surfaces as a caveat",
-          any(c.startswith("manifest_inputs_missing")
-              for c in brief_for(ROOT, "sprint")[0].get("required_caveats", [])))
+    expected_missing = [p for p in B.EXTRA_INPUT_GLOBS if not list(ROOT.glob(p))]
+    check("every absent manifest input pattern is recorded, not omitted",
+          sorted(snap.get("missing_inputs", [])) == sorted(expected_missing),
+          f"{snap.get('missing_inputs')} vs {expected_missing}")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = copy_kb(Path(tmp))          # no sop-package, no decision policy
+        payload, _ = brief_for(root, "sprint")
+        check("a missing normative input blocks the brief",
+              "manifest_incomplete" in payload.get("blockers", []),
+              str(payload.get("blockers")))
+        check("a missing normative input surfaces as a caveat",
+              any(c.startswith("manifest_inputs_missing")
+                  for c in payload.get("required_caveats", [])),
+              str(payload.get("required_caveats")))
 
     sprint, _ = brief_for(ROOT, "sprint")
     check("the brief reports scope_match as MATCH for a resolved task",
@@ -130,8 +138,6 @@ def test_unlinked_exclusions():
           bool(sections) and sections[0] == "adverse", str(sections[:5]))
     check("the wheel brief reports scope_match MATCH",
           wheel["scope_match"] == "MATCH", wheel.get("scope_match"))
-    check("the brief blocks while the normative manifest is incomplete",
-          "manifest_incomplete" in wheel.get("blockers", []), str(wheel.get("blockers")))
 
 
 def test_exclusion_scoping():
