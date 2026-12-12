@@ -1,0 +1,125 @@
+{
+  "answer": "**False.** **880–1263** is **not** the current confirmed band; it was invalidated (`已作废`) because it overlapped with seeds already used in the training bank, and the current confirmed band is **2002–2385** [1, 2].\n\n---\n\n### 1. Directly Supported Facts\n\n*   **880–1263 was invalidated due to overlap with training bank seeds [1, 2].**\n    *   **Source Title:** `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` [1]\n    *   **Supporting Passage:** *\"第一次选的 880–1263 作废：它与训练库的 1000–1255 重叠（重叠 256 颗 = 66.7 %）⇒ 不是一个未触碰的带。\"* (Translation: The first selection 880–1263 was invalidated because it overlapped with the training bank's 1000–1255 [256 seeds = 66.7% overlap], so it was not an untouched band.) [1]\n    *   **Source Title:** `notebooklm-source-manifest-2026-12-12.md` [2]\n    *   **Supporting Passage:** *\"文内确认带：472–855 已作废、880–1263 已作废、2000–2383 已作废，现行 2002–2385\"* [2]\n\n*   **The current confirmed band is 2002–2385 (384 seeds = 16 panels × 24 seeds) [1, 2].**\n    *   **Source Title:** `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` [1]\n    *   **Supporting Passage:** *\"带整体后移：现在用 2002–2385（384 个种子 = 16 个 24 种子面板：simulate --seeds 2000-2001 → valid、2/2 完赛 ✅，该探针本身即证据链的一部分）。\"* [1]\n    *   **Source Title:** `notebooklm-source-manifest-2026-12-12.md` [2]\n    *   **Supporting Passage:** *\"现行 2002–2385\"* [2]\n\n*   **The current selection rule places the 384-seed confirmed band immediately above the highest seed simulated in the campaign [3].**\n    *   **Source Title:** `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` [3]\n    *   **Supporting Passage:** *\"选择规则（可复现、与结局无关）：确认带 = 紧贴在本战役已仿真过的最高种子之上的那段连续 384 颗 ——即 max（已用并集, 已仿真过的种子）+ 1 起，连续 384 颗。\"* [3]\n\n*   **The union of previously touched seeds totals 1,119 seeds [1].**\n    *   **Source Title:** `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` [1]\n    *   **Supporting Passage:** *\"本战役碰过的种子并集 = 0–63（练习种子 0–7 + in-loop 评估带 8–39 + DG-14 dev 带 32–63）∪ 72–871（历史评估池，含 472–855 确认带与部分已用的 856–871 保留带）∪ 1000–1255（duck-rl/banks/a2drv-r48-bank.json 的 256 个训练库种子）—— 共 1119 个种子。\"* [1]\n\n---\n\n### 2. Conflicting or Superseded Evidence\n\nMultiple earlier confirmed bands and selection rules have been superseded across the documents [1-5]:\n\n1.  **472–855 (Superseded):**\n    *   **Earlier Record:** Registered as the DG-14 `CONFIRM band` (384 seeds) in `2026-12-11-sprint-post-A3-gates.md` (Addendum 5) and `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` (§3) [4, 5].\n        *   **Source Title:** `2026-12-11-sprint-post-A3-gates.md` [5]\n        *   **Supporting Passage:** *\"CONFIRM band = seeds 472-855 (384 seeds) — the already-staged baseline denominator. Untouched by the search; evaluated exactly once per accepted candidate\"* [5]\n        *   **Source Title:** `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` [4]\n        *   **Supporting Passage:** *\"CONFIRM 带（搜索不得触碰） | seeds 472–855（384 个，已就位的分母；每个被接受的候选只打一枪）\"* [4]\n    *   **Supersession:** Marked invalidated (`472–855 已作废`) in `notebooklm-source-manifest-2026-12-12.md`, as `72–871` (which includes `472–855`) was part of the historical evaluation pool in the touched-seed union [1, 2].\n2.  **880–1263 (Superseded):**\n    *   Selected first as a fresh band, then invalidated (`880–1263 已作废`) due to a 256-seed (66.7%) overlap with `1000–1255` from `duck-rl/banks/a2drv-r48-bank.json` [1, 2].\n3.  **2000–2383 (Superseded):**\n    *   Selected second, then invalidated (`2000–2383 已作废`) after seeds `2000–2001` were run as a probe (`simulate --seeds 2000-2001`), which meant those two seeds were already simulated and no longer untouched [1, 2].\n4.  **Earlier band-selection rule (Superseded):**\n    *   The earlier phrasing (\"lowest consecutive 384 seeds above the used range\") would have yielded `1256–1639` rather than `2000–2383` and was explicitly invalidated (`已作废`) in favor of `max(used_union, simulated_seeds) + 1` [3].\n\n---\n\n### 3. Cross-Source Inferences\n\n*   Comparing `2026-12-11-sprint-post-A3-gates.md` (written 2026-12-11) with `K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md` and `notebooklm-source-manifest-2026-12-12.md` (dated 2026-12-12), the DG-14 confirmed band evolved chronologically from **472–855** (initial pre-search registration) → **880–1263** (invalidated) → **2000–2383** (invalidated) → **2002–2385** (current) [1, 2, 4, 5].\n\n---\n\n### 4. Hypotheses & What Is Not Established\n\n*   **Hypotheses:** None are required to answer the band-status question; the invalidation of **880–1263** and adoption of **2002–2385** are directly documented [1, 2].\n*   **NOT ESTABLISHED:** Final DG-14 search results and any candidate confirmation outcomes on the current **2002–2385** band are **NOT ESTABLISHED**, as `K73` is an in-progress snapshot (`IN_PROGRESS（§7.1 结果待填）`) where the search is still running and final numbers are unknown [2, 6].\n\n---\n\n🔍 Would you like me to trace the full DG-14 acceptance criteria (dev band, MDE, and one-shot confirmation rules) alongside the current `2002–2385` band?",
+  "conversation_id": "23629902-f79f-4908-b2d9-14cee98d295b",
+  "turn_number": 2,
+  "is_follow_up": true,
+  "references": [
+    {
+      "source_id": "8b3022a1-809b-44a9-8eed-df1df8491acd",
+      "citation_number": 1,
+      "cited_text": "4b.1 新鲜确认带是怎么选出来的 [实测]本战役碰过的种子并集 = 0–63（练习种子 0–7 + in-loop 评估带 8–39 + DG-14 dev 带 32–63）∪ 72–871（历史评估池，含 472–855 确认带与部分已用的 856–871 保留带）∪ 1000–1255 （duck-rl/banks/a2drv-r48-bank.json 的 256 个训练库种子）—— 共 1119 个种子。第一次选的 880–1263 作废：它与训练库的 1000–1255 重叠（重叠 256 颗 = 66.7 %）⇒ 不是一个未触碰的带。 第二次选的 2000–2383 也作废（GPT 第 3 轮 Q3-C）：2000–2001 已被我们自己跑过（探针），那两颗种子因此 已被仿真过，不能再算是未触碰的 ⇒ 带整体后移：现在用 2002–2385（384 个种子 = 16 个 24 种子面板： simulate --seeds 2000-2001 → valid、2/2 完赛 ✅，该探针本身即证据链的一部分）。",
+      "start_char": 6043,
+      "end_char": 6509,
+      "chunk_id": "9b18af7b-ffd4-4a02-8988-6025603c5e4f",
+      "passage_id": null,
+      "answer_start_char": 6043,
+      "answer_end_char": 6509,
+      "score": 0.9889746416758545,
+      "fragment_start_char": 6043,
+      "fragment_end_char": 6509,
+      "answer_anchor_start": 187,
+      "answer_anchor_end": 187
+    },
+    {
+      "source_id": "4caab85e-8239-49a3-9ee0-e9ef77cac4bf",
+      "citation_number": 2,
+      "cited_text": "#\n文件\nsha256[:16]\n等级\n状态@2026-12-12\nsupersession\n1\nkb/K62-sprint-lr-unlock-negative-and-direction-2026-12-11.md\n34826a7d863517e6\nB\nCURRENT\n—\n2\nkb/K63-sprint-leaderboard-architecture-and-web-knowledge-gap-2026-12-11.md\n5535390cf4d01dcd\nC\nCURRENT\n—\n3\nkb/K64-sprint-hinge-2x2-adjudication-and-official-receipt-2026-12-11.md\nfd704a89e309d7b3\nA/B\nCURRENT\n—\n4\nkb/K66-sprint-speed-continuity-diagnosis-2026-12-11.md\n4bdc685514643ae9\nC\nCURRENT\n—\n5\nkb/K68-causal-mechanism-identification-sprint-local-basin-2026-12-11.md\n83d078b71147f8f5\nB\nCURRENT\n—\n6\nkb/K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md\n4a9d5f2b477cda50\nB/C\nCURRENT\n—\n7\nkb/K70-sprint-champion-compare-measured-2026-12-11.md\naf6aac0128bdc78b\nA\nCURRENT\n与 K71 并行现行（实测对照 vs 上游预算）\n8\nkb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md\nc9dc483ad3a16006\nC\nCURRENT\n—\n9\nkb/K72-sprint-dg11r-official-receipt-and-local-official-conversion-2026-12-12.md\n7a4287d5f8305554\nA\nCURRENT\nDG-11R 计时口径的现行权威（取代此前本地估计口径）\n10\nkb/K73-sprint-dg14-black-box-search-and-arm-settlement-2026-12-12.md\nc7553f61203d87d8\nB\nIN_PROGRESS（§7.1 结果待填）\n文内确认带：472–855 已作废、880–1263 已作废、2000–2383 已作废，现行 2002–2385\n11\ndocs/decisions/2026-12-11-sprint-post-A3-gates.md\naee01f43a58629bf\nD\nCURRENT\n文件历经追加修订；本表哈希为冻结时字节\n12\nexperiments/sprint-dg-screens/RESULTS.md\n08dcc5678f9f34fc\nB\nCURRENT\n—\n边界（GPT NBPLAN-1 Q2）：不上传逐 seed 结果与确认带诊断数据；本包均为叙述层文档。已知时效警告：K73 为进行中快照（DG-14 搜索结果未填入）；K63 榜单读数为 2026-12-11 快照。问答引用这些数字时须标注源内时点。",
+      "start_char": 345,
+      "end_char": 1804,
+      "chunk_id": "0d0e48c1-5442-40ad-b98b-60a760e76748",
+      "passage_id": null,
+      "answer_start_char": 345,
+      "answer_end_char": 1804,
+      "score": 0.9988974641675854,
+      "fragment_start_char": 345,
+      "fragment_end_char": 1804,
+      "answer_anchor_start": 187,
+      "answer_anchor_end": 187
+    },
+    {
+      "source_id": "8b3022a1-809b-44a9-8eed-df1df8491acd",
+      "citation_number": 3,
+      "cited_text": "选择规则（可复现、与结局无关）：确认带 = 紧贴在本战役已仿真过的最高种子之上的那段连续 384 颗 ——即 max（已用并集, 已仿真过的种子）+ 1 起，连续 384 颗。此前写的\"已用区间之上的最低连续 384 颗\"不 复现 2000–2383（GPT 第 3 轮 Q3-B 指出该规则应给出 1256–1639），已作废。规则与并集写进冻结契约 （duck-rl/tools/dg14_confirm.py：契约先落盘再读任何结果；并集、选择规则、种子来源与预先声明的 等价边距 10 ms 进 used_seed_union / band_selection_rule / seed_provenance / equivalence_margin_s 字段），使\"这条带未被碰过\"是可核的而不是声称的。",
+      "start_char": 6509,
+      "end_char": 6865,
+      "chunk_id": "f5d872a1-0423-4571-87bc-3882d0e679c8",
+      "passage_id": null,
+      "answer_start_char": 6509,
+      "answer_end_char": 6865,
+      "score": 0.9393605292171996,
+      "fragment_start_char": 6509,
+      "fragment_end_char": 6865,
+      "answer_anchor_start": 1128,
+      "answer_anchor_end": 1250
+    },
+    {
+      "source_id": "8b3022a1-809b-44a9-8eed-df1df8491acd",
+      "citation_number": 4,
+      "cited_text": "3. DG-14 协议（在搜索开始之前登记）登记位置：docs/decisions/2026-12-11-sprint-post-A3-gates.md 附录 5（commit 538c08f）。项\n登记值\n搜索对象\n导出策略只有最后一层：128×14 权重 + 14 偏置 = 1806 / 197896 个参数\nDEV 带（搜索唯一可见）\nseeds 32–63（32 个种子）\nCONFIRM 带（搜索不得触碰）\nseeds 472–855（384 个，已就位的分母；每个被接受的候选只打一枪）\n保留带\nseeds 856–879\n接受条件\ndev best-12 改善 ≥ 10 ms 且 clean-finish 数不低于基线 且 一次性确认显示逐种子中位差改善、CI 不含 0\n一票否决\n适应度上升而跌倒数同时上升的候选直接拒\n预算\npopulation 32 × 150 代 = 4800 次 dev 评估\n基线策略\nDG-11R 导出，sha256 1eb43cdeffba…，pin mv_1eb43cdeffba\n策略/程序\nduck-program/2（walk vx 0.19、head_pitch 0.6、跌倒后 get_up）\nworld\nsha256:7b6d847d…\nCLI\n盒子上 vendor 的 duckbench CLI\n",
+      "start_char": 4336,
+      "end_char": 4918,
+      "chunk_id": "56fad3df-f6dc-4a40-8ec4-d02842552178",
+      "passage_id": null,
+      "answer_start_char": 4336,
+      "answer_end_char": 4918,
+      "score": 0.6802646085997794,
+      "fragment_start_char": 4336,
+      "fragment_end_char": 4918,
+      "answer_anchor_start": 1822,
+      "answer_anchor_end": 1916
+    },
+    {
+      "source_id": "f1529c4f-3e30-4cc5-b70a-21741bdde6f5",
+      "citation_number": 5,
+      "cited_text": "Scope is deliberately small: search only the last layer + its bias of duck-mlp/1 (128x14 + 14 = 1 806 parameters, out of 197 896 in the whole blob). Full-net ES is out of scope.Seed-band contract (this is the anti-overfit spine):DEV band = seeds 32-63 (32 seeds) — the only seeds the search may ever see. Fixed set, reused for every candidate, i.e. common random numbers; simulate is deterministic per seed (proved by the vxcap control reproducing base bit-for-bit), so the failure mode is not evaluation noise but selection bias on the dev band — hence a held-out band is the only real defence.CONFIRM band = seeds 472-855 (384 seeds) — the already-staged baseline denominator. Untouched by the search; evaluated exactly once per accepted candidate, same machine, paired per seed via accept.py (per-seed median difference + bootstrap CI over chunks). A CI crossing 0 = no evidence.Third band 856-879 stays reserved for the in-loop evals so the three never overlap.",
+      "start_char": 29707,
+      "end_char": 30672,
+      "chunk_id": "6ade9fdd-5df4-4899-acfc-0e242b936d04",
+      "passage_id": null,
+      "answer_start_char": 29707,
+      "answer_end_char": 30672,
+      "score": 0.9746416758544653,
+      "fragment_start_char": 29707,
+      "fragment_end_char": 30672,
+      "answer_anchor_start": 1822,
+      "answer_anchor_end": 1916
+    },
+    {
+      "source_id": "8b3022a1-809b-44a9-8eed-df1df8491acd",
+      "citation_number": 6,
+      "cited_text": "DG-14 协议在搜索前登记（附录 5），并经 GPT 协议评审第 1 轮 APPROVE WITH CONDITIONS 修订为 G04/G05/G06/G10 AMEND、G07/G08 BLOCKER、G09 NOT VERIFIED。搜索前修掉 7 个 harness 缺陷（全部有测试钉住）；串并行等价对照6 次里失败 3 次 ⇒ 改串行。sigma 标定给出可行带：0.005 可测（+5.8 ms）、0.06 起不可行（跌倒）、≥0.25 全 DNF； 0.05 与 0.08 可行。现行搜索仍在跑，最终数字未知；本文把它写成状态。",
+      "start_char": 11712,
+      "end_char": 11985,
+      "chunk_id": "03324828-4d1a-4ce3-a2db-8eca14572fb6",
+      "passage_id": null,
+      "answer_start_char": 11712,
+      "answer_end_char": 11985,
+      "score": 0.9415656008820287,
+      "fragment_start_char": 11712,
+      "fragment_end_char": 11985,
+      "answer_anchor_start": 4132,
+      "answer_anchor_end": 4197
+    }
+  ],
+  "turn_key": {
+    "session_id": "23629902-f79f-4908-b2d9-14cee98d295b",
+    "turn_id": "8515fcb6-8a6e-4257-8fda-90ac6202235c",
+    "turn_code": 1416232353
+  },
+  "next_steps": [
+    {
+      "question": "查看 DG-14 当前确认带",
+      "type_code": 9
+    },
+    {
+      "question": "了解随机种子划分协议",
+      "type_code": 9
+    },
+    {
+      "question": "查看 DuckBench 的核心挑战赛道",
+      "type_code": 9
+    }
+  ],
+  "empty_answer_reason": null,
+  "unresolved_citations": 0
+}
