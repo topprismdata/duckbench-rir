@@ -107,5 +107,43 @@ def _disputed_without_contradiction(kb):
 
 cases.append(("disputed competency without contradicting evidence",
               _disputed_without_contradiction))
-ok = all(run_case(n, m) for n, m in cases)
+
+# Integrity sweep (scripts/kb/sweep.py): cross-document fact drift + dispatch provenance.
+# The clean-tree case is the positive control: without it a sweep that always fails
+# would pass every mutation case below.
+def run_sweep_case(name, mutate, expect_fail=True):
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        shutil.copytree(ROOT / "kb", tmp / "kb")
+        shutil.copytree(ROOT / "scripts", tmp / "scripts")
+        mutate(tmp / "kb")
+        r = subprocess.run([sys.executable, str(tmp / "scripts/kb/sweep.py")],
+                           capture_output=True, text=True)
+        ok = (r.returncode != 0) if expect_fail else (r.returncode == 0)
+        print(f"{'PASS' if ok else 'FAIL'} {name}: exit={r.returncode}")
+        if not ok:
+            print(r.stdout[-500:], r.stderr[-500:])
+        return ok
+
+
+def _sub(path, old, new):
+    def f(kb):
+        p = kb / path
+        t = p.read_text(encoding="utf-8")
+        assert old in t, f"mutation anchor missing in {path}"
+        p.write_text(t.replace(old, new), encoding="utf-8")
+    return f
+
+
+sweep_cases = [
+    ("sweep clean tree passes", lambda kb: None, False),
+    ("PLAN confirmation band drifts from K73 canonical",
+     _sub("PLAN.md", "2002–2385", "2000–2383"), True),
+    ("dispatch sent_at after captured reply",
+     _sub("external/gpt-dg14-review-r4.dispatch.json",
+          '"sent_at": "2026-12-12T08:15:18+08:00"', '"sent_at": "2026-12-12T23:59:59+08:00"'), True),
+    ("dispatch without sent_at_source",
+     _sub("external/gpt-dg14-review-r4.dispatch.json", '"sent_at_source":', '"sent_at_s0urce":'), True),
+]
+ok = all(run_case(n, m) for n, m in cases) and all(run_sweep_case(n, m, f) for n, m, f in sweep_cases)
 sys.exit(0 if ok else 1)
