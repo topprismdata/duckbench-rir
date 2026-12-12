@@ -866,7 +866,9 @@ def paginate(payload, limit=None, offset=0):
     if limit is None:
         payload = dict(payload)
         payload["items"] = items[start:]
-        payload["truncated"] = start > 0 and start < total
+        # any offset drops a prefix of the set: the result is not the whole set,
+        # and an offset past the end yields an empty page that is not complete.
+        payload["truncated"] = start > 0
         payload["pagination"] = {"offset": start, "limit": None, "total": total,
                                  "returned": len(payload["items"])}
         return payload

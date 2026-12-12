@@ -304,6 +304,14 @@ def test_cutoff_and_pagination():
     check("a page past the end of the set is not mistaken for a complete brief",
           beyond["truncated"] is True and beyond["items"] == [],
           f"truncated={beyond['truncated']} items={len(beyond['items'])}")
+    beyond_unlimited = B.paginate(late, offset=999)
+    check("an unlimited page past the end of the set is marked truncated as well",
+          beyond_unlimited["truncated"] is True and beyond_unlimited["items"] == [],
+          f"truncated={beyond_unlimited['truncated']}")
+    tail = B.paginate(late, offset=2)
+    check("an unlimited page with an offset is marked truncated",
+          tail["truncated"] is True and len(tail["items"]) == len(late_ids) - 2,
+          f"truncated={tail['truncated']} items={len(tail['items'])}")
 
 
 # ------------------------------------------------------------------ candidate stage
