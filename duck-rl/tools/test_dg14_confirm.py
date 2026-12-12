@@ -43,20 +43,40 @@ class TestPanelStatistic(unittest.TestCase):
 
 class TestBandAndPanels(unittest.TestCase):
     def test_fresh_band_is_384_seeds_in_16_panels(self):
-        seeds = dc.expected_seeds("880-1263")
+        seeds = dc.expected_seeds(dc.FRESH_BAND)
         self.assertEqual(len(seeds), 384)
         panels = dc.panels_of(seeds)
         self.assertEqual(len(panels), 16)
         self.assertTrue(all(len(p) == 24 for p in panels))
-        self.assertEqual(panels[0][0], 880)
-        self.assertEqual(panels[-1][-1], 1263)
+        self.assertEqual(panels[0][0], 2000)
+        self.assertEqual(panels[-1][-1], 2383)
 
     def test_panels_are_disjoint_and_cover_the_band(self):
-        seeds = dc.expected_seeds("880-1263")
+        seeds = dc.expected_seeds(dc.FRESH_BAND)
         panels = dc.panels_of(seeds)
         flat = [s for p in panels for s in p]
         self.assertEqual(len(flat), len(set(flat)))
         self.assertEqual(sorted(flat), sorted(seeds))
+
+
+class TestFreshness(unittest.TestCase):
+    def test_the_confirmation_band_touches_no_used_seed(self):
+        """The band must lie outside every seed the campaign has already touched."""
+        fresh, hits = dc.band_is_fresh(dc.expected_seeds(dc.FRESH_BAND))
+        self.assertTrue(fresh, "collisions: %s" % hits[:8])
+
+    def test_the_historical_bands_are_detected_as_used(self):
+        """472-855 (read 22 times) and the training bank 1000-1255 must be rejected."""
+        for band in ("472-855", "1000-1255", "856-871"):
+            fresh, hits = dc.band_is_fresh(dc.expected_seeds(band))
+            self.assertFalse(fresh, band)
+            self.assertTrue(hits)
+
+    def test_the_earlier_880_1263_choice_would_have_been_used(self):
+        """The first choice (880-1263) overlaps the training bank - it is not fresh."""
+        fresh, hits = dc.band_is_fresh(dc.expected_seeds("880-1263"))
+        self.assertFalse(fresh)
+        self.assertTrue(any(1000 <= h <= 1255 for h in hits))
 
 
 class TestBootstrap(unittest.TestCase):
@@ -109,7 +129,9 @@ class TestOneShotLock(unittest.TestCase):
             frozen = json.loads(contract.read_text())
             self.assertEqual(frozen["candidate_policy_sha256"], dc.sha256_file(cand / "policy.mlp.bin"))
             self.assertEqual(frozen["n_panels"], 16)
-            self.assertEqual(frozen["band"], "880-1263")
+            self.assertEqual(frozen["band"], dc.FRESH_BAND)
+            self.assertIn("used_seed_union", frozen)
+            self.assertIn("band_selection_rule", frozen)
             self.assertIn("upper bound < 0", frozen["primary_endpoint"])
 
 

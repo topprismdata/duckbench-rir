@@ -14,15 +14,19 @@ The protocol amendments (GPT review rounds 1 and 2, kept verbatim in
   candidate impossible.
 * R2/Q3 - the confirmation band must be **fresh and untouched**. The historical band 472-855 has
   been read 22 times (the arms' checkpoints, and each arm's best checkpoint was chosen on it),
-  so it is demoted to "descriptive comparison only" and the default confirmation band here is
-  **880-1263** (384 seeds, 16 panels of 24) - never used by this campaign.
+  so it is demoted to "descriptive comparison only". The default confirmation band here is
+  **2000-2383** (384 seeds, 16 panels of 24) - outside the union of every seed this campaign has
+  touched: the practice seeds 0-7, the in-loop eval bands 8-39 and 100-123, the historical eval
+  pool 72-871 (which contains the 472-855 confirmation band and the 856-871 reserved band), and
+  the 256 training-bank seeds 1000-1255. That union and the selection rule are written into the
+  frozen contract, so the claim "this band was untouched" is auditable, not asserted.
 * R2/Q4 - a negative result is **protocol-scoped**: it says that this finite-budget search
   procedure did not find a qualifying policy; it does NOT refute the intervention family, and it
   is not automatically "not evaluable".
 
 Usage (on the box, where the CLI and the policies live):
 
-  dg14_confirm.py --baseline-dir DIR --candidate-dir DIR --cli main.js --band 880-1263 \
+  dg14_confirm.py --baseline-dir DIR --candidate-dir DIR --cli main.js --band 2000-2383 \
       --contract-out contract.json --out confirm.json
 """
 from __future__ import annotations
@@ -46,6 +50,15 @@ BOOTSTRAP_SEED = 20261212
 PANEL_SIZE = 24
 BEST_OF = 12
 
+# Every seed this campaign has already touched. The confirmation band must lie outside it.
+# 0-7      practice seeds (the official runs use "24 seeds beyond the 8 practice seeds")
+# 8-39     the in-loop TS eval band; 100-123 some arms' in-loop eval seeds
+# 72-871   the historical eval pool (contains the 472-855 confirmation band, read 22 times, and
+#          the 856-871 reserved band, partly used)
+# 1000-1255 the 256 training-bank seeds (duck-rl/banks/a2drv-r48-bank.json)
+USED_SEED_RANGES = ((0, 7), (8, 39), (100, 123), (72, 871), (1000, 1255))
+FRESH_BAND = "2000-2383"
+
 
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -56,6 +69,21 @@ def expected_seeds(band: str) -> list:
     a = int(lo)
     b = int(hi or lo)
     return list(range(a, b + 1))
+
+
+def used_seed_union(ranges=USED_SEED_RANGES) -> set:
+    """Every seed the campaign has already touched (practice, in-loop eval, historical pool, banks)."""
+    out = set()
+    for a, b in ranges:
+        out.update(range(a, b + 1))
+    return out
+
+
+def band_is_fresh(seeds: list, ranges=USED_SEED_RANGES) -> tuple[bool, list]:
+    """(is the band outside every used seed?, the colliding seeds)."""
+    used = used_seed_union(ranges)
+    hits = sorted(set(seeds) & used)
+    return (not hits), hits
 
 
 def panels_of(seeds: list, panel_size: int = PANEL_SIZE) -> list:
@@ -134,7 +162,7 @@ def main(argv=None) -> int:
     ap.add_argument("--baseline-dir", required=True)
     ap.add_argument("--candidate-dir", required=True)
     ap.add_argument("--cli", required=True)
-    ap.add_argument("--band", default="880-1263",
+    ap.add_argument("--band", default=FRESH_BAND,
                     help="fresh, never-used confirmation band (472-855 is historical: descriptive only)")
     ap.add_argument("--panel-size", type=int, default=PANEL_SIZE)
     ap.add_argument("--contract-out", required=True, help="the frozen contract, written BEFORE any read")
@@ -159,6 +187,11 @@ def main(argv=None) -> int:
         return 4
 
     seeds = expected_seeds(args.band)
+    fresh, hits = band_is_fresh(seeds)
+    if not fresh:
+        print("REFUSING: the band %s touches %d seed(s) this campaign has already used "
+              "(first collisions: %s). Pick a band outside the used-seed union." % (args.band, len(hits), hits[:8]))
+        return 4
     panel_list = panels_of(seeds, args.panel_size)
     if len(panel_list) * args.panel_size != len(seeds) or len(seeds) != 384:
         print("REFUSING: the confirmation band must be exactly 384 seeds = 16 panels of 24 "
@@ -185,6 +218,18 @@ def main(argv=None) -> int:
                          "interval": [2.5, 97.5]},
         "note": "G08: exactly one precommitted finalist, read exactly once. R2/Q3: the band must be "
                 "fresh; 472-855 was read 22 times and is historical (descriptive comparison only).",
+        "used_seed_union": {"ranges": [list(r) for r in USED_SEED_RANGES],
+                            "n_seeds": len(used_seed_union()),
+                            "sources": ["practice seeds 0-7", "in-loop TS eval 8-39 and 100-123",
+                                        "historical eval pool 72-871 (contains the 472-855 confirmation "
+                                        "band and the partly used 856-871 reserved band)",
+                                        "256 training-bank seeds 1000-1255 "
+                                        "(duck-rl/banks/a2drv-r48-bank.json)"]},
+        "band_selection_rule": "the confirmation band must lie entirely outside the used-seed union "
+                               "above; the band was chosen as the lowest contiguous 384-seed range "
+                               "above the union's maximum that the CLI accepts, and the choice was "
+                               "frozen before any outcome on the band was examined",
+        "band_is_fresh": True,
     }
     contract_path.write_text(json.dumps(contract, indent=1) + "\n", encoding="utf-8")
     print("contract frozen: %s" % contract_path)
