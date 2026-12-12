@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 644 · relations: 545 · types: 34
+Entities: 659 · relations: 559 · types: 34
 
 ## Claims and their evidence
 
@@ -270,12 +270,14 @@ Entities: 644 · relations: 545 · types: 34
   - ← DEC:sprint:direction (Decision: Sprint direction: change search distribution, not lr/reward)
   - ← DEC:sprint:direction-v2 (Decision: Sprint direction v2: full-length MLX runs + continue the chain)
   - ← ART:gemini-ppo-ruling-2026-12-11 (EvidenceArtifact: gemini-ppo-ruling-2026-12-11)
-  - ← ART:gpt-ppo-ruling-2026-12-11 (EvidenceArtifact: gpt-ppo-ruling-2026-12-11)
+  - ← ART:gpt-ppo-ruling-2026-12-11 (EvidenceArtifact: GPT PPO 路线裁决原文（2026-12-11）)
 - **CLM:sprint:quadruped-frame-withdrawn** — [已撤回] 以四足前后脚刹车/推进 + 占空比框架分析本案 *(INSUFFICIENT)*
   - ← CEX:sprint-quadruped-frame (Counterexample: refutes CLM:sprint:quadruped-frame-withdrawn)
 - **CLM:sprint:r48-official** — Official 2.27 s: hinge 30min improved the standing but not the rank *(OFFICIAL_RECEIPT)*
   - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
   - ← LB:sprint:2026-12-11 (LeaderboardSnapshot: Sprint board at 2026-12-11 receipt)
+- **CLM:sprint:round-close-requires-gpt-review** — 每轮实验收口必须完成一轮 GPT 总结讨论并把裁决入册 *(EXPLORATORY)*
+  - ← ART:sprint:notebooklm-plan-gpt-verdict-v1-2026-12-12 (EvidenceArtifact: GPT NotebookLM 接入定位与门禁裁决原文（NBPLAN-1，GO_WITH_GATES）)
 - **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
 - **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG)*
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
@@ -332,6 +334,7 @@ Entities: 644 · relations: 545 · types: 34
 - HYP:e10:first-metre:braking-dominance [PROPOSED] 起步区（0-1 m）的净前向冲量里，制动份额足够大，使减少制动成为一个值得立项的物理侧候选
 - HYP:e10:first-metre:launch-reward-deficit [PROPOSED] 在 sprint 的起步区（0-1 m，占时间赤字 86%），每米进度拿到的奖励显著少于 cruise 区 ⇒ 策略没有足够动机缩短起步
 - HYP:sprint:c-arm-hinge [OPEN] 在固定阈值 hinge 奖励（q=2.35, w_fast=40，工作点付 2.6）下，同配方同种子可把本地 best-8/16 压到 <2.2699
+- HYP:sprint:finish-phase-speed-hold [TESTING] A finish move trained on the handoff state distribution with r48's own hinge recipe can learn to hold speed from 1.8 s to the line, closing part of the ~65 ms line-entry deficit that K70 measured (r48 decelerates 2.501->2.450 m/s over 1.8-2.18 s; the leader holds 2.696->2.784 m/s).
 - HYP:sprint:lr-unlock [INCONCLUSIVE] 在满 20min、MLX 不回退的条件下，LR_FIXED=1e-4 是否优于自适应 lr（baseline 自适应终值 1e-5）
 - HYP:sprint:multiphase-strategy [OPEN — 不是新杠杆，而是 K21 的复测（其失效条件『换更强 base 策略后再组合』已满足：base 2.2633 vs 当时 2.41）与 K06 的失效条件（handoff-bank 训练打通）；K58 §2.3② 要求另立 spec + 另批预算；K59 §6.2 奖励错配已非硬门但 H-R2 仍 UNRESOLVED；待 GPT R3 的 Q2 裁决] 把 Sprint 切成 launch(0–0.3 s)/drive(0.3–1.8 s)/finish(1.8 s+)，每段一条独立训练的策略，训练某段时其余段由当前最好策略驱动（kit 的 node_moves / BASE_STRATEGY），逐段迭代后组合成一个 duck-strategy 提交
 - HYP:sprint:novelty [INCONCLUSIVE] 本轮不可判定（不是『novelty 无效』）：① 对照臂是坏跑（MLX 回退），不构成基线；② 首次 A/B 的 w_nov=10 每回合 bonus≈0.15，仅 finish(5.0) 的 3%，量级太小；③ w_nov=150 的 A/B 在 treatment 臂启动前被停。须在受监管、满 20min、w_nov 足够大下重测
@@ -348,21 +351,21 @@ Entities: 644 · relations: 545 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 118
+- Claim: 119
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 26
-- Counterexample: 16
+- Counterexample: 17
 - Decision: 25
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 39
-- EvidenceArtifact: 73
+- EvidenceArtifact: 79
 - Exclusion: 5
-- Experiment: 28
+- Experiment: 29
 - HostContract: 2
-- Hypothesis: 26
+- Hypothesis: 27
 - LeaderboardSnapshot: 17
 - Learner: 1
 - LearningActivity: 10
@@ -371,7 +374,7 @@ Entities: 644 · relations: 545 · types: 34
 - LiteratureSource: 36
 - MetricDefinition: 6
 - MetricResult: 38
-- Observation: 83
+- Observation: 88
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7

@@ -4,6 +4,10 @@
 
 ## 现状
 
+**Sprint R6（2026-12-12，取代下表启动时快照）**：官方 2.233 s，距目标 ≤2.1692 s 差 63.8 ms。DG-14 已结束；R5 A2R 因 SIGTERM 中断，不是阴性结果。[本地冻结 v4](../experiments/sprint-r6-p0-2026-12-12/freeze/plan.md) 仅放行 P0；[P0 已收口](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md)，撤回 38 ms 切换归因，P3 HOLD。其他赛事暂停。
+
+旧 `NBPLAN-1` 仅留作历史，不再送审。更正：2.2287 s 是 DG-14 开发带 32–63 基线，不是确认值；2002–2385 未启用。本轮登记册 657 实体、557 关系。
+
 | 赛事 | 已核实的官方结果 | 目前的决定 |
 |---|---|---|
 | Steps | [4.0831 s，第 1](https://duckbench.app/challenges/steps/attempts/rptnzds81vr8)，17/24 完赛，权重公开；2026-12-10 核对 live：记录持有者仍为 @topprism 4.08 s | 停止提交，暂不继续 R1b。[K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) 对上了 12-04 榜单观察至 D3 的 6 个已知回执，另核实 4 个更早回执 |
@@ -50,18 +54,18 @@
 | R1–R3 | 2026-12-10/11 | 杠杆映射、Sprint 网络侧知识、多相位干预确认 | 各自包内登记 | CONFIRM/REVISE/FALSIFY 混合 | `kb/K58`、`kb/K63`、`kb/external/gpt-*-r3*.raw.md` |
 | R4 | 2026-12-12 | DG-14 归因框架（刹车/节奏/盆地） | 因果识别分级 | 刹车 A2 NOT IDENTIFIED；节奏 A3 HYPOTHESIS；盆地 A3 NOT ESTABLISHED | `kb/K73 §4c`、`kb/external/gpt-dg14-review-r1.raw.md` |
 | NBPLAN-1 | 2026-12-12 | NotebookLM 接入定位与门禁 | GO_WITH_GATES 四问 | GO_WITH_GATES（发现层定位；选 (b) 精选包；12 探针门槛；四条 DEAD_END） | `duck-rl/docs/notebooklm-plan-gpt-verdict-v1-2026-12-12.md` |
-| **R5（进行中）** | 2026-12-12 | **进线段：A2R 臂 + DG-14 终局 + 38 ms 实例切换成本** | DG-1：装配 ≥20 ms ∧ CI 下界 ≥−20 ms ∧ dwell 变短；DG-14：dev ≥10 ms | 待填 | `duck-rl/docs/sprint-r5-closeout-gpt-consult-packet-v1-2026-12-12.md`（包已写，待填读数后投递） |
+| **R5（待 GPT 讨论）** | 2026-12-12 | A2R 中断、DG-14 终局、同权重拆实例对照 | DG-1 五项装配判据不变；DG-14 dev ≥10 ms | DG-14：`SEARCH_NEGATIVE_AT_BUDGET`（150 代，0/4774 达门）；DG-1：`INVALID`（train_s 472.1，未完成 30 min），假设未决 | [R5 咨询包](../duck-rl/docs/sprint-r5-closeout-gpt-consult-packet-v1-2026-12-12.md)，未取得裁决 |
 
 ## 下一轮
 
 | 顺序 | 工作 | 完成判据 |
 |---|---|---|
 | P0 对账 | 按账号与赛事分别核对唯一回执、独立工件、有效性证据及上传授权；有缺口标 `UNKNOWN` | Steps 本轮仍不上传；不重新提交相同工件 S-N1 或 S-N2a |
-| P1 Sprint | **进线段三件事按序**：(a) R5 收口轮（DG-1 A2R 装配判定 + DG-14 终局 10 ms 门 + 38 ms 实例切换成本）→ GPT 总结讨论 → 裁决入册；(b) 依裁决选下一条主线（多节点程序 / 换 donor / DG-5 稠密晚速奖励 / DG-7 剂量解耦对照）；(c) 未达 ≤2.1692 s 不切赛事 | 每一轮收口都有一轮 GPT 裁决原文在册（`ART:` + sha256），否则该轮不算收口；新臂的 TS 选带不得与既有选带重叠 |
-| P1b Sprint·补充 | 2026-12-12 实测：**换策略实例 ≈38 ms**（同一权重，一个 move 跨 run+finish = 2.231 s；拆成两个 move 条目 = 2.269 s；ghb-dell，种子 32–63，官方 CLI）⇒ 「相位交接免费」只在**同一策略实例**下成立；任何绑定单独训练的相位 move 的装配还要付这笔钱。进线段另测：9 个既有 finish 权重的装配全部 2.270–2.277 s ⇒ **不是节点指派问题**（负知识）。判定必须含全 rank 配对 + 逐 seed delta 中位数（尾部增益不算进展）；8–39 只是比较带，确认仍靠 2002–2385 一枪。[K74](K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md) | 多相位路线先做零训练判别（单一实例能否复现相位收益、38 ms 能否消除），再决定是否投入多节点训练 |
-| P2 Wheel 与对抗赛 | Wheel 先诊断减速事件与接触连续性。对抗赛先用固定多对手、换边和同种子对局，核对结果是否只对 house bot 成立 | 每一站交付一条有对照的发现或负结果，把迁移条件和反例写进 KB，随后无论成绩如何继续轮询 |
+| P1 Sprint | 未授权。先核查 SIGTERM、运行环境和实际权重绑定；另获授权且 G01–G10 全过才能完整重跑 A2R | 本轮跳过 GPT 复审。8–39 只作比较；2002–2385 仍封存。未达 ≤2.1692 s 不切赛事 |
+| P1b Sprint·结构对照 | 旧 B 是 DG-11R、旧 C 是 r48，38 ms 归因撤回。t≥1.8 同权重拆分在两个开发带的 DG-11R 上均为 0 ms。[P0 结果](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md) | 按冻结分支停止扫描；机制未证，不解锁 P3 |
+| P2 Wheel 与对抗赛（暂停） | Wheel 保留减速与接触诊断；对抗赛保留固定多对手、换边和同种子对局设计 | Sprint 达标前不启动 |
 
-本轮继续已授权的本地评测；**DG-1 A2R 训练臂与 DG-14 搜索为已授权的本地训练**（不提交官方排位、不改 Gate 阈值）。三机分工见 `duck-rl/fleet/machines.json`；面板评测在 ghb-dell（与 ghb-win 同种子逐字一致）。
+R5 的本地训练授权不沿用至 R6。R6 P0 仅执行零训练模拟，未提交排位。
 
 ## 机制（别再靠记）
 

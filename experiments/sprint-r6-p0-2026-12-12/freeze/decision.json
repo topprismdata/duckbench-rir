@@ -1,0 +1,66 @@
+{
+  "decision_id": "D-SPRINT-R6-P0-v4",
+  "created_at": "2026-12-12T06:45:15Z",
+  "decision": {
+    "action": "RUN",
+    "reason": "User approved local freeze and P0 only"
+  },
+  "scope": "local macOS, Sprint v6, official CLI 0.3.87",
+  "node": "v22.23.1",
+  "prior_draft_sha256": "b7dd2bb0702ac9b3c37c260184b621e9bf858526dcd0b9a77f5edd0e366e1323",
+  "hypothesis": {
+    "statement": "Splitting identical DG-11R policy entries reproduces a 38 ms best-half cost at t>=1.8",
+    "scope": "diagnostic only",
+    "assumptions": "same bytes, common program, active transition, complete paired sets"
+  },
+  "expected_observation": "32-63: 28..48 ms inclusive; 1264-1295: >=20 ms",
+  "falsification_condition": "out of first band: stop; second only: restrict scan",
+  "alternatives": [
+    {
+      "action": "compare C to A",
+      "reason_rejected": "confounds transition with binding"
+    },
+    {
+      "action": "use r48 as P0 weights",
+      "reason_rejected": "not K74 section 1b"
+    }
+  ],
+  "knowledge_effect": "K74 1b limits handoff-free claim to shared binding. K72 fixes identities. query.py claim unsupported, support empty, exclusions checked; use archived B as per-seed control; historical C aggregate only. Original ghb-dell vs local Mac; do not claim instance reset.",
+  "planned_budget": {
+    "wall_clock_minutes": 20,
+    "training_minutes": 0
+  },
+  "stop_condition": "input drift / missing CLI, seed, binding, transition evidence: HOLD. Original replication failure: no scan. No training/submit/confirmation.",
+  "risk_checks": [
+    "rerank best 16 within each arm; paired 10000 bootstrap resamples PCG64 seed 1206 percentile 95%",
+    "full distribution and DNF; timelines check effective switch times; development candidates only"
+  ],
+  "scan": {
+    "band": [
+      32,
+      63
+    ],
+    "seconds": [
+      1.7,
+      1.75,
+      1.8,
+      1.85,
+      1.9
+    ],
+    "reduced": [
+      1.7,
+      1.8,
+      1.9
+    ],
+    "reuse_center": true,
+    "selection": "C-B <=5ms, not G-Z0-3"
+  },
+  "evidence_refs": [
+    "K72",
+    "K74 §1b",
+    "R5-B.json",
+    "verdict-v1.md",
+    "plan.md §7 items 1-16"
+  ],
+  "tick_tracer": "NOT_READY; no Python single-node substitute"
+}

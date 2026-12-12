@@ -1,16 +1,20 @@
 ts	phase	decision	why	evidence	result
-2026-12-12T10:52:00+08:00	zero-training	装配 A（单节点 DG-11R）对照读数	建立同日同机同种子的基线，供多相位装配比较	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/A_single.json	BASELINE_2.229s
-2026-12-12T10:53:00+08:00	zero-training	装配 B（同一权重跨 run+finish 节点，入口 t>=1.8）	检验「相位交接本身是否免费」；这是 K70 §5 多相位路线的前提	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/B_finish18_sameweight.json	HANDOFF_FREE_2.231s
-2026-12-12T10:55:00+08:00	zero-training	同一权重拆成两个 move 条目（run / finish 各一条）	把「moves 的切分方式」从「权重内容」里分离出来	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/F_dg11r_sc60.json	INSTANCE_SWITCH_COST_38ms_2.269s
-2026-12-12T10:57:00+08:00	falsifier	9 个既有 finish 权重的装配扫描（drive=r48，种子 8-39）	预注册便宜伪证器：若既有权重都维持不住 1.8 s 后的速度，则进线段不是节点指派问题	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/F_*.json	NEGATIVE_ALL_2.270_2.277s
-2026-12-12T10:59:00+08:00	arm	DG-1 A2R 首次启动（TS 选带 8-39）	按 DG-1 规格启动 finish 节点训练臂	duck-rl/logs/dg1_a2r_hinge.aborted.log	STARTED
-2026-12-12T11:00:00+08:00	arm	A2R 首次启动被自己的 pkill 打断（仅 53 s）	重发前须确认旧进程已死；kit label 守卫随后拒绝同 label 重发	duck-rl/logs/dg1_a2r_hinge.aborted.log; duck-rl/logs/dg1_a2r_hinge.refused.log	INVALID_KILLED_53s
-2026-12-12T11:02:00+08:00	arm	A2R 以 setsid+无 deadline 重发（TS 选带 8-39）	长臂必须脱离 tool deadline，否则会被 reap 成无效快照	duck-rl/logs/dg1_a2r_hinge.log	RUNNING
-2026-12-12T11:12:00+08:00	band-correction	A2R 选带 8-39 作废，改 100-115 重跑	8-39 与 DG-14 的选带 32-63 重叠 8 个种子；DG-1 规定 TS_EVAL 用基线配方带（100-115），与 DG-14、A2/A3 均不重叠	duck-rl/logs/dg1_a2r_hinge.band8-39-aborted.log; kb/K74-*.md §3	INVALID_BAND_OVERLAP__RERUN
-2026-12-12T11:14:00+08:00	arm	A2R 以 100-115 选带重发	干净选带下的有效测量	duck-rl/logs/dg1_a2r_hinge.log	RUNNING
-2026-12-12T11:20:00+08:00	instrument	fleet panel 增加按引用暂存 + 路径归一化 + 暂存目录清空	builder 写的绝对 Mac 路径在 Windows 必然找不到文件；暂存复用会把上轮 program.json 当本轮上传	duck-rl/tools/fleet.py; duck-rl/tools/test_fleet.py	FIXED_16_TESTS
-2026-12-12T11:24:00+08:00	measure	跨机确定性标定：同一策略 32-63 于 ghb-dell 与 ghb-win 逐字一致	评测面板跨机可比性是所有比较的前提	.runtime/out58.json; .runtime/out187.json	CALIBRATED_32of32_IDENTICAL
-2026-12-12T11:26:00+08:00	kb	K74 入账（结构免费 / 权重无关 / 38 ms 实例切换）+ 登记册 +5 实体	负知识必须入册，否则下轮会重跑	kb/K74-*.md; kb/data/knowledge.jsonl	REGISTERED
-2026-12-12T11:40:00+08:00	process	SOP 卡入册：每轮收口必须一轮 GPT 总结讨论	用户 2026-12-12 明确要求；写进登记册才能被检查	kb/SOP-round-close-gpt-2026-12-12.md; kb/data/knowledge.jsonl	REGISTERED
-2026-12-12T11:52:00+08:00	plan	冲冠军 R5 计划 + kb/PLAN.md 轮次台账	现状与下一步写成可逐步检查的计划；台账按 SOP 卡 §5	duck-rl/docs/plans/2026-12-12-sprint-champion-push-r5.md; kb/PLAN.md	WRITTEN
-2026-12-12T12:05:00+08:00	pstack-audit	pstack 审计发现预注册统计漏实现：判定器补全 rank 配对 + 逐 seed 中位数位移 + 尾部增益不算进展	DG-1 原文要求 paired per-rank + median of per-seed deltas，且尾部增益是形状假象	docs/decisions/2026-12-11-sprint-post-A3-gates.md; duck-rl/tools/a2r_assembly_verdict.py	FIXED_SELFTEST_TWO_CASES
+2026-12-12T10:12:25+08:00	zero-training	装配 A（单节点 DG-11R）对照读数	建立同日同机同种子的基线，供多相位装配比较	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/A_single.json	BASELINE_2.229s
+2026-12-12T10:12:43+08:00	zero-training	装配 B（同一权重跨 run+finish 节点，入口 t>=1.8）	检验「相位交接本身是否免费」；这是 K70 §5 多相位路线的前提	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/B_finish18_sameweight.json	HANDOFF_FREE_2.231s
+2026-12-12T10:14:30+08:00	zero-training	同一权重拆成两个 move 条目（run / finish 各一条）	把「moves 的切分方式」从「权重内容」里分离出来	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/F_dg11r_sc60.json	INSTANCE_SWITCH_COST_38ms_2.269s
+2026-12-12T10:14:30+08:00	falsifier	9 个既有 finish 权重的装配扫描（drive=r48，种子 8-39）	预注册便宜伪证器：若既有权重都维持不住 1.8 s 后的速度，则进线段不是节点指派问题	experiments/sprint-a2-phasestructure/falsifier-2026-12-12/F_*.json	NEGATIVE_ALL_2.270_2.277s
+2026-12-12T10:10:17+08:00	arm	DG-1 A2R 首次启动（TS 选带 8-39）后被自己的 pkill 打断（53 s）	重发前须确认旧进程已死；kit label 守卫随后拒绝同 label 重发	duck-rl/logs/dg1_a2r_hinge.aborted.log; duck-rl/logs/dg1_a2r_hinge.refused.log	INVALID_KILLED_53s
+2026-12-12T10:23:32+08:00	arm	A2R 以 setsid+无 deadline 重发（TS 选带 8-39）	长臂必须脱离 tool deadline，否则会被 reap 成无效快照	duck-rl/logs/dg1_a2r_hinge.lr-fixed-confound.log	RUNNING
+2026-12-12T10:28:13+08:00	band-correction	A2R 选带 8-39 作废，改 100-115 重跑	8-39 与 DG-14 的选带 32-63 重叠 8 个种子；DG-1 规定 TS_EVAL 用基线配方带（100-115），与 DG-14、A2/A3 均不重叠	duck-rl/logs/dg1_a2r_hinge.band8-39-aborted.log; kb/K74-*.md §3	INVALID_BAND_OVERLAP__RERUN
+2026-12-12T10:30:00+08:00	lr-correction	A2R 首跑配方双变量作废（LR_FIXED=1e-4，无 DESIRED_KL）	r48 配方是 DESIRED_KL=0.01 + LR_FIXED=None（KL 自适应）；DG-1 明文要求 inherit all of r48's recipe (params AND DESIRED_KL)，vary only node + bank。首跑同时改了节点与 actor LR 调度，读数不能裁决 DG-1	duck-rl/logs/dg1_a2r_hinge.lr-fixed-confound.log (learner: LR_FIXED 0.0001); kb/K74-*.md §3 修正注记; duck-rl/configs/sprint/dg1_a2r_hinge.py	INVALID_TWO_VARIABLE__RERUN
+2026-12-12T10:49:45+08:00	arm	A2R 以修正配方重发（DESIRED_KL 0.01，LR_FIXED None，选带 100-115）	单变量臂的第一次有效启动	duck-rl/logs/dg1_a2r_hinge.underdose-190s.log	INVALID_UNDERCOSE_190s__RERUN
+2026-12-12T10:52:56+08:00	arm	修正配方臂被 tool deadline 的 SIGTERM 打死（190.6 s / 1800 s）	剂量只有预算的 1/11；DG-1 stop_condition 明文 SIGTERM/CPU fallback ⇒ INVALID, not a null, and is re-run rather than reported	duck-rl/logs/dg1_a2r_hinge.underdose-190s.log (TS eval exit -15); duck-rl/budget-ledger.jsonl (charged 190.6 s)	INVALID_UNDERCOSE__RERUN
+2026-12-12T11:01:46+08:00	arm	A2R 第三次重发（无 deadline、脱离 tool 进程树）	长臂必须以 setsid+无 deadline 方式脱离 tool deadline，否则会被 reap 成无效快照	duck-rl/logs/dg1_a2r_hinge.log	RUNNING
+2026-12-12T10:20:00+08:00	instrument	fleet panel 增加按引用暂存 + 路径归一化 + 暂存目录清空	builder 写的绝对 Mac 路径在 Windows 必然找不到文件；暂存复用会把上轮 program.json 当本轮上传	duck-rl/tools/fleet.py; duck-rl/tools/test_fleet.py	FIXED
+2026-12-12T10:24:00+08:00	measure	跨机确定性标定：同一策略 32-63 于 ghb-dell 与 ghb-win 逐字一致	评测面板跨机可比性是所有比较的前提	.runtime/out58.json; .runtime/out187.json	CALIBRATED_32of32_IDENTICAL
+2026-12-12T10:29:00+08:00	kb	K74 入账（结构免费 / 权重无关 / 38 ms 实例切换）+ 登记册	负知识必须入册，否则下轮会重跑	kb/K74-*.md; kb/data/knowledge.jsonl	REGISTERED
+2026-12-12T10:29:00+08:00	process	SOP 卡入册：每轮收口必须一轮 GPT 总结讨论	用户 2026-12-12 明确要求；写进登记册才能被检查	kb/SOP-round-close-gpt-2026-12-12.md; kb/data/knowledge.jsonl	REGISTERED
+2026-12-12T10:34:00+08:00	plan	冲冠军 R5 计划 + kb/PLAN.md 轮次台账	现状与下一步写成可逐步检查的计划；台账按 SOP 卡 §5	duck-rl/docs/plans/2026-12-12-sprint-champion-push-r5.md; kb/PLAN.md	WRITTEN
+2026-12-12T10:38:37+08:00	instrument	pstack 审计：判定器补全 rank 配对 + 逐 seed 中位数位移 + 尾部增益不算进展	DG-1 原文要求 paired per-rank + median of per-seed deltas，且尾部增益是形状假象	docs/decisions/2026-12-11-sprint-post-A3-gates.md; duck-rl/tools/a2r_assembly_verdict.py	FIXED_SELFTEST_TWO_CASES
+2026-12-12T10:49:00+08:00	dg14	DG-14 黑盒 ES 终局：150 代 / 4774 次评估，最好 2.2244 s（+4.2 ms）	预注册门 dev ≥10 ms（需 ≤2.2187 s）；0/4774 达门 ⇒ 协议范围内的负结果，不回退重跑	duck-rl/kb/evidence/dg14-blackbox-es-2026-12-12/summary.json; kb/K73-*.md §7.1	SEARCH_NEGATIVE_AT_BUDGET
+2026-12-12T14:48:25+08:00	zero-training	R6 P0 撤回 10:14:30 的 38 ms 实例归因	旧 B/C 实际为 DG-11R/r48；原 TSV 引用 F_dg11r_sc60 亦非该面板。同权重匹配在 1.8 s 两带均为 0 ms，停止扫描	experiments/sprint-r6-p0-2026-12-12/RESULTS.md	INVALID_CONTROL;REPRODUCTION_FAILED;P3_HOLD
