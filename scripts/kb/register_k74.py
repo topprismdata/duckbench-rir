@@ -48,6 +48,41 @@ obs_switch = {
     },
 }
 
+SOP_DOC = "kb/SOP-round-close-gpt-2026-12-12.md"
+
+sop_art = {
+    "id": "ART:SOP-round-close-gpt-2026-12-12.md",
+    "type": "EvidenceArtifact", "schema_version": "0.2.0",
+    "label": "SOP 卡：每轮实验收口必须以一轮 GPT 总结讨论收尾",
+    "recorded_at": NOW, "created_by": "agent", "origin": "CAMPAIGN",
+    "source_refs": [{"kind": "REPOSITORY_FILE", "path": SOP_DOC, "sha256": sha(SOP_DOC), "verification": "VERIFIED"}],
+    "data": {"path": SOP_DOC, "sha256": sha(SOP_DOC), "verification": "VERIFIED",
+             "verification_note": "written 2026-12-12 from the user's standing instruction"},
+}
+
+sop_clm = {
+    "id": "CLM:sprint:round-close-requires-gpt-review",
+    "type": "Claim", "schema_version": "0.2.0",
+    "label": "每轮实验收口必须完成一轮 GPT 总结讨论并把裁决入册",
+    "recorded_at": NOW, "created_by": "agent", "origin": "CAMPAIGN",
+    "source_refs": [{"kind": "REPOSITORY_FILE", "path": SOP_DOC, "sha256": sha(SOP_DOC), "verification": "VERIFIED"}],
+    "data": {
+        "statement": (
+            "Every experiment round that produced new measured readings (including arms invalidated by "
+            "SIGTERM, CPU fallback, label conflict or seed-band contamination) must be closed with one "
+            "GPT summary/review round whose verdict is recorded verbatim and registered in the knowledge "
+            "base; a round without a registered GPT verdict artifact is not closed."
+        ),
+        "scope": "process rule for this campaign's experiment rounds (all challenges)",
+        "evidence_level": "EXPLORATORY",
+        "limitations": (
+            "Enforced procedurally (checklist + sweep), not by an automated gate; the check is a human "
+            "review step at round close. GPT is not an independent experimental evidence source, so the "
+            "verdict is a method review, not a measurement."
+        ),
+    },
+}
+
 art = {
     "id": "ART:K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md",
     "type": "EvidenceArtifact", "schema_version": "0.2.0",
@@ -195,9 +230,10 @@ def upsert_relations(records: list[dict]) -> None:
     print(f"relations.jsonl: +{added} (total {len(existing)})")
 
 
-upsert(KB / "knowledge.jsonl", [art, obs_struct, obs_fals, obs_switch, exp, hyp])
+upsert(KB / "knowledge.jsonl", [art, sop_art, sop_clm, obs_struct, obs_fals, obs_switch, exp, hyp])
 upsert_relations([
     {"from": "EXP:sprint:dg1-a2r-finish-handoff", "relation": "TESTED_BY", "to": "HYP:sprint:finish-phase-speed-hold"},
+    {"from": "CLM:sprint:round-close-requires-gpt-review", "relation": "DEPENDS_ON", "to": "ART:SOP-round-close-gpt-2026-12-12.md"},
     {"from": "OBS:sprint:finish-phase-handoff-free-same-weight", "relation": "SUPPORTS", "to": "HYP:sprint:finish-phase-speed-hold"},
     {"from": "OBS:sprint:finish-weight-assignment-irrelevant", "relation": "SUPPORTS", "to": "HYP:sprint:finish-phase-speed-hold"},
     {"from": "OBS:sprint:phase-switch-policy-instance-cost", "relation": "REVISES", "to": "OBS:sprint:finish-phase-handoff-free-same-weight"},

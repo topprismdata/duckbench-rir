@@ -27,7 +27,7 @@
 
 ## 当前规模
 
-651 实体 / 551 关系；Claim 118、Observation 86、EvaluationRun 39、Hypothesis 27、Exclusion 5、Counterexample 16、EvidenceArtifact 75、Experiment 29、Scope 15、Decision 25、EvaluationProtocol 9、MetricResult 38（2026-12-12 K74 入账：进线段零训练对照（结构免费）+ finish 权重伪证器（取负分支，节点指派无效）+ DG-1 A2R 臂登记，+6 实体 / +5 关系（含策略实例切换成本 38 ms 的追记观察）；此前 K73 入账 +8 实体 / +6 关系；追记 2026-12-12：GPT 第 4 轮归因框架咨询原文与引用核验入账，+1 实体 / +1 关系；validate 0 errors）。
+653 实体 / 552 关系；Claim 119、Observation 86、EvaluationRun 39、Hypothesis 27、Exclusion 5、Counterexample 16、EvidenceArtifact 76、Experiment 29、Scope 15、Decision 25、EvaluationProtocol 9、MetricResult 38（2026-12-12 K74 入账：进线段零训练对照（结构免费）+ finish 权重伪证器（取负分支，节点指派无效）+ DG-1 A2R 臂登记，+8 实体 / +6 关系（含策略实例切换成本 38 ms 的追记观察 + 每轮收口 GPT 讨论 SOP 卡）；此前 K73 入账 +8 实体 / +6 关系；追记 2026-12-12：GPT 第 4 轮归因框架咨询原文与引用核验入账，+1 实体 / +1 关系；validate 0 errors）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
