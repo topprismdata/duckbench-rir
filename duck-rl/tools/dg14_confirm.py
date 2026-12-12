@@ -51,13 +51,19 @@ PANEL_SIZE = 24
 BEST_OF = 12
 
 # Every seed this campaign has already touched. The confirmation band must lie outside it.
-# 0-7      practice seeds (the official runs use "24 seeds beyond the 8 practice seeds")
-# 8-39     the in-loop TS eval band; 100-123 some arms' in-loop eval seeds
+# 0-63     the practice seeds 0-7, the in-loop TS eval band 8-39 and the DG-14 dev band 32-63
+#          (GPT R3 Q3-A: the dev band seeds 40-63 were missing from the first union)
 # 72-871   the historical eval pool (contains the 472-855 confirmation band, read 22 times, and
 #          the 856-871 reserved band, partly used)
 # 1000-1255 the 256 training-bank seeds (duck-rl/banks/a2drv-r48-bank.json)
-USED_SEED_RANGES = ((0, 7), (8, 39), (100, 123), (72, 871), (1000, 1255))
-FRESH_BAND = "2000-2383"
+USED_SEED_RANGES = ((0, 63), (72, 871), (1000, 1255))
+# Seeds we have already simulated for a control and therefore burned (GPT R3 Q3-C): the 2000-2001
+# probe that checked the CLI accepts high seed indices.
+ALREADY_SIMULATED = (2000, 2001)
+# The band: the contiguous 384-seed block immediately above the highest seed this campaign has
+# simulated - i.e. above max(used union, already simulated) - so the rule is reproducible and
+# outcome-independent (GPT R3 Q3-B: the previous wording did not reproduce this band).
+FRESH_BAND = "2002-2385"
 
 
 def sha256_file(path: Path) -> str:
@@ -80,8 +86,9 @@ def used_seed_union(ranges=USED_SEED_RANGES) -> set:
 
 
 def band_is_fresh(seeds: list, ranges=USED_SEED_RANGES) -> tuple[bool, list]:
-    """(is the band outside every used seed?, the colliding seeds)."""
+    """(is the band outside every used or already-simulated seed?, the colliding seeds)."""
     used = used_seed_union(ranges)
+    used.update(range(ALREADY_SIMULATED[0], ALREADY_SIMULATED[1] + 1))
     hits = sorted(set(seeds) & used)
     return (not hits), hits
 
@@ -220,16 +227,29 @@ def main(argv=None) -> int:
                 "fresh; 472-855 was read 22 times and is historical (descriptive comparison only).",
         "used_seed_union": {"ranges": [list(r) for r in USED_SEED_RANGES],
                             "n_seeds": len(used_seed_union()),
-                            "sources": ["practice seeds 0-7", "in-loop TS eval 8-39 and 100-123",
+                            "already_simulated": list(ALREADY_SIMULATED),
+                            "sources": ["practice seeds 0-7, the in-loop TS eval band 8-39 and the DG-14 "
+                                        "dev band 32-63 (GPT R3 Q3-A)",
                                         "historical eval pool 72-871 (contains the 472-855 confirmation "
-                                        "band and the partly used 856-871 reserved band)",
+                                        "band, read 22 times, and the partly used 856-871 reserved band)",
                                         "256 training-bank seeds 1000-1255 "
-                                        "(duck-rl/banks/a2drv-r48-bank.json)"]},
-        "band_selection_rule": "the confirmation band must lie entirely outside the used-seed union "
-                               "above; the band was chosen as the lowest contiguous 384-seed range "
-                               "above the union's maximum that the CLI accepts, and the choice was "
-                               "frozen before any outcome on the band was examined",
+                                        "(duck-rl/banks/a2drv-r48-bank.json)",
+                                        "seeds 2000-2001, simulated once as a CLI seed-index control"]},
+        "band_selection_rule": "the confirmation band is the contiguous 384-seed block immediately "
+                               "above the highest seed this campaign has simulated (max of the used "
+                               "union and the already-simulated control seeds) - i.e. 2002-2385. The "
+                               "rule is outcome-independent and reproducible from the union; the band "
+                               "was frozen before any outcome on the band was examined (GPT R3 Q3-B/C).",
         "band_is_fresh": True,
+        "seed_provenance": "the CLI maps an integer seed to an initialisation draw; the band was probed "
+                           "once (seeds 2000-2001: valid, 2/2 finished) to confirm the CLI accepts seed "
+                           "indices above the used range, and those two seeds are therefore excluded "
+                           "from the band and recorded as already simulated.",
+        "equivalence_margin_s": 0.010,
+        "equivalence_note": "if a comparability control against the historical band 472-855 is run, the "
+                            "equivalence margin is pre-declared at 10 ms and is fixed BEFORE any "
+                            "diagnostic outcome is examined; no equivalence to the historical band is "
+                            "claimed without it (GPT R3 Q3-C).",
     }
     contract_path.write_text(json.dumps(contract, indent=1) + "\n", encoding="utf-8")
     print("contract frozen: %s" % contract_path)

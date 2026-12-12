@@ -48,8 +48,8 @@ class TestBandAndPanels(unittest.TestCase):
         panels = dc.panels_of(seeds)
         self.assertEqual(len(panels), 16)
         self.assertTrue(all(len(p) == 24 for p in panels))
-        self.assertEqual(panels[0][0], 2000)
-        self.assertEqual(panels[-1][-1], 2383)
+        self.assertEqual(panels[0][0], 2002)
+        self.assertEqual(panels[-1][-1], 2385)
 
     def test_panels_are_disjoint_and_cover_the_band(self):
         seeds = dc.expected_seeds(dc.FRESH_BAND)
@@ -71,6 +71,14 @@ class TestFreshness(unittest.TestCase):
             fresh, hits = dc.band_is_fresh(dc.expected_seeds(band))
             self.assertFalse(fresh, band)
             self.assertTrue(hits)
+
+    def test_the_dev_band_and_the_probe_seeds_are_used(self):
+        """GPT R3 Q3-A/Q3-C: the dev band 32-63 and the 2000-2001 probe are used seeds."""
+        fresh, hits = dc.band_is_fresh(dc.expected_seeds("32-63"))
+        self.assertFalse(fresh)
+        fresh2, hits2 = dc.band_is_fresh(dc.expected_seeds("2000-2001"))
+        self.assertFalse(fresh2)
+        self.assertTrue(hits2)
 
     def test_the_earlier_880_1263_choice_would_have_been_used(self):
         """The first choice (880-1263) overlaps the training bank - it is not fresh."""
@@ -130,6 +138,8 @@ class TestOneShotLock(unittest.TestCase):
             self.assertEqual(frozen["candidate_policy_sha256"], dc.sha256_file(cand / "policy.mlp.bin"))
             self.assertEqual(frozen["n_panels"], 16)
             self.assertEqual(frozen["band"], dc.FRESH_BAND)
+            self.assertIn("equivalence_margin_s", frozen)
+            self.assertIn("seed_provenance", frozen)
             self.assertIn("used_seed_union", frozen)
             self.assertIn("band_selection_rule", frozen)
             self.assertIn("upper bound < 0", frozen["primary_endpoint"])
