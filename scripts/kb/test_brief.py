@@ -248,6 +248,11 @@ def test_unreadable():
             payload = B.brief(snap, "sprint", CUTOFF)
             check("a brief over a missing fact layer reports ERROR, not EMPTY",
                   payload["query_status"] == "ERROR" and payload["blockers"], str(payload["blockers"]))
+            check("the snapshot-error brief reports scope_match MISMATCH",
+                  payload["scope_match"] == "MISMATCH", payload.get("scope_match"))
+            check("the snapshot-error brief still carries the protocol fields",
+                  "truncated" in payload and "required_caveats" in payload,
+                  str(sorted(payload.keys())))
 
         # 6. stale derived database: the JSONL stays authoritative
         db = root / "kb" / "generated" / "graph.sqlite"
@@ -295,12 +300,17 @@ def test_cutoff_and_pagination():
     early = B.brief(snap, "sprint", "2026-12-01T00:00:00+08:00")
     late = B.brief(snap, "sprint", CUTOFF)
     early_ids, late_ids = set(ids_of(early)), set(ids_of(late))
+    dropped = late_ids - early_ids
     check("an early cutoff drops records registered after it",
-          len(early_ids) <= len(late_ids) and early_ids != late_ids,
-          f"{len(early_ids)} vs {len(late_ids)}")
-    check("the cutoff is reported in the brief", early.get("cutoff") == "2026-12-01T00:00:00+08:00")
+          len(dropped) > 0, f"{len(early_ids)} vs {len(late_ids)}, dropped={len(dropped)}")
+    check("the dropped records are the ones registered after the cutoff",
+          all(any(g.get("kind") == "recorded_after_cutoff" and g.get("id") == eid
+                  for g in early.get("evidence_gaps", [])) for eid in dropped),
+          str(sorted(dropped)[:3]))
     check("records after the cutoff are listed as evidence gaps",
           any(g.get("kind") == "recorded_after_cutoff" for g in early.get("evidence_gaps", [])))
+    check("the cutoff is reported in the brief",
+          early.get("cutoff") == "2026-12-01T00:00:00+08:00", str(early.get("cutoff")))
 
     page = B.paginate(late, limit=5, offset=0)
     check("pagination is stable and reports the total",

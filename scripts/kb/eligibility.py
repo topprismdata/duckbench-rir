@@ -38,11 +38,12 @@ from pathlib import Path
 SCHEMA_VERSION = "1.0.0"
 
 REQUIRED_RULE_KEYS = (
-    "rule", "version", "positive_types", "performance_types", "theory_types",
-    "exclusion_type", "adverse_types", "chain_relations_out", "chain_relations_in",
-    "invalidating_epistemic_statuses", "positive_epistemic_statuses",
-    "invalidating_evidence_levels", "metric_verification_status",
-    "required_occurrence_fields", "r7", "policy",
+    "rule", "version", "description", "positive_types", "performance_types",
+    "theory_types", "exclusion_type", "adverse_types", "chain_relations_out",
+    "chain_relations_in", "invalidating_epistemic_statuses",
+    "positive_epistemic_statuses", "invalidating_evidence_levels",
+    "metric_verification_status", "required_occurrence_fields",
+    "context_relations", "status_required_types", "r7", "policy",
 )
 
 PURPOSES = ("TRAIN", "SUBMIT")
@@ -54,6 +55,7 @@ _OFFSET_RE = re.compile(r"(?:Z|[+-]\d{2}:\d{2})$")
 DEFAULT_R7_VERIFICATION_FILE = "kb/r7/verification-events.jsonl"
 DEFAULT_R7_REPLAY_FILE = "kb/r7/replay-events.jsonl"
 DEFAULT_R7_PLAN_FILE = "kb/r7/correction-plan.json"
+DEFAULT_INVENTORY_FILE = "kb/r7/citation-inventory.jsonl"
 DEFAULT_REVIEWS_FILE = "kb/decision-policy/reviews.jsonl"
 DEFAULT_CORRECTIONS_FILE = "kb/decision-policy/time-corrections.json"
 DEFAULT_RULES_FILE = "sop-package/rules/R-graph-decisions.yaml"
@@ -258,9 +260,24 @@ class _Adjudicator:
             self.out_edges.setdefault(s, []).append((rel, d))
             self.in_edges.setdefault(d, []).append((rel, s))
         self.cycle_tainted = _cycle_taint_map(self.entities, self.relations, self.rules)
+        self._resolve = _make_resolver(self.root)
+        self._digest_cache: dict[str, str] = {}
+        self.warnings: list[str] = []
+        self.pending_exclusions: list[str] = []
+        self.needs_review: list[str] = []
+        self.plan_unmatched: list[str] = []
         self._load_reviews()
         self._load_corrections()
         self._load_r7()
+
+    # -- cached file digests -------------------------------------------------
+    def _hash_file(self, path) -> str:
+        key = str(path)
+        digest = self._digest_cache.get(key)
+        if digest is None:
+            digest = _sha256_file(path)
+            self._digest_cache[key] = digest
+        return digest
 
     # -- policy file loading -------------------------------------------
     def _load_reviews(self):
@@ -269,15 +286,23 @@ class _Adjudicator:
         self.reviews: dict[str, list[dict]] = {}
         if not raw:
             return
+        malformed = 0
         for line in raw.decode("utf-8", errors="replace").splitlines():
             if not line.strip():
                 continue
             try:
                 row = json.loads(line)
             except json.JSONDecodeError:
+                malformed += 1
                 continue
             if isinstance(row, dict) and isinstance(row.get("id"), str):
                 self.reviews.setdefault(row["id"], []).append(row)
+            else:
+                malformed += 1
+        if malformed:
+            self.warnings.append(
+                f"reviews file {path}: {malformed} malformed row(s) skipped "
+                "(fail-closed: the affected records stay pending review)")
 
     def _load_corrections(self):
         path = (self.rules.get("policy") or {}).get("time_corrections_file", DEFAULT_CORRECTIONS_FILE)
@@ -292,7 +317,7 @@ class _Adjudicator:
         entries = doc.get("entries") if isinstance(doc, dict) else None
         if not isinstance(entries, list):
             return
-        resolve = _make_resolver(self.root)
+        resolve = self._resolve
         for e in entries:
             inst = self._correction_instant(e, resolve)
             if inst is None:
@@ -301,7 +326,13 @@ class _Adjudicator:
             self.corrections.setdefault(key, []).append(inst)
 
     def _correction_instant(self, entry, resolve):
-        """A correction applies only when fully well-formed (fail-closed)."""
+        """A correction applies only when fully well-formed (fail-closed).
+
+        A correction is also point-in-time: it may only be applied when it was
+        reviewed no later than the brief cutoff and no later than the decision
+        instant.  A correction written afterwards would be a retroactive
+        approval, so it is ignored and the raw value stands.
+        """
         if not isinstance(entry, dict):
             return None
         if not isinstance(entry.get("entity_id"), str) or not isinstance(entry.get("field"), str):
@@ -309,7 +340,10 @@ class _Adjudicator:
         val = _strict_instant(entry.get("value"))
         if val is None:
             return None
-        if _strict_instant(entry.get("reviewed_at")) is None:
+        reviewed = _strict_instant(entry.get("reviewed_at"))
+        if reviewed is None:
+            return None
+        if reviewed > self.cutoff or reviewed > self.at:
             return None
         if not str(entry.get("reviewer") or "").strip():
             return None
@@ -332,7 +366,7 @@ class _Adjudicator:
             found = resolve(p)
             if found is None:
                 return None
-            if _sha256_file(found) != sha:
+            if self._hash_file(found) != sha:
                 return None
         return val
 
@@ -367,9 +401,17 @@ class _Adjudicator:
             except Exception:
                 self.plan = None
         # I3 suspensions: only while the plan is PROPOSED_NOT_APPLIED.
-        # A transaction with an explicit impact other than I3 does not suspend;
-        # a transaction without an impact field suspends (fail-closed).
+        #
+        # The real artifact (kb/r7/correction-plan.json) carries free-text targets
+        # ("k26-demillo1978", "claim on k26-demillo1978") and NO per-transaction
+        # impact field -- the plan only ships the impact-level legend.  So:
+        #   * impact == "I3" and the transaction names an entity  -> suspended
+        #   * impact declared and not I3                          -> not suspended
+        #   * impact not declared and the transaction names an entity -> pending
+        #     review (not eligible), never silently ignored
+        #   * a transaction that names no entity in the graph      -> reported
         self.suspended: set[str] = set()
+        self._inventory_keys = self._load_inventory_keys()
         if self.plan is not None:
             meta = self.plan.get("meta") if isinstance(self.plan.get("meta"), dict) else {}
             if meta.get("status") == "PROPOSED_NOT_APPLIED":
@@ -377,11 +419,55 @@ class _Adjudicator:
                     if not isinstance(tx, dict):
                         continue
                     target = tx.get("target")
+                    if not isinstance(target, str) or not target.strip():
+                        continue
                     impact = tx.get("impact")
                     if impact is not None and impact != "I3":
                         continue
-                    if isinstance(target, str) and target in self.entities:
-                        self.suspended.add(target)
+                    matched = self._plan_target_matches(target)
+                    if not matched:
+                        self.plan_unmatched.append(f"{tx.get('id')}: {target}")
+                        continue
+                    if impact == "I3":
+                        self.suspended.update(matched)
+                    else:
+                        for m in matched:
+                            if m not in self.needs_review:
+                                self.needs_review.append(m)
+
+    def _load_inventory_keys(self) -> dict[str, str]:
+        """inventory key -> work entity id (the plan names works by their key)."""
+        out: dict[str, str] = {}
+        raw = self.snap["files"].get(DEFAULT_INVENTORY_FILE)
+        if raw is None:
+            return out
+        for line in raw.decode("utf-8", errors="replace").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(row, dict):
+                continue
+            key, work = row.get("key"), row.get("work_entity_id")
+            if isinstance(key, str) and key and isinstance(work, str) and work:
+                out[key] = work
+        return out
+
+    def _plan_target_matches(self, target: str) -> list[str]:
+        """conservative match of a plan target onto graph entities."""
+        low = target.lower()
+        matched = [eid for eid in self.entities if eid.lower() in low]
+        if matched:
+            return matched
+        for key, work in self._inventory_keys.items():
+            if key.lower() not in low:
+                continue
+            for eid in self.entities:
+                if eid.lower() == work.lower() or eid.lower().endswith(work.lower()):
+                    matched.append(eid)
+        return matched
 
     # -- per-entity helpers ----------------------------------------------
     def _correction(self, eid, field):
@@ -426,7 +512,7 @@ class _Adjudicator:
 
     def _ref_problems(self, ent) -> list[str]:
         """Fail-closed provenance check over top-level + data.source_refs."""
-        resolve = _make_resolver(self.root)
+        resolve = self._resolve
         probs = []
         pairs = []
         for r in ent.get("source_refs") or []:
@@ -456,9 +542,32 @@ class _Adjudicator:
             if found is None:
                 probs.append(f"{origin}: source file unreachable: {path}")
                 continue
-            if _sha256_file(found) != sha:
+            if self._hash_file(found) != sha:
                 probs.append(f"{origin}: hash drift at {path}")
         return probs
+
+    def _has_clean_ref(self, ent) -> bool:
+        """is there at least one REPOSITORY_FILE/VERIFIED reference that resolves
+        and hashes clean?  A formal basis needs a verifiable source."""
+        pairs = list(ent.get("source_refs") or [])
+        pairs += list(self._data(ent).get("source_refs") or [])
+        for r in pairs:
+            if not isinstance(r, dict):
+                continue
+            if r.get("kind") != "REPOSITORY_FILE" or r.get("verification") != "VERIFIED":
+                continue
+            sha = r.get("sha256")
+            path = r.get("path")
+            if not (isinstance(sha, str) and SHA256_RE.fullmatch(sha)):
+                continue
+            if not (isinstance(path, str) and path):
+                continue
+            found = self._resolve(path)
+            if found is None:
+                continue
+            if self._hash_file(found) == sha:
+                return True
+        return False
 
     def _task_binding(self, ent):
         """Return (task_id|None, problem|None). None/None == unbound."""
@@ -516,10 +625,14 @@ class _Adjudicator:
         rows = self.reviews.get(eid)
         if not rows:
             return False, ["no review binding on record for this entity: pending review"]
+        problems: list[str] = []
         for row in rows:
-            if not self._review_row_problems(row, ent):
+            row_problems = self._review_row_problems(row, ent)
+            if not row_problems:
                 return True, []
-        return False, self._review_row_problems(rows[0], ent)
+            problems.extend(row_problems)
+        # every recorded row failed: report all of their problems, not just the first
+        return False, problems
 
     def _r7_status(self, ent, eid):
         reasons = []
@@ -596,30 +709,7 @@ class _Adjudicator:
                         stack.append(src)
                 else:
                     missing.add(src)
-        return members, missing, self._has_cycle(members, chain_out, chain_in)
-
-    def _has_cycle(self, nodes, chain_out, chain_in) -> bool:
-        adj = {n: [] for n in nodes}
-        for n in nodes:
-            for rel, dst in self.out_edges.get(n, []):
-                if rel in chain_out and dst in nodes:
-                    adj[n].append(dst)
-            for rel, src in self.in_edges.get(n, []):
-                if rel in chain_in and src in nodes:
-                    adj[src].append(n)
-        color = {n: 0 for n in nodes}
-
-        def dfs(n):
-            color[n] = 1
-            for m in adj[n]:
-                if color[m] == 1:
-                    return True
-                if color[m] == 0 and dfs(m):
-                    return True
-            color[n] = 2
-            return False
-
-        return any(color[n] == 0 and dfs(n) for n in nodes)
+        return members, missing
 
     def _dependency_digest(self, eid, members) -> str:
         edges = []
@@ -638,17 +728,38 @@ class _Adjudicator:
         self.discovered.setdefault(eid, []).append(reason)
 
     def _scan_exclusions(self):
+        """discover exclusions that hit the proposal's route.
+
+        An exclusion only becomes adverse evidence for THIS decision when it is
+        bound to this task (task_ref / scope, or a review row that binds it) and
+        when it existed no later than the cutoff.  Everything else is reported as
+        pending -- the same split task 1 uses between items and pending_exclusions.
+        """
         inv = self.proposal["invocation"]
         routes = {v for k in ("mechanism", "control")
                   if isinstance((v := inv.get(k)), str)}
         if not routes:
             return
-        for eid, ent in self.entities.items():
+        for eid, ent in sorted(self.entities.items()):
             if ent.get("type") != self.rules.get("exclusion_type", "Exclusion"):
                 continue
             route = self._data(ent).get("route")
-            if isinstance(route, str) and route in routes:
-                self._discover(eid, "excluded route matches the proposal mechanism/control")
+            if not (isinstance(route, str) and route in routes):
+                continue
+            t = self._recorded_instant(ent, eid)
+            if t is None or t > self.cutoff:
+                self.pending_exclusions.append(eid)
+                continue
+            task_id, bprob = self._task_binding(ent)
+            if bprob or (task_id is not None and task_id != self.proposal["task_id"]):
+                self.pending_exclusions.append(eid)
+                continue
+            if task_id is None:
+                ok, _ = self._review_ok(eid, ent)
+                if not ok:
+                    self.pending_exclusions.append(eid)
+                    continue
+            self._discover(eid, "excluded route matches the proposal mechanism/control")
 
     # -- item assessment ----------------------------------------------------
     def _assess_item(self, eid):
@@ -662,7 +773,7 @@ class _Adjudicator:
             return ("unresolved",
                     [f"dangling evidence reference: {eid} not present in snapshot"], None)
 
-        members, missing, _chain_cycle = self._closure(eid)
+        members, missing = self._closure(eid)
         if eid in self.cycle_tainted:
             add("cycle in the positive-evidence chain: not positive evidence")
         for m in sorted(missing):
@@ -676,11 +787,14 @@ class _Adjudicator:
                 "adverse")
 
         st = data.get("epistemic_status")
-        if st is not None:
-            if st in self.rules["invalidating_epistemic_statuses"]:
-                add(f"epistemic status {st} is disqualifying", "adverse")
-            elif st not in self.rules["positive_epistemic_statuses"]:
-                add(f"epistemic status {st} is not a positive status")
+        if st is None:
+            if etype in set(self.rules.get("status_required_types") or ()):
+                add("epistemic status not recorded: an unknown status cannot certify "
+                    "positive evidence")
+        elif st in self.rules["invalidating_epistemic_statuses"]:
+            add(f"epistemic status {st} is disqualifying", "adverse")
+        elif st not in self.rules["positive_epistemic_statuses"]:
+            add(f"epistemic status {st} is not a positive status")
 
         lv = data.get("evidence_level")
         if lv in self.rules["invalidating_evidence_levels"]:
@@ -714,6 +828,9 @@ class _Adjudicator:
 
         for text in self._ref_problems(ent):
             add(text)
+        if etype in self.rules["positive_types"] and not self._has_clean_ref(ent):
+            add("no verifiable in-repo source reference: a formal basis needs a "
+                "REPOSITORY_FILE/VERIFIED reference that resolves and hashes clean")
 
         task_id, bprob = self._task_binding(ent)
         if bprob:
@@ -750,8 +867,14 @@ class _Adjudicator:
                 add(f"chain member {m} recorded after cutoff: backfill suspicion")
             if m in self.suspended:
                 add(f"I3 suspension pending: correction plan targets {m}")
+            if m in self.needs_review:
+                add(f"correction plan targets {m} without a declared impact level: "
+                    "pending review")
         if eid in self.suspended:
             add(f"I3 suspension pending: correction plan targets {eid}")
+        if eid in self.needs_review:
+            add(f"correction plan targets {eid} without a declared impact level: "
+                "pending review")
 
         # negative scan: incoming REFUTES / SUPERSEDES over closure members
         for m in sorted(members):
@@ -837,7 +960,11 @@ class _Adjudicator:
             b.sort()
         return {"eligible": buckets["eligible"], "adverse": buckets["adverse"],
                 "unresolved": buckets["unresolved"], "reasons": reasons,
-                "dependencies": deps, "blockers": []}
+                "dependencies": deps, "blockers": [],
+                "pending_exclusions": sorted(set(self.pending_exclusions)),
+                "needs_review": sorted(set(self.needs_review)),
+                "plan_unmatched_transactions": list(self.plan_unmatched),
+                "warnings": list(self.warnings)}
 
 
 # --------------------------------------------------------------------------

@@ -48,6 +48,11 @@ RULES = {
     "invalidating_evidence_levels": ["FALSIFIED"],
     "metric_verification_status": "VERIFIED",
     "required_occurrence_fields": {"Observation": ["observed_at"], "LeaderboardSnapshot": ["observed_at"]},
+    "context_relations": {"out": ["EVALUATED_ON", "DERIVES_FROM"], "in": ["PRODUCES"]},
+    # A Claim carries its own epistemic status and must record one; a measured
+    # Observation / MetricResult carries no such field -- its usability is
+    # expressed by observed_at, verification_status and a verifiable source.
+    "status_required_types": ["Claim"],
     "r7": {
         "verification_events_file": "kb/r7/verification-events.jsonl",
         "replay_events_file": "kb/r7/replay-events.jsonl",
@@ -160,7 +165,8 @@ def base_entities():
     add(ent("NEW:superseder", "Observation", recorded=NEW, data={"observed_at": NEW}, refs=[CLEAN_REF]))
     add(ent("NEW:superseder2", "Observation", recorded="2026-11-01T00:00:00", data={"observed_at": "2026-11-01T00:00:00"}, refs=[CLEAN_REF]))
     # Exclusions
-    add(ent("EXC:match", "Exclusion", data={"route": "m1"}, refs=[CLEAN_REF]))
+    add(ent("EXC:match", "Exclusion", data={"route": "m1", "scope": "SCP:hurdles:v4"}, refs=[CLEAN_REF]))
+    add(ent("EXC:unbound", "Exclusion", data={"route": "m1"}, refs=[CLEAN_REF]))
     add(ent("EXC:other", "Exclusion", data={"route": "some-other-route"}, refs=[CLEAN_REF]))
     # Theory
     add(ent("LIT:good", "LiteratureSource", data={"published_at": OLD, "citation_revision_hash": "rev-A"}, refs=[CLEAN_REF]))
@@ -338,6 +344,157 @@ class EligibilityTest(unittest.TestCase):
     def test_unknown_epistemic_status_unresolved(self):
         res = run_assess(self.sb, refs=["CLM:unknown-status"])
         self.assertIn("CLM:unknown-status", res["unresolved"])
+
+    # -- fail-closed on absent fields ---------------------------------------
+    def test_claim_without_epistemic_status_unresolved(self):
+        """a Claim must record its status: an absent status is unknown, not usable"""
+        entities = base_entities()
+        entities["CLM:no-status"] = ent("CLM:no-status", "Claim",
+                                        data={"scope": "SCP:hurdles:v4"}, refs=[CLEAN_REF])
+        res = run_assess(self.sb, refs=["CLM:no-status"], entities=entities)
+        self.assertIn("CLM:no-status", res["unresolved"])
+        self.assertTrue(any("epistemic status" in r for r in res["reasons"]["CLM:no-status"]),
+                        str(res["reasons"]["CLM:no-status"]))
+
+    def test_observation_without_status_still_eligible(self):
+        """a measured Observation has no epistemic_status field; its usability is
+        expressed by observed_at, provenance and binding"""
+        res = run_assess(self.sb, refs=["OBS:ok"])
+        self.assertEqual(res["eligible"], ["OBS:ok"])
+
+    def test_positive_type_without_verifiable_source_unresolved(self):
+        entities = base_entities()
+        entities["OBS:norefs"] = ent("OBS:norefs", "Observation",
+                                     data={"observed_at": OLD, "scope": "SCP:hurdles:v4"},
+                                     refs=[])
+        res = run_assess(self.sb, refs=["OBS:norefs"], entities=entities)
+        self.assertIn("OBS:norefs", res["unresolved"])
+        self.assertTrue(any("verifiable" in r for r in res["reasons"]["OBS:norefs"]),
+                        str(res["reasons"]["OBS:norefs"]))
+
+    # -- point-in-time boundary (plan review focus: 时间恰在截止点) ------------
+    def test_recorded_at_exactly_at_cutoff_is_available(self):
+        entities = base_entities()
+        entities["OBS:at-cutoff"] = ent("OBS:at-cutoff", "Observation",
+                                        recorded=CUTOFF,
+                                        data={"observed_at": OLD, "scope": "SCP:hurdles:v4"},
+                                        refs=[CLEAN_REF])
+        res = run_assess(self.sb, refs=["OBS:at-cutoff"], entities=entities)
+        self.assertEqual(res["eligible"], ["OBS:at-cutoff"],
+                         str(res["reasons"]["OBS:at-cutoff"]))
+
+    def test_same_instant_in_another_offset_is_available(self):
+        """2026-12-12T00:00:00+08:00 == 2026-12-11T16:00:00Z"""
+        entities = base_entities()
+        entities["OBS:tz-equivalent"] = ent("OBS:tz-equivalent", "Observation",
+                                            recorded="2026-12-11T16:00:00Z",
+                                            data={"observed_at": OLD, "scope": "SCP:hurdles:v4"},
+                                            refs=[CLEAN_REF])
+        res = run_assess(self.sb, refs=["OBS:tz-equivalent"], entities=entities)
+        self.assertEqual(res["eligible"], ["OBS:tz-equivalent"],
+                         str(res["reasons"]["OBS:tz-equivalent"]))
+
+    def test_review_row_exactly_at_cutoff_is_valid(self):
+        raw = base_entities()["OBS:review"]
+        row = json.dumps(review_row("OBS:review", raw,
+                                    reviewed_at="2026-12-11T16:00:00Z")).encode("utf-8") + b"\n"
+        res = run_assess(self.sb, refs=["OBS:review"], reviews=row)
+        self.assertEqual(res["eligible"], ["OBS:review"],
+                         str(res["reasons"]["OBS:review"]))
+
+    def test_one_second_after_cutoff_is_not_available(self):
+        entities = base_entities()
+        entities["OBS:after-cutoff"] = ent("OBS:after-cutoff", "Observation",
+                                           recorded="2026-12-11T16:00:01Z",
+                                           data={"observed_at": OLD, "scope": "SCP:hurdles:v4"},
+                                           refs=[CLEAN_REF])
+        res = run_assess(self.sb, refs=["OBS:after-cutoff"], entities=entities)
+        self.assertIn("OBS:after-cutoff", res["unresolved"])
+
+    # -- corrections are not retroactive -------------------------------------
+    def test_correction_reviewed_after_cutoff_does_not_apply(self):
+        self.sb.write_file("kb/corrections/naive-fix.md", b"correction source\n")
+        sha = hashlib.sha256(b"correction source\n").hexdigest()
+        entry = {
+            "entity_id": "OBS:naive", "field": "recorded_at", "value": "2026-11-01T00:00:00Z",
+            "reviewed_at": "2026-12-12T00:00:01Z",   # one second after the cutoff
+            "reviewer": "owner",
+            "source_refs": [{"kind": "REPOSITORY_FILE", "path": "kb/corrections/naive-fix.md",
+                             "sha256": sha, "verification": "VERIFIED"}],
+        }
+        corr = json.dumps({"entries": [entry]}).encode("utf-8")
+        res = run_assess(self.sb, refs=["OBS:naive"], corrections=corr)
+        self.assertIn("OBS:naive", res["unresolved"])
+        self.assertNotIn("OBS:naive", res["eligible"])
+
+    def test_correction_reviewed_exactly_at_cutoff_applies(self):
+        self.sb.write_file("kb/corrections/naive-fix.md", b"correction source\n")
+        sha = hashlib.sha256(b"correction source\n").hexdigest()
+        entry = {
+            "entity_id": "OBS:naive", "field": "recorded_at", "value": "2026-11-01T00:00:00Z",
+            "reviewed_at": "2026-12-11T16:00:00Z",   # == cutoff
+            "reviewer": "owner",
+            "source_refs": [{"kind": "REPOSITORY_FILE", "path": "kb/corrections/naive-fix.md",
+                             "sha256": sha, "verification": "VERIFIED"}],
+        }
+        corr = json.dumps({"entries": [entry]}).encode("utf-8")
+        res = run_assess(self.sb, refs=["OBS:naive"], corrections=corr)
+        self.assertEqual(res["eligible"], ["OBS:naive"],
+                         str(res["reasons"]["OBS:naive"]))
+
+    # -- exclusions are task- and time-scoped --------------------------------
+    def test_unbound_exclusion_is_pending_not_adverse(self):
+        res = run_assess(self.sb, refs=["CLM:ok"])
+        self.assertNotIn("EXC:unbound", res["adverse"])
+        self.assertIn("EXC:unbound", res["pending_exclusions"])
+
+    def test_task_bound_exclusion_is_adverse(self):
+        res = run_assess(self.sb, refs=["CLM:ok"])
+        self.assertIn("EXC:match", res["adverse"])
+
+    def test_exclusion_recorded_after_cutoff_is_pending(self):
+        entities = base_entities()
+        entities["EXC:match"] = ent("EXC:match", "Exclusion",
+                                    recorded="2026-12-11T17:00:00Z",
+                                    data={"route": "m1", "scope": "SCP:hurdles:v4"},
+                                    refs=[CLEAN_REF])
+        res = run_assess(self.sb, refs=["CLM:ok"], entities=entities)
+        self.assertNotIn("EXC:match", res["adverse"])
+        self.assertIn("EXC:match", res["pending_exclusions"])
+
+    # -- correction plan semantics ------------------------------------------
+    def test_plan_transaction_without_impact_is_pending_review(self):
+        plan = {"meta": {"status": "PROPOSED_NOT_APPLIED"},
+                "transactions": [{"id": "T97", "target": "CLM:i3c"}]}
+        res = run_assess(self.sb, refs=["CLM:i3c"], plan=plan)
+        self.assertIn("CLM:i3c", res["unresolved"])
+        self.assertIn("CLM:i3c", res["needs_review"])
+
+    def test_unmatched_plan_transaction_is_reported(self):
+        plan = {"meta": {"status": "PROPOSED_NOT_APPLIED"},
+                "transactions": [{"id": "T01", "target": "no-such-entity-in-the-graph"}]}
+        res = run_assess(self.sb, refs=["CLM:ok"], plan=plan)
+        self.assertTrue(res["plan_unmatched_transactions"],
+                        str(res["plan_unmatched_transactions"]))
+
+    # -- review file hygiene -------------------------------------------------
+    def test_malformed_review_row_is_counted_and_record_stays_pending(self):
+        raw = base_entities()["OBS:review"]
+        rows = json.dumps(review_row("OBS:review", raw)).encode("utf-8") + b"\n"
+        rows += b"{not json}\n"
+        res = run_assess(self.sb, refs=["OBS:review"], reviews=rows)
+        self.assertTrue(res["warnings"], str(res["warnings"]))
+        self.assertIn("OBS:review", res["eligible"])   # the valid row still binds
+
+    def test_multiple_failing_review_rows_report_all_problems(self):
+        raw = base_entities()["OBS:review"]
+        row1 = json.dumps(review_row("OBS:review", raw, reviewer="")).encode("utf-8") + b"\n"
+        row2 = json.dumps(review_row("OBS:review", raw,
+                                     reviewed_at="2026-12-12T00:00:01Z")).encode("utf-8") + b"\n"
+        res = run_assess(self.sb, refs=["OBS:review"], reviews=row1 + row2)
+        reasons = res["reasons"]["OBS:review"]
+        self.assertTrue(any("reviewer" in r for r in reasons), str(reasons))
+        self.assertTrue(any("after cutoff" in r for r in reasons), str(reasons))
 
     # -- time gates -------------------------------------------------------
     def test_naive_recorded_at_unresolved(self):
