@@ -23,6 +23,7 @@
 2. 每轮实验：EXP → RUN/EV/RES → CLM（或 CEX）→ 更新 relations；`validate.py` 必须 exit 0。
 3. 结论被推翻不删，新增 CEX/REFUTES 与 `supersedes` 边。
 4. 提交 champion 前，`query.py support <CLM>` 必须能列出到 ATT/LB/EV 的证据链。
+5. 时间约定：新行 `recorded_at`/`sent_at` 用带偏移的 ISO 时间（`+08:00`）；历史行是 +08:00 本地墙钟误标 `Z`，在同一约定内字符串序可比，跨约定比较须先换算（误标行 = UTC+8 墙钟）。`source_refs[].note` 里的 digest 只写历史前缀链、不嵌当前 sha 前缀，文档再编辑时只重锚 `sha256` 字段。
 
 ## 当前规模
 
