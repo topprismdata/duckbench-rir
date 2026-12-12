@@ -317,6 +317,8 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/external/gpt-dg14-review-r3.raw.md` | 追记 2026-12-12：**GPT 协议评审第 3 轮原文**（Q5 PASS_SCOPED；Q3 APPROVE_WITH_CONDITIONS——并集漏 dev 带 40–63、选择规则不可复现、探针种子 2000–2001 已仿真；Q6 ASSOCIATION_ESTABLISHED；Q7 CONTINUE_WITH_DIAGNOSTICS）。**外部评审原文，非 E09 战役产物** |
 | `kb/external/gpt-dg14-review-r3.dispatch.json` | 追记 2026-12-12：**GPT 第 3 轮派发记录**（会话、附件字节数、发送时间）。**外部评审记录，非 E09 战役产物** |
 | `kb/external/gpt-dg14-review-r4.dispatch.json` | 追记 2026-12-12：**归因框架咨询（第 4 轮）派发记录**（会话、附件 9682 B、sha256、发送时间；引用须带可解析标识符，查不到须标 `UNVERIFIED (from memory)`）。**外部评审记录，非 E09 战役产物** |
+| `kb/external/gpt-dg14-review-r4.raw.md` | 追记 2026-12-12：**GPT 归因框架咨询第 4 轮原文**（RETAIN THE FRAMEWORK, REBUILD THE ATTRIBUTION LAYER；A0–A4 分级把 −38 ms 刹车因果判为 A2 NOT IDENTIFIED、cadence 判为 A3 HYPOTHESIS、reward-basin 判为 A3 NOT ESTABLISHED；AT01–AT12 合同 v2 与 U-statistic 面板估计量建议）。**外部评审原文，非 E09 战役产物** |
+| `kb/external/gpt-dg14-review-r4.citation-check.json` | 追记 2026-12-12：**R4 引用核验结果**（23 篇出版物 + 7 个 GitHub pin 共 30 个标识符，30/30 解析成功：arXiv 走 abs 页标题核对、DOI 走 crossref、GitHub 走 `git ls-remote`/commit 页）。**外部评审记录，非 E09 战役产物** |
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |

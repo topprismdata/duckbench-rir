@@ -26,7 +26,7 @@
 
 ## 当前规模
 
-644 实体 / 545 关系；Claim 118、Observation 83、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 16、EvidenceArtifact 73、Experiment 28、Scope 15、Decision 25、EvaluationProtocol 9、MetricResult 38（2026-12-12 K73 入账：DG-14 黑盒末层搜索协议 + 箱上臂结算 + 测量安全 + GPT 第 2 轮评审原文，+8 实体 / +6 关系；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
+645 实体 / 546 关系；Claim 118、Observation 83、EvaluationRun 39、Hypothesis 26、Exclusion 5、Counterexample 16、EvidenceArtifact 74、Experiment 28、Scope 15、Decision 25、EvaluationProtocol 9、MetricResult 38（2026-12-12 K73 入账：DG-14 黑盒末层搜索协议 + 箱上臂结算 + 测量安全 + GPT 第 2 轮评审原文，+8 实体 / +6 关系；追记 2026-12-12：GPT 第 4 轮归因框架咨询原文与引用核验入账，+1 实体 / +1 关系；validate 0 errors；未跟踪 source_ref 告警为 gitignored 产物，与 E09 收口无关）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
