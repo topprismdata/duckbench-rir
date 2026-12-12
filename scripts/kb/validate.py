@@ -94,6 +94,35 @@ def main():
     # closure gates
     sups = {r["to"] for r in rels if r["relation"] in ("SUPPORTS", "REFUTES")}
     tested = {r["to"] for r in rels if r["relation"] == "TESTED_BY"}
+
+    # Pre-launch decisions are frozen by id + content digest (kb/decision-policy/legacy.json).
+    # A legacy record that was edited would masquerade as a post-launch frozen decision, and
+    # a decision that is not in the registry must carry the post-launch scheme marker.
+    try:
+        import decide
+        legacy = decide.legacy_registry(ROOT)
+    except Exception as exc:  # noqa: BLE001
+        legacy = None
+        errors.append(f"decision registry unreadable: {exc}")
+    if legacy is not None:
+        if not legacy:
+            errors.append(f"{decide.LEGACY_FILE} holds no pre-launch decision: the "
+                          "registry that separates the old records from the frozen ones "
+                          "is missing")
+        for e in ents:
+            if e.get("type") != "Decision":
+                continue
+            digest = decide.legacy_digest(e)
+            frozen = legacy.get(e["id"])
+            if frozen is not None:
+                if digest != frozen:
+                    errors.append(f"{e['id']}: pre-launch decision content changed "
+                                  f"(frozen {frozen}, current {digest}); a legacy record "
+                                  "must not be edited")
+            elif e.get("data", {}).get("scheme") != decide.SCHEME:
+                errors.append(f"{e['id']}: decision is neither a frozen pre-launch record "
+                              f"nor a post-launch graph decision (no {decide.SCHEME} marker)")
+
     for e in ents:
         if e["type"] == "Claim":
             if e["id"] not in sups and not e.get("source_refs"):

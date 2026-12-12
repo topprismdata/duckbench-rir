@@ -24,16 +24,24 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "kb"))
 
-from validate_budget import validate  # noqa: E402
+import approval  # noqa: E402
+import decide  # noqa: E402
+from validate_budget import load_pilot_rules, validate, validate_pilot  # noqa: E402
 
 MANIFEST = HERE / "run_manifest.json"
+PILOT_RULES = REPO / "sop-package" / "rules" / "R8P-screening-pilot.yaml"
+R8P_PURPOSE = "R8-P-EXCEPTION"
 
 
 def mutate_cold_start(m):
@@ -100,6 +108,185 @@ MUTANTS = [
 ]
 
 
+def _iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+# ---------------------------------------------------------------------------
+# R8-P: the controlled screening pilot at the budget entry
+# ---------------------------------------------------------------------------
+class Pilot:
+    """An isolated authorization state (the owner-provisioned trust root)."""
+
+    def __init__(self, tmp: Path):
+        self.root = tmp
+        self.state = tmp / "owner-state"
+        (self.state / "keys").mkdir(parents=True)
+        self.key = self.state / "keys" / "owner"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "owner",
+                        "-f", str(self.key)], check=True, capture_output=True)
+        (self.state / "trusted-signers.json").write_text(json.dumps({
+            "version": "1",
+            "signers": {"owner": {"public_key_file": "keys/owner.pub",
+                                   "purposes": [R8P_PURPOSE]}},
+        }), encoding="utf-8")
+        self._orig = approval.state_dir
+        approval.state_dir = lambda: self.state
+
+    def close(self):
+        approval.state_dir = self._orig
+
+    def request(self, **over):
+        pilot = {
+            "hypothesis_id": "H-R2",
+            "canonical_hypothesis_id": "H-R2",
+            "plan_id": "plan-sprint-r6",
+            "mechanism": "m1",
+            "task": "TASK:duckbench:sprint:v1",
+            "control": "c1",
+            "pilot_objective": "measure the noise floor of the first metre",
+            "expected_observation": "the noise floor is below 0.01 s",
+            "stop_condition": "stop after 15 minutes",
+            "maximum_wallclock": 15,
+            "allocated_budget": 15,
+            "baseline_reference": "OBS:sprint:clean",
+            "decision_owner": "agent-1",
+            "independent_approver": "owner",
+            "plan_budget_minutes": 60,
+            "valid_until": _iso(datetime.now(timezone.utc) + timedelta(hours=2)),
+        }
+        pilot.update(over)
+        pilot["approval_signer"] = pilot.get("independent_approver")
+        pilot["request_digest"] = decide.pilot_request_digest(pilot)
+        pilot["approval_signature"] = str(self.sign(pilot))
+        return {"purpose": "TRAIN", "pilot": pilot}
+
+    def sign(self, pilot, namespace=R8P_PURPOSE, key=None):
+        payload = decide.pilot_approval_payload(pilot, namespace)
+        raw = self.root / "pilot-payload.json"
+        raw.write_bytes(payload)
+        sig = raw.with_suffix(".json.sig")
+        if sig.exists():
+            sig.unlink()
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key or self.key),
+                        "-n", namespace, str(raw)], check=True, capture_output=True)
+        return sig
+
+
+def test_pilot():
+    """the R8-P gate at the budget entry (nine preflight fields and friends)."""
+    rules = load_pilot_rules(PILOT_RULES)
+    failures = []
+
+    def check(name, condition, detail=""):
+        if condition:
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: {detail}")
+            failures.append(name)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pilot = Pilot(Path(tmp))
+        try:
+            # the positive control: a complete, approved pilot passes
+            errs = validate_pilot(pilot.request(), rules)
+            check("a complete screening pilot passes the R8-P gate", not errs,
+                  "; ".join(errs))
+
+            # the nine preflight fields
+            for field in ("hypothesis_id", "pilot_objective", "expected_observation",
+                          "stop_condition", "maximum_wallclock", "allocated_budget",
+                          "baseline_reference", "decision_owner", "independent_approver"):
+                request = pilot.request()
+                request["pilot"][field] = ""
+                errs = validate_pilot(request, rules)
+                check(f"R8-P refuses a request without {field}", bool(errs),
+                      "no violation raised")
+
+            # the 15-minute boundary
+            request = pilot.request(maximum_wallclock=15, allocated_budget=15)
+            errs = validate_pilot(request, rules)
+            check("15 minutes of wall clock is inside the cap", not errs,
+                  "; ".join(errs))
+            request = pilot.request(maximum_wallclock=16, allocated_budget=20)
+            errs = validate_pilot(request, rules)
+            check("a pilot over the 15-minute cap is refused", bool(errs),
+                  "no violation raised")
+
+            # over budget
+            other = pilot.request()
+            other["pilot"]["mechanism"] = "m2"
+            other["pilot"]["request_digest"] = decide.pilot_request_digest(other["pilot"])
+            approval.record_pilot_consumption({
+                "identity": approval.pilot_identity(other["pilot"]),
+                "plan_id": "plan-sprint-r6",
+                "allocated_minutes": 50,
+            }, state=pilot.state)
+            errs = validate_pilot(pilot.request(plan_budget_minutes=60), rules)
+            check("a pilot that does not fit the plan budget is refused", bool(errs),
+                  "no violation raised")
+
+            # splitting one hypothesis into numbered pilots
+            approval.record_pilot_consumption({
+                "identity": approval.pilot_identity(pilot.request()["pilot"]),
+                "plan_id": "plan-sprint-r6",
+                "allocated_minutes": 15,
+            }, state=pilot.state)
+            errs = validate_pilot(pilot.request(hypothesis_id="H-R2 pilot 2"), rules)
+            check("a renumbered pilot does not buy a second pilot", bool(errs),
+                  "no violation raised")
+
+            # an expired approval
+            errs = validate_pilot(pilot.request(
+                valid_until=_iso(datetime.now(timezone.utc) - timedelta(hours=1))), rules)
+            check("an expired approval is refused", bool(errs), "no violation raised")
+
+            # self-approval
+            errs = validate_pilot(pilot.request(independent_approver="agent-1"), rules)
+            check("an approver who is the decision owner is refused", bool(errs),
+                  "no violation raised")
+
+            # a substituted signature principal
+            other_key = pilot.state / "keys" / "other"
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "other",
+                            "-f", str(other_key)], check=True, capture_output=True)
+            request = pilot.request()
+            request["pilot"]["approval_signature"] = str(
+                pilot.sign(request["pilot"], key=other_key))
+            errs = validate_pilot(request, rules)
+            check("a signature made by another key is refused", bool(errs),
+                  "no violation raised")
+
+            # a signature made for another purpose
+            request = pilot.request()
+            request["pilot"]["approval_signature"] = str(
+                pilot.sign(request["pilot"], namespace="SUBMIT"))
+            errs = validate_pilot(request, rules)
+            check("a signature made for another purpose is refused", bool(errs),
+                  "no violation raised")
+
+            # no trusted key
+            (pilot.state / "keys" / "owner.pub").unlink()
+            errs = validate_pilot(pilot.request(), rules)
+            check("a pilot without a trusted public key is refused", bool(errs),
+                  "no violation raised")
+            (pilot.state / "keys" / "owner.pub").write_text("", encoding="utf-8")
+
+            # no owner state at all
+            approval.state_dir = lambda: pilot.root / "no-such-state"
+            errs = validate_pilot(pilot.request(), rules)
+            check("a pilot without the owner-provisioned state is refused", bool(errs),
+                  "no violation raised")
+        finally:
+            pilot.close()
+
+    if failures:
+        print(f"\n{len(failures)} R8-P check(s) failed")
+        return False
+    print("\nall R8-P checks behave as ruled")
+    return True
+
+
 def main() -> int:
     base = json.loads(MANIFEST.read_text(encoding="utf-8"))
 
@@ -138,6 +325,9 @@ def main() -> int:
             return 1
     else:
         print("FAIL regression fixture missing")
+        return 1
+
+    if not test_pilot():
         return 1
     return 0
 

@@ -36,6 +36,17 @@ import re
 import sys
 from pathlib import Path
 
+# The R8-P gate (the controlled screening pilot) lives with the decision
+# machinery, so the budget entry and the decision freezer cannot drift apart.
+# scripts/kb is the trusted sibling directory of scripts/rl.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kb"))
+
+import approval  # noqa: E402
+import decide  # noqa: E402
+
+#: the machine rules of R8-P (JSON content in a .yaml file, per the repo convention)
+PILOT_RULES_REL = "sop-package/rules/R8P-screening-pilot.yaml"
+
 # --- contract thresholds (the "hard constraints" of the gate) ---
 MIN_WARMUP_MINUTES = 20
 MIN_SAMPLE_ITERS = 200
@@ -222,11 +233,40 @@ def validate(manifest: dict, log_root: Path) -> list[str]:
     return errs
 
 
+def load_pilot_rules(rules_path: Path) -> dict:
+    """the machine rules of R8-P (JSON content in a .yaml file)."""
+    raw = Path(rules_path).read_bytes()
+    return json.loads(raw.decode("utf-8"))
+
+
+def validate_pilot(request: dict, rules: dict) -> list[str]:
+    """the R8-P gate at the budget entry.
+
+    A screening pilot may only enter the budget when the nine preflight
+    fields are there, the wall clock stays inside the 15-minute cap, the
+    allocation fits the plan budget (including the pilots already spent on
+    that plan), the hypothesis has not spent its one pilot, the approver is
+    not the decision owner, and an independent approver signed the frozen
+    request for this purpose with a trusted key.
+    """
+    try:
+        decide.check_pilot_request(request, rules=rules)
+    except decide.DecisionDenied as exc:
+        return [f"[R8-P] {exc.reason}: {exc.detail}"]
+    except approval.ApprovalDenied as exc:
+        return [f"[R8-P] {exc.reason}: {exc.detail}"]
+    return []
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     here = Path(__file__).resolve().parent
     ap.add_argument("--manifest", default=str(here / "run_manifest.json"))
     ap.add_argument("--log-root", default=str(here.parents[1]))  # the repo root: manifest paths are repo-relative
+    ap.add_argument("--pilot", default=None,
+                    help="a screening-pilot request (JSON): the R8-P gate runs on it")
+    ap.add_argument("--pilot-rules", default=None,
+                    help=f"the R8-P machine rules (default: <repo root>/{PILOT_RULES_REL})")
     a = ap.parse_args()
     mpath = Path(a.manifest)
     if not mpath.exists():
@@ -238,10 +278,27 @@ def main() -> int:
         print(f"[budget-contract] REJECTED {mpath.name}: {len(errs)} violation(s)")
         for e in errs:
             print("  - " + e)
-        return 1
-    print(f"[budget-contract] OK {mpath.name}: "
-          f"{len(manifest.get('segments') or [])} segment(s) hold their contracts")
-    return 0
+    else:
+        print(f"[budget-contract] OK {mpath.name}: "
+              f"{len(manifest.get('segments') or [])} segment(s) hold their contracts")
+
+    if a.pilot:
+        rules_path = Path(a.pilot_rules) if a.pilot_rules else \
+            Path(a.log_root) / PILOT_RULES_REL
+        try:
+            rules = load_pilot_rules(rules_path)
+        except (OSError, ValueError) as exc:
+            print(f"[R8-P] rules unreadable: {exc}")
+            return 1
+        request = json.loads(Path(a.pilot).read_text(encoding="utf-8"))
+        perrs = validate_pilot(request, rules)
+        if perrs:
+            print(f"[R8-P] REJECTED {Path(a.pilot).name}: {len(perrs)} violation(s)")
+            for e in perrs:
+                print("  - " + e)
+            return 1
+        print(f"[R8-P] OK {Path(a.pilot).name}: the screening pilot may enter the budget")
+    return 1 if errs else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1261 @@
+#!/usr/bin/env python3.12
+"""Freeze graph decisions and verify scoped execution permissions.
+
+Design: docs/specs/2026-12-12-graph-decisions-design.md §3 (evidence eligibility
+and decisions) and §4 (execution boundaries).
+
+What this module guarantees
+----------------------------
+* A decision is FROZEN, not asserted: ``freeze`` re-reads the graph with the
+  system clock, recomputes the evidence eligibility from the snapshot, and
+  writes the decision, its positive edges and the frozen brief into the fact
+  layer.  A hand-written "PASS" is never taken as evidence -- the program
+  recomputes and, if a hand-written claim contradicts the recomputation, the
+  decision is refused.
+* A permission is RECOMPUTED, not remembered: ``verify`` re-runs the whole
+  chain (brief -> assess -> fingerprint -> edge set -> approval) and refuses
+  when anything moved: new evidence, a changed parameter, a retraction, a
+  changed rule file, a drifted source byte, a rewritten record.
+* The fingerprint binds the decision content, the complete relevant evidence
+  and counter-evidence set, the source bytes, the rule version, the task, the
+  action, the effective configuration, the budget and the artifacts -- and
+  EXCLUDES the decision itself and the run receipts, so writing the decision
+  (or an unrelated record) does not invalidate it.
+* Pre-launch records are never rewritten: the frozen Decision ID -> digest
+  registry (``kb/decision-policy/legacy.json``) separates them from the
+  post-launch decisions; a legacy record never authorizes execution.
+* The write path is transactional: one writer at a time (``graph_lock``), a
+  staging area plus a transaction marker (``.runtime/graph-publishing``) for
+  the multi-file replacement, readers that meet an unfinished transaction
+  refuse, and recovery validates the old and the new digests before it
+  finishes or rolls forward.
+
+Pure read paths (``verify``) never take the lock and never write state: the
+action store (task 4) holds the same lock before it opens its transaction and
+then calls ``verify``.
+"""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import sys
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from approval import (  # noqa: E402  -- trusted sibling module
+    ApprovalDenied,
+    canonical_json,
+    canonical_sha256,
+    parse_instant,
+    pilot_consumptions,
+    pilot_identity,
+    verify_signature,
+)
+from brief import brief, snapshot  # noqa: E402
+from eligibility import assess  # noqa: E402
+
+SCHEME = "graph-decisions/v1"
+LEGACY_SCHEME = "graph-decisions/legacy/1"
+
+LEGACY_FILE = "kb/decision-policy/legacy.json"
+RULES_FILE = "sop-package/rules/R-graph-decisions.yaml"
+PILOT_RULES_FILE = "sop-package/rules/R8P-screening-pilot.yaml"
+
+RUNTIME_DIR = ".runtime"
+LOCK_FILE = "graph.lock"
+PUBLISH_MARKER = "graph-publishing"
+STAGING_DIR = "staging"
+
+#: the decision content the design requires (§3).  Every one of them must be
+#: present and non-empty: a decision without a disconfirming condition or a
+#: stop condition is not a decision.
+DECISION_FIELDS = (
+    "statement",
+    "hypothesis",
+    "expected_observation",
+    "disconfirming_condition",
+    "alternatives",
+    "stop_condition",
+    "budget",
+    "risk_checks",
+    "owner",
+    "control",
+    "scope",
+)
+
+PURPOSES = ("TRAIN", "SUBMIT")
+DECISIONS = ("RUN", "PILOT", "DEFER", "REJECT")
+AUTHORIZING_DECISIONS = ("RUN", "PILOT")
+
+#: positive-evidence edges: the decision's positive edge set must equal the
+#: set of citations the decision makes as its positive basis.
+POSITIVE_EDGE_RELATIONS = ("DEPENDS_ON", "CONSUMES_KNOWLEDGE")
+
+#: default fact file per entity type (only used for records that are new to
+#: the graph; an existing record stays in the file that already holds it).
+TYPE_FILES = {
+    "Competition": "domain",
+    "Task": "domain",
+    "Scope": "domain",
+    "MetricDefinition": "domain",
+    "Environment": "domain",
+    "HostContract": "domain",
+    "RewardVersion": "assets",
+    "PolicyAsset": "assets",
+    "Experiment": "experiments",
+    "TrainingRun": "evaluations",
+    "EvaluationRun": "evaluations",
+    "MetricResult": "evaluations",
+}
+DEFAULT_FACT_FILE = "knowledge"
+FACT_FILES = ("domain", "assets", "experiments", "evaluations", "knowledge", "learning")
+RELATION_FILE = "relations"
+
+
+class DecisionDenied(Exception):
+    """A decision could not be frozen or could not authorize an execution."""
+
+    def __init__(self, reason: str, detail: str = ""):
+        super().__init__(reason if not detail else f"{reason}: {detail}")
+        self.reason = reason
+        self.detail = detail
+
+
+# ---------------------------------------------------------------------------
+# small helpers
+# ---------------------------------------------------------------------------
+def _now() -> datetime:
+    """the system clock; the decision time is never taken from a file."""
+    return datetime.now(timezone.utc)
+
+
+def _iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+def sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _digest_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _resolve_source(root: Path, rel: str):
+    """resolve a recorded source path (same order as scripts/kb/eligibility.py)."""
+    root = Path(root)
+    for base in (root, root / ".work", root / "kb"):
+        cand = base / rel
+        try:
+            if cand.is_file():
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+def _nonempty(value) -> bool:
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, (list, tuple, dict)):
+        return len(value) > 0
+    return value is not None
+
+
+def _canonical_invocation(invocation) -> str:
+    return canonical_json(invocation)
+
+
+# ---------------------------------------------------------------------------
+# the legacy (pre-launch) registry
+# ---------------------------------------------------------------------------
+def legacy_digest(entity: dict) -> str:
+    """the canonical content digest of a record (the legacy registry's value)."""
+    return canonical_sha256(entity)
+
+
+def legacy_registry(root: Path) -> dict:
+    """the frozen pre-launch Decision ID -> digest registry."""
+    path = Path(root) / LEGACY_FILE
+    if not path.is_file():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    entries = doc.get("entries") if isinstance(doc, dict) else None
+    if not isinstance(entries, dict):
+        return {}
+    return {k: v for k, v in entries.items() if isinstance(v, str)}
+
+
+# ---------------------------------------------------------------------------
+# the write path: lock, transaction marker, staging, recovery
+# ---------------------------------------------------------------------------
+def _runtime(root: Path) -> Path:
+    return Path(root) / RUNTIME_DIR
+
+
+def _marker_path(root: Path) -> Path:
+    return _runtime(root) / PUBLISH_MARKER
+
+
+@contextmanager
+def graph_lock(root: Path):
+    """exclusive writer lock for this graph (``.runtime/graph.lock``).
+
+    Task 4 holds the SAME lock before it opens its transaction and then calls
+    ``decide.verify``; ``verify`` itself never takes the lock (it is a pure
+    read path) and never mutates state.
+    """
+    rt = _runtime(root)
+    rt.mkdir(parents=True, exist_ok=True)
+    lock_path = rt / LOCK_FILE
+    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield lock_path
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
+
+def pending_transaction(root: Path) -> dict | None:
+    """the unfinished publish transaction, if any."""
+    path = _marker_path(root)
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"txid": None, "files": {}, "unreadable": True}
+
+
+def assert_graph_readable(root: Path) -> None:
+    """refuse to read a graph while a publish transaction is unfinished."""
+    pending = pending_transaction(root)
+    if pending is not None:
+        raise DecisionDenied(
+            "graph_publish_in_progress",
+            "the fact layer is mid-replacement; a reader must not see half a graph")
+
+
+def _recover(root: Path) -> None:
+    """finish or discard an unfinished transaction, validating both digests."""
+    pending = pending_transaction(root)
+    if pending is None:
+        return
+    root = Path(root)
+    files = pending.get("files") or {}
+    if not files:
+        _clear_transaction(root, pending)
+        return
+    staged = root / (pending.get("staged_dir") or "")
+    applied, untouched, foreign = [], [], []
+    for rel, spec in files.items():
+        target = root / rel
+        current = _digest_file(target) if target.is_file() else None
+        if current == spec.get("new_sha256"):
+            applied.append(rel)
+        elif current == spec.get("old_sha256"):
+            untouched.append(rel)
+        else:
+            foreign.append(rel)
+    if foreign:
+        raise DecisionDenied(
+            "graph_publish_conflict",
+            f"the fact layer changed under an unfinished transaction: {sorted(foreign)}")
+    if untouched:
+        # roll forward: the staged content is the only consistent target
+        for rel in untouched:
+            spec = files[rel]
+            staged_file = staged / rel
+            if not staged_file.is_file():
+                raise DecisionDenied(
+                    "graph_publish_unrecoverable",
+                    f"the staged content for {rel} is gone; the transaction cannot be finished")
+            if _digest_file(staged_file) != spec.get("new_sha256"):
+                raise DecisionDenied(
+                    "graph_publish_unrecoverable",
+                    f"the staged content for {rel} does not match the recorded new digest")
+            os.replace(str(staged_file), str(root / rel))
+    _clear_transaction(root, pending)
+
+
+def _clear_transaction(root: Path, pending: dict) -> None:
+    staged = Path(root) / (pending.get("staged_dir") or "")
+    marker = _marker_path(root)
+    try:
+        marker.unlink()
+    except OSError:
+        pass
+    if staged.is_dir() and str(staged).startswith(str(_runtime(root))):
+        shutil.rmtree(staged, ignore_errors=True)
+
+
+def _fact_path(root: Path, name: str) -> Path:
+    return Path(root) / "kb" / "data" / f"{name}.jsonl"
+
+
+def _read_lines(path: Path) -> list[str]:
+    if not path.is_file():
+        return []
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _target_file(root: Path, record: dict) -> str:
+    """the fact file a new record belongs to (existing records keep their file)."""
+    rid = record.get("id")
+    for name in FACT_FILES:
+        for line in _read_lines(_fact_path(root, name)):
+            try:
+                ent = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(ent, dict) and ent.get("id") == rid:
+                return name
+    etype = record.get("type")
+    return TYPE_FILES.get(etype, DEFAULT_FACT_FILE)
+
+
+def publish(root: Path, expected_snapshot: str, records: list[dict],
+            edges: list[dict]) -> None:
+    """append records and edges to the fact layer, transactionally.
+
+    The caller states the snapshot it expects to write onto; a graph that moved
+    under it is a conflict, not an overwrite.  The replacement of the several
+    fact files is protected by a staging area plus the transaction marker
+    ``.runtime/graph-publishing``: a reader that meets the marker must refuse,
+    and a crash is recovered by validating the old and the new digests.
+    """
+    root = Path(root)
+    with graph_lock(root):
+        _recover(root)
+        snap = _read_snapshot(root)
+        if snap.get("query_status") != "OK":
+            raise DecisionDenied("snapshot_error", str(snap.get("error")))
+        if expected_snapshot not in (None, "") and \
+                snap.get("snapshot_id") != expected_snapshot:
+            raise DecisionDenied(
+                "snapshot_mismatch",
+                f"the graph changed since the expected snapshot "
+                f"({expected_snapshot} -> {snap.get('snapshot_id')})")
+
+        new_lines: dict[str, list[str]] = {}
+        for record in records or []:
+            if not isinstance(record, dict) or not record.get("id"):
+                raise DecisionDenied("record_not_an_entity",
+                                     "every record needs an id")
+            name = _target_file(root, record)
+            if name not in new_lines:
+                new_lines[name] = _read_lines(_fact_path(root, name))
+            lines = new_lines[name]
+            payload = canonical_json(record)
+            known = False
+            for existing in lines:
+                try:
+                    ent = json.loads(existing)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(ent, dict) or ent.get("id") != record["id"]:
+                    continue
+                known = True
+                if canonical_json(ent) != payload:
+                    raise DecisionDenied(
+                        "immutable_record",
+                        f"{record['id']} already exists with different content; "
+                        "a frozen record is never rewritten")
+                break
+            if not known:
+                lines.append(payload)
+
+        edge_lines = []
+        existing_edges = _read_lines(_fact_path(root, RELATION_FILE))
+        for edge in edges or []:
+            if not isinstance(edge, dict):
+                raise DecisionDenied("edge_not_an_edge", repr(edge))
+            payload = canonical_json(edge)
+            if payload not in existing_edges and payload not in edge_lines:
+                edge_lines.append(payload)
+
+        # stage every file that changes, then replace them under the marker
+        rt = _runtime(root)
+        txid = f"{os.getpid()}-{int(time.time() * 1000)}"
+        staged = rt / STAGING_DIR / txid
+        marker_files: dict[str, dict] = {}
+        staged_files: list[tuple[Path, Path]] = []
+        try:
+            for name, lines in new_lines.items():
+                rel = f"kb/data/{name}.jsonl"
+                target = root / rel
+                old = target.read_bytes() if target.is_file() else b""
+                new = ("\n".join(lines) + "\n").encode("utf-8")
+                if new == old:
+                    continue
+                staged_file = staged / rel
+                staged_file.parent.mkdir(parents=True, exist_ok=True)
+                staged_file.write_bytes(new)
+                marker_files[rel] = {"old_sha256": sha256_bytes(old),
+                                     "new_sha256": sha256_bytes(new)}
+                staged_files.append((staged_file, target))
+            if edge_lines:
+                rel = f"kb/data/{RELATION_FILE}.jsonl"
+                target = root / rel
+                old = target.read_bytes() if target.is_file() else b""
+                new = ("\n".join(existing_edges + edge_lines) + "\n").encode("utf-8")
+                if new != old:
+                    staged_file = staged / rel
+                    staged_file.parent.mkdir(parents=True, exist_ok=True)
+                    staged_file.write_bytes(new)
+                    marker_files[rel] = {"old_sha256": sha256_bytes(old),
+                                         "new_sha256": sha256_bytes(new)}
+                    staged_files.append((staged_file, target))
+
+            if not staged_files:
+                return  # nothing to write: the graph already carries the records
+
+            marker = {"txid": txid, "staged_dir": str(staged.relative_to(root)),
+                      "files": marker_files}
+            marker_path = _marker_path(root)
+            tmp_marker = marker_path.with_suffix(".tmp")
+            tmp_marker.write_text(canonical_json(marker) + "\n", encoding="utf-8")
+            os.replace(str(tmp_marker), str(marker_path))
+            for staged_file, target in staged_files:
+                os.replace(str(staged_file), str(target))
+        except Exception:
+            # the marker stays: the recovery validates the old and the new
+            # digests and finishes (or rolls forward) the transaction
+            raise
+        _clear_transaction(root, {"staged_dir": str(staged.relative_to(root))})
+
+
+# ---------------------------------------------------------------------------
+# reading the graph
+# ---------------------------------------------------------------------------
+def _read_snapshot(root: Path) -> dict:
+    assert_graph_readable(root)
+    return snapshot(Path(root))
+
+
+def _rules(snap: dict) -> dict:
+    raw = snap.get("files", {}).get(RULES_FILE)
+    if raw is None:
+        raise DecisionDenied("rules_missing", RULES_FILE)
+    try:
+        rules = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise DecisionDenied("rules_unparseable", str(exc)) from exc
+    return rules
+
+
+def _pilot_rules(snap: dict) -> dict:
+    raw = snap.get("files", {}).get(PILOT_RULES_FILE)
+    if raw is None:
+        raise DecisionDenied("pilot_rules_missing", PILOT_RULES_FILE)
+    try:
+        rules = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise DecisionDenied("pilot_rules_unparseable", str(exc)) from exc
+    return rules
+
+
+def _candidate_of(proposal: dict) -> dict:
+    invocation = proposal.get("invocation") or {}
+    fields = {
+        "mechanism": invocation.get("mechanism"),
+        "control": invocation.get("control"),
+        "protocol": invocation.get("protocol"),
+        "world": invocation.get("world"),
+        "seed_usage": invocation.get("seed_usage"),
+        "action": invocation.get("action"),
+        "route": invocation.get("route"),
+        "task_version": proposal.get("task_version"),
+        "hypothesis": proposal.get("hypothesis"),
+    }
+    return {k: v.strip() for k, v in fields.items()
+            if isinstance(v, str) and v.strip()}
+
+
+def _brief_for(snap: dict, proposal: dict, cutoff: str) -> dict:
+    report = brief(snap, proposal["task_id"], cutoff, _candidate_of(proposal))
+    if report.get("query_status") == "ERROR":
+        raise DecisionDenied("brief_error", str(report.get("blockers")))
+    if report.get("truncated"):
+        raise DecisionDenied("brief_truncated",
+                             "a truncated brief cannot produce an execution permission")
+    if report.get("scope_match") != "MATCH":
+        raise DecisionDenied("brief_scope_mismatch",
+                             str(report.get("scope_match")))
+    if report.get("blockers"):
+        raise DecisionDenied("brief_blocked", str(report.get("blockers")))
+    if report.get("query_status") == "EMPTY" and \
+            proposal.get("decision") in AUTHORIZING_DECISIONS:
+        raise DecisionDenied("no_relevant_knowledge",
+                             "the brief holds no relevant knowledge for this task")
+    return report
+
+
+def _assessment(snap: dict, report: dict, proposal: dict, at: str) -> dict:
+    assess_proposal = {
+        "task_id": proposal["task_id"],
+        "purpose": proposal["purpose"],
+        "decision": proposal["decision"],
+        "evidence_refs": list(proposal.get("evidence_refs") or []),
+        "invocation": proposal.get("invocation") or {},
+    }
+    return assess(snap, report, assess_proposal, at)
+
+
+def _dispositions(proposal: dict) -> dict:
+    raw = proposal.get("evidence_dispositions")
+    if not isinstance(raw, list):
+        raise DecisionDenied("dispositions_missing",
+                             "the proposal must carry a per-item disposition list")
+    out = {}
+    for row in raw:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            raise DecisionDenied("disposition_malformed", repr(row))
+        if row["id"] in out:
+            raise DecisionDenied("disposition_duplicated", row["id"])
+        if not _nonempty(row.get("impact")):
+            raise DecisionDenied(
+                "disposition_without_impact",
+                f"{row['id']} has no concrete impact on the decision")
+        out[row["id"]] = {"impact": str(row["impact"]).strip(),
+                          "disposition": str(row.get("disposition") or "").strip()}
+    return out
+
+
+# ---------------------------------------------------------------------------
+# the fingerprint
+# ---------------------------------------------------------------------------
+def _source_digests(root: Path, entity: dict) -> dict:
+    out = {}
+    refs = list(entity.get("source_refs") or [])
+    data = entity.get("data")
+    if isinstance(data, dict):
+        refs += list(data.get("source_refs") or [])
+    for ref in refs:
+        if not isinstance(ref, dict):
+            continue
+        path = ref.get("path")
+        if not isinstance(path, str) or not path:
+            continue
+        found = _resolve_source(root, path)
+        if found is not None:
+            out[path] = _digest_file(found)
+    return out
+
+
+def _fingerprint(*, root: Path, snap: dict, proposal: dict, report: dict,
+                 assessment: dict, dispositions: dict, artifacts: dict) -> str:
+    """the binding over decision content, evidence, sources, rules and config."""
+    entities = snap.get("entities") or {}
+    evidence, counter = {}, {}
+    deps = assessment.get("dependencies") or {}
+    for bucket, target in (("eligible", evidence), ("adverse", counter)):
+        for eid in assessment.get(bucket) or []:
+            ent = entities.get(eid)
+            if not isinstance(ent, dict):
+                continue
+            target[eid] = {
+                "entity": legacy_digest(ent),
+                "dependency": deps.get(eid),
+                "sources": _source_digests(root, ent),
+            }
+    rules_raw = snap.get("files", {}).get(RULES_FILE)
+    rules = {
+        "rule": "R-graph-decisions",
+        "version": (_rules(snap) or {}).get("version"),
+        "sha256": sha256_bytes(rules_raw) if rules_raw is not None else None,
+    }
+    pilot_raw = snap.get("files", {}).get(PILOT_RULES_FILE)
+    preimage = {
+        "scheme": SCHEME,
+        "task": {"task_id": proposal["task_id"],
+                 "task_version": report.get("task_version")},
+        "action": {"purpose": proposal["purpose"], "decision": proposal["decision"]},
+        "config": {"invocation": proposal.get("invocation") or {}},
+        "budget": proposal.get("budget"),
+        "decision": {k: proposal.get(k) for k in DECISION_FIELDS},
+        "evidence": evidence,
+        "counter": counter,
+        "dispositions": dispositions,
+        "rules": rules,
+        "pilot_rules_sha256": sha256_bytes(pilot_raw) if pilot_raw is not None else None,
+        "artifacts": artifacts,
+    }
+    return canonical_sha256(preimage)
+
+
+def _artifacts(root: Path, proposal: dict) -> dict:
+    """the declared artifacts, checked against the bytes on disk."""
+    declared = proposal.get("artifacts") or {}
+    if not isinstance(declared, dict):
+        raise DecisionDenied("artifacts_malformed", "artifacts must be a path -> digest map")
+    out = {}
+    for path, digest in declared.items():
+        if not isinstance(path, str) or not path:
+            raise DecisionDenied("artifact_path_invalid", repr(path))
+        found = _resolve_source(root, path)
+        if found is None:
+            raise DecisionDenied("artifact_unreachable", path)
+        current = _digest_file(found)
+        if isinstance(digest, str) and digest and digest != current:
+            raise DecisionDenied("artifact_drift",
+                                 f"{path}: declared {digest}, on disk {current}")
+        out[path] = current
+    return out
+
+
+# ---------------------------------------------------------------------------
+# R8-P: the controlled screening pilot
+# ---------------------------------------------------------------------------
+def pilot_request_digest(pilot: dict) -> str:
+    """the digest of the pilot request itself (without the signature).
+
+    The normalized minute fields are mirrors of the declared ones (a block
+    that declares both with different values is refused), so they are not
+    part of the digest.
+    """
+    core = {k: v for k, v in pilot.items()
+            if k not in ("approval_signature", "request_digest",
+                         "maximum_wallclock_minutes", "allocated_budget_minutes")}
+    return sha256_bytes(canonical_json(core).encode("utf-8"))
+
+
+def _minutes(value):
+    """a duration in minutes: a number, '15', '15min' or {'minutes': 15}."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, dict):
+        value = value.get("minutes")
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, (int, float)):
+            return float(value)
+        value = None
+    if isinstance(value, str):
+        text = value.strip().lower().replace("min", "").replace("minutes", "").strip()
+        try:
+            return float(text)
+        except ValueError:
+            return None
+    return None
+
+
+def pilot_approval_payload(pilot: dict, purpose: str) -> bytes:
+    """the frozen authorization content that the approver signs.
+
+    It carries the pilot's own content, the purpose namespace and the
+    validity window -- and NOT the signature itself.
+    """
+    wall = _minutes(pilot.get("maximum_wallclock_minutes"))
+    if wall is None:
+        wall = _minutes(pilot.get("maximum_wallclock"))
+    allocated = _minutes(pilot.get("allocated_budget_minutes"))
+    if allocated is None:
+        allocated = _minutes(pilot.get("allocated_budget"))
+    content = {
+        "scheme": "graph-decisions/approval/1",
+        "purpose": purpose,
+        "signer": pilot.get("independent_approver"),
+        "plan_id": pilot.get("plan_id"),
+        "canonical_hypothesis_id": pilot.get("canonical_hypothesis_id")
+        or pilot.get("hypothesis_id"),
+        "mechanism": pilot.get("mechanism"),
+        "task": pilot.get("task"),
+        "control": pilot.get("control"),
+        "maximum_wallclock_minutes": wall,
+        "allocated_budget_minutes": allocated,
+        "baseline_reference": pilot.get("baseline_reference"),
+        "valid_until": pilot.get("valid_until"),
+        "request_digest": pilot.get("request_digest"),
+    }
+    return canonical_json(content).encode("utf-8")
+
+
+def _check_pilot(root: Path, snap: dict, proposal: dict) -> dict:
+    """the R8-P gate for a PILOT decision (rules in the R8-P rule file)."""
+    return check_pilot_request(proposal, rules=_pilot_rules(snap))
+
+
+def check_pilot_request(proposal: dict, *, rules: dict) -> dict:
+    """the R8-P gate, shared by the decision freezer and the budget entry.
+
+    ``proposal`` carries the purpose and the ``pilot`` block (the nine
+    preflight fields, the quota identity, the approval).  The gate refuses
+    an incomplete request, a pilot over the cap, an over-budget allocation,
+    an exhausted quota, a self-approval, an expired approval, an approval
+    without a trusted key and a signature made for another purpose.
+    """
+    applicability = rules.get("applicability") or {}
+    limits = applicability.get("limits") or {}
+    approval_rules = rules.get("approval") or {}
+    pilot = proposal.get("pilot")
+    if not isinstance(pilot, dict):
+        raise DecisionDenied("pilot_block_missing",
+                             "a PILOT decision must carry its R8-P block")
+    if proposal.get("purpose") != "TRAIN":
+        raise DecisionDenied("pilot_purpose_invalid",
+                             "a screening pilot is a training-budget exception; "
+                             "it can never authorize a submission")
+    for field in applicability.get("preflight_required") or []:
+        if not _nonempty(pilot.get(field)):
+            raise DecisionDenied("pilot_preflight_incomplete",
+                                 f"R8-P requires {field} for a screening pilot")
+    owner = str(pilot.get("decision_owner") or "").strip()
+    approver = str(pilot.get("independent_approver") or "").strip()
+    if approval_rules.get("forbid_self_approval") and approver and approver == owner:
+        raise DecisionDenied("pilot_self_approved",
+                             "the approver is the decision owner; the exception "
+                             "must be approved by somebody else")
+    cap = limits.get("max_wall_clock_minutes")
+    wall = _minutes(pilot.get("maximum_wallclock_minutes"))
+    declared_wall = _minutes(pilot.get("maximum_wallclock"))
+    if wall is None:
+        wall = declared_wall
+    elif declared_wall is not None and declared_wall != wall:
+        raise DecisionDenied("pilot_wallclock_inconsistent",
+                             "maximum_wallclock and maximum_wallclock_minutes disagree")
+    if wall is None or wall <= 0:
+        raise DecisionDenied("pilot_wallclock_invalid",
+                             repr(pilot.get("maximum_wallclock")))
+    if isinstance(cap, (int, float)) and wall > cap:
+        raise DecisionDenied("pilot_over_cap",
+                             f"maximum wall clock {wall} min exceeds the R8-P cap of {cap} min")
+    allocated = _minutes(pilot.get("allocated_budget_minutes"))
+    declared_allocated = _minutes(pilot.get("allocated_budget"))
+    if allocated is None:
+        allocated = declared_allocated
+    elif declared_allocated is not None and declared_allocated != allocated:
+        raise DecisionDenied("pilot_allocation_inconsistent",
+                             "allocated_budget and allocated_budget_minutes disagree")
+    if allocated is None or allocated <= 0:
+        raise DecisionDenied("pilot_allocation_invalid",
+                             repr(pilot.get("allocated_budget")))
+    if wall > allocated:
+        raise DecisionDenied("pilot_allocation_below_wallclock",
+                             f"the allocated budget {allocated} min cannot cover "
+                             f"{wall} min of wall clock")
+    pilot = dict(pilot)
+    pilot["maximum_wallclock_minutes"] = wall
+    pilot["allocated_budget_minutes"] = allocated
+
+    identity = pilot_identity(pilot)
+    for key in rules.get("quota_identity") or []:
+        if not identity.get(key):
+            raise DecisionDenied("pilot_identity_incomplete",
+                                 f"the quota identity needs {key}")
+    try:
+        consumed = pilot_consumptions()
+    except ApprovalDenied as exc:
+        raise DecisionDenied("pilot_state_unavailable",
+                             f"{exc.reason}: {exc.detail}") from exc
+    same = [row for row in consumed if row.get("identity") == identity]
+    max_pilots = limits.get("max_pilots_per_hypothesis")
+    if isinstance(max_pilots, int) and len(same) >= max_pilots:
+        raise DecisionDenied(
+            "pilot_quota_exhausted",
+            f"this hypothesis already consumed its screening pilot under the same "
+            f"plan/mechanism/control ({len(same)} of {max_pilots}); renumbering it "
+            "does not buy a second pilot")
+    plan_budget = _minutes(pilot.get("plan_budget_minutes"))
+    if plan_budget is not None:
+        spent = sum(float(row.get("allocated_minutes") or 0)
+                    for row in consumed if row.get("plan_id") == identity.get("plan_id"))
+        if spent + allocated > plan_budget:
+            raise DecisionDenied(
+                "pilot_over_budget",
+                f"the pilot allocates {allocated} min on top of {spent} min already "
+                f"spent on plan {identity.get('plan_id')!r} (budget {plan_budget} min)")
+
+    purpose = approval_rules.get("purpose_namespace")
+    signer = pilot.get("approval_signer") or approver
+    signature = pilot.get("approval_signature")
+    if not purpose or not signer or not signature:
+        raise DecisionDenied("pilot_approval_missing",
+                             "a screening pilot needs an approval (signer, purpose "
+                             "namespace and signature)")
+    if pilot.get("approval_purpose") and pilot["approval_purpose"] != purpose:
+        raise DecisionDenied("pilot_approval_purpose_mismatch",
+                             f"the approval namespace must be {purpose!r}")
+    valid_until = pilot.get("valid_until")
+    if approval_rules.get("require_validity_window"):
+        dt = parse_instant(valid_until)
+        if dt is None:
+            raise DecisionDenied("pilot_approval_validity_unknown",
+                                 "the approval needs an offset-bearing valid_until")
+    declared_digest = pilot.get("request_digest")
+    if declared_digest and declared_digest != pilot_request_digest(pilot):
+        raise DecisionDenied(
+            "pilot_request_digest_mismatch",
+            "the signed request digest does not match the pilot request")
+    payload = pilot_approval_payload(pilot, purpose)
+    try:
+        verify_signature(payload, str(signer), str(purpose), Path(str(signature)))
+    except ApprovalDenied as exc:
+        raise DecisionDenied("pilot_approval_rejected",
+                             f"{exc.reason}: {exc.detail}") from exc
+    return pilot
+
+
+# ---------------------------------------------------------------------------
+# freeze
+# ---------------------------------------------------------------------------
+def freeze(root: Path, proposal: dict) -> str:
+    """freeze a decision and return its DEC id.
+
+    The freezer re-reads the graph with the system clock, recomputes the
+    evidence eligibility, refuses a decision that does not dispose of its
+    counter-evidence, and writes the decision, its positive edges and the
+    frozen brief into the fact layer.  DEFER and REJECT are recorded but
+    authorize nothing.
+    """
+    root = Path(root)
+    if not isinstance(proposal, dict):
+        raise DecisionDenied("proposal_not_a_dict", type(proposal).__name__)
+    for key in ("task_id", "purpose", "decision", "evidence_refs", "invocation"):
+        if key not in proposal:
+            raise DecisionDenied("proposal_incomplete", f"missing {key}")
+    if proposal["purpose"] not in PURPOSES:
+        raise DecisionDenied("purpose_invalid", str(proposal["purpose"]))
+    if proposal["decision"] not in DECISIONS:
+        raise DecisionDenied("decision_invalid", str(proposal["decision"]))
+    if not isinstance(proposal["evidence_refs"], list) or \
+            not all(isinstance(x, str) for x in proposal["evidence_refs"]):
+        raise DecisionDenied("evidence_refs_invalid", "evidence_refs must be a list of ids")
+    if not isinstance(proposal["invocation"], dict):
+        raise DecisionDenied("invocation_invalid", "invocation must be a dict")
+    for field in DECISION_FIELDS:
+        if field not in proposal or not _nonempty(proposal[field]):
+            raise DecisionDenied("decision_field_missing",
+                                 f"the decision needs a {field}")
+
+    at = _now()
+    at_iso = _iso(at)
+    snap = _read_snapshot(root)
+    if snap.get("query_status") != "OK":
+        raise DecisionDenied("snapshot_error", str(snap.get("error")))
+
+    pilot = None
+    if proposal["decision"] == "PILOT":
+        pilot = _check_pilot(root, snap, proposal)
+
+    report = _brief_for(snap, proposal, at_iso)
+    assessment = _assessment(snap, report, proposal, at_iso)
+    eligible = list(assessment.get("eligible") or [])
+    adverse = list(assessment.get("adverse") or [])
+    unresolved = list(assessment.get("unresolved") or [])
+
+    reasons = assessment.get("reasons") or {}
+    for eid in unresolved:
+        for text in reasons.get(eid, []):
+            if "dangling evidence reference" in text:
+                raise DecisionDenied("dangling_evidence_reference",
+                                     f"{eid}: {text}")
+
+    dispositions = _dispositions(proposal)
+    entities = snap.get("entities") or {}
+    for eid in dispositions:
+        if eid not in entities:
+            raise DecisionDenied("disposition_of_unknown_record", eid)
+    for eid in proposal["evidence_refs"]:
+        if eid not in dispositions:
+            raise DecisionDenied("citation_without_disposition",
+                                 f"{eid} is cited but carries no impact statement")
+    for eid in adverse:
+        if eid not in dispositions:
+            raise DecisionDenied("counter_evidence_not_disposed",
+                                 f"the counter-evidence {eid} is not addressed by the decision")
+    strongest = proposal.get("strongest_counter")
+    if adverse:
+        if not isinstance(strongest, str) or not strongest.strip():
+            raise DecisionDenied("strongest_counter_missing",
+                                 "the decision must name the strongest counter-evidence")
+        if strongest.strip() not in adverse:
+            raise DecisionDenied("strongest_counter_not_adverse",
+                                 f"{strongest} is not part of the recomputed "
+                                 "counter-evidence set")
+    elif strongest:
+        raise DecisionDenied("strongest_counter_unexpected",
+                             "the decision names a strongest counter-evidence but "
+                             "the recomputation found none")
+
+    cited = list(dict.fromkeys(proposal["evidence_refs"]))
+    positive_refs = [eid for eid in cited if eid in eligible]
+    claimed = proposal.get("eligibility_verdict")
+    if isinstance(claimed, str) and claimed.strip():
+        computed = "PASS" if (not unresolved and set(cited) <= set(eligible)) else "FAIL"
+        if claimed.strip().upper() != computed:
+            raise DecisionDenied(
+                "hand_written_eligibility_contradicted",
+                f"the proposal claims {claimed.strip().upper()} but the recomputation "
+                f"is {computed}; a hand-written verdict is never evidence")
+    if proposal["decision"] == "RUN":
+        if not eligible:
+            raise DecisionDenied("run_without_eligible_evidence",
+                                 "a formal run needs qualified evidence")
+        if sorted(positive_refs) != sorted(cited):
+            raise DecisionDenied(
+                "citation_not_certified",
+                f"the cited evidence and the certified positive set differ: "
+                f"cited={sorted(cited)} certified={sorted(positive_refs)}")
+        if unresolved:
+            raise DecisionDenied("run_with_unresolved_evidence",
+                                 f"unresolved evidence blocks a positive conclusion: {unresolved}")
+
+    artifacts = _artifacts(root, proposal)
+    fingerprint = _fingerprint(root=root, snap=snap, proposal=proposal, report=report,
+                               assessment=assessment, dispositions=dispositions,
+                               artifacts=artifacts)
+
+    dec_id = "DEC:graph:" + fingerprint[:16]
+    brief_snapshot = _frozen_brief(report)
+    data = {
+        "statement": proposal["statement"],
+        "decided_at": at_iso,
+        "authority": str(proposal.get("owner") or ""),
+        "scheme": SCHEME,
+        "task_id": proposal["task_id"],
+        "task_version": report.get("task_version"),
+        "purpose": proposal["purpose"],
+        "decision": proposal["decision"],
+        "hypothesis": proposal["hypothesis"],
+        "expected_observation": proposal["expected_observation"],
+        "disconfirming_condition": proposal["disconfirming_condition"],
+        "alternatives": proposal["alternatives"],
+        "stop_condition": proposal["stop_condition"],
+        "budget": proposal["budget"],
+        "risk_checks": proposal["risk_checks"],
+        "owner": proposal["owner"],
+        "control": proposal["control"],
+        "scope": proposal["scope"],
+        "invocation": proposal["invocation"],
+        "evidence_refs": cited,
+        "positive_refs": positive_refs,
+        "counter_refs": adverse,
+        "strongest_counter": strongest,
+        "evidence_dispositions": dispositions,
+        "artifacts": artifacts,
+        "assessment": {
+            "eligible": eligible,
+            "adverse": adverse,
+            "unresolved": unresolved,
+            "reasons": reasons,
+            "pending_exclusions": assessment.get("pending_exclusions") or [],
+            "needs_review": assessment.get("needs_review") or [],
+        },
+        "brief_snapshot": brief_snapshot,
+        "fingerprint": {"algorithm": "sha256", "value": fingerprint},
+        "authorized": proposal["decision"] in AUTHORIZING_DECISIONS,
+        "pilot": pilot,
+    }
+    entity = {
+        "id": dec_id,
+        "type": "Decision",
+        "schema_version": "0.2.0",
+        "label": _label(proposal),
+        "recorded_at": at_iso,
+        "created_by": "scripts/kb/decide.py",
+        "origin": "NATIVE",
+        "source_refs": [],
+        "data": data,
+    }
+    edges = [{"from": dec_id, "relation": "DEPENDS_ON", "to": eid}
+             for eid in positive_refs]
+    publish(root, snap["snapshot_id"], [entity], edges)
+    return dec_id
+
+
+def _label(proposal: dict) -> str:
+    statement = str(proposal.get("statement") or "").strip().replace("\n", " ")
+    if len(statement) > 110:
+        statement = statement[:107] + "..."
+    return statement or "graph decision"
+
+
+def _frozen_brief(report: dict) -> dict:
+    """the brief snapshot kept for traceability (the raw item data is dropped:
+    the graph itself is the record of that data, the snapshot keeps the
+    selection, the times and the digest of the full brief)."""
+    items = []
+    for item in report.get("items") or []:
+        items.append({
+            "id": item.get("id"),
+            "type": item.get("type"),
+            "label": item.get("label"),
+            "section": item.get("section"),
+            "kind": item.get("kind"),
+            "risk": item.get("risk"),
+            "binding_basis": item.get("binding_basis"),
+            "binding_verified": item.get("binding_verified"),
+            "recorded_at": item.get("recorded_at"),
+            "summary": item.get("summary"),
+            "reopen_condition": item.get("reopen_condition"),
+            "reason_ref": item.get("reason_ref"),
+            "negative_basis": item.get("negative_basis"),
+            "candidate_match": item.get("candidate_match"),
+        })
+    return {
+        "digest": canonical_sha256(report),
+        "snapshot_id": report.get("snapshot_id"),
+        "task_id": report.get("task_id"),
+        "task_version": report.get("task_version"),
+        "cutoff": report.get("cutoff"),
+        "scope_ids": report.get("scope_ids") or [],
+        "complete": report.get("complete"),
+        "truncated": report.get("truncated"),
+        "scope_match": report.get("scope_match"),
+        "counts": report.get("counts") or {},
+        "items": items,
+        "conflicts": report.get("conflicts") or [],
+        "blockers": report.get("blockers") or [],
+        "evidence_gaps": report.get("evidence_gaps") or [],
+        "pending_exclusions": report.get("pending_exclusions") or [],
+        "reopen_conditions": report.get("reopen_conditions") or [],
+        "sources": report.get("sources") or [],
+        "missing_inputs": report.get("missing_inputs") or [],
+    }
+
+
+# ---------------------------------------------------------------------------
+# verify
+# ---------------------------------------------------------------------------
+def verify(root: Path, decision_id: str, invocation: dict) -> dict:
+    """recompute the permission of a frozen decision.
+
+    Returns the recomputed authorization, or raises DecisionDenied.  This is a
+    pure read path: it takes no lock and writes nothing.
+    """
+    root = Path(root)
+    if not isinstance(decision_id, str) or not decision_id.strip():
+        raise DecisionDenied("decision_id_missing", "no decision id")
+    if not isinstance(invocation, dict):
+        raise DecisionDenied("invocation_invalid", "invocation must be a dict")
+    snap = _read_snapshot(root)
+    if snap.get("query_status") != "OK":
+        raise DecisionDenied("snapshot_error", str(snap.get("error")))
+    entity = (snap.get("entities") or {}).get(decision_id)
+    if not isinstance(entity, dict):
+        raise DecisionDenied("decision_not_found", decision_id)
+    data = entity.get("data") or {}
+
+    registry = legacy_registry(root)
+    frozen_digest = registry.get(decision_id)
+    if frozen_digest is not None:
+        current = legacy_digest(entity)
+        if current != frozen_digest:
+            raise DecisionDenied(
+                "legacy_record_modified",
+                f"{decision_id} is a pre-launch record and was changed after the "
+                f"freeze (frozen {frozen_digest}, current {current})")
+        raise DecisionDenied(
+            "legacy_decision_never_authorizes",
+            f"{decision_id} is a pre-launch record; it grants no execution permission")
+    if data.get("scheme") != SCHEME:
+        raise DecisionDenied("not_a_frozen_decision",
+                             f"{decision_id} carries no {SCHEME} freeze record")
+    if not data.get("authorized"):
+        raise DecisionDenied("decision_authorizes_nothing",
+                             f"{decision_id} is a {data.get('decision')} decision")
+
+    if _canonical_invocation(invocation) != _canonical_invocation(data.get("invocation") or {}):
+        raise DecisionDenied(
+            "configuration_drift",
+            "the invocation does not match the frozen effective configuration; "
+            "a changed parameter needs a new decision")
+
+    at = _now()
+    at_iso = _iso(at)
+    proposal = {
+        "task_id": data.get("task_id"),
+        "purpose": data.get("purpose"),
+        "decision": data.get("decision"),
+        "evidence_refs": list(data.get("evidence_refs") or []),
+        "invocation": data.get("invocation") or {},
+        "statement": data.get("statement"),
+        "hypothesis": data.get("hypothesis"),
+        "expected_observation": data.get("expected_observation"),
+        "disconfirming_condition": data.get("disconfirming_condition"),
+        "alternatives": data.get("alternatives"),
+        "stop_condition": data.get("stop_condition"),
+        "budget": data.get("budget"),
+        "risk_checks": data.get("risk_checks"),
+        "owner": data.get("owner"),
+        "control": data.get("control"),
+        "scope": data.get("scope"),
+        "artifacts": data.get("artifacts") or {},
+    }
+    report = _brief_for(snap, proposal, at_iso)
+    assessment = _assessment(snap, report, proposal, at_iso)
+    eligible = list(assessment.get("eligible") or [])
+    adverse = list(assessment.get("adverse") or [])
+    unresolved = list(assessment.get("unresolved") or [])
+
+    frozen_assessment = data.get("assessment") or {}
+    if sorted(eligible) != sorted(frozen_assessment.get("eligible") or []):
+        raise DecisionDenied(
+            "evidence_set_changed",
+            f"the certified evidence set changed ({frozen_assessment.get('eligible')} "
+            f"-> {eligible}); a new decision is required")
+    if sorted(adverse) != sorted(frozen_assessment.get("adverse") or []):
+        raise DecisionDenied(
+            "counter_evidence_changed",
+            f"the counter-evidence set changed ({frozen_assessment.get('adverse')} "
+            f"-> {adverse}); new negative evidence needs a new decision")
+    if sorted(unresolved) != sorted(frozen_assessment.get("unresolved") or []):
+        raise DecisionDenied(
+            "evidence_qualification_changed",
+            f"the qualification of the evidence changed ({frozen_assessment.get('unresolved')} "
+            f"-> {unresolved}); a new decision is required")
+
+    dispositions = data.get("evidence_dispositions") or {}
+    for eid in adverse:
+        if eid not in dispositions:
+            raise DecisionDenied("counter_evidence_not_disposed",
+                                 f"the counter-evidence {eid} is not addressed")
+    strongest = data.get("strongest_counter")
+    if adverse and strongest not in adverse:
+        raise DecisionDenied("strongest_counter_invalid",
+                             "the named strongest counter-evidence is not in the "
+                             "recomputed counter-evidence set")
+
+    # the positive edge set must equal the certified positive citations
+    edge_targets = set()
+    for edge in snap.get("relations") or []:
+        if edge.get("from") != decision_id:
+            continue
+        if edge.get("relation") in POSITIVE_EDGE_RELATIONS:
+            edge_targets.add(edge.get("to"))
+    positive_refs = set(data.get("positive_refs") or [])
+    if edge_targets != positive_refs:
+        raise DecisionDenied(
+            "positive_edge_set_mismatch",
+            f"the positive edges {sorted(edge_targets)} do not equal the certified "
+            f"citations {sorted(positive_refs)}")
+    if edge_targets & set(adverse):
+        raise DecisionDenied("counter_evidence_used_as_positive_basis",
+                             "counter-evidence must not appear as a positive edge")
+
+    artifacts = _artifacts(root, proposal)
+    fingerprint = _fingerprint(root=root, snap=snap, proposal=proposal, report=report,
+                               assessment=assessment, dispositions=dispositions,
+                               artifacts=artifacts)
+    if fingerprint != (data.get("fingerprint") or {}).get("value"):
+        raise DecisionDenied(
+            "fingerprint_mismatch",
+            "the frozen fingerprint no longer matches the recomputed one "
+            "(a source byte, a rule, a budget or the configuration changed)")
+
+    if data.get("decision") == "PILOT":
+        pilot = data.get("pilot")
+        if not isinstance(pilot, dict):
+            raise DecisionDenied("pilot_block_missing",
+                                 "the frozen PILOT decision carries no R8-P block")
+        _check_pilot(root, snap, {**proposal, "pilot": pilot})
+
+    return {
+        "decision_id": decision_id,
+        "decision": data.get("decision"),
+        "purpose": data.get("purpose"),
+        "task_id": data.get("task_id"),
+        "task_version": data.get("task_version"),
+        "authorized": True,
+        "decided_at": data.get("decided_at"),
+        "verified_at": at_iso,
+        "fingerprint": fingerprint,
+        "evidence": eligible,
+        "counter": adverse,
+        "positive_edges": sorted(edge_targets),
+        "budget": data.get("budget"),
+        "artifacts": artifacts,
+        "brief_digest": (data.get("brief_snapshot") or {}).get("digest"),
+    }
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+def _legacy_write(root: Path) -> dict:
+    """freeze the pre-launch Decision ID -> digest registry."""
+    snap = _read_snapshot(root)
+    if snap.get("query_status") != "OK":
+        raise DecisionDenied("snapshot_error", str(snap.get("error")))
+    entries = {}
+    for eid, ent in sorted((snap.get("entities") or {}).items()):
+        if ent.get("type") != "Decision":
+            continue
+        entries[eid] = legacy_digest(ent)
+    doc = {
+        "scheme": LEGACY_SCHEME,
+        "rule": "R-graph-decisions",
+        "frozen_at": _iso(_now()),
+        "note": ("Pre-launch Decision registry. Every decision that existed before "
+                 "the graph-decision freeze is listed with the digest of its "
+                 "canonical content: a legacy record must not be edited (it would "
+                 "masquerade as a post-launch frozen decision) and it never grants "
+                 "an execution permission. A decision that is NOT listed here is a "
+                 "post-launch decision and must carry the scheme marker."),
+        "entries": entries,
+    }
+    path = Path(root) / LEGACY_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(canonical_json(doc) + "\n", encoding="utf-8")
+    return doc
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="decide.py")
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
+    sub = ap.add_subparsers(dest="command", required=True)
+    freeze_p = sub.add_parser("freeze", help="freeze a decision from a proposal file")
+    freeze_p.add_argument("proposal")
+    verify_p = sub.add_parser("verify", help="verify a frozen decision")
+    verify_p.add_argument("decision_id")
+    verify_p.add_argument("invocation", help="JSON file with the effective invocation")
+    legacy_p = sub.add_parser("legacy", help="write the pre-launch decision registry")
+    legacy_p.add_argument("--write", action="store_true")
+    args = ap.parse_args(argv)
+    root = Path(args.root)
+    try:
+        if args.command == "freeze":
+            proposal = json.loads(Path(args.proposal).read_text(encoding="utf-8"))
+            print(freeze(root, proposal))
+            return 0
+        if args.command == "verify":
+            invocation = json.loads(Path(args.invocation).read_text(encoding="utf-8"))
+            result = verify(root, args.decision_id, invocation)
+            print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+            return 0
+        if args.command == "legacy":
+            doc = _legacy_write(root)
+            print(f"{LEGACY_FILE}: {len(doc['entries'])} pre-launch decisions frozen")
+            return 0
+    except DecisionDenied as exc:
+        print(f"DENIED [{exc.reason}] {exc.detail}", file=sys.stderr)
+        return 2
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"ERROR {exc}", file=sys.stderr)
+        return 1
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
