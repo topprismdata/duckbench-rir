@@ -312,6 +312,12 @@ def test_cutoff_and_pagination():
     check("an unlimited page with an offset is marked truncated",
           tail["truncated"] is True and len(tail["items"]) == len(late_ids) - 2,
           f"truncated={tail['truncated']} items={len(tail['items'])}")
+    last_page = B.paginate(late, limit=2, offset=len(late_ids) - 2)
+    check("a limited page that starts inside the set is marked truncated",
+          last_page["truncated"] is True, f"truncated={last_page['truncated']}")
+    whole = B.paginate(late, limit=len(late_ids), offset=0)
+    check("a page that carries the whole set is not truncated",
+          whole["truncated"] is False, f"truncated={whole['truncated']}")
 
 
 # ------------------------------------------------------------------ candidate stage
