@@ -28,6 +28,8 @@ REPO = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY = REPO / "duck-rl" / "fleet" / "machines.json"
 DEFAULT_LEDGER = REPO / "duck-rl" / "fleet" / "fleet-ledger.jsonl"
 STRATEGY_FILES = ("strategy.json", "program.json", "policy.mlp.json", "policy.mlp.bin")
+# Multi-move assemblies need more than one weight in the dir (e.g. run + finish policies).
+STRATEGY_PATTERNS = ("policy", "move_")
 
 PS_STATUS_SCRIPT = (
     "$ProgressPreference='SilentlyContinue'; "
@@ -152,7 +154,8 @@ def windows_chain_cmd(workdir: str, command: str) -> str:
 def strategy_filenames(strategy_dir: Path | str) -> list[str]:
     """Only bare filenames ship — absolute Mac paths break against the Windows CWD."""
     d = Path(strategy_dir)
-    return sorted(p.name for p in d.iterdir() if p.is_file() and p.name in STRATEGY_FILES)
+    return sorted(p.name for p in d.iterdir()
+                  if p.is_file() and (p.name in STRATEGY_FILES or p.name.startswith(STRATEGY_PATTERNS)))
 
 
 def compare_panels(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:

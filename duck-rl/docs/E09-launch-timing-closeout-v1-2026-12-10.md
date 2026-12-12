@@ -320,6 +320,33 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `kb/external/gpt-dg14-review-r4.raw.md` | 追记 2026-12-12：**GPT 归因框架咨询第 4 轮原文**（RETAIN THE FRAMEWORK, REBUILD THE ATTRIBUTION LAYER；A0–A4 分级把 −38 ms 刹车因果判为 A2 NOT IDENTIFIED、cadence 判为 A3 HYPOTHESIS、reward-basin 判为 A3 NOT ESTABLISHED；AT01–AT12 合同 v2 与 U-statistic 面板估计量建议）。**外部评审原文，非 E09 战役产物** |
 | `kb/external/gpt-dg14-review-r4.citation-check.json` | 追记 2026-12-12：**R4 引用核验结果**（23 篇出版物 + 7 个 GitHub pin 共 30 个标识符，30/30 解析成功：arXiv 走 abs 页标题核对、DOI 走 crossref、GitHub 走 `git ls-remote`/commit 页）。**外部评审记录，非 E09 战役产物** |
 | `scripts/kb/sweep.py` | 追记 2026-12-12：**repo-wide 完整性 sweep**（SSOT 式 canonical/copy 事实漂移检测：K73→PLAN 确认带与已用种子并集计数；dispatch `sent_at` 机器源核验——带偏移、`sent_at_source` 必填、不晚于回复捕获 mtime；ledger `recorded_at` 可解析性）。框架选型评估（SHACL / Registered Reports / context-drift SSOT / evidence-tracing）见脚本 docstring。**KB 基础设施，非 E09 战役产物** |
+| `duck-rl/tools/fleet.py` | 追记 2026-12-12：**三机控制面**（registry/status/panel/fetch + 追加式账本；键入 Windows 坑位编进实现：PS5.1 无 &&、node stdout 禁经 PS 解析、scp 方向、Windows GBK 解码、sshd 重认证限流自愈）——**NotebookLM/多机战役产物，非 E09 战役产物** |
+| `duck-rl/tools/test_fleet.py` | 追记 2026-12-12：控制面行为测试（14 例，含 scp 方向断言与 PS 编码解码）——**非 E09 战役产物** |
+| `duck-rl/fleet/machines.json` | 追记 2026-12-12：机器名册（mac / ghb-win 192.168.31.187 / ghb-dell 192.168.31.58；密钥走 password_env 不入库）——**非 E09 战役产物** |
+| `duck-rl/fleet/fleet-ledger.jsonl` | 追记 2026-12-12：远端动作追加式账本（时间/机器/任务/产物 sha256）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-plan-gpt-consult-packet-v1-2026-12-12.md` | 追记 2026-12-12：NotebookLM 接入 GPT 咨询包 v1（三方分工/上传三档/P01-P06/12 探针门槛/停机规则）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-plan-gpt-verdict-v1-2026-12-12.md` | 追记 2026-12-12：GPT 裁决原文（GO_WITH_GATES：定位为跨源发现引擎、选 (b) 精选包、四条 DEAD_END）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-source-manifest-2026-12-12.md` | 追记 2026-12-12：精选包来源清单（哈希/等级/状态/supersession）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-nb1-probes-frozen-2026-12-12.md` | 追记 2026-12-12：NB1 十二项冻结探针（问题+预期答案+来源锚点，先于上传冻结）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-nb1-scorecard-2026-12-12.md` | 追记 2026-12-12：NB1 grounding 验收记分卡（11/12 + V3b 整改 = PASS_WITH_REMEDIATION）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-nb1-addendum-2026-12-12.md` | 追记 2026-12-12：NB1 更正（深度研究源身份、冻结环境中途变更披露）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-nb1-addendum2-2026-12-12.md` | 追记 2026-12-12：NB1 更正之二（用户文档是 note 非缺失，已转 source）——**非 E09 战役产物** |
+| `duck-rl/docs/notebooklm-nb2-questions-frozen-2026-12-12.md` | 追记 2026-12-12：NB2 六问冻结件（源集白名单 = 22 源，排除金融源）——**非 E09 战役产物** |
+| `duck-rl/logs/nb0-probe-ask-2026-12-12.json` | 追记 2026-12-12：NotebookLM 连通性探针原始答复（含引用）——**非 E09 战役产物** |
+| `duck-rl/logs/nb1-probes/**` | 追记 2026-12-12：NB1 十二项探针原始答复 JSON（F/C/V/N/X 各题 + V3b 整改题）——**非 E09 战役产物** |
+| `duck-rl/logs/nb2-probes/**` | 追记 2026-12-12：NB2 主批六问与加源批三问原始答复 JSON——**非 E09 战役产物** |
+| `duck-rl/logs/nb1-sourcelist-2026-12-12.json` | 追记 2026-12-12：NB1 上传后 22 源清单快照——**非 E09 战役产物** |
+| `duck-rl/logs/nb-sourcelist-check-2026-12-12.json` | 追记 2026-12-12：笔记本 32 源清单快照（用于源集差异核对）——**非 E09 战役产物** |
+| `duck-rl/logs/nb1-upload-2026-12-12.log` | 追记 2026-12-12：精选包上传日志——**非 E09 战役产物** |
+| `duck-rl/logs/nb-deepref-fulltext-2026-12-12.md` | 追记 2026-12-12：深度研究源全文落盘（二手综述，14,011 字）——**非 E09 战役产物** |
+| `duck-rl/logs/nb-usernote-2026-12-12.txt` | 追记 2026-12-12：用户 note 原文落盘（22,860 字）——**非 E09 战役产物** |
+| `duck-rl/logs/nb-usernote-source-2026-12-12.md` | 追记 2026-12-12：用户 note 转存为 source 的正文（供问答源集使用）——**非 E09 战役产物** |
+| `duck-rl/logs/nbplan1-gpt-reply-2026-12-12.txt` | 追记 2026-12-12：GPT 裁决回复原文备份——**非 E09 战役产物** |
+| `kb/K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md` | 追记 2026-12-12：**K74 进线段测量**——零训练对照（结构免费）+ finish 权重伪证器（取负分支）+ A2R 臂登记——**非 E09 战役产物** |
+| `scripts/kb/register_k74.py` | 追记 2026-12-12：K74 登记脚本（幂等 upsert）——**非 E09 战役产物** |
+| `duck-rl/configs/sprint/dg1_a2r_hinge.py` | 追记 2026-12-12：**DG-1 A2R 配置**（单变量=被训练节点 finish，交接分布 bank，奖励=r48 自己的 hinge 配方，TS 选带 8-39）——**非 E09 战役产物** |
+| `experiments/sprint-a2-phasestructure/falsifier-2026-12-12/**` | 追记 2026-12-12：进线段零训练对照与九权重伪证器的官方 CLI 原始 JSON——**非 E09 战役产物** |
+
 ### 7.2 修改组（本轮改动既有字节）
 
 | 路径 | 说明 |
