@@ -66,6 +66,15 @@ eligible **72/99**;冠军 **ckpt-25755648**:result 5.1825 / mean 5.3575 / worst 
 - practice run 上传至 player 页面(无 DUCKBENCH_HOME 登录;非榜单提交)。
 - 工件:`r37_wheel_theta/cli-eval-20261212-115643-318bc6.json`。
 
+## 8b. 同 CLI 匹配评测(资格门冠军 vs 链起点)
+
+- 方法:两枚 ckpt 均用 `duck-rl/tools/to_mlp.py` 转 policy.mlp.json(转换校验 numpy vs torch 9.54e-07 / vs onnx 1.79e-06,tol 3.5e-04 OK),配链同款 program(vx 0.19 run + recover),同一官方 CLI、同一冻结 seeds 100–115。
+- 基线 r17_w741(链起点):run **20261212-121057-bf4898** · result **5.32** · **16/16** · mean 5.4562 / median 5.48 / min 5.2 / worst 5.74(seed 104)。
+- 资格门冠军 ckpt-25755648:run **20261212-121012-e5faff** · result **5.183**(扫描值 5.1825)· **16/16** · mean 5.3575 / median 5.34 / min 5.04 / worst 5.86(seed 112)。
+- 配对差(冠军 − 基线):result **−0.1370** · mean **−0.0987** · median **−0.1400** · min **−0.16** · worst **+0.12**(最差种子变差,换来无 DNF)。
+- 链导出件(ckpt-41500672)对基线 result −0.1730 但 mean **+0.5113** —— seed 104 DNF(记 15 s)且 kit result 为 best-8-of-16 统计;**稳健口径的冠军是 ckpt-25755648**。
+- 工件:`r37_wheel_theta/cli-eval-20261212-121012-e5faff-champion.json` · `r37_wheel_theta/cli-eval-20261212-121057-bf4898-baseline.json`。
+
 ## 9. 观察(非失败)
 
 1. **seed 104 DNF**(0.634 turns,2 falls)——与 E0 §4「select-best 选中脆弱 ckpt」同类;资格门冠军(16/16)才是 G2 稳健候选。
@@ -75,4 +84,4 @@ eligible **72/99**;冠军 **ckpt-25755648**:result 5.1825 / mean 5.3575 / worst 
 
 ## 10. 结论
 
-链跑干净完成并登记:1:1 达标(0.306%)、select-best/资格门/边界/CLI 四路读数一致。G1/G2 未做(后续阶段);本轮不投 GPT。提交范围:本记录 + CLI 工件(budget-ledger.jsonl 行 345 留工作区——共享运行时日志,归因引擎标 unrecorded 且与他人行同 unit 不可拆,由后续 ledger 提交纳管)。
+链跑干净完成并登记:1:1 达标(0.306%)、select-best/资格门/边界/CLI 四路读数一致 + 同 CLI 匹配评测(冠军 vs 基线 result −0.1370,16/16 无 DNF)。G1/G2 未做(后续阶段);本轮不投 GPT。提交范围:本记录 + 3 份 CLI 工件(链导出/冠军/基线)(budget-ledger.jsonl 行 345 留工作区——共享运行时日志,归因引擎标 unrecorded 且与他人行同 unit 不可拆,由后续 ledger 提交纳管)。
