@@ -6,7 +6,7 @@
 
 **Sprint R6（2026-12-12，取代下表启动时快照）**：官方 2.233 s，距目标 ≤2.1692 s 差 63.8 ms。DG-14 已结束；R5 A2R 因 SIGTERM 中断，不是阴性结果。[本地冻结 v4](../experiments/sprint-r6-p0-2026-12-12/freeze/plan.md) 仅放行 P0；[P0 已收口](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md)，撤回 38 ms 切换归因，P3 HOLD；[P1 准入](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) 8 PASS / 2 BLOCKED（G05/G06，目标机不可达）⇒ 训练未启动。其他赛事暂停。
 
-旧 `NBPLAN-1` 仅留作历史，不再送审。更正：2.2287 s 是 DG-14 开发带 32–63 基线，不是确认值；2002–2385 未启用。本轮登记册 659 实体、559 关系。
+旧 `NBPLAN-1` 仅留作历史，不再送审。更正：2.2287 s 是 DG-14 开发带 32–63 基线，不是确认值；2002–2385 未启用。本轮登记册 662 实体、561 关系。
 
 | 赛事 | 已核实的官方结果 | 目前的决定 |
 |---|---|---|
@@ -61,7 +61,7 @@
 | 顺序 | 工作 | 完成判据 |
 |---|---|---|
 | P0 对账 | 按账号与赛事分别核对唯一回执、独立工件、有效性证据及上传授权；有缺口标 `UNKNOWN` | Steps 本轮仍不上传；不重新提交相同工件 S-N1 或 S-N2a |
-| P1 Sprint | 未授权。准入已核：**8 PASS / 2 BLOCKED**（G05 断连存活、G06 Mac→Linux 等价登记）——目标机 ghb-dell ssh 不可达、191 主机 down、ghbstudio banner 超时；win187/dell58 为 Windows 面板机。[准入记录](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) | 冻结门要求 10/10 PASS 才启动训练 ⇒ **训练未启动**。解锁须：目标机可达后实测 systemd-run 断连存活并审计 SIGTERM 发送者 + 登记 learner 后端/版本/精度/并行数。8–39 只作比较；2002–2385 仍封存。未达 ≤2.1692 s 不切赛事 |
+| P1 Sprint | 未授权。准入已核：**7 PASS / 2 BLOCKED / 1 CONFLICT**——G05 断连存活与 G06 Mac→Linux 等价登记 BLOCKED（无可达 Linux 训练机：`192.168.31.191` down、`ghbstudio` banner 超时、`ghb-dell` 非 ssh 别名、win187/dell58 是 Windows 而 kit 的 uv 环境只声明 darwin/arm64+linux）；G09 CONFLICT（冻结 v4 的 `--ts-select last` 与 DG-1 预注册的「TS_EVAL as the baseline recipe」= `select="best"` 冲突 ⇒ 相对预注册多一变量，与 11:0x 双变量作废同类）。[准入记录](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) | 冻结门要求 10/10 PASS 才启动训练 ⇒ **训练未启动**。解锁须：目标机可达后实测 systemd-run 断连存活并审计 SIGTERM 发送者 + 登记 learner 后端/版本/精度/并行数 + 一次 v5 修订（去掉 `--ts-select last`、更正配置 docstring 的 38 ms 旧说法并重锚、把机器名写实）。8–39 只作比较；2002–2385 仍封存。未达 ≤2.1692 s 不切赛事 |
 | P1b Sprint·结构对照 | 旧 B 是 DG-11R、旧 C 是 r48，38 ms 归因撤回。t≥1.8 同权重拆分在两个开发带的 DG-11R 上均为 0 ms。[P0 结果](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md) | 按冻结分支停止扫描；机制未证，不解锁 P3 |
 | P2 Wheel 与对抗赛（暂停） | Wheel 保留减速与接触诊断；对抗赛保留固定多对手、换边和同种子对局设计 | Sprint 达标前不启动 |
 

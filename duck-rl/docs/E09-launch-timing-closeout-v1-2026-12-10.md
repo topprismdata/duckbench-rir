@@ -355,6 +355,9 @@ PKG=kb/evidence/e09-launch-timing-2026-12-10
 | `duck-rl/logs/decisions-sprint-2026-12-12.tsv` | 追记 2026-12-12：**Sprint 当日决策账**（14 次尝试：假设/改动/前/后/差/测试/裁决/证据；范式沿用 r29/decisions.tsv）——**Sprint 战役产物，非 E09 战役产物** |
 | `duck-rl/docs/sprint-r6-plan-gpt-consult-packet-v2-2026-12-12.md` | 追记 2026-12-12：**R6 整改后执行案 v4（本地冻结版）**——剂量区间 1740≤train_s≤1920、出带边界、钉死调用式、种子带登记、P0/P1/P2 分段与自动门禁——**Sprint 战役产物，非 E09 战役产物** |
 | `experiments/sprint-r6-p0-2026-12-12/**` | 追记 2026-12-12：**Sprint R6 P0 零训练诊断证据包**（freeze/ 冻结件 27 项 + raw/ 4 个正式面板 + diagnostic/ 6 次诊断与 2 次申报输入重放 + results.json + analyze.py 可离线复算与四个负向控制 + MANIFEST.sha256）——**Sprint 战役产物，非 E09 战役产物** |
+| `experiments/sprint-r6-p1-admission-2026-12-12/**` | 追记 2026-12-12：**Sprint R6 P1 准入检查证据包**（G01–G10 逐项核对 = 7 PASS / 2 BLOCKED / 1 CONFLICT：G05 断连存活与 G06 Mac→Linux 等价登记因无可达 Linux 训练机 BLOCKED；G09 因冻结 v4 的 `--ts-select last` 与 DG-1 预注册的基线 `TS_EVAL select="best"` 冲突记 CONFLICT；含 build_admission.py 可复算脚本 + admission.json 机器可读门禁状态 + MANIFEST.sha256）——**Sprint 战役产物，非 E09 战役产物** |
+| `duck-rl/tools/test_a2r_assembly_verdict.py` | 追记 2026-12-12：**A2R 装配判定器的单测**（7 例：五项合取、增益尺度 CI、tail-only 形状假象警告、异种子/残缺面板 fail-closed）——**Sprint 战役工具，非 E09 战役产物** |
+| `scripts/kb/register_r6_p1_admission.py` | 追记 2026-12-12：**R6 P1 准入入册脚本**（ART/DEC/OBS 三条 + 两条关系边，按 id 幂等 upsert 且只追加自己的记录）——**Sprint 战役工具，非 E09 战役产物** |
 
 ### 7.2 修改组（本轮改动既有字节）
 

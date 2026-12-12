@@ -1,27 +1,35 @@
 {
-  "created_at": "2026-12-12T07:09:41Z",
+  "created_at": "2026-12-12T07:19:33Z",
   "admission": "BLOCKED",
-  "pass_count": 8,
+  "pass_count": 7,
   "block_count": 2,
+  "conflict_count": 1,
   "blocked": [
     "G05",
     "G06"
+  ],
+  "conflict": [
+    "G09"
   ],
   "training_started": false,
   "submission": false,
   "confirmation_band_read": false,
   "gates": {
     "G01": {
+      "verdict": "PASS",
       "donor_bin": "309871ec9f730b0ec83d99dbf280715ef935427a2c9a5cf66d9e6bfc395ef038",
       "donor_json": "22b448ec4b20b642fb0767ed3446a8ec6c0126608f4669fdc0f8bc532985412b",
       "pin": "mv_309871ec9f73"
     },
     "G02": {
+      "verdict": "PASS",
       "config_worktree": "762009b2e9b4bef55f33e2a249f64fefd27d29bef74d766282a99a63f95e42e5",
-      "config_head": "ab7b8929d90b7149f387b65013bc05bf146c76d705fa28cd192a93dc76323c39",
+      "config_head": "762009b2e9b4bef55f33e2a249f64fefd27d29bef74d766282a99a63f95e42e5",
+      "frozen_bytes_are_head_bytes": true,
       "inherited": "e2d58acc85819e0d83e0f022760b370794311c7722a0f6edf4b379294d1250f6"
     },
     "G03": {
+      "verdict": "PASS",
       "bank": "e18a70e81114c5727a9ea06f4b689a5f4bc622dc91a258d7647c693f837c33e4",
       "states": 256,
       "seeds": [
@@ -37,7 +45,7 @@
       "node": [
         "finish"
       ],
-      "x_range": [
+      "x_range_m": [
         3.1945419788267535,
         3.3712350044514934
       ],
@@ -49,26 +57,41 @@
         "drive",
         "finish"
       ],
-      "bank_program": "sprint-a2-cloneC.json"
+      "bank_program": "sprint-a2-cloneC.json",
+      "tracked_by_git": false,
+      "note": "duck-rl/home/ is gitignored; verified by sha256, not by clone visibility"
     },
     "G04": {
-      "clock": "train_s from learner t0 (learn.py:509); stop paths elapsed/deadline/sigterm; mlx_fallback -> INVALID",
-      "invocation": "--minutes 30 --reserve-s 0 --ts-select last",
-      "band": "1740<=train_s<=1920"
+      "verdict": "PASS",
+      "clock": "train_s from the learner t0 (lab/learn.py:509); setup_s separate",
+      "stop_paths": [
+        "elapsed -> minutes",
+        "dl-reserve -> deadline",
+        "SIGTERM -> sigterm"
+      ],
+      "mlx_fallback": "summary.mlx_fallback non-empty => INVALID",
+      "invocation": "--minutes 30 --reserve-s 0 (selection flag pending G09)",
+      "validity_band": "1740 <= train_s <= 1920",
+      "out_of_band_boundary": "startup overhead + reserve > 60 s"
     },
     "G05": {
-      "status": "BLOCKED",
-      "probe": {
-        "ghb_dell": "Connection closed by 198.18.3.109:22",
-        "191": "host down",
-        "ghbstudio": "banner timeout"
+      "verdict": "BLOCKED",
+      "reason": "no reachable Linux training host",
+      "hosts": {
+        "192.168.31.191": "ping down / ssh closed (ssh config: WSL training server)",
+        "ghbstudio=192.168.10.2": "ping down / ssh banner timeout",
+        "ghb-dell": "not an ssh alias nor a fleet name; ssh falls back to DNS 198.18.3.109 -> connection closed",
+        "win187=192.168.31.187": "reachable but Windows: kit pyproject declares only darwin/arm64 + linux",
+        "dell58=192.168.31.58": "reachable but Windows: panel scoring only"
       },
-      "systemd_run_on_mac": false,
-      "setsid_available": true
+      "systemd_run_on_this_host": false,
+      "setsid_available": true,
+      "setsid_probe": "child PGID=SID=own pid, distinct from the launcher's PGID (group isolation only, not systemd-run disconnect survival)"
     },
     "G06": {
-      "status": "BLOCKED",
-      "mac": {
+      "verdict": "BLOCKED",
+      "reason": "target host unreachable: the Linux-side learner/precision/parallelism cannot be registered",
+      "mac_side": {
         "mlx": "0.32.2",
         "torch": "2.9.1",
         "numpy": "2.5.3",
@@ -79,30 +102,43 @@
       }
     },
     "G07": {
+      "verdict": "PASS",
       "ts_band": "100-115",
       "compare_band": "8-39",
-      "confirmation": "2002-2385 SEALED (no read hits)"
+      "confirmation_band": "2002-2385 (SEALED)",
+      "band_disjointness": {
+        "ts_vs_compare": 0,
+        "ts_vs_confirmation": 0,
+        "compare_vs_confirmation": 0
+      },
+      "confirmation_reads": 0
     },
     "G08": {
+      "verdict": "PASS",
       "verdict_tool": "4cf9d70b576fb9667dd79a50df16ff521c973326fd4a068b2b11d2ea7c92f7e0",
-      "unit_tests": "7 passed"
-    },
-    "G09": {
-      "ts_select": "last (CLI overrides config select=\"best\")",
-      "stop_types": [
-        "minutes",
-        "steps",
-        "deadline"
-      ],
-      "invalid": [
-        "sigterm",
-        "error"
+      "verdict_tool_head": "4cf9d70b576fb9667dd79a50df16ff521c973326fd4a068b2b11d2ea7c92f7e0",
+      "verdict_tool_head_matches_worktree": true,
+      "unit_tests": "7 passed (tools/test_a2r_assembly_verdict.py)",
+      "criteria": [
+        "ok_gain >= 20 ms",
+        "ok_ci: gain-scale lower bound >= -20 ms",
+        "ok_dwell",
+        "ok_shift: median of per-seed deltas improves",
+        "all-rank pairing reported"
       ]
     },
+    "G09": {
+      "verdict": "CONFLICT",
+      "stop_rule": "PASS (minutes/steps/deadline; sigterm/error => INVALID)",
+      "selection_rule": "CONFLICT: DG-1 pre-registration requires TS_EVAL as the baseline recipe (configs/sprint/sn_chain_hinge.py:59 -> select=\"best\", band 100-115), but the frozen v4 invocation adds --ts-select last, and train.py:2324-2326 lets the CLI flag override the config => a second variable versus the pre-registration, the same defect class that voided the 11:0x arm's LR_FIXED change",
+      "recommended_fix": "drop --ts-select last; rewrite the gate as: selection only via the pre-registered TS band 100-115 and the baseline's mechanical best-by-TS; forbidden: selecting on 8-39 or 2002-2385, or re-selecting after seeing the assembly result",
+      "alternative": "keep --ts-select last and declare it in v5 as an intentional second variable (the arm may then not claim to inherit r48's whole recipe)"
+    },
     "G10": {
-      "log": "home/runs/<label>/train.log + train.pid",
-      "label_guard": "exit 2 when a live label exists",
-      "retry": "new label required"
+      "verdict": "PASS",
+      "sigterm": "stopped=sigterm => INVALID (exported from checkpoints so far, not a valid dose)",
+      "log": "home/runs/<label>/train.log + train.pid + log.jsonl/ts_eval.jsonl/stats.json",
+      "label_guard": "exit 2 when a live label exists (train.py:264-269); a re-run needs a new label"
     }
   },
   "host_probe": {
