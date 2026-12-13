@@ -91,11 +91,13 @@ def _resolve(path):
     return (kit / p).resolve()
 
 
-def assert_ready():
+def after_set():
     """The three self-checks (Task 7 Step 2): raise on any mismatch.
 
-    Deliberately NOT run at import: this module is imported by the gate to freeze/read
-    its config bytes BEFORE the bank is rebuilt (Task 6). The launch path calls it.
+    Named ``after_set`` so BOTH the gate (scripts/rl/train_gate.py) and train.py call
+    it after the config is loaded and any --set overrides applied — a mismatch refuses
+    the launch, not just a manual check. Not run at import (the gate imports the module
+    to read its bytes; import-time failures would be opaque).
     """
     # (1) the bank belongs to THIS donor and was driven by the donor for the first 1.8 s
     bank = json.loads(_resolve(BANK).read_text(encoding="utf-8"))
