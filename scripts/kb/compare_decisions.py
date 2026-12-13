@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Decision-quality comparison (Task 9 of the graph-decisions plan).
+
+The question this module answers is narrow and deliberate: **did the graph brief change
+the quality of a proposal, or did it only block things?**  Blocking is easy to fake --
+a hard gate that refuses everything "improves" every safety metric -- so an improvement
+that exists only in blocked-counts must never be promotable.
+
+Design §5 (五例隔离配对流程) fixes the shape of a usable pair:
+
+* the inputs and an independent answer are fixed **before** the run;
+* both arms use the same model and the same budget (randomised, not chosen);
+* the proposal is **blind-scored first**, and only then are the hard blocks compared.
+
+A pair that violates any of those is contaminated and cannot promote anything.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+__all__ = ["MIN_CASES", "compare"]
+
+#: Design §5: five isolated pairs are the minimum for any effectiveness claim.
+MIN_CASES = 5
+
+#: The arms of one paired case.
+ARMS = ("control", "graph")
+
+#: Metrics a graph arm may improve on.  ``blind_score`` is the only one that speaks to
+#: proposal quality; ``blocked`` is a hard gate and is tracked separately.
+QUALITY_METRICS = ("blind_score", "errors", "counterexample_recall",
+                   "citations_verifiable")
+
+
+class CompareDenied(Exception):
+    """The comparison input is unusable."""
+
+    def __init__(self, reason: str, detail: str = ""):
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+        self.reason = reason
+        self.detail = detail
+
+
+def _num(value) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _by_case(pairs: list[dict]) -> tuple[dict, list[dict]]:
+    """Group the pairs by case id; return the grouping and the structural defects."""
+    if not isinstance(pairs, list):
+        raise CompareDenied("pairs_not_a_list", type(pairs).__name__)
+    grouped: dict[str, dict[str, dict]] = {}
+    defects: list[dict] = []
+    for pair in pairs:
+        if not isinstance(pair, dict):
+            defects.append({"kind": "pair_not_an_object", "pair": repr(pair)[:80]})
+            continue
+        case = pair.get("case_id")
+        arm = pair.get("arm")
+        if not isinstance(case, str) or not case.strip():
+            defects.append({"kind": "case_id_missing", "pair": repr(pair)[:80]})
+            continue
+        if arm not in ARMS:
+            defects.append({"kind": "arm_unknown", "case_id": case, "arm": arm})
+            continue
+        buckets = grouped.setdefault(case, {})
+        if arm in buckets:
+            defects.append({"kind": "arm_duplicated", "case_id": case, "arm": arm})
+            continue
+        buckets[arm] = pair
+    return grouped, defects
+
+
+def _contamination(case: str, arms: dict[str, dict]) -> list[str]:
+    """Everything that makes a pair unusable for an effectiveness claim."""
+    out: list[str] = []
+    for arm in ARMS:
+        if arm not in arms:
+            out.append(f"{arm}_missing")
+    if len(out) or set(arms) != set(ARMS):
+        return out
+
+    control, graph = arms["control"], arms["graph"]
+
+    # the two arms must have been asked the same thing
+    if control.get("inputs_digest") != graph.get("inputs_digest"):
+        out.append("inputs_differ")
+
+    # same model, same budget
+    if control.get("model") != graph.get("model"):
+        out.append("model_differs")
+    if control.get("budget") != graph.get("budget"):
+        out.append("budget_differs")
+
+    # the snapshot must exist BEFORE the answer, or the brief saw the future
+    for arm in ARMS:
+        snapshot_at = arms[arm].get("snapshot_at")
+        answer_at = arms[arm].get("answer_at")
+        if snapshot_at and answer_at and str(snapshot_at) > str(answer_at):
+            out.append(f"{arm}_post_hoc_snapshot")
+
+    # the independent answer is fixed before the run
+    for arm in ARMS:
+        if arms[arm].get("independent_answer_at") and arms[arm].get("answer_at") \
+                and str(arms[arm]["independent_answer_at"]) > str(arms[arm]["answer_at"]):
+            out.append(f"{arm}_answer_fixed_after_the_run")
+    return out
+
+
+def _delta(control: dict, graph: dict, metric: str) -> float | None:
+    a, b = _num(graph.get(metric)), _num(control.get(metric))
+    if a is None or b is None:
+        return None
+    return a - b
+
+
+def compare(pairs: list[dict]) -> dict:
+    """Compare plan-quality across paired arms and decide promotion eligibility.
+
+    Returns per-pair differences, contamination flags, cost, and a promotion verdict
+    with its reasons.  A verdict of ``PROMOTABLE`` requires a complete, uncontaminated
+    five-case set in which the graph arm improves *proposal quality* -- an improvement
+    that exists only in hard blocks is reported as ``block_only`` and is never
+    promotable.
+    """
+    if not pairs:
+        return {
+            "status": "NO_SAMPLES",
+            "promotable": False,
+            "reasons": ["no_paired_data",
+                        "no paired sample exists; effectiveness is not inferred"],
+            "cases": [],
+            "cost": {"control": 0.0, "graph": 0.0},
+        }
+
+    grouped, defects = _by_case(pairs)
+    cases: list[dict] = []
+    contaminated: list[dict] = []
+    cost = {"control": 0.0, "graph": 0.0}
+
+    for case in sorted(grouped):
+        arms = grouped[case]
+        problems = _contamination(case, arms)
+        entry = {"case_id": case, "contaminated": bool(problems), "problems": problems,
+                 "deltas": {}, "blocked": {}}
+        if problems:
+            contaminated.append({"case_id": case, "problems": problems})
+        for arm in ARMS:
+            spend = _num((arms.get(arm) or {}).get("cost"))
+            if spend is not None:
+                cost[arm] += spend
+        if not problems:
+            for metric in QUALITY_METRICS:
+                delta = _delta(arms["control"], arms["graph"], metric)
+                if delta is not None:
+                    entry["deltas"][metric] = delta
+            cblocked = _num(arms["control"].get("blocked"))
+            gblocked = _num(arms["graph"].get("blocked"))
+            if cblocked is not None and gblocked is not None:
+                entry["blocked"] = {"control": cblocked, "graph": gblocked,
+                                    "delta": gblocked - cblocked}
+        cases.append(entry)
+
+    reasons: list[str] = []
+    if defects:
+        reasons.append("structural_defects")
+    if contaminated:
+        reasons.append("contaminated_pairs")
+    complete = [c for c in cases if not c["contaminated"]]
+    if len(complete) < MIN_CASES:
+        reasons.append(f"only_{len(complete)}_complete_pairs_of_{MIN_CASES}")
+
+    # quality vs blocking: only the quality deltas may promote
+    quality_improved = [c for c in complete
+                        if (c["deltas"].get("blind_score") or 0) > 0
+                        or (c["deltas"].get("counterexample_recall") or 0) > 0]
+    block_only = bool(complete) and not quality_improved and all(
+        (c["blocked"].get("delta") or 0) < 0 for c in complete if c["blocked"])
+
+    if block_only:
+        reasons.append("block_only_no_quality_gain")
+    elif complete and not quality_improved:
+        reasons.append("no_measured_quality_gain")
+
+    promotable = not reasons and len(quality_improved) >= MIN_CASES
+
+    return {
+        "status": "PROMOTABLE" if promotable else "NOT_PROMOTABLE",
+        "promotable": promotable,
+        "reasons": reasons,
+        "cases": cases,
+        "contaminated": contaminated,
+        "defects": defects,
+        "cost": cost,
+        "policy": ("an improvement that exists only in blocked-counts is not a quality "
+                   "gain; promotion needs five complete, uncontaminated pairs with a "
+                   "proposal-quality delta, and a second project must accept the "
+                   "contract independently before it is generalised"),
+    }
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="compare_decisions.py")
+    ap.add_argument("pairs", help="the paired-case JSON file (a list)")
+    args = ap.parse_args(argv)
+    try:
+        pairs = json.loads(Path(args.pairs).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[compare] unusable input: {exc}", file=sys.stderr)
+        return 2
+    try:
+        result = compare(pairs)
+    except CompareDenied as exc:
+        print(f"[compare] REFUSED {exc.reason}: {exc.detail}", file=sys.stderr)
+        return 3
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["promotable"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

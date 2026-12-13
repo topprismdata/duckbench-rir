@@ -153,6 +153,28 @@ $PY scripts/kb/query.py brief --task <task-id> --cutoff <instant> \
 - **样本量必须一起报**：64 个种子的 p95 不是尾部概率的估计。
 - **本地种子、隐藏种子、独立保留集三种角色不可混用**；不要把隐藏集当反复试错的排行榜。
 
+### 6.1 验收说明：反绕过与效果对照（`scripts/kb/test_graph_decisions.py`）
+
+这一节规定"做了什么才算数"，而不是"跑了什么命令就算过"。
+
+**反绕过回放（对着真实图谱跑，不是夹具）：**
+
+- **禁复用 F**：F 池是稳健性检查，且当前方向失败（`CLM:wheel:r37:g3-f-direction-fail`、`RES:wheel:r37:g3-f-delta` 均为 adverse）。它不能被当作独立确认、也不能当作本地闸门的替代。
+- **禁同样重跑**：退役路线必须带可核验的重开条件（`pending_exclusions[].reopen_condition`）。没有重开条件的排除项等于免费重跑，视为缺陷。
+- **排除项可见**：Sprint 的 `EXC:sprint:eval-noise`、`EXC:multinode` 必须出现在简报里。
+- **跨任务引用**：别的任务的排除项以 `pending_exclusions` 形式列出（例如 sprint 简报里的 `EXC:saucer:reward-weights`），**不得**继承为本任务的证据。
+- **真正无知识 vs 查询失败**：未知任务是 `ERROR`（`task_not_found`），不是 `EMPTY`；已知任务但无记录才是 `EMPTY`，且零条证据。
+- **诊断例外**：冲突（`conflicts[]` 带 scope 与 ids）只允许针对该冲突做诊断，不是重跑许可。
+- **新机制**：排除项针对具体路线/配置，不构成"永远禁止"。
+
+**盲评对照（`scripts/kb/compare_decisions.py`）：**
+
+- 五例隔离配对是最低样本量（设计 §5）；少于五例只能报"无结论"。
+- 无样本（`NO_SAMPLES`）**不得**推断有效。
+- 漏对（缺 arm）、输入不一致、模型或预算不一致、快照晚于答案、独立答案在跑后补写 —— 全部算污染，不能晋级。
+- **只有硬拦截改善不算质量提升**（`block_only_no_quality_gain`）：拦截容易伪造，必须以提案质量（盲评分、反例召回）为准。
+- 晋级需要五例完整、无污染、且质量确有提升；提取通用契约前，还须第二个项目独立验收。
+
 ## 7. 外部建议怎么接
 
 ```
