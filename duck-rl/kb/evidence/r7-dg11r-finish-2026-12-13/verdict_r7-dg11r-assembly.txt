@@ -1,0 +1,35 @@
+R7 Phase B — Task 8 assembly verdict (band 8-39)
+=================================================
+Date: 2026-12-14. Tool: duck-rl/tools/a2r_assembly_verdict.py (frozen bytes, commit f2af4cc).
+
+Arms (same host, same CLI invocation, same seeds 8-39, re-run as one pair):
+- candidate: submissions/r7_dg11r_finish — drive <- mv_1eb43cdeffba (donor dg11r_sc60),
+  finish <- mv_ce82786c9824 (r7 trained ckpt-37502976); program.json sha 61543689a3d3a168...
+  panel: panel_cand_r7finish_8-39.json
+- control: submissions/r7_donor_donor_ctrl — both moves <- mv_1eb43cdeffba; program bytes identical
+  panel: panel_donor-donor_8-39.json
+
+Re-run note: the control re-run differs from the registered control panel
+(kb/evidence/sprint-r7-donor-2026-12-13/panel_donor-donor_8-39.json, result 2.2376 s) by
+<= 0.4 ms per seed (environment drift). The verdict uses the fresh same-batch pair, as
+pre-registered in the round_plan confirmation seeds (8-39).
+
+Tool output (verbatim):
+[R7-dg11r] CLI result (best half of 32): candidate 2.2210 s | control 2.2380 s | gain +17.0 ms
+[R7-dg11r] paired per-seed score diff (cand-ctrl) -14.5 ms, bootstrap 95% CI [-18.7, -8.3] ms (n=32 paired seeds); on the GAIN scale (ctrl-cand) the CI is [+8.3, +18.7] ms
+[R7-dg11r] per-rank comparison: candidate faster on 31/32 ranks; median rank delta -16.0 ms
+[R7-dg11r] median of per-seed deltas (shift estimate): -15.5 ms (n=32)
+[R7-dg11r] finish dwell (median finish_t - 1.8 s): candidate 0.440 s (n=32) | control 0.460 s (n=32) | change +20.0 ms
+[R7-dg11r] falls 20 vs 17 | finished 32 vs 32
+[R7-dg11r] VERDICT: gain>=20ms False | CI lower>=-20ms True | dwell shorter True | median shift improves True => NOT CONFIRMED
+
+Settlement against DEC:graph:95f115282bc29717 round_plan:
+- disconfirming_condition: "the assembled gain is < 20 ms (or the finish dwell is unchanged) at full dose"
+  => TRIGGERED (gain +17.0 ms < 20 ms at full 30-min dose, 32/32 finished, no DNF).
+- The direction is consistent (candidate faster on 31/32 ranks, median shift -15.5 ms, dwell
+  shorter), but the pre-registered 20 ms conjunction is not met => hypothesis FALSIFIED at
+  this dose; per the round_plan alternative: hold the current arm, no submission of this
+  assembly, no extra dose without a new decision.
+
+Context: candidate 2.2210 s is better than the current official submission (2.233 s) but
+still above the sprint record (2.17 s @quacker-yyc) and the internal target (<= 2.1692 s).
