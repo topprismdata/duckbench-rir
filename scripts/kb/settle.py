@@ -458,6 +458,38 @@ def settle(root: Path, action: str, evidence: dict, *, events_reader=None,
             "readings": [r["id"] for r in readings], "recovered": False}
 
 
+def _graph_requests(root: Path) -> dict | None:
+    """Read the adapter telemetry ``.runtime/graph-requests.jsonl``.
+
+    One JSON row per line: ``REQUEST`` when the graph is asked for a brief, then a
+    terminal row (``INJECTED``/``EMPTY``/``FAILED``/``AMBIGUOUS``) carrying the same
+    ``request_id``.  Returns ``{"requested": n, "queried": n}``, or ``None`` when the
+    log cannot be read or parsed: an absent log is *not measured*, and a corrupt line
+    makes every count untrustworthy -- neither is reported as zero.
+    """
+    path = root / ".runtime" / "graph-requests.jsonl"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    requested = 0
+    queried: set[str] = set()
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(row, dict):
+            return None
+        if row.get("stage") == "REQUEST":
+            requested += 1
+        elif isinstance(row.get("request_id"), str):
+            queried.add(row["request_id"])
+    return {"requested": requested, "queried": len(queried)}
+
+
 def coverage(root: Path, *, events_reader=None) -> dict:
     """The honest denominators: stages, plus failure/reject/pending buckets.
 
@@ -496,14 +528,21 @@ def coverage(root: Path, *, events_reader=None) -> dict:
     zero_sample = [aid for aid, data in settlements.items()
                    if not (data.get("reading_ids") or [])]
     negative = [aid for aid, data in settlements.items() if data.get("negative_ids")]
+    requests = _graph_requests(root)
+    # every action that reached the store, plus refused attempts (a refusal
+    # leaves a REJECTED event with no action id and never got a permit)
+    entry_attempted = len(by_action) + sum(1 for e in rejected if not e.get("action_id"))
 
     return {
         "query_status": "OK",
         "snapshot_id": snap.get("snapshot_id"),
         "stages": {
-            "REQUESTED": len(by_action),
-            "QUERIED": len(by_action),
-            "ENTRY_ATTEMPTED": len(by_action),
+            # The adapter's request log is the only source for what was *asked*
+            # of the graph; without it these two stages are NOT_MEASURED, never
+            # a copy of another stage's count.
+            "REQUESTED": requests["requested"] if requests else "NOT_MEASURED",
+            "QUERIED": requests["queried"] if requests else "NOT_MEASURED",
+            "ENTRY_ATTEMPTED": entry_attempted,
             "REAL_STARTED": len(started),
             "SETTLED": len(settlements),
         },
@@ -521,7 +560,9 @@ def coverage(root: Path, *, events_reader=None) -> dict:
             "zero_sample_actions": sorted(zero_sample),
         },
         "note": ("stages are counted separately and never summed into a success rate; "
-                 "rejected, unsettled, failed and zero-sample are their own buckets"),
+                 "rejected, unsettled, failed and zero-sample are their own buckets; "
+                 "REQUESTED/QUERIED come from the adapter telemetry and are "
+                 "NOT_MEASURED when it is absent, never zero"),
     }
 
 

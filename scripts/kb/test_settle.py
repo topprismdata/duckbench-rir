@@ -374,7 +374,12 @@ class SettleTest(unittest.TestCase):
 
     # --------------------------------------------------------------- denominator
     def test_denominator(self):
-        """Rejects, unsettled, failed and zero-sample are distinguishable, never merged."""
+        """Rejects, unsettled, failed and zero-sample are distinguishable, never merged.
+
+        The stages come from three different sources and the test keeps them apart:
+        REQUESTED/QUERIED from the adapter telemetry, ENTRY_ATTEMPTED from the audit
+        trail plus refused attempts, REAL_STARTED/SETTLED from the trail/graph.
+        """
         other = "ACT-" + "e" * 32
         events = _events() + [
             _event("REJECTED", None, action=None, detail={"reason": "no permit"}, seq=3),
@@ -388,8 +393,23 @@ class SettleTest(unittest.TestCase):
                           [_event("RESERVED", "RESERVED", action="ACT-" + "f" * 32)]),
                       recorder=self._recorder)
 
+        telemetry = self.root / ".runtime" / "graph-requests.jsonl"
+        telemetry.parent.mkdir(parents=True, exist_ok=True)
+        telemetry.write_text("".join(json.dumps(r) + "\n" for r in [
+            {"request_id": "req-1", "task_id": "TASK:duckbench:sprint:v6",
+             "stage": "REQUEST"},
+            {"request_id": "req-1", "task_id": "TASK:duckbench:sprint:v6",
+             "stage": "INJECTED"},
+            {"request_id": "req-2", "task_id": None, "stage": "REQUEST"},
+            {"request_id": "req-2", "task_id": None, "stage": "FAILED"},
+            {"request_id": "req-3", "task_id": "TASK:duckbench:sprint:v6",
+             "stage": "REQUEST"},
+        ]), encoding="utf-8")
+
         cov = settle.coverage(self.root, events_reader=self._reader(events))
-        self.assertEqual(cov["stages"]["REQUESTED"], 2)
+        self.assertEqual(cov["stages"]["REQUESTED"], 3)
+        self.assertEqual(cov["stages"]["QUERIED"], 2)
+        self.assertEqual(cov["stages"]["ENTRY_ATTEMPTED"], 3)  # two actions + one refusal
         self.assertEqual(cov["stages"]["REAL_STARTED"], 1)
         self.assertEqual(cov["stages"]["SETTLED"], 2)
         self.assertEqual(cov["buckets"]["rejected"], 1)
@@ -400,6 +420,13 @@ class SettleTest(unittest.TestCase):
         self.assertIn(other, cov["detail"]["unsettled_actions"])
         self.assertIn("ACT-" + "f" * 32, cov["detail"]["zero_sample_actions"])
         self.assertIn("success rate", cov["note"])
+
+        # no telemetry is NOT the same as zero requests
+        telemetry.unlink()
+        cov = settle.coverage(self.root, events_reader=self._reader(events))
+        self.assertEqual(cov["stages"]["REQUESTED"], "NOT_MEASURED")
+        self.assertEqual(cov["stages"]["QUERIED"], "NOT_MEASURED")
+        self.assertEqual(cov["stages"]["ENTRY_ATTEMPTED"], 3)
 
 
 class CliSmokeTest(unittest.TestCase):
