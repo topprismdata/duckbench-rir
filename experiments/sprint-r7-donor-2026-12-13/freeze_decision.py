@@ -24,8 +24,8 @@ proposal = {
         "hypothesis_id": "HYP:sprint:finish-phase-speed-hold",
         "effective": {
             "version": 1, "command": "train",
-            "config_sha256": "872874c2a27203434eaceec676308f2387d6bde69cd8dbc70079ef816466bb76",
-            "config_effective_sha256": "103242f94e2d1fd30d8f5d4128db7a8f699c0f5f6a31659a71fe51a54d3f02e7",
+            "config_sha256": "70db670757750ccf17960d5fc8b8f2e24f2ee4cd88eafb2b0c7c00494ccac611",
+            "config_effective_sha256": "5428cd07ad3158b348cdb588c172631f0f49efa88afd95301787c1e14bed54c6",
             "program_sha256": "61543689a3d3a168321119085ab639f51fbd25053df1fc416cd34e057c03aa64",
             "plan_id": "r7-donor", "hypothesis_id": "HYP:sprint:finish-phase-speed-hold",
             "challenge": "sprint", "eval_challenge": "sprint", "overrides": {},
