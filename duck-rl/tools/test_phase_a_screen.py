@@ -108,5 +108,55 @@ class PanelPreflightTest(unittest.TestCase):
             screen.preflight_panel(self._panel(on_site="yes"), "dg11r")
 
 
+class PairCommonStatusTest(unittest.TestCase):
+    def test_excludes_a_seed_whose_reconciliation_failed(self):
+        """A seed that decodes but misses milestones.finish_t by >1 frame must not pair."""
+        ok = {"t_finish": 2.0, "status": "OK"}
+        bad = {"t_finish": 2.0, "status": "REJECT"}
+        self.assertEqual(screen.pair_common({8: ok, 9: bad}, {8: ok, 9: ok}), [8])
+
+    def test_a_seed_without_a_status_key_is_accepted(self):
+        ok = {"t_finish": 2.0}
+        self.assertEqual(screen.pair_common({8: ok}, {8: ok}), [8])
+
+
+class ExtractTrajsTest(unittest.TestCase):
+    def test_gunzips_and_verifies_against_the_digest(self):
+        import gzip
+        import hashlib
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            payload = b"DUCKTRJ1" + b"\x00" * 40
+            gzdir = td / "gz"
+            gzdir.mkdir()
+            (gzdir / "seed-8.traj.gz").write_bytes(gzip.compress(payload))
+            expected = {"seed-8.traj": hashlib.sha256(payload).hexdigest()}
+            out = screen.extract_trajs(gzdir, expected, td / "out")
+            self.assertEqual((out / "seed-8.traj").read_bytes(), payload)
+
+    def test_rejects_a_digest_mismatch(self):
+        import gzip
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            gzdir = td / "gz"
+            gzdir.mkdir()
+            (gzdir / "seed-8.traj.gz").write_bytes(gzip.compress(b"not the pinned bytes"))
+            with self.assertRaises(ValueError):
+                screen.extract_trajs(gzdir, {"seed-8.traj": "0" * 64}, td / "out")
+
+
+class BestHalfUnroundedTest(unittest.TestCase):
+    def test_uses_the_unrounded_milestone_when_present(self):
+        seeds = [
+            {"finished": True, "finish_t": 2.26, "milestones": {"finish_t": 2.2595856216437378}},
+            {"finished": True, "finish_t": 2.28, "milestones": {"finish_t": 2.2790120633198976}},
+        ]
+        self.assertAlmostEqual(screen.best_half(seeds), 2.2595856216437378, places=9)
+
+
 if __name__ == "__main__":
     unittest.main()

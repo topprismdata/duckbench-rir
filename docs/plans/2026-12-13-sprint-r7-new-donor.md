@@ -36,19 +36,19 @@
 
 **Files:**
 - Create: `experiments/sprint-r7-donor-2026-12-13/prereg.md`
-- Create: `experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json`（从 v6 包复制，字节必须与 `61543689…` 相同）
+- Create: `experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json`（从 `duck-rl/submissions/a3drv_r48_1101/program.json` 复制，字节必须与 `61543689…` 相同；**勘误**：本节原写"从 v6 包复制"，但 v6 包的同名文件是 `d50512c6…`，与 `61543689` 只差一个行尾换行、JSON 相同；`61543689` 才是 a3drv 与 A2R 证据包 `program_a2r_deploy.json` 的字节）。
 - Create: `experiments/sprint-r7-donor-2026-12-13/inputs.sha256`
 - Create: `duck-rl/kb/evidence/sprint-r7-donor-2026-12-13/MANIFEST.sha256`（先留空文件，Task 4 填）
 
 **Interfaces:**
 - Produces: `r7_prereg` 常量块（donor 集、双入口门、分段定义、band 映射），后续任务全部引用它；`inputs.sha256` 覆盖三 donor 的 policy/program/submission 与 CLI/kit 版本文件。
 
-- [ ] **Step 1: 写 prereg.md**，必须含：三个 donor 的目录路径与三件套文件名；双入口阈值（EXPLOIT ≥10 ms、EXPLORE ≤50 ms 且某段 ≥15 ms 且 32/32 完赛）；三段定义（0→1.0 m、1.0→3.2 m、3.2 m→线，按 `tail[0]`＝torso_reach 线性插值到 20 ms）；band 映射；"本轮不产生确认性数字"的声明。
-- [ ] **Step 2: 复制部署 program 进本轮包并生成 inputs.sha256**（复制而不是跨包相对跳转：一旦 v6 包被移动/清理，bank 配方与训练配置就断了）
+- [ ] **Step 1: 写 prereg.md**，必须含：三个 donor 的目录路径与三件套文件名；双入口阈值（EXPLOIT：CLI headline ≥10 ms **且** 逐 seed 配对中位 < 0；EXPLORE：某段逐 seed 配对中位 ≤ −15 ms **且** `t_finish` 配对中位 < 0 **且** 32/32 完赛；其余为 HOLD）；三段定义（0→1.0 m、1.0→3.2 m、3.2 m→线，按 `tail[0]`＝torso_reach 线性插值到 20 ms）；band 映射；"本轮不产生确认性数字"的声明。
+- [ ] **Step 2: 复制部署 program 进本轮包并生成 inputs.sha256**（复制而不是跨包相对跳转：一旦 v6 包被移动/清理，bank 配方与训练配置就断了。**源是 a3drv 的 program，不是 v6 包的同名文件**——见 Task 1 Files 的勘误）
 
 ```bash
 cd /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sprint-r7-donor-2026-12-13
-cp ../sprint-r6-v6-freeze-2026-12-13/program_sprint-a2-deploy.json .
+cp ../../duck-rl/submissions/a3drv_r48_1101/program.json program_sprint-a2-deploy.json
 shasum -a 256 program_sprint-a2-deploy.json   # 必须是 61543689a3d3…，否则停下查
 sha256sum ../../duck-rl/submissions/{dg11r_sc60,a3drv_r48_1101,dg10_latslip}/{policy.mlp.json,program.json,submission.json} \
           ../../duck-rl/submissions/r48_sprint_hinge_long/policy.mlp.json \
@@ -74,7 +74,7 @@ sha256sum ../../duck-rl/submissions/{dg11r_sc60,a3drv_r48_1101,dg10_latslip}/{po
   **另加一条 `nq != 21` 的拒绝测试，但必须打在本工具自己的守卫上**——`decode.load` 只校验 magic，会照 `stride=nq+3` 把 `nq=20` 的文件解出来，所以**不能**断言"`decode.load` 会拒绝"。正确做法：`segment_times` 里包一层 `load_checked(path)`，先 `nq, frames, rows = decode.load(path)`、再 `assert nq == 21, f"unexpected nq={nq}"`，测试断言 `load_checked` 对 `nq=20` 抛 `ValueError/AssertionError`。
 - [ ] **Step 2: 运行确认失败**：`duck-rl/.venv/bin/python -m pytest duck-rl/tools/test_segment_times.py -v` → ImportError。
 - [ ] **Step 3: 实现** `load_checked`/`crossing_time`/`segments`/`check_against_panel`：**阈值一律作用在 `tail[0]`（torso_reach）**，不是 `q[:,0]`（root x）——两者恒差 4.5–5.2 cm ≈ 18–21 ms，足以吃掉 15 ms 门（设计 §5.5）。`t = 0.02*arange(frames)`。`nq != 21` 必须显式拒绝（`decode.load` 不替你拒绝）。
-- [ ] **Step 4: 运行确认通过**；再用真实 `.traj` 冒烟（`/tmp/a2r_iso/ddbhome/runs/20261213-081201-d64add/seed-10.traj`），断言 `0 < t_1m < t_32m < t_finish` 且 `t_finish` 与该面板 `finish_t` 相差 ≤ 20 ms。
+- [ ] **Step 4: 运行确认通过**；再用真实 `.traj` 冒烟（`/tmp/a2r_iso/ddbhome/runs/20261213-081201-d64add/seed-10.traj`），断言 `0 < t_1m < t_32m < t_finish` 且 `t_finish` 与该 seed 的 `milestones.finish_t`（**未取整**；row 级 `finish_t` 只作次级核对）相差 ≤ 20 ms。
 - [ ] **Step 5: Commit**
 
 ---
@@ -272,7 +272,7 @@ reward、`DESIRED_KL`、`LR`、`TS_EVAL` 逐字不变。
 | 2 | 授权走不通：`plan-budgets.json` 不存在、`round_plan.change` 要单因子 | **已定**：Phase B 默认**不启动**，等所有者批 `plan_id=r7-donor`（设计 §7 前置）；单因子 = `DONOR_ARM` 一个键（Task 5 Step 3 / Task 7 Step 1）。 |
 | 3 | Phase A 的 r48 基线到底是单节点还是两实例？ | **已定**：两个都要（设计 §5.6）。r48 单节点是 DG-11R/DG-10 的对手（须补跑 3 s），两实例 2.2730 是 A3 的对手（已入册）。 |
 | 4 | bank 把 donor 挂 `drive` 还是 `finish`？设计与计划互相矛盾 | **已定**：`--nodes finish`（采集触发）+ `--policy drive=<donor>`（前 1.8 s 由 donor 跑），并断言 `policies[0].nodes==["drive"]`（Task 6）。计划此前的 `finish=` 是错的，已改。 |
-| 5 | "线"取哪一列？torso_reach 与 root x 差 18–21 ms | **已定**：一律用 `tail[0]`=torso_reach（设计 §5.5），并要求与面板 `finish_t` 对账 ≤1 帧（Task 2 Step 3–4）。 |
+| 5 | "线"取哪一列？torso_reach 与 root x 差 18–21 ms | **已定**：一律用 `tail[0]`=torso_reach（设计 §5.5），并要求与面板 `milestones.finish_t`（未取整）对账 ≤1 帧（Task 2 Step 3–4）。 |
 | 6 | r48 的 `.traj` 只在 `/tmp`，证据包里没有 | **已定**：Task 3 补跑 r48 单节点，轨迹同席同批产生；证据包收 gzip + 逐文件摘要（设计 §10）。 |
 | 7 | warm start 用 r48 还是 donor？ | **已定**：用 donor 自己（设计 §6.2），并由 `DONOR_ARM` 派生，避免从后门灌入 r48 步态。 |
 | 8 | EXPLOIT 只看 headline 会放过尾部伪影 | **已定**：headline ≥10 ms **且** 逐 seed 中位位移 < 0（设计 §6.1）。 |

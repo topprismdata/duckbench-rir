@@ -14,6 +14,7 @@ Usage:  <.venv>/bin/python experiments/sprint-r7-donor-2026-12-13/phase_a_screen
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import random
@@ -21,6 +22,7 @@ import statistics
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 W = Path(__file__).resolve().parents[2]
@@ -72,14 +74,35 @@ def load_panel(arm: str) -> dict:
     return preflight_panel(json.loads(path.read_text()), arm)
 
 
+_CTRL_RUN: Path | None = None
+
+
 def run_dir_for(arm: str, panel: dict) -> Path:
+    """Where this arm's trajectories live; the control falls back to the committed gz."""
+    global _CTRL_RUN
     if arm == "control_r48r48":
-        return A2R_RUN
+        if A2R_RUN.exists() and any(A2R_RUN.glob("seed-*.traj")):
+            return A2R_RUN
+        if _CTRL_RUN is None:
+            _CTRL_RUN = extract_trajs(
+                EV / "traj_control_r48r48",
+                control_expected(),
+                Path(tempfile.mkdtemp(prefix="r7-control-")),
+            )
+        return _CTRL_RUN
     return RUNS / panel["run_id"]
 
 
 def best_half(seeds: list[dict]) -> float:
-    ts = sorted(s["finish_t"] if s.get("finished") else UNFINISHED for s in seeds)
+    """Best-16 average on the unrounded milestone when the panel carries it."""
+
+    def t(s: dict) -> float:
+        if not s.get("finished"):
+            return UNFINISHED
+        ms = (s.get("milestones") or {}).get("finish_t")
+        return ms if ms is not None else s["finish_t"]
+
+    ts = sorted(t(s) for s in seeds)
     n = len(ts)
     return 2.0 / n * sum(ts[: n // 2])
 
@@ -95,13 +118,53 @@ def headline(panel: dict) -> float:
 
 
 def pair_common(segs_a: dict, segs_b: dict) -> list[int]:
-    """Seeds usable in a paired statistic: both decoded, both crossed the line."""
+    """Seeds usable in a paired statistic: both OK, both crossed the line.
+
+    A seed whose decode or reconciliation failed carries status REJECT; design §5.5
+    says such a seed must not be used, and the prereg's HOLD clause then applies.
+    """
     out = []
     for s in sorted(set(segs_a) & set(segs_b)):
         a, b = segs_a[s], segs_b[s]
-        if a is not None and b is not None and a["t_finish"] is not None and b["t_finish"] is not None:
+        if (
+            a is not None
+            and b is not None
+            and a["t_finish"] is not None
+            and b["t_finish"] is not None
+            and a.get("status", "OK") == "OK"
+            and b.get("status", "OK") == "OK"
+        ):
             out.append(s)
     return out
+
+
+def extract_trajs(gz_dir: Path, expected: dict[str, str], out_dir: Path) -> Path:
+    """Gunzip the committed control trajectories into `out_dir`, verifying every digest."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, want in sorted(expected.items()):
+        data = gzip.decompress((Path(gz_dir) / f"{name}.gz").read_bytes())
+        got = hashlib.sha256(data).hexdigest()
+        if got != want:
+            raise ValueError(f"{name}: digest {got} != pinned {want}")
+        (out_dir / name).write_bytes(data)
+    return out_dir
+
+
+def control_expected() -> dict[str, str]:
+    """Per-file digests of the committed control trajectories, from traj_sha256.txt."""
+    exp = {}
+    path = EV / "traj_sha256.txt"
+    if not path.exists():
+        return exp
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        digest, name = line.split(None, 1)
+        arm, _, fname = name.strip().partition("/")
+        if arm == "control_r48r48":
+            exp[fname] = digest
+    return exp
 
 
 def median_ci(diffs: list[float]) -> tuple[float, float, float]:
@@ -229,6 +292,7 @@ def main() -> int:
                 fin = (row.get("milestones") or {}).get("finish_t")
                 ok = st.check_against_panel(seg, fin, TOL_FRAMES)
                 status = "OK" if ok else "REJECT"
+                seg["status"] = status
                 if not ok:
                     rejects.append((arm, s, seg["t_finish"], fin))
             segs[arm][s] = seg
