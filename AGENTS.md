@@ -138,4 +138,4 @@ python3 scripts/rl/test_budget_gates.py
 - The **TS sim in `sources/dbcli`** is itself the QA oracle — `duckbench submit` / `leaderboard` / `view`.
 - There is **no coverage tool** — QA is the knowledge-graph validator + the budget-contract gates. A run must *pass these* to be trusted.
 
-> **When a long run is in progress (train.py --detach):** don't idle. Produce something auditable before it finishes — optimise the KB (find a gap/contradiction, add a `K…` entry, `validate.py` clean), read the papers and fold any insight into the KB, or take a question to the GPT relay discussion and log its outcome. An idle training gap is a wasted budget tick — it must be filled with a written artifact.
+> **仅限受控工作树：** 长训练期间核查知识库、查阅论文或记录 GPT 复盘结果，留下可核查的产物。本工作树不启动训练或提交。
