@@ -800,6 +800,35 @@ class ActionStoreTest(unittest.TestCase):
                               plan_budget_minutes=100.0)
         self.assertEqual(self.action_row(action)["budget_minutes"], 60.0)
 
+    def test_a_submission_does_not_charge_the_training_balance(self):
+        """A SUBMIT decision repeats the training minutes; it must not pay them again.
+
+        A settled RUN spends 90 of a 100-minute plan.  The frozen SUBMIT decision
+        that follows carries the same 90 minutes as its ``budget_minutes`` (the
+        training time the submission is based on).  Before the fix the balance
+        summed every row of the plan, so 90 + 90 crossed the ceiling and a
+        legitimate submission was refused.
+        """
+        self.install_fake_decide()
+        run = self.reserve(decision="DEC:run1", task_id="task-A", hypothesis_id="H:1",
+                           plan_id="PLAN:1", budget_minutes=90.0, plan_budget_minutes=100.0)
+        A.record(run, "STARTED", {})
+        A.record(run, "PENDING_SETTLEMENT", {})
+        A.record(run, "SETTLED", {})
+
+        submit = self.reserve(decision="DEC:sub1", task_id="task-S", hypothesis_id="H:sub1",
+                              plan_id="PLAN:1", purpose="SUBMIT", budget_minutes=90.0,
+                              plan_budget_minutes=100.0)
+        self.assertEqual(self.action_row(submit)["usage"], "SUBMIT")
+
+        # the submission neither refills nor charges the training ledger:
+        with self.assertRaises(A.ActionDenied) as ctx:
+            self.reserve(decision="DEC:run2", task_id="task-B", hypothesis_id="H:2",
+                         plan_id="PLAN:1", budget_minutes=20.0,
+                         plan_budget_minutes=100.0)
+        self.assertIn("PLAN:1", str(ctx.exception))
+        self.assertIn("90", str(ctx.exception))
+
     def test_the_store_uses_the_frozen_ceiling_verbatim(self):
         """The ceiling is owner state: the store consumes it, it never re-derives it.
 

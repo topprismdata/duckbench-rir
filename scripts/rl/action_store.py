@@ -595,16 +595,23 @@ def _check_occupancy(conn: sqlite3.Connection, project_id: str, plan: dict) -> N
                 f"hypothesis {plan['hypothesis_id']} is already running as action "
                 f"{row['action_id']}")
 
-    ceiling = _plan_ceiling(plan)
-    used = conn.execute(
-        "SELECT COALESCE(SUM(budget_minutes), 0) FROM actions "
-        "WHERE project_id = ? AND plan_id = ? AND state <> 'VOID'",
-        (project_id, plan["plan_id"]),
-    ).fetchone()[0]
-    if used + plan["budget_minutes"] > ceiling + 1e-9:
-        raise ActionDenied(
-            f"plan {plan['plan_id']} has {used} of {ceiling} minutes used; "
-            f"{plan['budget_minutes']} more do not fit")
+    # The plan balance is a *training* ledger: only a TRAIN action consumes the
+    # plan's minutes.  A SUBMIT decision repeats the training minutes it is based
+    # on as its own ``budget_minutes`` (it does not spend new ones), so summing it
+    # in would charge the plan twice and could refuse a legitimate submission; a
+    # submission's quota belongs to the owner policy, not to this ledger.
+    if plan["usage"] == "TRAIN":
+        ceiling = _plan_ceiling(plan)
+        used = conn.execute(
+            "SELECT COALESCE(SUM(budget_minutes), 0) FROM actions "
+            "WHERE project_id = ? AND plan_id = ? AND usage = 'TRAIN' "
+            "AND state <> 'VOID'",
+            (project_id, plan["plan_id"]),
+        ).fetchone()[0]
+        if used + plan["budget_minutes"] > ceiling + 1e-9:
+            raise ActionDenied(
+                f"plan {plan['plan_id']} has {used} of {ceiling} minutes used; "
+                f"{plan['budget_minutes']} more do not fit")
 
 
 # --------------------------------------------------------------------------- public API
