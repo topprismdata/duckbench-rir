@@ -1,0 +1,38 @@
+R7 Phase B — r7_dg11r_finish run facts (Task 7 closeout)
+=========================================================
+Recorded: 2026-12-14 (UTC). Source of truth: home/runs/r7_dg11r_finish/{summary.json,status.json,submission.json}
+(run dir and submissions/ are gitignored; this file pins the artifacts by sha256 — see sha256sums.txt).
+
+Training
+- label: r7_dg11r_finish, session r7_dg11r_finish-20261214-004410, pid 49560, exit_code 0
+- learner: mlx, mlx_fallback: null (no fallback lines in train.log)
+- train_s: 1801.5 (within [1740, 1920]), stopped_by: minutes, iters 5559, run_steps 45539328
+- init: stock weights warm-started from donor mv_1eb43cdeffba (dg11r_sc60), config configs/sprint/r7_dg11r_finish.py, seed 1207
+- TS evals: 60, selection: best-of-run by TS rank key
+- best: 2.2164 s @ steps 37502976 (stage 48, best_frac 0.8081); final-ckpt eval 2.2167 s
+- curve: start 2.2291 s -> best 2.2164 s; last third improved 0.0002 s (plateau reached)
+
+Export reconciliation (MATCH)
+- submissions/r7_dg11r_finish/policy.mlp.json sha256 175a7fb01dc0de10fe814082f07d8ee196af0c025e5e90f0a0dca50046447866
+  == home/runs/r7_dg11r_finish/ts_eval/ckpt-37502976/policy.mlp.json
+- submissions/r7_dg11r_finish/policy.mlp.bin sha256 ce82786c98249907761f160194046dbfe5ad960661619f08970e27162a555deb
+  == ts_eval/ckpt-37502976/policy.mlp.bin (pin mv_ce82786c9824 derives from this)
+- best ckpt ckpt-37502976.pt sha256 72a4e29f9f2d230415eb607e294b2f4144a5707e544017b3e094c12fd7983ba2
+- policy.onnx sha256 bf1e5dc2b390641f412fa1769178b2142dc2786c7b5c7c77ecc23a7a39497058, onnx_vs_torch 9.54e-06
+
+Submission package
+- submissions/r7_dg11r_finish/submission.json sha256 a59d1007f83cfef3f34f13610c9ea823650d3fc5a57a411931c7b6eaff04362c
+  (byte-identical to home/runs/r7_dg11r_finish/submission.json)
+- format duck-strategy/1, challenge sprint v6, world sha256:7b6d847d...
+- moves: finish <- policy.mlp.json (pin mv_ce82786c9824, r7 trained weights);
+         drive  <- base-0.mlp.json (pin mv_1eb43cdeffba, donor dg11r_sc60 weights)
+- program.json sha256 61543689a3d3a168321119085ab639f51fbd25053df1fc416cd34e057c03aa64
+  byte-identical to the deploy program experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json
+
+Provenance
+- DEC:graph:95f115282bc29717 (round_plan freeze), commits ee7e96d318 / e091807ee4
+- Control arm registered: OBS:sprint:r7-donor-donor-assembly-8-39 = 2.2376 s
+  (kb/evidence/.../panel_donor-donor_8-39.json, seeds 8-39, 32/32 finished)
+- Next: Task 8 assembly verdict — candidate (drive donor + finish r7) vs donor->donor control,
+  same program bytes, seeds 8-39, gate tools/a2r_assembly_verdict.py (gain>=20ms, CI lower>=-20ms,
+  dwell shorter, median shift improves).
