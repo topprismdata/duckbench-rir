@@ -54,6 +54,7 @@ art_transfer = {
     "source_refs": [
         ref(f"{EV}/MANIFEST.sha256", "the manifest covers every file in this evidence directory"),
         ref(f"{EV}/prereg.md", "the band-selection rule, the frozen criteria and the controls, written before the run"),
+        ref(f"{EV}/prereg_addendum_2026-12-13.md", "post-run addendum (the pre-registration file itself is left byte-unchanged): the registry qualifications of the chosen band, the measured used-band inventory, and the field-level diff behind the C1/C2 claims"),
         ref(f"{EV}/amendment-v6.1-band-assignment.md", "the local frozen revision that assigns P1's cross-band robustness band"),
         ref(f"{EV}/panel_candidate_a2r_1264-1295.json"),
         ref(f"{EV}/panel_control_r48r48_1264-1295.json"),
@@ -80,6 +81,7 @@ obs_transfer = {
         ref(f"{EV}/panel_control_r48r48_1264-1295.json"),
         ref(f"{EV}/fall_events.txt"),
         ref(f"{EV}/prereg.md"),
+        ref(f"{EV}/prereg_addendum_2026-12-13.md", "post-run addendum: the registry qualifications of the chosen band and the measured used-band inventory"),
         ref(f"{EV}/amendment-v6.1-band-assignment.md"),
         ref(f"{EV_PRIOR}/verdict_prereg.txt", "the original 8-39 measurement this one is compared against"),
         ref("duck-rl/tools/a2r_assembly_verdict.py", "the frozen five-item conjunction, unchanged"),
@@ -152,7 +154,11 @@ dec_amend = {
                       "disjoint from 100-115, 8-39 and 2002-2385 (zero overlapping seeds). The five gates and their thresholds "
                       "are unchanged, the confirmation band stays SEALED and untouched, the v6 package stays byte-frozen, and "
                       "any number produced under this revision may be called 'cross-band robustness' only - never an "
-                      "independent re-verification and never a confirmation."),
+                      "independent re-verification and never a confirmation. The registry row carries two qualifications, "
+                      "both registered as they stand: its P1 column reads 'P0 only' (the row was reserved for P0 until "
+                      "this revision) and the row itself discloses an r48 probe at seed 1264, so 1264-1295 is not an "
+                      "unread band; a measured inventory of the panel JSONs in duck-rl/kb/evidence/ shows the only bands "
+                      "present there are 8-39 and 1264-1295."),
         "decided_at": NOW,
         "scheme": "graph-decisions/v1",
         "authority": ("local frozen revision under the user's 2026-12-13 instruction to run the next round's zero-training "

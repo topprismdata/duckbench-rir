@@ -7,5 +7,5 @@
 [A2R-transfer-1264-1295] VERDICT: gain>=20ms False | CI lower>=-20ms True | dwell shorter True | median shift improves True => NOT CONFIRMED
 
 [controls]
-[C1] pipeline reproduction: ctrl @8-39 re-run -> headline 2.273 s, registered panel headline 2.273 s, max |per-seed| difference 0.0 ms (byte diff only in run_id)
-[C2] engine determinism: ctrl @1264-1295 run twice independently -> headline 2.274 s both, max |per-seed| difference 0.0 ms
+[C1] pipeline reproduction: ctrl @8-39 re-run -> headline 2.273 s, registered panel headline 2.273 s, max |per-seed| difference 0.0 ms. Field-level diff (every leaf of both JSONs): EXACTLY 4 leaves differ - /run_id, /viewer_url (which embeds the run id) and the two timing fields /cpu_s (18.355 -> 18.026) and /wall_s (3.41 -> 3.07). Every result-bearing field is identical: result, result_text, summary, worst_result, worst_seed and all 32 seed rows (result, finish_t, falls, first_fall_t, trace, timeline).
+[C2] engine determinism: ctrl @1264-1295 run twice independently -> headline 2.274 s both, max |per-seed| difference 0.0 ms. Field-level diff: EXACTLY the same 4 leaves (/run_id, /viewer_url, /cpu_s 17.338 vs 17.622, /wall_s 2.94 vs 2.96); all result-bearing fields identical.
