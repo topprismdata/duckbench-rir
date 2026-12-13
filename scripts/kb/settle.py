@@ -317,7 +317,7 @@ def _settlement_record(action: str, evidence: dict, outcome: str, readings: list
         "settled_at": at,
         "reading_ids": [r["id"] for r in readings],
         "negative_ids": [r["id"] for r in readings if r.get("negative")],
-        "supersessions": [{"id": r["id"], "supersedes": r["supersedes"]}
+        "supersessions": [{"id": r["id"], "supersedes": str(r["supersedes"]).strip()}
                           for r in readings if r.get("supersedes")],
         "write_off": write_off or None,
         "consultation": consultation or None,

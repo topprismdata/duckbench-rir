@@ -407,6 +407,10 @@ class SettleTest(unittest.TestCase):
         rels = [json.loads(l) for l in self.lines("relations")]
         self.assertTrue(any(r["relation"] == "SUPERSEDES" and r["to"] == "CLM:t8:old"
                             for r in rels), rels)
+        settlements = [json.loads(l) for l in self.lines("evaluations")
+                       if json.loads(l)["id"].startswith("SETTLE:")]
+        self.assertEqual(settlements[-1]["data"]["supersessions"],
+                         [{"id": "CLM:t8:new", "supersedes": "CLM:t8:old"}])
 
     def test_a_transition_the_store_would_refuse_publishes_nothing(self):
         """RESERVED/STARTED -> SETTLED is illegal in the action store; refusing
