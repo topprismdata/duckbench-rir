@@ -38,7 +38,11 @@ def _event(kind, state=None, action=ACTION, detail=None, seq=1):
 def _events(*extra, state_events=True):
     base = [_event("RESERVED", "RESERVED", seq=1)]
     if state_events:
+        # the real flow records STARTED and PENDING_SETTLEMENT before a SETTLED
+        # settlement; the store refuses STARTED -> SETTLED, and settle() now
+        # pre-checks that transition, so the fixture must carry the real chain
         base.append(_event("STARTED", "STARTED", seq=2))
+        base.append(_event("PENDING_SETTLEMENT", "PENDING_SETTLEMENT", seq=3))
     base.extend(extra)
     return base
 
@@ -387,6 +391,33 @@ class SettleTest(unittest.TestCase):
         rels = [json.loads(l) for l in self.lines("relations")]
         self.assertTrue(any(r["relation"] == "SUPERSEDES" and r["from"] == "CLM:t8:new"
                             and r["to"] == "CLM:t8:old" for r in rels))
+
+    def test_a_padded_supersedes_target_is_emitted_stripped(self):
+        """The guard resolves the stripped id, so the edge must carry it too."""
+        self._write("knowledge", [
+            {"id": "CLM:t8:old", "type": "Claim", "schema_version": "0.2.0",
+             "label": "an earlier claim", "recorded_at": "2026-11-01T00:00:00Z",
+             "created_by": "fixture", "origin": "NATIVE", "source_refs": [],
+             "data": {"statement": "the earlier claim"}}])
+        evidence = _evidence(readings=[
+            _reading(rid="CLM:t8:new", kind="CLM", supersedes=" CLM:t8:old ",
+                     scope="sprint v6 only", evidence_level="SINGLE_RUN",
+                     limitations="one seed, one panel")])
+        self.assertEqual(self.settle(evidence)["status"], "SETTLED")
+        rels = [json.loads(l) for l in self.lines("relations")]
+        self.assertTrue(any(r["relation"] == "SUPERSEDES" and r["to"] == "CLM:t8:old"
+                            for r in rels), rels)
+
+    def test_a_transition_the_store_would_refuse_publishes_nothing(self):
+        """RESERVED/STARTED -> SETTLED is illegal in the action store; refusing
+        after the graph write would leave graph and state divergent."""
+        events = [_event("RESERVED", "RESERVED", seq=1),
+                  _event("STARTED", "STARTED", seq=2)]
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(), events=events)
+        self.assertEqual(caught.exception.reason, "settlement_transition")
+        self.assertEqual(self.reading_ids(), [], "a refused settlement published a reading")
+        self.assertEqual(self.recorded, [], "a refused settlement recorded a state")
 
     # --------------------------------------------------------------- denominator
     def test_denominator(self):

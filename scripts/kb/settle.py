@@ -346,14 +346,16 @@ def _edges(action: str, decision_id: str | None, readings: list[dict]) -> list[d
         out.append({"from": sid, "relation": "PRODUCED", "to": reading["id"]})
         if reading.get("negative"):
             out.append({"from": sid, "relation": "RECORDED_NEGATIVE", "to": reading["id"]})
-        if reading.get("supersedes"):
+        supersedes = reading.get("supersedes")
+        if isinstance(supersedes, str) and supersedes.strip():
+            # the guard resolves the stripped id, so the emitted edge must use it too
             out.append({"from": reading["id"], "relation": "SUPERSEDES",
-                        "to": reading["supersedes"]})
+                        "to": supersedes.strip()})
         evaluated_on = reading.get("evaluated_on")
         if reading["kind"] == "RES" and isinstance(evaluated_on, str) and evaluated_on.strip():
             # validate requires every MetricResult to carry an EVALUATED_ON edge.
             out.append({"from": reading["id"], "relation": "EVALUATED_ON",
-                        "to": evaluated_on})
+                        "to": evaluated_on.strip()})
     return out
 
 
@@ -463,9 +465,21 @@ def settle(root: Path, action: str, evidence: dict, *, events_reader=None,
     decision_id = next((e.get("decision_id") for e in action_events if e.get("decision_id")),
                        None)
     edges = _edges(action, decision_id, readings)
+    target = {"SETTLED": "SETTLED", "FAILED": "VOID", "VOID": "VOID"}[outcome]
+
+    # The store owns the state machine; a transition it would refuse must be
+    # refused BEFORE the graph write, or the outcome would be recorded in the
+    # graph while the permit stayed open (and the retry would crash again).
+    current = _current_state(action_events)
+    legal = getattr(_load_action_store(), "_EDGES", {})
+    if isinstance(legal, dict) and current and current != target:
+        if target not in legal.get(current, set()):
+            raise SettleDenied(
+                "settlement_transition",
+                f"{action} is {current!r}; {target!r} is not a legal transition -- "
+                "the outcome cannot be recorded, so nothing is published")
 
     _publish(root, snap.get("snapshot_id"), records, edges, publisher)
-    target = {"SETTLED": "SETTLED", "FAILED": "VOID", "VOID": "VOID"}[outcome]
     _record_state(action, target,
                   {"stage": "settle", "settlement": _settlement_id(action),
                    "outcome": outcome, "readings": [r["id"] for r in readings]},
@@ -608,6 +622,9 @@ def main(argv=None) -> int:
         return 3
     except _load_action_store().AuthorizationUnavailable as exc:
         print(f"[settle] REFUSED authorization_unavailable: {exc}", file=sys.stderr)
+        return 3
+    except _load_action_store().ActionDenied as exc:
+        print(f"[settle] REFUSED action_denied: {exc}", file=sys.stderr)
         return 3
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
