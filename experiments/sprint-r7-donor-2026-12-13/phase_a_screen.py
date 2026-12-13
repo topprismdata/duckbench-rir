@@ -138,6 +138,34 @@ def pair_common(segs_a: dict, segs_b: dict) -> list[int]:
     return out
 
 
+def seg_t(arm_segs: dict, seed: int) -> float | None:
+    """One seed's `t_finish`, or None when that seed was REJECTed or never crossed.
+
+    A REJECTed seed stores None in `segs[arm]` (the per-seed capture in main), so
+    every consumer must come through here instead of indexing `["t_finish"]`
+    directly — otherwise one undecodable .traj on a seed that also fell raises
+    TypeError and kills the screen after segments.tsv but before the verdict.
+    """
+    seg = arm_segs.get(seed)
+    return None if seg is None else seg.get("t_finish")
+
+
+def fall_before_line(panel: dict, arm_segs: dict) -> list[int]:
+    """Seeds whose first fall precedes their finish; REJECTed seeds are skipped."""
+    out = []
+    for row in panel["seeds"]:
+        first = row.get("first_fall_t")
+        fin = seg_t(arm_segs, row["seed"])
+        if first is not None and fin is not None and first < fin:
+            out.append(row["seed"])
+    return out
+
+
+def first_fall_range(panel: dict) -> tuple[float, float] | None:
+    firsts = [r["first_fall_t"] for r in panel["seeds"] if r.get("first_fall_t") is not None]
+    return (min(firsts), max(firsts)) if firsts else None
+
+
 def extract_trajs(gz_dir: Path, expected: dict[str, str], out_dir: Path) -> Path:
     """Gunzip the committed control trajectories into `out_dir`, verifying every digest."""
     out_dir = Path(out_dir)
@@ -335,17 +363,11 @@ def main() -> int:
         panel = panels[arm]
         seg = segs[arm]
         n_fall = sum(1 for r in panel["seeds"] if r.get("falls"))
-        pre = [
-            r["seed"]
-            for r in panel["seeds"]
-            if r.get("first_fall_t") is not None
-            and seg[r["seed"]]["t_finish"] is not None
-            and r["first_fall_t"] < seg[r["seed"]]["t_finish"]
-        ]
-        firsts = [r["first_fall_t"] for r in panel["seeds"] if r.get("first_fall_t") is not None]
+        pre = fall_before_line(panel, seg)
+        firsts = first_fall_range(panel)
         lines.append(
             f"  {arm:>14}: {n_fall}/32 seeds fall, {len(pre)} fall before the line"
-            + (f", first fall {min(firsts):.2f}-{max(firsts):.2f} s" if firsts else "")
+            + (f", first fall {firsts[0]:.2f}-{firsts[1]:.2f} s" if firsts else "")
         )
     lines.append("")
     verdicts = {}
@@ -371,13 +393,7 @@ def main() -> int:
             lines.append(f"  {label:>12}: median {med:+7.1f} ms  CI [{lo:+7.1f}, {hi:+7.1f}]  (n={len(diffs)}, faster<0)")
         fastest_seg = min(seg_med[k] for k in ("seg_start", "seg_mid", "seg_finish"))
         verdict = decide(gain_ms, seg_med, dnf, len(common))
-        pre_fall = sum(
-            1
-            for r in panels[arm]["seeds"]
-            if r.get("first_fall_t") is not None
-            and segs[arm][r["seed"]]["t_finish"] is not None
-            and r["first_fall_t"] < segs[arm][r["seed"]]["t_finish"]
-        )
+        pre_fall = len(fall_before_line(panels[arm], segs[arm]))
         if pre_fall:
             verdict += f" (CAVEAT: {pre_fall}/32 fall before the line)"
         verdicts[arm] = verdict

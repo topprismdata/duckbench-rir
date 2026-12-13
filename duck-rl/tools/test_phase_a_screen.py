@@ -5,7 +5,9 @@
    the 2-dp `finish_t` measures something the board does not.
 2. A seed that fails decoding/reconciliation, or that never finishes, must be
    excluded from the paired statistics rather than crash the screen or pollute
-   the medians.
+   the medians. Finding 2 also covers the fall-timing readers: they indexed
+   `segs[arm][seed]["t_finish"]` directly, so a REJECTed seed that also fell
+   raised TypeError after segments.tsv was written but before the verdict.
 """
 from __future__ import annotations
 
@@ -147,6 +149,38 @@ class ExtractTrajsTest(unittest.TestCase):
             (gzdir / "seed-8.traj.gz").write_bytes(gzip.compress(b"not the pinned bytes"))
             with self.assertRaises(ValueError):
                 screen.extract_trajs(gzdir, {"seed-8.traj": "0" * 64}, td / "out")
+
+
+class FallTimingRejectTest(unittest.TestCase):
+    """The fall readers must tolerate a REJECTed seed (stored as None)."""
+
+    # seed 8 fell at 2.80 s and finished at 3.00 s -> before the line.
+    # seed 9 fell at 5.00 s and finished at 4.00 s -> after the line.
+    # seed 10 was REJECTed: no fall info in its panel row, None in segs.
+    PANEL = {
+        "seeds": [
+            {"seed": 8, "falls": True, "first_fall_t": 2.80},
+            {"seed": 9, "falls": True, "first_fall_t": 5.00},
+            {"seed": 10, "falls": False, "first_fall_t": None},
+        ]
+    }
+    SEGS = {8: {"t_finish": 3.00}, 9: {"t_finish": 4.00}, 10: None}
+
+    def test_a_rejected_seed_that_fell_does_not_raise(self):
+        panel = {"seeds": [{"seed": 10, "falls": True, "first_fall_t": 1.00}]}
+        self.assertEqual(screen.fall_before_line(panel, {10: None}), [])
+
+    def test_counts_only_falls_that_precede_the_finish(self):
+        self.assertEqual(screen.fall_before_line(self.PANEL, self.SEGS), [8])
+
+    def test_seg_t_is_none_for_a_missing_or_rejected_seed(self):
+        self.assertIsNone(screen.seg_t(self.SEGS, 10))
+        self.assertIsNone(screen.seg_t(self.SEGS, 99))
+        self.assertEqual(screen.seg_t(self.SEGS, 8), 3.00)
+
+    def test_first_fall_range_handles_an_arm_that_never_falls(self):
+        self.assertEqual(screen.first_fall_range(self.PANEL), (2.80, 5.00))
+        self.assertIsNone(screen.first_fall_range({"seeds": [{"seed": 8, "first_fall_t": None}]}))
 
 
 class BestHalfUnroundedTest(unittest.TestCase):
