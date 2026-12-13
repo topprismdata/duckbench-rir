@@ -1,0 +1,24 @@
+GPT R5 open question: why do the candidate's falls go 18 -> 23 ?
+
+Per-band paired diff (cand-ctrl, ms):
+        8-39: n=32 mean -20.5 ms | gain-scale CI [+17.7, +23.3] | median -19.5 | candidate faster 32/32
+   1264-1295: n=32 mean -18.5 ms | gain-scale CI [+15.5, +21.4] | median -18.0 | candidate faster 31/32
+  POOLED(64): mean -19.5 ms | gain-scale CI [+17.5, +21.5] | median -18.5 | candidate faster 63/64
+
+Fall events (note: the frozen verdict script counts SEEDS WITH >=1 FALL; total fall EVENTS are listed separately):
+        8-39 cand: total fall events 33 | seeds with >=1 fall 23/32 (first fall before 1.8 s: 0, at/after 1.8 s: 23) | median first_fall_t 2.900 s | finished 32/32 | falls-per-seed {0: 9, 1: 15, 2: 6, 3: 2}
+        8-39 ctrl: total fall events 19 | seeds with >=1 fall 18/32 (first fall before 1.8 s: 0, at/after 1.8 s: 18) | median first_fall_t 3.350 s | finished 32/32 | falls-per-seed {0: 14, 1: 17, 2: 1}
+
+   1264-1295 cand: total fall events 36 | seeds with >=1 fall 24/32 (first fall before 1.8 s: 0, at/after 1.8 s: 24) | median first_fall_t 3.000 s | finished 32/32 | falls-per-seed {0: 8, 1: 18, 2: 3, 3: 1, 4: 1, 5: 1}
+   1264-1295 ctrl: total fall events 30 | seeds with >=1 fall 18/32 (first fall before 1.8 s: 0, at/after 1.8 s: 18) | median first_fall_t 3.400 s | finished 32/32 | falls-per-seed {0: 14, 1: 11, 2: 4, 3: 2, 5: 1}
+
+Reading: every fall in every arm on every band happens AFTER the finish entry (t >= 1.8 s);
+  0 falls before 1.8 s anywhere. The candidate's median first fall is EARLIER (2.90 / 3.00 s vs 3.35 / 3.40 s)
+  and its falls-per-seed tail is heavier (up to 5 events on one seed). The extra falls are a consequence of
+  the faster finish-segment gait destabilising the duck after the phase switch; the recover(get_up) node
+  absorbs every one of them (32/32 finished, 0 DNFs in all four panels), so the extra falls cost no DNF
+  but they are the physical price paid for the ~18 ms gain.
+
+Band sensitivity of the fall count: the control itself falls on 18/32 seeds on BOTH bands, but its
+  total events differ (19 on 8-39 vs 30 on 1264-1295) -> absolute fall counts are band-sensitive; the
+  candidate-minus-control EXCESS (seeds with a fall: +5 on 8-39, +6 on 1264-1295) is what replicates.

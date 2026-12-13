@@ -1,0 +1,146 @@
+{
+ "measurement": "A2R (DG-1) cross-band transfer of the assembly gain, zero-training: band 1264-1295",
+ "date_local": "2026-12-13",
+ "question": "GPT R5 verdict GO item: does the +18 ms assembly gain measured on the comparison band 8-39 transfer to a different seed band (a distribution-level shift) or was it band-specific?",
+ "training": "NONE (zero dose, 0 s). No weight, program or checkpoint-selection change: the candidate weights are the frozen ckpt-23003136 (sha256 010b68e3...), byte-identical to the 8-39 measurement.",
+ "band": {
+  "range": "1264-1295",
+  "n": 32,
+  "selection_rule": "frozen in prereg.md before the run: the seed-bands.tsv row whose designated role is 'cross-band robustness only'",
+  "excluded": {
+   "0-7": "practice band, P1 use = no (smoke only)",
+   "8-39": "spent by the original measurement",
+   "40-71": "spent fresh panel, P1 use = no in the frozen registry",
+   "64-95": "rejected (covered by 40-71 and 72-871)",
+   "72-871": "historical pool (800 seeds, all read); the TS selection band 100-115 lies inside it",
+   "100-115": "TS selection band (in-sample for this checkpoint)",
+   "2002-2385": "confirmation band SEALED, untouched"
+  },
+  "overlap": "zero seeds shared with 100-115, 8-39 or 2002-2385",
+  "amendment": "amendment-v6.1-band-assignment.md (v6 package itself left byte-frozen, MANIFEST still 13/13)"
+ },
+ "seat": {
+  "host": "macOS arm64 (M1 Max MacBook Pro, local)",
+  "os": "darwin 27.2.0",
+  "node": "/Users/guohongbin/.local/bin/node",
+  "cli": "/Users/guohongbin/1-Projects/duckbench-rir/sources/dbcli/node_modules/duckbench/dist/main.js",
+  "cli_version": "0.3.87",
+  "kit_version": "1.31.2",
+  "challenge": "sprint v6",
+  "isolation": "HOME and DUCKBENCH_HOME redirected to /tmp/a2r_transfer; on_site=no in every panel",
+  "invocation": "(cd <arm dir> && HOME=<iso>/home DUCKBENCH_HOME=<iso>/ddbhome node <cli> simulate sprint submission.json --seeds <band> --json)"
+ },
+ "arms": {
+  "candidate": {
+   "program": "program.json (sha256 61543689...) - the A2R deploy program, byte-identical to the control's and to the 8-39 run",
+   "moves": [
+    {
+     "nodes": [
+      "drive"
+     ],
+     "move": "base-0.mlp.json",
+     "pin": "mv_309871ec9f73",
+     "role": "r48 (unchanged)"
+    },
+    {
+     "nodes": [
+      "finish"
+     ],
+     "move": "policy.mlp.json",
+     "pin": "mv_d36f154aec8d",
+     "role": "A2R trained finish weights"
+    }
+   ],
+   "panel": "panel_candidate_a2r_1264-1295.json"
+  },
+  "control": {
+   "program": "same file, same bytes",
+   "moves": [
+    {
+     "nodes": [
+      "drive"
+     ],
+     "move": "base-0.mlp.json",
+     "pin": "mv_309871ec9f73",
+     "role": "r48"
+    },
+    {
+     "nodes": [
+      "finish"
+     ],
+     "move": "base-0.mlp.json",
+     "pin": "mv_309871ec9f73",
+     "role": "r48 (same weight)"
+    }
+   ],
+   "panel": "panel_control_r48r48_1264-1295.json"
+  }
+ },
+ "result": {
+  "band_1264_1295": {
+   "candidate_cli_result_s": 2.257,
+   "control_cli_result_s": 2.274,
+   "gain_ms": 17.0,
+   "paired_mean_cand_minus_ctrl_ms": -18.5,
+   "paired_ci_gain_scale_ms": [
+    15.5,
+    21.4
+   ],
+   "ranks_candidate_faster": "31/32",
+   "median_rank_delta_ms": -18.0,
+   "median_per_seed_shift_ms": -18.0,
+   "dwell_candidate_s": 0.47,
+   "dwell_control_s": 0.485,
+   "dwell_change_ms": 15.0,
+   "seeds_with_a_fall": "24 vs 18",
+   "finished": "32/32 vs 32/32",
+   "dnf": 0,
+   "verdict": "NOT CONFIRMED (gain +17.0 ms < the frozen 20 ms gate; CI, dwell and median shift all pass)"
+  },
+  "cross_band": {
+   "band_8_39_gain_ms": 18.0,
+   "band_1264_1295_gain_ms": 17.0,
+   "pooled_64_seeds": {
+    "mean_cand_minus_ctrl_ms": -19.5,
+    "ci_gain_scale_ms": [
+     17.5,
+     21.5
+    ],
+    "median_ms": -18.5,
+    "candidate_faster": "63/64"
+   },
+   "reading": "the gain replicates across two disjoint bands (+18.0 ms and +17.0 ms; pooled median -18.5 ms) and the median per-seed shift improves on both, so it is a distribution-level shift, NOT a band-specific tail artefact",
+   "frozen_verdict_still": "NOT CONFIRMED - the 20 ms gate is missed by 2 ms on 8-39 and by 3 ms on 1264-1295; the pooled gain-scale CI [+17.5, +21.5] ms does not exclude a true gain of 20 ms, but the point estimate is below the gate"
+  },
+  "fall_events": "every fall in every arm on every band occurs AFTER the finish entry (t >= 1.8 s); 0 falls before 1.8 s anywhere. The candidate's median first fall is earlier (2.90 / 3.00 s vs 3.35 / 3.40 s) and its falls-per-seed tail is heavier; the recover(get_up) node absorbs all of them (32/32 finished, 0 DNFs). Absolute fall counts are band-sensitive (control: 19 events on 8-39 vs 30 on 1264-1295) but the candidate-minus-control excess replicates (+5 and +6 seeds with a fall)."
+ },
+ "controls": {
+  "C1_pipeline_reproduction": "control arm re-run on 8-39 in this session: headline 2.273 s vs the registered 2.273 s, max |per-seed| difference 0.0 ms (bytes differ only in run_id) -> panel file panel_control_r48r48_8-39_repro.json",
+  "C2_engine_determinism": "control arm on 1264-1295 run twice independently: headline 2.274 s both, max |per-seed| difference 0.0 ms -> panel_control_r48r48_1264-1295_repeat.json",
+  "C3_comparator_negative_control": "+30 ms injected on every other seed of the control panel: the comparator reports gain +17.0 -> +43.0 ms with CI [+28.2, +39.0] -> the gate is satisfiable, so the real-data NOT CONFIRMED is not a vacuous gate"
+ },
+ "prior_measurement": {
+  "band": "8-39",
+  "candidate_s": 2.255,
+  "control_s": 2.273,
+  "gain_ms": 18.0,
+  "ci_gain_scale_ms": [
+   17.7,
+   23.3
+  ],
+  "verdict": "NOT CONFIRMED",
+  "evidence": "duck-rl/kb/evidence/a2r-assembly-2026-12-13/"
+ },
+ "governance": {
+  "confirmation_band": "2002-2385 remains SEALED and untouched; this is cross-band robustness, NOT an independent re-verification and NOT a confirmation",
+  "gates": "the five gates and their thresholds are unchanged; this run may not unseal the confirmation band",
+  "weight_on_the_ruling": "the GPT R5 items '18 ms 即上限' stays NOT_ESTABLISHED and '足以解决冠军差距' stays NOT_ESTABLISHED"
+ },
+ "files": {
+  "prereg": "prereg.md",
+  "amendment": "amendment-v6.1-band-assignment.md",
+  "verdict": "verdict_transfer.txt",
+  "negative_control": "verdict_negative_control.txt",
+  "falls": "fall_events.txt"
+ }
+}
