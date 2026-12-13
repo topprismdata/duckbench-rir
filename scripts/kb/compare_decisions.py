@@ -111,8 +111,17 @@ def _contamination(case: str, arms: dict[str, dict]) -> list[str]:
     return out
 
 
+def _flag(value) -> float | None:
+    """``citations_verifiable`` may be a boolean verdict; True counts as 1, False as 0."""
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    return _num(value)
+
+
 def _delta(control: dict, graph: dict, metric: str) -> float | None:
     a, b = _num(graph.get(metric)), _num(control.get(metric))
+    if (a is None or b is None) and metric == "citations_verifiable":
+        a, b = _flag(graph.get(metric)), _flag(control.get(metric))
     if a is None or b is None:
         return None
     return a - b
@@ -125,7 +134,8 @@ def compare(pairs: list[dict]) -> dict:
     with its reasons.  A verdict of ``PROMOTABLE`` requires a complete, uncontaminated
     five-case set in which the graph arm improves *proposal quality* -- an improvement
     that exists only in hard blocks is reported as ``block_only`` and is never
-    promotable.
+    promotable -- and in which nothing regressed (design §5: repeated errors decrease,
+    citation accuracy and the blind score do not drop).
     """
     if not pairs:
         return {
@@ -174,16 +184,35 @@ def compare(pairs: list[dict]) -> dict:
     if len(complete) < MIN_CASES:
         reasons.append(f"only_{len(complete)}_complete_pairs_of_{MIN_CASES}")
 
-    # quality vs blocking: only the quality deltas may promote
-    quality_improved = [c for c in complete
-                        if (c["deltas"].get("blind_score") or 0) > 0
-                        or (c["deltas"].get("counterexample_recall") or 0) > 0]
-    block_only = bool(complete) and not quality_improved and all(
+    # quality vs blocking: only the quality deltas may promote, and design §5 adds
+    # the non-regression side: repeated errors must not increase, citation accuracy
+    # and the blind score must not drop -- however the quality gain was earned.
+    def _gain(c: dict) -> bool:
+        return ((c["deltas"].get("blind_score") or 0) > 0
+                or (c["deltas"].get("counterexample_recall") or 0) > 0)
+
+    def _regressions(c: dict) -> list[str]:
+        d = c["deltas"]
+        out = []
+        if d.get("errors") is not None and d["errors"] > 0:
+            out.append("errors_increased")
+        if d.get("citations_verifiable") is not None and d["citations_verifiable"] < 0:
+            out.append("citations_dropped")
+        if d.get("blind_score") is not None and d["blind_score"] < 0:
+            out.append("blind_score_dropped")
+        return out
+
+    gained = [c for c in complete if _gain(c)]
+    quality_improved = [c for c in gained if not _regressions(c)]
+    regressed = [c for c in gained if _regressions(c)]
+    if regressed:
+        reasons.append("quality_gain_with_regression")
+    block_only = bool(complete) and not gained and all(
         (c["blocked"].get("delta") or 0) < 0 for c in complete if c["blocked"])
 
     if block_only:
         reasons.append("block_only_no_quality_gain")
-    elif complete and not quality_improved:
+    elif complete and not gained:
         reasons.append("no_measured_quality_gain")
 
     promotable = not reasons and len(quality_improved) >= MIN_CASES
@@ -198,8 +227,9 @@ def compare(pairs: list[dict]) -> dict:
         "cost": cost,
         "policy": ("an improvement that exists only in blocked-counts is not a quality "
                    "gain; promotion needs five complete, uncontaminated pairs with a "
-                   "proposal-quality delta, and a second project must accept the "
-                   "contract independently before it is generalised"),
+                   "proposal-quality delta and no regression (errors, citations, blind), "
+                   "and a second project must accept the contract independently before "
+                   "it is generalised"),
     }
 
 

@@ -176,6 +176,42 @@ class BlindComparisonTest(unittest.TestCase):
         self.assertEqual(result["status"], "PROMOTABLE")
         self.assertAlmostEqual(result["cost"]["graph"], 5.0)
 
+    def test_a_quality_gain_with_more_errors_cannot_promote(self):
+        """Design §5: repeated errors must not increase, even when the blind score does."""
+        pairs = []
+        for i in range(5):
+            case = f"c{i}"
+            pairs.append(self.pair(case, "control", blind_score=0.5, errors=3))
+            pairs.append(self.pair(case, "graph", blind_score=0.7, errors=5))
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertIn("quality_gain_with_regression", result["reasons"])
+
+    def test_a_quality_gain_with_dropped_citations_cannot_promote(self):
+        pairs = []
+        for i in range(5):
+            case = f"c{i}"
+            pairs.append(self.pair(case, "control", blind_score=0.5,
+                                   citations_verifiable=True))
+            pairs.append(self.pair(case, "graph", blind_score=0.7,
+                                   citations_verifiable=False))
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertIn("quality_gain_with_regression", result["reasons"])
+
+    def test_a_quality_gain_with_a_dropped_blind_score_cannot_promote(self):
+        """The gain may come from counterexample recall, but the blind score must not drop."""
+        pairs = []
+        for i in range(5):
+            case = f"c{i}"
+            pairs.append(self.pair(case, "control", blind_score=0.6,
+                                   counterexample_recall=0.2))
+            pairs.append(self.pair(case, "graph", blind_score=0.5,
+                                   counterexample_recall=0.5))
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertIn("quality_gain_with_regression", result["reasons"])
+
     def test_missed_pairs_cannot_promote(self):
         pairs = self.five()
         del pairs[0]           # one case loses its control arm
