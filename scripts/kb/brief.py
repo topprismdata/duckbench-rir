@@ -708,7 +708,14 @@ def brief(snap, task, cutoff, candidate=None) -> dict:
     blockers = []
     if gaps:
         blockers.append("evidence_gaps_present")
-    if any(i["binding_basis"] == "id_namespace" for i in items):
+    # A Decision surfaced by namespace affinity is a record of a past call about
+    # the route, not task evidence the current decision leans on being bound. It
+    # cannot be rebound (its content digest is frozen in the pre-launch legacy
+    # registry), so counting it as an unverified route binding would make every
+    # decision on a task with legacy namespace-bound Decisions permanently
+    # unfreezable. Non-Decision items bound only by affinity still block.
+    if any(i["binding_basis"] == "id_namespace" and i.get("type") != "Decision"
+           for i in items):
         blockers.append("route_binding_unverified")
     if any(p in NORMATIVE_INPUT_GLOBS for p in missing_inputs):
         blockers.append("manifest_incomplete")
