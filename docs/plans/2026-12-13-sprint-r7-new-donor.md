@@ -36,22 +36,26 @@
 
 **Files:**
 - Create: `experiments/sprint-r7-donor-2026-12-13/prereg.md`
+- Create: `experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json`（从 v6 包复制，字节必须与 `61543689…` 相同）
 - Create: `experiments/sprint-r7-donor-2026-12-13/inputs.sha256`
 - Create: `duck-rl/kb/evidence/sprint-r7-donor-2026-12-13/MANIFEST.sha256`（先留空文件，Task 4 填）
 
 **Interfaces:**
 - Produces: `r7_prereg` 常量块（donor 集、双入口门、分段定义、band 映射），后续任务全部引用它；`inputs.sha256` 覆盖三 donor 的 policy/program/submission 与 CLI/kit 版本文件。
 
-- [ ] **Step 1: 写 prereg.md**，必须含：三个 donor 的目录路径与三件套文件名；双入口阈值（EXPLOIT ≥10 ms、EXPLORE ≤50 ms 且某段 ≥15 ms 且 32/32 完赛）；三段定义（0→1.0 m、1.0→3.2 m、3.2 m→线，按 trunk x 线性插值到 20 ms）；band 映射；"本轮不产生确认性数字"的声明。
-- [ ] **Step 2: 生成 inputs.sha256**
+- [ ] **Step 1: 写 prereg.md**，必须含：三个 donor 的目录路径与三件套文件名；双入口阈值（EXPLOIT ≥10 ms、EXPLORE ≤50 ms 且某段 ≥15 ms 且 32/32 完赛）；三段定义（0→1.0 m、1.0→3.2 m、3.2 m→线，按 `tail[0]`＝torso_reach 线性插值到 20 ms）；band 映射；"本轮不产生确认性数字"的声明。
+- [ ] **Step 2: 复制部署 program 进本轮包并生成 inputs.sha256**（复制而不是跨包相对跳转：一旦 v6 包被移动/清理，bank 配方与训练配置就断了）
 
 ```bash
 cd /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sprint-r7-donor-2026-12-13
+cp ../sprint-r6-v6-freeze-2026-12-13/program_sprint-a2-deploy.json .
+shasum -a 256 program_sprint-a2-deploy.json   # 必须是 61543689a3d3…，否则停下查
 sha256sum ../../duck-rl/submissions/{dg11r_sc60,a3drv_r48_1101,dg10_latslip}/{policy.mlp.json,program.json,submission.json} \
           ../../duck-rl/submissions/r48_sprint_hinge_long/policy.mlp.json \
-          ../../experiments/sprint-r6-v6-freeze-2026-12-13/{cli.sha256,duckbench-kit.json} > inputs.sha256
+          ../sprint-r6-v6-freeze-2026-12-13/{cli.sha256,duckbench-kit.json} \
+          program_sprint-a2-deploy.json > inputs.sha256
 ```
-- [ ] **Step 3: 验证** `sha256sum -c inputs.sha256` 全 OK，且 `wc -l` = 12。
+- [ ] **Step 3: 验证** `sha256sum -c inputs.sha256` 全 OK，`wc -l` = 13，且 `program_sprint-a2-deploy.json` 的摘要是 `61543689a3d3a168321119085ab639f51fbd25053df1fc416cd34e057c03aa64`。
 - [ ] **Step 4: Commit**（`commit.draft()` → `only("experiments/sprint-r7-donor-2026-12-13/**")`）
 
 ---
@@ -66,9 +70,10 @@ sha256sum ../../duck-rl/submissions/{dg11r_sc60,a3drv_r48_1101,dg10_latslip}/{po
 - Consumes: `experiments/sprint-champion-compare/decode.py` 的 `load(path) -> (nq, frames, rows)`（**复用，不重写**；已在真实冠军轨迹上验证；`nq+3` 行宽，`tail = row[nq:] = [torso_reach, feet_on_ground, y]`）。
 - Produces: `crossing_time(rows, level) -> float|None`（在 `tail[0]`＝torso_reach 上找首次越阈，**线性插值到 20 ms 网格**）；`segments(rows) -> dict`（键 `t_1m, t_32m, t_finish, seg_start, seg_mid, seg_finish`）；`check_against_panel(seg, finish_t) -> bool`（≤1 帧＝20 ms）。
 
-- [ ] **Step 1: 写失败测试** —— 用 `struct` 合成一个真 `DUCKTRJ1` 临时文件：8 字节 magic + `<II`(nq=21, n) + `n×24 float32`，其中 `tail[0] = 0.5*t`（其余列填 0），断言 `crossing_time(rows,1.0) == 2.0 ± 0.02`、`crossing_time(rows,3.2) == 6.4 ± 0.02`；再断言 `nq=20` 的文件被 `decode.load` 拒绝（`load` 的 `assert`/行宽检查），以及 `check_against_panel` 在差 0.04 s 时返回 False。
+- [ ] **Step 1: 写失败测试** —— 用 `struct` 合成一个真 `DUCKTRJ1` 临时文件：8 字节 magic + `<II`(nq=21, n) + `n×24 float32`，其中 `tail[0] = 0.5*t`（其余列填 0），断言 `crossing_time(rows,1.0) == 2.0 ± 0.02`、`crossing_time(rows,3.2) == 6.4 ± 0.02`；再断言 `check_against_panel` 在差 0.04 s 时返回 False。
+  **另加一条 `nq != 21` 的拒绝测试，但必须打在本工具自己的守卫上**——`decode.load` 只校验 magic，会照 `stride=nq+3` 把 `nq=20` 的文件解出来，所以**不能**断言"`decode.load` 会拒绝"。正确做法：`segment_times` 里包一层 `load_checked(path)`，先 `nq, frames, rows = decode.load(path)`、再 `assert nq == 21, f"unexpected nq={nq}"`，测试断言 `load_checked` 对 `nq=20` 抛 `ValueError/AssertionError`。
 - [ ] **Step 2: 运行确认失败**：`duck-rl/.venv/bin/python -m pytest duck-rl/tools/test_segment_times.py -v` → ImportError。
-- [ ] **Step 3: 实现** `crossing_time`/`segments`/`check_against_panel`：**阈值一律作用在 `tail[0]`（torso_reach）**，不是 `q[:,0]`（root x）——两者恒差 4.5–5.2 cm ≈ 18–21 ms，足以吃掉 15 ms 门（设计 §5.5）。`t = 0.02*arange(frames)`。
+- [ ] **Step 3: 实现** `load_checked`/`crossing_time`/`segments`/`check_against_panel`：**阈值一律作用在 `tail[0]`（torso_reach）**，不是 `q[:,0]`（root x）——两者恒差 4.5–5.2 cm ≈ 18–21 ms，足以吃掉 15 ms 门（设计 §5.5）。`t = 0.02*arange(frames)`。`nq != 21` 必须显式拒绝（`decode.load` 不替你拒绝）。
 - [ ] **Step 4: 运行确认通过**；再用真实 `.traj` 冒烟（`/tmp/a2r_iso/ddbhome/runs/20261213-081201-d64add/seed-10.traj`），断言 `0 < t_1m < t_32m < t_finish` 且 `t_finish` 与该面板 `finish_t` 相差 ≤ 20 ms。
 - [ ] **Step 5: Commit**
 
@@ -107,7 +112,7 @@ cd $ISO/arms/<arm> && HOME=$ISO/home DUCKBENCH_HOME=$ISO/ddbhome \
 - Modify: `duck-rl/kb/evidence/sprint-r7-donor-2026-12-13/MANIFEST.sha256`
 
 **Interfaces:**
-- Consumes: Task 2 的 `segments()`、Task 3 的四份面板与 run 目录、已入册两实例对照 `duck-rl/kb/evidence/a2r-assembly-2026-12-13/panel_control_r48r48_8-39.json`（2.2730）。
+- Consumes: Task 2 的 `segments()`、Task 3 的四份面板与 run 目录；**仅作 A3 的对手**：已入册两实例对照 `duck-rl/kb/evidence/a2r-assembly-2026-12-13/panel_control_r48r48_8-39.json`（2.2730）。DG-11R/DG-10 的对手是 Task 3 新跑的 `r48solo`，**不得**用这一份。
 - Produces: 每臂 × 每 seed 的三段用时 + 与**其结构对齐对手**的配对差分；`EXPLOIT`/`EXPLORE`/`HOLD` 判定文字。
 
 - [ ] **Step 1: 逐臂解 32 个 `.traj`**，写 `segments.tsv`（表头 `arm seed t_1m t_32m t_finish seg_start seg_mid seg_finish status`）；解码失败的 seed 写 `status=REJECT` 并在判定文字里报数。
@@ -155,7 +160,7 @@ cd $ISO/arms/<arm> && HOME=$ISO/home DUCKBENCH_HOME=$ISO/ddbhome \
 
 ```bash
 cd duck-rl && .venv/bin/python make_bank.py --challenge sprint \
-  --program ../../experiments/sprint-r6-v6-freeze-2026-12-13/program_sprint-a2-deploy.json \
+  --program ../experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json \
   --nodes finish \
   --policy drive=<donor 的 policy.mlp.json> \
   --seeds 1000-1255 --out home/banks/r7-<donor>-finish-handoff.json
@@ -181,7 +186,7 @@ cd duck-rl && .venv/bin/python make_bank.py --challenge sprint \
 
 ```python
 DONOR_ARM = "submissions/<donor>"                 # 唯一可变的键（授权记录里的单因子）
-PROGRAM = "../../experiments/sprint-r6-v6-freeze-2026-12-13/program_sprint-a2-deploy.json"  # 统一 deploy（设计 §5.4）
+PROGRAM = f"../experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json"  # 统一 deploy，本轮包内的钉住副本（设计 §5.4）
 BASE_STRATEGY = DONOR_ARM
 WARM_MLP = f"../{DONOR_ARM}/policy.mlp.json"      # 从 donor 自身热启，不从 r48（设计 §6.2）
 ENV = dict(..., bank=f"home/banks/r7-<donor>-finish-handoff.json", ...)

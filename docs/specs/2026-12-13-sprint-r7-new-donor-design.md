@@ -19,7 +19,7 @@
 | A2R 交接专门化训练 | +18.0 ms（8-39）／+17.0 ms（1264-1295） | 30 min 满剂量 | 未过 20 ms 门，跨带成立但量级封顶 |
 | **冠军差距** | **约 100 ms**（我们 2.274 vs 榜 2.169；**跨带/跨统计量**，仅作量级参考） | — | 上述三条加起来解释不了 |
 
-> 口径警告：上表中「2.274」是 8-39 两实例 headline，「2.169」是官方 best-12-of-24 榜首，两者**不在同一带、不同统计量**，因此 100 ms 只是量级参考，不是可判定的差。同理，「DG-11R 快 41 ms」也是跨带比较（官方 24-seed 回执 2.233 vs 8-39 headline 2.274），**比较带上从未测过**——这正是 Phase A 要补的。
+> 口径警告：上表中「2.274」是 8-39 两实例 headline，「2.169」是官方 best-12-of-24 榜首，两者**不在同一带、不同统计量**，因此 100 ms 只是量级参考，不是可判定的差。同理，DG-11R 的优势也是跨带数字：**官方对官方是 37 ms**（DG-11R 2.233 vs r48 attempt 2.270，已入册 `CLM:sprint:dg11r-official`）；把 2.233 减 8-39 的 2.274 得到的 41 ms 混了带与统计量，**不得使用**。DG-11R 在比较带上究竟快多少，**从未测过**——这正是 Phase A 要补的。
 
 
 所以继续在 r48 附近加搜索次数不划算；下一手必须改变**初始运动学能力与可达轨迹集合**。
@@ -91,7 +91,7 @@ GPT §5.1：更快的 donor 在 t=1.8 s 时已经更靠前，用固定时刻会�
 
 ```bash
 cd duck-rl && .venv/bin/python make_bank.py --challenge sprint \
-  --program ../../experiments/sprint-r6-v6-freeze-2026-12-13/program_sprint-a2-deploy.json \
+  --program ../experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json \
   --nodes finish \
   --policy drive=<donor 的 policy.mlp.json> \
   --seeds 1000-1255 --out home/banks/r7-<donor>-finish-handoff.json
@@ -107,7 +107,8 @@ cd duck-rl && .venv/bin/python make_bank.py --challenge sprint \
 
 三个 donor 里只有 A3 自带 `drive→finish` 两节点 program；DG-11R 与 DG-10 的 program 只有 `run`+`recover`。若"只许用 donor 自己的 program"，则 2/3 的候选在 Phase B 根本无法装配 finish——而 DG-11R 恰恰是 EXPLOIT 主力。这不是可以留给实施者猜的事，故在此定死：
 
-- **所有臂统一使用 `experiments/sprint-r6-v6-freeze-2026-12-13/program_sprint-a2-deploy.json`**（sha256 `61543689…`，v6 已入册的 deploy program：`drive → finish@t≥1.8 → recover(BACK)`）。
+- **所有臂统一使用 `experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json`**——这是从 v6 包**复制进本轮包**的钉住副本（sha256 必须仍是 `61543689a3d3…`，由 `inputs.sha256` 覆盖）。不跨包相对引用：v6 包一旦被移动或清理，bank 配方与训练配置就静默断链。
+- 内容 = v6 已入册的 deploy program：`drive → finish@t≥1.8 → recover(BACK)`。
 - 依据（已核）：四个 program 的所有 `walk` 节点参数**完全相同**（`vx=0.19, head_pitch=0.6`），所以把一个 donor 的 `run` 权重绑到 `drive` 节点**不改变任何物理语义**——节点名只是标签。
 - 结果：所有臂的"上游段"与"交接时刻"逐字节一致，唯一差异就是绑在 `drive`/`finish` 上的权重。这也顺带让 §6.2 的对照真正同结构。
 
@@ -118,7 +119,13 @@ cd duck-rl && .venv/bin/python make_bank.py --challenge sprint \
 规定：
 - `.traj` 行宽 = `nq+3`；`tail = frame[nq:] = [torso_reach, feet_on_ground, y]`（K70 §解码器已核）。**分段阈值 1.0 m / 3.2 m / 4.5 m 全部作用在 `tail[0]`（torso_reach）上**，与判定口径同源。
 - 自校验：由 `.traj` 算出的过线时刻必须与面板 `finish_t` 相差 **≤ 1 帧（20 ms）**；超过则该 seed 记 `REJECT` 并报数，**不许**用它。
-- 复用既有解码器：`experiments/sprint-champion-compare/decode.py` 的 `load(p) -> (nq, frames, rows)`（已在真实冠军轨迹上验证过），**不重写**。
+- 复用既有解码器：`experiments/sprint-champion-compare/decode.py` 的 `load(p) -> (nq, frames, rows)`（已在真实冠军轨迹上验证过），**不重写**。它只校验 magic、按 `nq+3` 解行宽，**不会拒绝 `nq≠21`**——所以调用方必须自己加 `nq == 21` 守卫（见计划 Task 2）。
+
+**为什么不用别的来源**（逐一排除，免得实施者再试一遍）：
+- `signals.json`：`every_s = 0.5`，对 15–20 ms 的判据太粗，淘汰。
+- 面板行的 `milestones`：实测只有 `peak_height`、`score_reached_t`、`finish_t` 三个键，**没有距离检查点**，拿不到 1.0 m / 3.2 m 的过点时刻。
+- 面板 `trace`：稀疏（约 15 行、且只覆盖尾段，实测 x 从 3.82 起），算不出 0–1 m。
+- `m0_replay` 的 Python env：会漂移，只可诊断、不可判定。
 
 ### 5.6 基准必须**结构对齐**（本设计的硬性口径）
 
@@ -202,7 +209,12 @@ A3 不能当单节点 base 评：它训练的是 `drive` 节点，天生需要 f
 ## 8b. A3 与 P3b 的结论范围（避免口径混用）
 
 - **A3** 训练的是 `drive` 节点，天生需要 finish 配合，仓库里它的提交也已是两节点（`mv_7f6a91570f4e` + r48 `mv_309871ec9f73`）。所以 A3 的结论只能写成「**drive 节点的改进**」，不能写成「新的单节点基础能力」。
-- **P3b 问的是另一件事**：把**在 r48 交接分布上训练出来的 finish**（A2R，`010b68e3…`）接到**新 donor** 的 drive 上，是否仍有增益。预期可能为负（分布不匹配），这正是它值得测的原因——它检验 finish 专业化的**可迁移性**，而不是再拿一次 +18 ms。若 Phase B 已过门，P3b 的对照就是 Phase B 的装配结果。
+- **P3b 问的是另一件事**：把**在 r48 交接分布上训练出来的 finish**（A2R，`010b68e3…`）接到**新 donor** 的 drive 上，是否仍有增益。预期可能为负，这正是它值得测的原因——它检验 finish 专业化的**可迁移性**，而不是再拿一次 +18 ms。若 Phase B 已过门，P3b 的对照就是 Phase B 的装配结果。
+
+> **两个"分布不匹配"不是一回事，不要把 P3b 当成被污染的实验**：
+> - **Phase B** 的规则是"训练新 finish 时，bank 必须来自该 donor 自己的交接分布"——目的是让**训练**这一干预保持单变量（donor）。
+> - **P3b** 是**故意**把 r48 分布上训出的 finish 接到新 donor 上——这不是污染，**这就是实验本身**。GPT R5 裁决（§决策附近，行 ~237）正是把"接上更快 donor 后收益可能归零"列为本轮要检验的风险。
+> - 因此：违反前者（Phase B 用了 r48 的 bank）会毁掉 Phase B 的结论；而 P3b 使用 r48 的 finish 是**设计意图**，二者不冲突。
 
 ## 9. 诚实边界（写进每个结论）
 
