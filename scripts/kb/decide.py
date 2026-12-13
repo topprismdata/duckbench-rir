@@ -39,7 +39,9 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import math
 import os
+import re
 import shutil
 import sys
 import time
@@ -709,6 +711,7 @@ def _fingerprint(*, root: Path, snap: dict, proposal: dict, report: dict,
         "config": {"invocation": proposal.get("invocation") or {}},
         "budget": proposal.get("budget"),
         "decision": {k: proposal.get(k) for k in DECISION_FIELDS},
+        "round_plan": proposal.get("round_plan"),
         "evidence": evidence,
         "counter": counter,
         "dispositions": dispositions,
@@ -1088,6 +1091,111 @@ def _plan_ceiling(plan_id: str, *, for_pilot: bool) -> float:
 # ---------------------------------------------------------------------------
 # freeze
 # ---------------------------------------------------------------------------
+def require_round_review(root: Path, snap: dict, action: str, consultation: dict) -> None:
+    """The external verdict must be registered, on this action, and still byte-exact."""
+    ref = consultation.get("verdict_ref")
+    entity = snap["entities"].get(ref, {}) if isinstance(ref, str) else {}
+    data = entity.get("data", {})
+    if (not isinstance(ref, str) or not ref.startswith("ART:")
+            or entity.get("type") != "EvidenceArtifact" or entity.get("origin") != "EXTERNAL"
+            or data.get("action_id") != action or data.get("verification") != "VERIFIED"
+            or not isinstance(data.get("path"), str)
+            or not isinstance(consultation.get("summary"), str) or not consultation["summary"].strip()
+            or consultation.get("disposition") not in ("CONFIRM", "REVISE", "FALSIFY", "INCONCLUSIVE")):
+        raise DecisionDenied("review_required", "register this action's GPT verdict and disposition")
+    try:
+        path = (root / data["path"]).resolve(strict=True)
+        if not path.is_relative_to(root) or not path.is_file():
+            raise DecisionDenied("review_invalid", "verdict must be a repository file")
+        raw = path.read_bytes()
+        if not raw.decode("utf-8").strip() or sha256_bytes(raw) != data.get("sha256"):
+            raise DecisionDenied("review_invalid", "empty or changed verdict")
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise DecisionDenied("review_invalid", str(exc)) from exc
+
+
+def verify_settlement(root: Path | None, action: str, state: str) -> None:
+    """Final store-side check; an event detail or an inline summary cannot close a run."""
+    if root is None:
+        raise DecisionDenied("review_required", "close started training through scripts/kb/settle.py")
+    root = Path(root).resolve()
+    snap = _read_snapshot(root)
+    entity = (snap.get("entities") or {}).get(f"SETTLE:{action}", {})
+    data = entity.get("data", {})
+    if (snap.get("query_status") != "OK" or entity.get("type") != "Settlement"
+            or data.get("action_id") != action or data.get("outcome") != state
+            or (state == "SETTLED" and not data.get("reading_ids"))):
+        raise DecisionDenied("review_required", "no matching published settlement")
+    require_round_review(root, snap, action, data.get("consultation") or {})
+
+
+def _round_plan(proposal: dict, snap: dict) -> dict | None:
+    """Validate before freeze and again before spending the permit."""
+    if proposal["purpose"] != "TRAIN" or proposal["decision"] not in AUTHORIZING_DECISIONS:
+        return None
+
+    def require(ok, message):
+        if not ok:
+            raise DecisionDenied("round_plan_invalid", message)
+
+    def finite(x):
+        return type(x) in (int, float) and math.isfinite(x)
+
+    plan = proposal.get("round_plan")
+    require(isinstance(plan, dict), "TRAIN requires round_plan; see sop-package/competition.md")
+    for field in ("hypothesis", "control", "expected_observation", "disconfirming_condition",
+                  "stop_condition"):
+        require(isinstance(proposal.get(field), str) and proposal[field].strip(), field)
+    change = plan.get("change")
+    require(isinstance(change, dict) and len(change) == 1, "declare exactly one change")
+    name, values = next(iter(change.items()))
+    require(isinstance(name, str) and name.strip() and isinstance(values, list)
+            and len(values) == 2 and values[0] != values[1]
+            and all(finite(x) or isinstance(x, str) and x.strip() for x in values),
+            "change must name a factor and two distinct scalar settings [before, after]")
+    refs = proposal["evidence_refs"]
+    if proposal["decision"] == "PILOT":
+        refs = [proposal["pilot"]["baseline_reference"]]
+    ref = plan.get("baseline_ref")
+    require(isinstance(ref, str) and ref in refs and ref in snap["entities"],
+            "baseline_ref must cite the decision's evidence or the approved pilot baseline")
+    require(finite(plan.get("baseline")) and finite(plan.get("min_gain")) and plan["min_gain"] > 0,
+            "baseline must be finite and min_gain strictly positive")
+    source = snap["entities"][ref]["data"]
+    require(source.get("task_ref", proposal["task_id"]) == proposal["task_id"],
+            "baseline is for another task")
+    if finite(source.get("value")):
+        require(plan["baseline"] == source["value"], "baseline differs from the cited value")
+    metric = plan.get("metric")
+    require(isinstance(metric, str) and metric.strip() and plan.get("direction") in ("lower", "higher"),
+            "name a metric with units and a lower/higher direction")
+    seeds = plan.get("confirm_seeds")
+    require(isinstance(seeds, list) and seeds and all(type(s) is int and s >= 0 for s in seeds)
+            and len(set(seeds)) == len(seeds), "confirm_seeds must be distinct nonnegative integers")
+    task = snap["entities"][proposal["task_id"]]["data"]
+    if metric == "best_k_s":
+        require(plan["direction"] == "lower" and type(plan.get("best_k")) is int
+                and 0 < plan["best_k"] <= len(seeds)
+                and finite(plan.get("dnf_s")) and plan["dnf_s"] > 0,
+                "best_k_s requires lower, best_k within the panel and a positive dnf_s")
+        definition = snap["entities"].get(f'MET:{task["challenge_key"]}:best-half:v1', {}).get("data")
+        require(task.get("task_mode") != "pvp" and (not definition or
+                (definition["unit"] == "s" and definition["direction"] == "lower"
+                 and 2 * plan["best_k"] == len(seeds))), "time gate incompatible with task metric")
+    effective = proposal["invocation"].get("effective", {})
+    require(isinstance(effective, dict), "invalid effective invocation")
+    if "eval_challenge" in effective:
+        require(effective["eval_challenge"] == task["challenge_key"], "wrong evaluation challenge")
+    if "ts_seeds" in effective:
+        for token in str(effective["ts_seeds"]).split(","):
+            match = re.fullmatch(r"([0-9]+)(?:-([0-9]+))?", token.strip())
+            require(match, "unrecognized in-loop seeds; use a comma list or inclusive ranges")
+            lo, hi = int(match[1]), int(match[2] or match[1])
+            require(lo <= hi and not any(lo <= s <= hi for s in seeds),
+                    "invalid selection range or confirmation seed used in-loop")
+    return {**plan, "control": proposal["control"]}
+
+
 def freeze(root: Path, proposal: dict) -> str:
     """freeze a decision and return its DEC id.
 
@@ -1262,6 +1370,7 @@ def freeze(root: Path, proposal: dict) -> str:
             "carries no evidence of who reviewed it; record the review as "
             "evidence and cite it instead")
 
+    _round_plan(proposal, snap)
     artifacts = _artifacts(root, proposal)
     fingerprint = _fingerprint(root=root, snap=snap, proposal=proposal, report=report,
                                assessment=assessment, dispositions=dispositions,
@@ -1279,6 +1388,7 @@ def freeze(root: Path, proposal: dict) -> str:
         "purpose": proposal["purpose"],
         "decision": proposal["decision"],
         "hypothesis": proposal["hypothesis"],
+        "round_plan": proposal.get("round_plan"),
         "expected_observation": proposal["expected_observation"],
         "disconfirming_condition": proposal["disconfirming_condition"],
         "alternatives": proposal["alternatives"],
@@ -1312,7 +1422,8 @@ def freeze(root: Path, proposal: dict) -> str:
         # established (freeze refuses a claimed one).
         "provenance": {
             "asserted_by": "proposer",
-            "asserted_fields": list(ASSERTED_FIELDS),
+            "asserted_fields": [*ASSERTED_FIELDS, "round_plan"] if proposal.get("round_plan")
+                               else list(ASSERTED_FIELDS),
             "computed_fields": list(COMPUTED_FIELDS),
             "independent_review": None,
         },
@@ -1502,6 +1613,8 @@ def verify(root: Path, decision_id: str, invocation: dict) -> dict:
         "invocation": data.get("invocation") or {},
         "statement": data.get("statement"),
         "hypothesis": data.get("hypothesis"),
+        "round_plan": data.get("round_plan"),
+        "pilot": data.get("pilot"),
         "expected_observation": data.get("expected_observation"),
         "disconfirming_condition": data.get("disconfirming_condition"),
         "alternatives": data.get("alternatives"),
@@ -1611,6 +1724,7 @@ def verify(root: Path, decision_id: str, invocation: dict) -> dict:
         "counter": adverse,
         "positive_edges": sorted(edge_targets),
         "budget": data.get("budget"),
+        "round_plan": _round_plan(proposal, snap),
         "artifacts": artifacts,
         "brief_digest": (data.get("brief_snapshot") or {}).get("digest"),
         # the frozen permit binding (single key, consumed verbatim by the store)

@@ -135,6 +135,13 @@ def graph_lock(root):
             handle.close()
 
 
+def verify_settlement(root, action, state):
+    # This decision double models approved closeouts for state-machine tests.
+    # The real denial and recovery paths are exercised in test_real_chains.
+    if not action.startswith("ACT-") or state not in ("VOID", "SETTLED"):
+        raise DecisionDenied("invalid settlement")
+
+
 def verify(root, decision_id, invocation):
     if _LOCK_DEPTH <= 0:
         raise DecisionDenied("verify_called_without_lock")
@@ -266,6 +273,10 @@ rl_dir = sys.argv[6]
 
 sys.path.insert(0, rl_dir)
 import action_store as A
+
+# Use the same decision authority in both competing writers as in reserve().
+sys.path.insert(0, sys.argv[7])
+import decide
 
 A.authorization_dir = lambda: state_dir
 _real_open = A._open_domain
@@ -781,6 +792,16 @@ class ActionStoreTest(unittest.TestCase):
                          plan_budget_minutes=15.0)
         self.assertIn("PLAN:p", str(ctx.exception))
 
+    def test_started_abort_does_not_refund_the_plan(self):
+        self.install_fake_decide()
+        first = self.reserve(decision="DEC:1", task_id="task-A", hypothesis_id="H:1",
+                             plan_id="PLAN:1", budget_minutes=90.0, plan_budget_minutes=100.0)
+        A.record(first, "STARTED", {})
+        A.record(first, "VOID", {"reason": "aborted"})
+        with self.assertRaisesRegex(A.ActionDenied, "minutes used"):
+            self.reserve(decision="DEC:2", task_id="task-B", hypothesis_id="H:2",
+                         plan_id="PLAN:1", budget_minutes=60.0, plan_budget_minutes=100.0)
+
     def test_a_voided_action_returns_its_minutes_to_the_plan(self):
         """VOID means *proven not started* (design §45), so nothing was spent.
 
@@ -791,7 +812,6 @@ class ActionStoreTest(unittest.TestCase):
         self.install_fake_decide()
         first = self.reserve(decision="DEC:1", task_id="task-A", hypothesis_id="H:1",
                              plan_id="PLAN:1", budget_minutes=90.0, plan_budget_minutes=100.0)
-        A.record(first, "STARTED", {})
         A.record(first, "VOID", {"reason": "never started"})
 
         # 90 minutes are back in the plan, so 60 more fit into the 100-minute ceiling
@@ -1141,7 +1161,7 @@ class ActionStoreTest(unittest.TestCase):
         procs = [
             subprocess.Popen(
                 [sys.executable, str(runner), str(self.state_dir), action, target,
-                 str(rendezvous), tag, str(HERE)],
+                 str(rendezvous), tag, str(HERE), str(self.fake_dir)],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             for tag, target in (("0", "SETTLED"), ("1", "VOID"))
         ]
@@ -1372,6 +1392,9 @@ def real_proposal(**over):
         "statement": "run the m1 mechanism on the sprint task",
         "hypothesis": "the m1 mechanism still helps after the noise floor",
         "expected_observation": "the p90 improves by more than the noise floor",
+        "round_plan": {"baseline_ref": OBS, "baseline": 1.23, "metric": "p90_s",
+                       "direction": "lower", "min_gain": 0.01, "confirm_seeds": [5, 6],
+                       "change": {"m1": ["off", "on"]}},
         "disconfirming_condition": "the p90 does not move beyond the noise floor",
         "alternatives": ["hold the current recipe and spend no budget"],
         "stop_condition": "stop after 30 minutes or at the first clean evaluation",

@@ -35,14 +35,15 @@ import action_store as A  # noqa: E402
 import approval  # noqa: E402
 import decide  # noqa: E402
 import submit as S  # noqa: E402
+import settle  # noqa: E402
 import train_gate  # noqa: E402
 import test_submit as TS  # noqa: E402  (the panel/submission fixture builder)
 
-TASK = "TASK:duckbench:sprint:v1"
-OBS = "OBS:sprint:clean"
-EXC = "EXC:sprint:eval-noise"
+TASK = "TASK:duckbench:wheel:v2"
+OBS = "OBS:wheel:clean"
+EXC = "EXC:wheel:eval-noise"
 CLEAN_DOC = b"# clean measurement\n\nthe observation this record points at\n"
-PLAN = "PLAN:sprint:1"
+PLAN = "PLAN:wheel:1"
 HYP = "H:wheel:g3-01"
 CEILING = 100.0
 
@@ -134,16 +135,16 @@ class RealFixture(unittest.TestCase):
         ref = [{"kind": "REPOSITORY_FILE", "path": "kb/docs/clean.md",
                 "sha256": clean_sha, "verification": "VERIFIED"}]
         _write_jsonl(self.root / "kb" / "data" / "domain.jsonl", [
-            _ent(TASK, "Task", "sprint v1", "2026-12-01T00:00:00Z",
-                 {"challenge_key": "sprint", "task_version": "v1",
-                  "objective": "measure the sprint mechanism", "task_mode": "TRAIN"}),
-            _ent("SCP:sprint:v1", "Scope", "sprint scope", "2026-12-01T00:00:00Z",
-                 {"task_ref": TASK, "conditions": {"world": "sprint"}}),
+            _ent(TASK, "Task", "wheel v2", "2026-12-01T00:00:00Z",
+                 {"challenge_key": "wheel", "task_version": "v2",
+                  "objective": "measure the wheel mechanism", "task_mode": "solo"}),
+            _ent("SCP:wheel:v2", "Scope", "wheel scope", "2026-12-01T00:00:00Z",
+                 {"task_ref": TASK, "conditions": {"world": "wheel"}}),
         ])
         _write_jsonl(self.root / "kb" / "data" / "knowledge.jsonl", [
             _ent(OBS, "Observation", "clean measurement", "2026-12-01T00:00:00Z",
-                 {"task_ref": TASK, "observed_at": "2026-12-01T00:00:00Z", "value": 1.23,
-                  "statement": "the p90 of the reference run"}, ref),
+                 {"task_ref": TASK, "observed_at": "2026-12-01T00:00:00Z", "value": 5.15,
+                  "statement": "the best-half time of the reference run"}, ref),
             _ent(EXC, "Exclusion", "eval noise", "2026-12-01T00:00:00Z",
                  {"task_ref": TASK, "route": "m1", "reason_ref": OBS,
                   "reopen_condition": "a noise floor below 0.01 s is measured",
@@ -159,17 +160,21 @@ class RealFixture(unittest.TestCase):
             "decision": "RUN",
             "evidence_refs": [OBS],
             "invocation": invocation,
-            "statement": "run the m1 mechanism on the sprint task",
+            "statement": "test the m1 mechanism on wheel",
             "hypothesis": "the m1 mechanism still helps after the noise floor",
-            "expected_observation": "the p90 improves by more than the noise floor",
-            "disconfirming_condition": "the p90 does not move beyond the noise floor",
+            "expected_observation": "the best-half time decreases by at least 0.01 s",
+            "disconfirming_condition": "the best-half time fails to decrease by 0.01 s",
+            "round_plan": {"baseline_ref": OBS, "baseline": 5.15, "metric": "best_k_s",
+                           "direction": "lower", "min_gain": 0.01,
+                           "confirm_seeds": list(range(256, 320)), "best_k": 32, "dnf_s": 15,
+                           "change": {"m1": ["off", "on"]}},
             "alternatives": ["hold the current recipe and spend no budget"],
             "stop_condition": "stop after 30 minutes or at the first clean evaluation",
             "budget": {"minutes": 20, "plan_budget_minutes": CEILING},
             "risk_checks": ["the noise floor is re-measured before the comparison"],
             "owner": "agent-1",
-            "control": "c1",
-            "scope": "SCP:sprint:v1",
+            "control": self.fixture["reference_pin"] if hasattr(self, "fixture") else "c1",
+            "scope": "SCP:wheel:v2",
             "evidence_dispositions": [
                 {"id": OBS, "impact": "sets the mechanism choice", "disposition": "ACCEPTED"},
                 {"id": EXC, "impact": "the noise floor is re-measured first",
@@ -178,6 +183,44 @@ class RealFixture(unittest.TestCase):
         }
         base.update(over)
         return base
+
+    def close_round(self, action, aborted=False):
+        original = settle._ACTION_STORE
+        settle._ACTION_STORE = A
+        self.addCleanup(setattr, settle, "_ACTION_STORE", original)
+        verdict = self.root / "kb/docs" / f"{action}.txt"
+        verdict.write_text(f"{action}: review against the original target", encoding="utf-8")
+        ref = f"ART:verdict:{action}"
+        art = _ent(ref, "EvidenceArtifact", "GPT review", "2026-12-02T00:00:00Z",
+                   {"action_id": action, "path": str(verdict.relative_to(self.root)),
+                    "sha256": decide.sha256_bytes(verdict.read_bytes()), "verification": "VERIFIED"})
+        art["origin"] = "EXTERNAL"
+        protocol = _ent("EPR:paired", "EvaluationProtocol", "panel", "2026-12-01T00:00:00Z",
+                        {"evaluator_version": "cli", "seed_role": "held-out",
+                         "metric_set": ["best_k_s"], "selection_policy": "frozen"})
+        folder = self.root / "kb/ontology"
+        folder.mkdir(exist_ok=True)
+        shutil.copy(REPO / "kb/ontology/ontology.json", folder)
+        decide.publish(self.root, decide.snapshot(self.root)["snapshot_id"], [art, protocol], [])
+        consultation = {"summary": "reviewed the independent comparison",
+                        "disposition": "INCONCLUSIVE" if aborted else "CONFIRM", "verdict_ref": ref}
+        if aborted:
+            evidence = {"outcome": "VOID", "write_off": {"reason": "interrupted",
+                                                         "evidence_ref": "kb/docs/clean.md"}}
+        else:
+            evidence = {"outcome": "SETTLED", "readings": [
+                {"id": "RES:round:" + action, "kind": "RES", "statement": "paired improvement",
+                 "value": 0.2, "unit": "s", "n_total": 64, "n_valid": 64,
+                 "verification_status": "VERIFIED", "evaluated_on": "EPR:paired"}]}
+        with self.assertRaisesRegex(settle.SettleDenied, "review"):
+            settle.settle(self.root, action, evidence)
+        evidence["consultation"] = consultation
+        raw = verdict.read_bytes()
+        verdict.write_text("substituted")
+        with self.assertRaisesRegex(settle.SettleDenied, "review"):
+            settle.settle(self.root, action, evidence)
+        verdict.write_bytes(raw)
+        return settle.settle(self.root, action, evidence)
 
 
 class TrainGateChainTest(RealFixture):
@@ -196,7 +239,7 @@ class TrainGateChainTest(RealFixture):
         program.write_text('{"nodes": {}}', encoding="utf-8")
         config = self.tmp / "config.py"
         config.write_text(
-            'CHALLENGE = "gate-test"\nPROGRAM = %r\nTRAINED_NODE = "walk"\n' % str(program),
+            'CHALLENGE = "wheel"\nPROGRAM = %r\nTRAINED_NODE = "walk"\n' % str(program),
             encoding="utf-8")
         return ["--config", str(config), "--label", "real-chain-1", "--seed", "7",
                 "--learner", "cpu", "--minutes", "20", "--plan-id", PLAN,
@@ -223,7 +266,7 @@ class TrainGateChainTest(RealFixture):
         states = [e["state"] for e in A.events(self.root)
                   if e["action_id"] == action and e["state"]]
         self.assertEqual(states, ["RESERVED", "STARTED", "PENDING_SETTLEMENT"])
-        train_gate.record_state(action, "SETTLED", {})
+        self.close_round(action)
         final = [e for e in A.events(self.root) if e["action_id"] == action][-1]
         self.assertEqual(final["state"], "SETTLED")
 
@@ -246,9 +289,20 @@ class TrainGateChainTest(RealFixture):
             train_gate.preflight(second + ["--decision-id", second_id])
 
         train_gate.record_state(action, "PENDING_SETTLEMENT", {})
-        train_gate.record_state(action, "SETTLED", {})
+        with self.assertRaisesRegex(A.ActionDenied, "review"):
+            A.record(action, "SETTLED", {"stage": "settle"}, root=self.root)
+        self.close_round(action)
         again = train_gate.preflight(second + ["--decision-id", second_id])
         self.assertTrue(again.startswith("ACT-"))
+
+    def test_started_abort_cannot_skip_review_by_writing_void(self):
+        argv = self.argv()
+        decision_id, invocation = self._freeze(argv)
+        action = A.reserve(self.root, decision_id, invocation)
+        A.record(action, "STARTED", {})
+        with self.assertRaisesRegex(A.ActionDenied, "review"):
+            A.record(action, "VOID", {"reason": "interrupted"})
+        self.assertEqual(self.close_round(action, aborted=True)["outcome"], "VOID")
 
     def test_4_the_frozen_plan_budget_is_owner_state(self):
         """§7.7 backstop: a declared plan budget at odds with the registry is refused
@@ -283,7 +337,7 @@ class SubmitChainTest(RealFixture):
         action = A.reserve(self.root, basis_id, invocation)
         A.record(action, "STARTED", {})
         A.record(action, "PENDING_SETTLEMENT", {})
-        A.record(action, "SETTLED", {})
+        self.close_round(action)
         return {"decision_id": basis_id, "action": action}
 
     def _freeze_submit(self, basis: dict, minutes: float = 20.0) -> tuple[str, dict]:

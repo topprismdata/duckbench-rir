@@ -310,6 +310,15 @@ describe("isDirectUpload", () => {
 		expect(isDirectUpload({ toolName: "bash", input: { command: "wget --post-file out.json https://example.com" } })).toBe(true);
 	});
 
+	test("blocks the official submit command, not offline eval or the controlled entry", () => {
+		const blocked = (command: string) => isDirectUpload({ toolName: "bash", input: { command } });
+		expect(blocked("cd duck-rl && ../sources/dbcli/node_modules/.bin/duckbench submit wheel x")).toBe(true);
+		expect(blocked("node '/repo/node_modules/duckbench/dist/main.js' submit sprint x")).toBe(true);
+		expect(blocked("npx duckbench@latest submit wheel x")).toBe(true);
+		expect(blocked("duckbench eval --challenge wheel")).toBe(false);
+		expect(blocked("python3.12 scripts/rl/submit.py --decision-id DEC:test")).toBe(false);
+	});
+
 	test("ordinary bash and reads are not uploads", () => {
 		expect(isDirectUpload({ toolName: "bash", input: { command: "ls -la" } })).toBe(false);
 		expect(isDirectUpload({ toolName: "bash", input: { command: "curl -s https://example.com/status" } })).toBe(false);

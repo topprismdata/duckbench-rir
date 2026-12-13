@@ -2,6 +2,12 @@
 
 > How to train, submit, audit and reuse this repo. Start here if you reuse DuckBench — read [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md) for *where the machine spec lives*, then this file for *how to move*.
 
+**DuckBench competition work starts with [the competition SOP](sop-package/competition.md).**
+Name the versioned task, measured gap, one change, control, minimum gain and stop condition before
+spending compute. Report the decision/action IDs, evaluation and review evidence, or the exact
+blocker. Never switch worktrees, reuse a confirmation panel for selection, or call the official
+submission CLI to get around a refusal. No standing permission to train, consult externally or upload.
+
 **DuckBench** = an RL kit to train a tiny duck robot's "moves" (PPO in a MuJoCo sim) for DuckBench *Challenges*, scored by the `duckbench` CLI's TS sim. Two halves: `duck-rl/` (train moves) + `duckbench-research-handoff/` (research methodology / papers / knowledge base).
 
 ---

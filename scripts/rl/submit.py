@@ -199,6 +199,9 @@ def _action_index(events) -> dict:
             record["at"] = event["at"]
         detail = event.get("detail") or {}
         if isinstance(detail, dict):
+            if event.get("kind") == "RESERVED":
+                record["round_plan"] = detail.get("round_plan")
+                record["task_id"] = detail.get("task_id")
             if detail.get("decision"):
                 record["decision"] = detail["decision"]
             if detail.get("usage"):
@@ -562,10 +565,33 @@ def _check_basis_settled(ctx) -> list:
         problems.append(f"the cited action has the use {record.get('usage')!r}")
     if record.get("state") != "SETTLED":
         problems.append(f"the cited action is {record.get('state')!r}, not SETTLED")
-    if basis.get("decision_id") and record.get("decision_id") != basis["decision_id"]:
+    if not basis.get("decision_id") or record.get("decision_id") != basis["decision_id"]:
         problems.append(f"the cited action belongs to {record.get('decision_id')!r}")
     if problems:
         return [_refusal("basis_not_settled", "; ".join(problems))]
+    # Only the reservation predates training. Never read the target from the
+    # later submission decision or from a self-reported settlement.
+    invocation = ctx["invocation"]
+    plan = record.get("round_plan")
+    protocol = invocation["evaluation"]["protocol"]
+    report = ctx.get("evaluation")
+    if not report or report.get("verdict") != "PASS":
+        return [_refusal("round_plan_mismatch", "no passing independent evaluation")]
+    challenge, version = invocation["challenge"], invocation["challenge_version"]
+    task = f"TASK:duckbench:{challenge}:v{version}"
+    if (record.get("task_id") != task or ctx["auth"]["authorization"]["task_id"] != task
+            or protocol["challenge"] != {"id": challenge, "version": version}
+            or not isinstance(plan, dict) or plan.get("metric") != "best_k_s"
+            or plan.get("direction") != "lower"):
+        return [_refusal("round_plan_mismatch", "missing preregistration, wrong task or unsupported metric")]
+    if (set(plan["confirm_seeds"]) != set(protocol["pool"]["seeds"])
+            or plan["best_k"] != protocol["best_k"] or plan["dnf_s"] != protocol["dnf_s"]
+            or plan["control"] != protocol["roles"]["reference"]["expected_pin"]
+            or protocol["roles"]["candidate"]["expected_pin"] not in
+               {move["pin"] for move in invocation["moves"]}):
+        return [_refusal("round_plan_mismatch", "panel, scoring rule or executed policy differs")]
+    if not -report["best_k_delta"] >= plan["min_gain"] > 0:
+        return [_refusal("round_plan_mismatch", "paired panel misses the preregistered best-k gain")]
     return []
 
 

@@ -992,6 +992,9 @@ function pathLikeTokens(tokens: string[]): string[] {
 function segmentHasUpload(segment: string): boolean {
 	const tokens = tokenize(segment);
 	if (tokens.length === 0) return false;
+	// The kit also invokes node with the absolute path to the official CLI.
+	if (tokens.some((token, i) => /(?:^|\/)duckbench(?:@[^/]+|\/dist\/main\.js)?$/.test(token)
+		&& tokens[i + 1] === "submit")) return true;
 	const toolIndex = tokens.findIndex((token) => TRANSFER_TOOLS.has(token.toLowerCase()));
 	if (toolIndex < 0) return false;
 	const tool = tokens[toolIndex]!.toLowerCase();
@@ -1450,7 +1453,7 @@ export function createAdapter(deps: AdapterDeps): GraphDecisionsAdapter {
 			if (isDirectUpload({ toolName, input })) {
 				return {
 					block: true,
-					reason: "graph-decisions: direct upload to an external service is blocked; submit results through the graph-decisions pipeline, not a direct upload.",
+					reason: "graph-decisions: direct upload blocked. Follow sop-package/competition.md; preflight with scripts/rl/submit.py --decision-id DEC:…",
 				};
 			}
 			return undefined;

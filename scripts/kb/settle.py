@@ -418,6 +418,16 @@ def settle(root: Path, action: str, evidence: dict, *, events_reader=None,
     outcome, readings, write_off = _classify(evidence, root)
     consultation = _check_consultation(evidence, root)
     debt = _review_debt(evidence, action_events)
+    training = any(e.get("kind") == "RESERVED" and e["detail"].get("usage") == "TRAIN"
+                   for e in action_events)
+    started = any(e.get("state") == "STARTED" for e in action_events)
+    if training and (started or readings):
+        if outcome == "FAILED":
+            raise SettleDenied("review_required", "started training cannot be a preparation failure")
+        try:
+            decide.require_round_review(root, snap, action, consultation)
+        except decide.DecisionDenied as exc:
+            raise SettleDenied(exc.reason, exc.detail) from exc
     digest = _digest(evidence)
     at = _now()
 
@@ -542,7 +552,7 @@ def coverage(root: Path, *, events_reader=None) -> dict:
 
     rejected = [e for e in events if e.get("kind") == "REJECTED"]
     started = {aid for aid, evs in by_action.items()
-               if any(e.get("kind") == "STARTED" for e in evs)}
+               if any(e.get("state") == "STARTED" for e in evs)}
 
     settlements = {}
     for entity in (snap.get("entities") or {}).values():

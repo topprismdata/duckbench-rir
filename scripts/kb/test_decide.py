@@ -163,6 +163,9 @@ def proposal(**over):
         "statement": "run the m1 mechanism on the sprint task",
         "hypothesis": "the m1 mechanism still helps after the noise floor",
         "expected_observation": "the p90 improves by more than the noise floor",
+        "round_plan": {"baseline_ref": OBS, "baseline": 1.23, "metric": "p90_s",
+                       "direction": "lower", "min_gain": 0.01, "confirm_seeds": [5, 6],
+                       "change": {"m1": ["off", "on"]}},
         "disconfirming_condition": "the p90 does not move beyond the noise floor",
         "alternatives": ["hold the current recipe and spend no budget"],
         "stop_condition": "stop after 30 minutes or at the first clean evaluation",
@@ -238,6 +241,42 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(auth["decision_id"], dec_id)
         self.assertEqual(auth["evidence"], [OBS])
         self.assertEqual(sorted(auth["counter"]), [EXC])
+
+    def test_round_plan_must_make_a_falsifiable_paired_comparison(self):
+        plan = proposal()["round_plan"]
+        for fault in (None, {}, {"baseline_ref": EXC}, {"baseline": 99}, {"min_gain": 0},
+                      {"min_gain": True}, {"baseline": float("nan")}, {"metric": " "},
+                      {"direction": "either"}, {"confirm_seeds": []},
+                      {"confirm_seeds": [5, 5]}, {"confirm_seeds": [False]},
+                      {"change": {"a": [1, 2], "b": [2, 3]}}, {"change": {"a": [1, 1]}}):
+            with self.subTest(fault=fault):
+                self.assertDenied("round_plan_invalid", self.freeze_ok,
+                                  round_plan=(dict(plan, **fault) if fault else fault))
+        self.assertFalse(any(e["type"] == "Decision" for e in self.fx.read("knowledge")))
+
+    def test_training_seed_selection_must_not_touch_confirmation(self):
+        for seeds in ("3-5", "1,6", "unknown", "6-3"):
+            with self.subTest(seeds=seeds):
+                inv = dict(proposal()["invocation"], effective={"ts_seeds": seeds})
+                self.assertDenied("round_plan_invalid", self.freeze_ok, invocation=inv)
+
+    def test_training_cannot_use_another_tasks_evidence(self):
+        inv = dict(proposal()["invocation"], effective={"eval_challenge": "wheel"})
+        self.assertDenied("round_plan_invalid", self.freeze_ok, invocation=inv)
+
+    def test_higher_is_better_screening_metric(self):
+        plan = dict(proposal()["round_plan"], metric="speed_m_s", direction="higher")
+        dec_id = self.freeze_ok(round_plan=plan)
+        result = decide.verify(self.root, dec_id, proposal()["invocation"])
+        self.assertEqual(result["round_plan"], dict(plan, control="c1"))
+
+    def test_round_plan_cannot_be_relaxed_after_freeze(self):
+        dec_id = self.freeze_ok()
+        rows = self.fx.read("knowledge")
+        next(e for e in rows if e["id"] == dec_id)["data"]["round_plan"]["min_gain"] = 0.001
+        self.fx._write("knowledge", rows)
+        self.assertDenied("fingerprint_mismatch", decide.verify, self.root, dec_id,
+                          proposal()["invocation"])
 
     # -- test_recheck -----------------------------------------------------
     def test_recheck(self):

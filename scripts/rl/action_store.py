@@ -605,7 +605,8 @@ def _check_occupancy(conn: sqlite3.Connection, project_id: str, plan: dict) -> N
         used = conn.execute(
             "SELECT COALESCE(SUM(budget_minutes), 0) FROM actions "
             "WHERE project_id = ? AND plan_id = ? AND usage = 'TRAIN' "
-            "AND state <> 'VOID'",
+            "AND (state <> 'VOID' OR EXISTS (SELECT 1 FROM events "
+            "WHERE events.action_id = actions.action_id AND events.state = 'STARTED'))",
             (project_id, plan["plan_id"]),
         ).fetchone()[0]
         if used + plan["budget_minutes"] > ceiling + 1e-9:
@@ -681,6 +682,7 @@ def reserve(root: Path, decision_id: str, invocation: dict, *, handoff_secret=No
                 _record_event(conn, identity["project"], action_id=action_id,
                               decision_id=decision_id, kind="RESERVED", state="RESERVED",
                               detail={"task_id": plan["task_id"],
+                                      "round_plan": auth.get("round_plan"),
                                       "hypothesis_id": plan["hypothesis_id"],
                                       "plan_id": plan["plan_id"],
                                       "decision": plan["decision"],
@@ -895,6 +897,12 @@ def record(action: str, state: str, details: dict, *, root: Path | None = None) 
                 raise ActionDenied(f"illegal transition {current} -> {state} for action {action}")
             if current == "RESERVED" and state == "STARTED":
                 _check_start_authority(row, action)
+            if row["usage"] == "TRAIN" and current != "RESERVED" and state in _TERMINAL:
+                decide = _load_decide()
+                try:
+                    decide.verify_settlement(root, action, state)
+                except decide.DecisionDenied as exc:
+                    raise ActionDenied(str(exc)) from exc
 
             now = _now()
             cursor = conn.execute(

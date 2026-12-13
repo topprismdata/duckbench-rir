@@ -4,6 +4,8 @@
 > 先检查它的 `applicability`（适用范围）、`evidence_status`（证据状态）与 `validation_scope`（验证到哪一步），再决定要不要放进你的行为约束。
 > 本仓库同时包含**观察**、**解释**、**假设**和**规范**四种内容，它们对读者的约束力完全不同。
 
+**DuckBench 全赛事强制入口：[比赛 SOP](sop-package/competition.md)。** 每次接赛、续训、换机、恢复会话都先查对应任务上轮是否结清。禁止绕过受控入口。无法复核则报告阻塞项，不得用改任务名、改阈值或换目录继续。
+
 ---
 
 ## 0. 这是什么
@@ -46,7 +48,7 @@
 | **R1–R4 速率契约** | 用被污染的速率给长跑定时 | 本机 CPU learner；换机器必须重新标定 | 8 个变异体中 4 条覆盖 |
 | **R5 墙钟下限** | 欠训（墙钟装不下目标步数） | 有明确目标步数的段 | 变异体覆盖；**1.10 系数是经验参数** |
 | **R8 段类型隔离** | 基线段挤占假设段 | 多段计划 | 变异体覆盖（饿死假设） |
-| **R8-P 先导例外** | —— | 受控先导：单假设一次、≤15 min、计入预算、结果只标 `SCREENING_ONLY`、发起者不得自批 | 条款已写，校验器测试待补 |
+| **R8-P 先导例外** | 无审批小试冒充正式验证 | 单假设一次、≤15 min、计入预算、独立审批、不得提交 | `scripts/kb/test_decide.py` |
 | **R9-A 来源完整性** | 无原文的外部建议进库 | 外部建议派生的一切 Claim | 变异体覆盖（删原文引用即报错） |
 | **R9-B/C 适用与实测** | 把建议当结论 | 外部建议升级为工程结论前 | **尚未实现**（字段级计划） |
 | **R10 主张分离** | 用榜位证明方法论 | 一切方法论有效性主张 | 规则已实现 |
@@ -101,21 +103,7 @@
 
 ### 4.2 决策闸门
 
-然后填一份决策闸门（DecisionGate）：
-
-```yaml
-decision_id: D-xxx
-created_at: ...
-hypothesis: {statement, scope, assumptions}
-expected_observation: ...
-falsification_condition: ...        # 什么结果会让我承认判断错了
-alternatives: [{action, reason_rejected}]
-planned_budget: {wall_clock_minutes, training_minutes}
-stop_condition: ...                 # 不好就停在哪里
-risk_checks: [...]                  # 含尾部风险的启动前检查
-decision: {action: RUN|PILOT|DEFER|REJECT, reason}
-evidence_refs: []
-```
+按[比赛 SOP §2](sop-package/competition.md#2-冻结本轮)准备 JSON；`scripts/kb/decide.py freeze` 生成决策 ID，不手填 ID 或自行声明通过。`TRAIN` 必带 `round_plan`，`SUBMIT` 单独冻结，不得用提交时的协议替换训练前的计划。
 
 **记录时机**：决策必须**在实验启动前**落盘。事后补录的决策只能标 `RECONSTRUCTED`（并标 `hindsight_contamination: POSSIBLE`），不能用来证明"因为有 SOP 所以行为改变了"。
 

@@ -438,7 +438,10 @@ def _build_fixture(tmp: Path, *, panels=None, visibility="private", publish_weig
             "decision_id": "DEC:wheel:r37:train",
             "kind": "RESERVED",
             "state": "RESERVED",
-            "detail": {"decision": "RUN", "usage": "TRAIN", "task_id": "TASK:duckbench:wheel:v2"},
+            "detail": {"decision": "RUN", "usage": "TRAIN", "task_id": "TASK:duckbench:wheel:v2",
+                       "round_plan": {"metric": "best_k_s", "direction": "lower",
+                                      "best_k": 32, "dnf_s": 15, "min_gain": 0.01,
+                                      "control": reference_pin, "confirm_seeds": list(range(256, 320))}},
         }, {
             "seq": 2,
             "at": "2026-12-12T21:00:00+08:00",
@@ -747,6 +750,22 @@ class ProvenanceTest(unittest.TestCase):
                                      dict(reference, role="challenger")])
         self.assertEqual(report["status"], "REFUSED")
         self.assertIn("role_unknown", self._codes(report))
+
+    def test_passing_panels_cannot_replace_preregistered_comparison(self):
+        for change in (None, {"min_gain": 0.3}, {"confirm_seeds": [1, 2]}, {"best_k": 16},
+                       {"dnf_s": 10}, {"control": "other"}, {"metric": "rpm"}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as tmp:
+                fixture = _build_fixture(Path(tmp), panels_for="passing")
+                reservation = fixture["store"]._events[0]["detail"]
+                if change is None:
+                    reservation.pop("round_plan")
+                else:
+                    reservation["round_plan"].update(change)
+                recorder = CliRecorder()
+                report = self._run(fixture, recorder, execute=True)
+                self.assertEqual(report["evaluation"]["verdict"], "PASS")
+                self.assertIn("round_plan_mismatch", self._codes(report))
+                self.assertEqual(recorder.calls, [])
 
     def test_pilot_cannot_submit(self):
         """R8-P: a screening pilot may never submit."""
