@@ -117,7 +117,56 @@ def _r9a_rules(root: Path) -> list[Path]:
 
 
 # ------------------------------------------------------------------- classification
-def _classify(evidence: dict) -> tuple[str, list[dict], dict]:
+def _reading_contract(root: Path, kind: str) -> tuple[list[str], str]:
+    """The ontology's required fields and id prefix for a reading kind.
+
+    A settlement publishes entities that the graph gate then checks against this same
+    table.  Publishing a reading that cannot satisfy it would turn the gate red *after*
+    the outcome was already recorded, so the contract is enforced here instead.
+    """
+    onto = json.loads((root / "kb/ontology/ontology.json").read_text(encoding="utf-8"))
+    spec = onto["types"][READING_TYPES[kind]]
+    return list(spec["required"]), spec["prefix"]
+
+
+def _check_reading_contract(reading: dict, root: Path) -> None:
+    """Refuse a reading that cannot close its own ontology contract."""
+    kind = reading["kind"]
+    required, prefix = _reading_contract(root, kind)
+    if not str(reading["id"]).startswith(prefix + ":"):
+        raise SettleDenied(
+            "reading_id_prefix",
+            f"{reading['id']!r}: a {READING_TYPES[kind]} reading must start with "
+            f"{prefix + ':'!r}; the graph gate rejects a reading it cannot index")
+    missing = [f for f in required if reading.get(f) in (None, "")]
+    if missing:
+        raise SettleDenied(
+            "reading_incomplete",
+            f"{reading['id']}: {READING_TYPES[kind]} requires {', '.join(missing)}; a "
+            "reading that cannot satisfy the ontology type table is refused here, "
+            "because publishing it would turn the graph gate red after the outcome "
+            "was already recorded")
+    if kind == "RES":
+        # validate requires every MetricResult to carry an EVALUATED_ON edge.
+        target = reading.get("evaluated_on")
+        if not isinstance(target, str) or not target.strip():
+            raise SettleDenied(
+                "reading_incomplete",
+                f"{reading['id']}: a MetricResult reading needs 'evaluated_on' so the "
+                "settlement can emit its EVALUATED_ON edge; without it the graph gate "
+                "rejects the reading")
+    elif kind == "CLM":
+        # validate: a Claim needs an incoming SUPPORTS edge or source_refs.  The
+        # settlement produced the claim; the reading must cite the evidence itself.
+        refs = reading.get("source_refs")
+        if not isinstance(refs, list) or not refs:
+            raise SettleDenied(
+                "reading_incomplete",
+                f"{reading['id']}: a Claim reading must cite source_refs; a settlement "
+                "produces a claim but does not supply the evidence that supports it")
+
+
+def _classify(evidence: dict, root: Path) -> tuple[str, list[dict], dict]:
     """Validate the evidence and return ``(outcome, readings, write_off)``."""
     if not isinstance(evidence, dict):
         raise SettleDenied("evidence_not_an_object", type(evidence).__name__)
@@ -143,6 +192,7 @@ def _classify(evidence: dict) -> tuple[str, list[dict], dict]:
             raise SettleDenied("reading_kind_unknown",
                                f"{reading['id']}: {reading['kind']!r} is not one of "
                                f"{sorted(READING_TYPES)}")
+        _check_reading_contract(reading, root)
 
     write_off = evidence.get("write_off") or {}
     if not isinstance(write_off, dict):
@@ -226,16 +276,12 @@ def _review_debt(evidence: dict, action_events: list[dict]) -> dict:
 # ------------------------------------------------------------------------ records
 def _reading_record(reading: dict, action: str, at: str) -> dict:
     kind = reading["kind"]
-    data = {
-        "settled_action": action,
-        "kind": kind,
-        "statement": reading["statement"],
-        "recorded_at": at,
-    }
-    for key in ("value", "unit", "seed", "negative", "supersedes", "source_refs",
-                "metric", "challenge", "observed_at"):
-        if key in reading:
-            data[key] = reading[key]
+    # Pass the reading's own fields through.  The ontology type table requires fields
+    # this module does not know about (n_total, verification_status, run_key, ...), and
+    # a whitelist silently drops them, publishing an entity the graph gate then rejects.
+    data = {k: v for k, v in reading.items() if k != "id"}
+    data["settled_action"] = action
+    data["recorded_at"] = at
     return {
         "id": str(reading["id"]),
         "type": READING_TYPES[kind],
@@ -292,6 +338,11 @@ def _edges(action: str, decision_id: str | None, readings: list[dict]) -> list[d
         if reading.get("supersedes"):
             out.append({"from": reading["id"], "relation": "SUPERSEDES",
                         "to": reading["supersedes"]})
+        evaluated_on = reading.get("evaluated_on")
+        if reading["kind"] == "RES" and isinstance(evaluated_on, str) and evaluated_on.strip():
+            # validate requires every MetricResult to carry an EVALUATED_ON edge.
+            out.append({"from": reading["id"], "relation": "EVALUATED_ON",
+                        "to": evaluated_on})
     return out
 
 
@@ -351,7 +402,7 @@ def settle(root: Path, action: str, evidence: dict, *, events_reader=None,
         raise SettleDenied("action_not_found",
                            f"{action!r} has no audit trail; an unknown action cannot settle")
 
-    outcome, readings, write_off = _classify(evidence)
+    outcome, readings, write_off = _classify(evidence, root)
     consultation = _check_consultation(evidence, root)
     debt = _review_debt(evidence, action_events)
     digest = _digest(evidence)

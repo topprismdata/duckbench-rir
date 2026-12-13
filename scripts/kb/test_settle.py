@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -44,7 +45,9 @@ def _events(*extra, state_events=True):
 
 def _reading(rid="RES:t8:1", kind="RES", **over):
     base = {"id": rid, "kind": kind, "statement": "the p90 improved by 0.31 s",
-            "value": 0.31, "unit": "s", "source_refs": [
+            "value": 0.31, "unit": "s", "n_total": 32, "n_valid": 32,
+            "verification_status": "VERIFIED", "evaluated_on": "EPR:t8:gate",
+            "source_refs": [
                 {"kind": "REPOSITORY_FILE", "path": "r37/res.json",
                  "sha256": "0" * 64, "verification": "VERIFIED"}]}
     base.update(over)
@@ -63,21 +66,43 @@ class SettleTest(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="settle-test-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.root = self.tmp / "repo"
-        for sub in ("kb/data", "kb/decision-policy", "kb/r7", "sop-package/rules"):
+        for sub in ("kb/data", "kb/decision-policy", "kb/r7", "kb/ontology",
+                    "sop-package/rules"):
             (self.root / sub).mkdir(parents=True)
+        # the fixture carries the REAL ontology: a settlement that cannot satisfy the
+        # graph gate's own type table is a defect, so the test must check against it.
+        shutil.copy(REPO / "kb" / "ontology" / "ontology.json",
+                    self.root / "kb" / "ontology" / "ontology.json")
         task = {"id": "TASK:duckbench:sprint:v6", "type": "Task", "schema_version": "0.2.0",
                 "label": "sprint v6", "recorded_at": "2026-12-01T00:00:00Z",
                 "created_by": "fixture", "origin": "NATIVE", "source_refs": [],
-                "data": {"challenge_key": "sprint", "task_version": "v6"}}
+                "data": {"challenge_key": "sprint", "task_version": "v6",
+                         "objective": "beat the 2.25 s gate", "task_mode": "train"}}
         decision = {"id": DECISION, "type": "Decision", "schema_version": "0.2.0",
                     "label": "a frozen decision", "recorded_at": "2026-12-02T00:00:00Z",
                     "created_by": "fixture", "origin": "NATIVE", "source_refs": [],
                     "data": {"task_id": "TASK:duckbench:sprint:v6",
-                             "decision": "RUN", "purpose": "TRAIN"}}
+                             "decision": "RUN", "purpose": "TRAIN",
+                             "statement": "run sprint v6 training",
+                             "decided_at": "2026-12-02T00:00:00Z",
+                             "authority": "owner",
+                             "scheme": decide.SCHEME}}
+        protocol = {"id": "EPR:t8:gate", "type": "EvaluationProtocol",
+                    "schema_version": "0.2.0", "label": "the official TS gate protocol",
+                    "recorded_at": "2026-12-01T00:00:00Z", "created_by": "fixture",
+                    "origin": "NATIVE", "source_refs": [],
+                    "data": {"evaluator_version": "duckbench-cli/1.0",
+                             "seed_role": "held-out", "metric_set": ["p90"],
+                             "selection_policy": "best-of-window"}}
         self._write("domain", [task, decision])
-        for name in ("knowledge", "experiments", "evaluations", "assets", "learning"):
+        self._write("evaluations", [protocol])
+        for name in ("knowledge", "experiments", "assets", "learning"):
             self._write(name, [])
         self._write("relations", [])
+        # validate refuses a graph whose decision registry is empty, even when every
+        # entity is clean; the fixture needs one frozen entry to be a valid graph.
+        (self.root / "kb" / "decision-policy" / "legacy.json").write_text(
+            json.dumps({"entries": {"DEC:legacy:fixture": "0" * 64}}), encoding="utf-8")
         (self.root / "sop-package" / "manifest.yaml").write_text(
             "methodology:\n  id: constrained-agent-engineering\n", encoding="utf-8")
         self.recorded = []
@@ -237,6 +262,71 @@ class SettleTest(unittest.TestCase):
             self.settle(_evidence(readings=[_reading(kind="WAT")]))
         self.assertEqual(caught.exception.reason, "reading_kind_unknown")
 
+    # ---------------------------------------------------------- ontology contract
+    def test_reading_cannot_satisfy_ontology_is_refused(self):
+        """A reading that cannot close its own ontology contract is refused BEFORE
+        anything is published: publishing it would turn the graph gate red after the
+        outcome was already recorded."""
+        broken = _reading()
+        del broken["n_valid"]
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[broken]))
+        self.assertEqual(caught.exception.reason, "reading_incomplete")
+        self.assertEqual(self.reading_ids(), [], "a refused settlement published a reading")
+
+        no_target = _reading()
+        del no_target["evaluated_on"]
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[no_target]))
+        self.assertEqual(caught.exception.reason, "reading_incomplete")
+
+        claim = _reading(rid="CLM:t8:noref", kind="CLM", scope="sprint v6",
+                         evidence_level="SINGLE_RUN", limitations="none")
+        claim.pop("source_refs")
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[claim]))
+        self.assertEqual(caught.exception.reason, "reading_incomplete")
+
+        wrong_prefix = _reading(rid="RESX:t8:1")
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[wrong_prefix]))
+        self.assertEqual(caught.exception.reason, "reading_id_prefix")
+
+    def test_settled_graph_passes_real_validate(self):
+        """The published graph is not merely written, it is valid: the REAL validate.py
+        runs against the settled fixture and exits clean."""
+        readings = [
+            _reading(rid="EXP:t8:1", kind="EXP",
+                     purpose="measure the smoothing arm", design_kind="ablation",
+                     arms=["w_smooth=0.1", "w_smooth=0.2"],
+                     primary_endpoint="p90 time", success_criteria="p90 < 2.25 s",
+                     stop_criteria="budget exhausted"),
+            _reading(rid="RUN:t8:1", kind="RUN", run_key="r38-w01", train_seed=1202,
+                     started_at="2026-12-12T00:00:00+08:00",
+                     termination_reason="budget", actual_steps=240000,
+                     effective_parameters={"lr": 3e-4}),
+            _reading(rid="EV:t8:1", kind="EV", run_key="r38-w01",
+                     evaluation_role="gate", sample_count=32, valid_count=32,
+                     execution_status="COMPLETED"),
+            _reading(),
+            _reading(rid="CLM:t8:1", kind="CLM", scope="sprint v6, seed 1202",
+                     evidence_level="PANEL", limitations="single panel"),
+            _reading(rid="CEX:t8:1", kind="CEX", refutes="CLM:t8:1", negative=True),
+        ]
+        result = self.settle(_evidence(readings=readings))
+        self.assertEqual(result["status"], "SETTLED")
+        self.assertEqual(len(result["readings"]), 6)
+
+        scripts = self.root / "scripts" / "kb"
+        scripts.mkdir(parents=True)
+        for src in HERE.glob("*.py"):
+            shutil.copy(src, scripts / src.name)
+        proc = subprocess.run([sys.executable, str(scripts / "validate.py")],
+                              cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0,
+                         "the settled graph failed the real gate:\n"
+                         + proc.stdout + proc.stderr)
+
     def test_external_advice_needs_r9a(self):
         with self.assertRaises(settle.SettleDenied) as caught:
             self.settle(_evidence(consultation={"summary": "asked GPT",
@@ -255,7 +345,7 @@ class SettleTest(unittest.TestCase):
         evidence = _evidence(readings=[
             _reading(),
             _reading(rid="CEX:t8:1", kind="CEX", statement="the m1 route regressed",
-                     negative=True),
+                     negative=True, refutes="CLM:t8:gate"),
         ])
         result = self.settle(evidence)
         self.assertEqual(result["status"], "SETTLED")
@@ -272,7 +362,8 @@ class SettleTest(unittest.TestCase):
              "data": {"statement": "the earlier claim"}}])
         evidence = _evidence(readings=[
             _reading(rid="CLM:t8:new", kind="CLM", statement="the claim, corrected",
-                     supersedes="CLM:t8:old")])
+                     supersedes="CLM:t8:old", scope="sprint v6 only",
+                     evidence_level="SINGLE_RUN", limitations="one seed, one panel")])
         self.assertEqual(self.settle(evidence)["status"], "SETTLED")
         ids = [json.loads(l)["id"] for l in self.lines("knowledge")]
         self.assertIn("CLM:t8:old", ids, "supersession deleted the earlier claim")
