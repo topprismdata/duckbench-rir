@@ -419,6 +419,23 @@ def settle(root: Path, action: str, evidence: dict, *, events_reader=None,
     digest = _digest(evidence)
     at = _now()
 
+    # A reading may name edge targets (RES.evaluated_on, *.supersedes).  Publishing an
+    # edge to an id the graph does not hold would settle the action and then turn the
+    # graph gate red, so an unresolved target is refused here -- the same class of
+    # defect as a reading that cannot satisfy the ontology contract.
+    known = set((snap.get("entities") or {}).keys()) | {str(r["id"]) for r in readings}
+    for reading in readings:
+        for field in ("evaluated_on", "supersedes"):
+            target = reading.get(field)
+            if not isinstance(target, str) or not target.strip():
+                continue
+            if target.strip() not in known:
+                raise SettleDenied(
+                    "reading_target_unknown",
+                    f"{reading['id']}: {field} {target!r} is neither in the graph nor "
+                    "produced by this settlement; publishing the edge would leave the "
+                    "graph gate red after the outcome was recorded")
+
     existing = (snap.get("entities") or {}).get(_settlement_id(action))
     if isinstance(existing, dict):
         frozen = (existing.get("data") or {}).get("evidence_digest")

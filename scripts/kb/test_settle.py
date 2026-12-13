@@ -292,6 +292,22 @@ class SettleTest(unittest.TestCase):
             self.settle(_evidence(readings=[wrong_prefix]))
         self.assertEqual(caught.exception.reason, "reading_id_prefix")
 
+    def test_an_unresolved_evaluated_on_target_is_refused(self):
+        """A RES naming an EPR the graph does not hold would publish a dangling edge."""
+        orphan = _reading(rid="RES:t8:orphan", evaluated_on="EPR:t8:missing")
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[orphan]))
+        self.assertEqual(caught.exception.reason, "reading_target_unknown")
+        self.assertEqual(self.reading_ids(), [], "a refused settlement published a reading")
+
+    def test_an_unresolved_supersedes_target_is_refused(self):
+        orphan = _reading(rid="CLM:t8:orphan", kind="CLM", scope="sprint v6",
+                          evidence_level="SINGLE_RUN", limitations="none",
+                          supersedes="CLM:t8:missing")
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[orphan]))
+        self.assertEqual(caught.exception.reason, "reading_target_unknown")
+
     def test_settled_graph_passes_real_validate(self):
         """The published graph is not merely written, it is valid: the REAL validate.py
         runs against the settled fixture and exits clean."""
