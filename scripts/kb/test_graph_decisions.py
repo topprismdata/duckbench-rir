@@ -353,6 +353,17 @@ class BlindComparisonTest(unittest.TestCase):
         self.assertFalse(result["promotable"])
         self.assertIn("quality_gain_with_regression", result["reasons"])
 
+    def test_a_regression_in_a_non_gaining_pair_still_blocks(self):
+        """'Nothing regressed' is a property of every complete pair, not only of
+        the pairs that gained: a sixth pair without a gain but with more errors
+        must still refuse promotion."""
+        pairs = self.five()
+        pairs.append(self.pair("c5", "control", blind_score=0.6, errors=3))
+        pairs.append(self.pair("c5", "graph", blind_score=0.6, errors=6))
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertIn("pair_regression", result["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

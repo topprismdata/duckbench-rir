@@ -244,9 +244,11 @@ def compare(pairs: list[dict]) -> dict:
 
     gained = [c for c in complete if _gain(c)]
     quality_improved = [c for c in gained if not _blocks_promotion(c)]
-    regressed = [c for c in gained if _blocks_promotion(c)]
-    if regressed:
+    blocked = [c for c in complete if _blocks_promotion(c)]
+    if any(_gain(c) for c in blocked):
         reasons.append("quality_gain_with_regression")
+    if any(not _gain(c) for c in blocked):
+        reasons.append("pair_regression")
     block_only = bool(complete) and not gained and all(
         (c["blocked"].get("delta") or 0) < 0 for c in complete if c["blocked"])
 
