@@ -63,6 +63,15 @@ import tempfile
 import time
 from pathlib import Path
 
+RETIRED = ("Training disabled in this legacy checkout. Use "
+           "~/.omp/wt/graph-decisions-duckbench-rir-e09-launch/sop-package/competition.md")
+if __name__ == "__main__":
+    if {"-h", "--help"}.intersection(sys.argv[1:]):
+        print(RETIRED, __doc__, sep="\n\n")
+        sys.exit(0)
+    print(RETIRED, file=sys.stderr)
+    sys.exit(3)
+
 T0 = time.time()  # the command's start: its wall-clock (the budget, train.minutes) counts the imports too
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -307,14 +316,6 @@ def detach(argv: list[str]) -> int:
           f"  stop:  kill $(cat {rel(pid_path)})   (training stops and the export is written from the checkpoints so far)", flush=True)
     return 0
 
-
-if __name__ == "__main__":
-    if {"-h", "--help"} & set(sys.argv[1:]):  # no heavy imports and no budget charge for the help
-        build_parser().print_help()
-        sys.exit(0)
-    if "--detach" in sys.argv[1:] and DETACHED is None:
-        sys.exit(detach(sys.argv[1:]))
-    budget.begin("train", T0)  # the budget record goes up before the heavy imports (a run killed in them is charged)
 
 import functools  # noqa: E402
 import numpy as np  # noqa: E402

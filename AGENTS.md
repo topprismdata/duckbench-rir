@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-> How to train, submit, audit and reuse this repo. Start here if you reuse DuckBench — read [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md) for *where the machine spec lives*, then this file for *how to move*.
+> **历史工作树，禁止训练、续训、提交或绕过拒绝。** 只在 `~/.omp/wt/graph-decisions-duckbench-rir-e09-launch` 内按 `AGENTS.md` 和 `sop-package/competition.md` 执行。下文为历史架构和只读查询参考，不是操作许可。
 
 **DuckBench** = an RL kit to train a tiny duck robot's "moves" (PPO in a MuJoCo sim) for DuckBench *Challenges*, scored by the `duckbench` CLI's TS sim. Two halves: `duck-rl/` (train moves) + `duckbench-research-handoff/` (research methodology / papers / knowledge base).
 
@@ -52,7 +52,7 @@ home/runs/<label>/ → log.jsonl, ts_eval.jsonl, stats.json, curve — and `duck
 | Path | Purpose |
 |---|---|
 | `duck-rl/` | The RL kit (this is where you work). Contains `train.py`, `duck_rl/`, `programs/`, `configs/`, `submissions/`, `lab/`, `pyproject.toml`, `uv.lock`, `duckbench-kit.json`, `make_bank.py`, `probe.py`. |
-| `duck-rl/train.py` | The entry point. One command = one PPO run + a submission. Read its docstring for every knob. |
+| `duck-rl/train.py` | Historical trainer, CLI disabled. |
 | `duck-rl/duck_rl/` | Source: `bridge, budget, busy, device, moves, provenance, status, rank`; `rollout`. |
 | `duck-rl/lab/` | Learning internals: `learn.py`, `mlx_ppo.py`, `pool.py`, `fastenv.py`, `duck.py`, `spec.py`, `replay.py`. |
 | `duck-rl/programs/` | The duckscript programs (`duck-program/1|2`): `saucer.json`, `sprint*.json`, `wheel*.json`, `sumo-*.json`, `steps.json`… |
@@ -72,40 +72,8 @@ home/runs/<label>/ → log.jsonl, ts_eval.jsonl, stats.json, curve — and `duck
 
 ## Development Commands
 
-First time (once): `cd duck-rl && uv sync` (run by `duckbench kit init`), then set `export DUCKBENCH_HOME=$PWD/../.duckbench-home`.
-
-- **Train (one command = one run):** keep the required flags on the first line and list optionals separately below — inline `[...]` and a backslash before a comment break the shell. The concrete example below is copy-paste clean (`bash -n` passes); swap in your own Challenge / label / minutes.
+**Read-only inspection** (CLI at `sources/dbcli/node_modules/.bin/duckbench`):
 ```bash
-# concrete, copy-paste example — one Saucer run; any configs/<challenge>/baseline.py works
-cd duck-rl && export DUCKBENCH_HOME=$PWD/../.duckbench-home && .venv/bin/python train.py \
-    --config configs/saucer/baseline.py \
-    --label r36_saucer_a5 \
-    --minutes 120
-```
-**Optional flags** (real — `train.py --help` lists them and starts nothing / charges no budget):
-- `--seed <n>` — recorded in `train.seed` (random per run in a player's kit)
-- `--model <path>` — the inference model the export stamps (`train.model`)
-- `--device <id>` — the training machine (`train.device`)
-- `--init  submissions/<label>/last.pt` — new run from those weights (fresh optimizer + std/critic)
-- `--resume submissions/<label>/last.pt` — continue the run where an earlier one stopped (keeps optimizer + LR + curve span)
-- `--ts-seeds "100-115"` — in-loop TS eval seeds (`config TS_EVAL['seeds']`)
-- `--ts-every-s 50.0` — score checkpoints every N seconds (kit 1.8.1)
-- `--ts-select {best,last}` — which checkpoint to export (default: `best`)
-- `--no-ts-eval` — skip in-loop TS eval and submit the last weights
-- `--ckpt-every 250000` — checkpoint (and TS-eval candidate) every N env steps
-- `--learner {mlx,cpu}` — the PPO update (Apple-silicon MLX or CPU torch)
-- `--nice 10` — CPU priority of the training
-- `--set NODE=VALUE` — override a config knob after the config ran (e.g. `--set DESIRED_KL=0.01`)
-- `--rollout {fast,stock}` — which rollout to use
-- `--save-runs {improved,all,off}` — which checkpoint runs to keep (default: `improved`)
-- `--reserve-s 25.0` — seconds kept before the budget deadline for the export
-- `--detach` — run in the background (own session: `home/runs/<label>/train.log` + `train.pid`)
-
-- `--minutes <n>` — wall-clock cap (the budget deadline caps this too). Keep distinct labels — `--label` becomes `submissions/<label>/` **and** `home/runs/<label>/`, and a same `label` ≠ the same run.
-
-**Inspect / submit / rank** (CLI at `sources/dbcli/node_modules/.bin/duckbench`):
-```bash
-sources/dbcli/node_modules/.bin/duckbench submit <challenge> duck-rl/submissions/<label>/submission.json [--publish-weights]
 sources/dbcli/node_modules/.bin/duckbench leaderboard <challenge>
 sources/dbcli/node_modules/.bin/duckbench view      # checkpoint runs from the TS sim (train.final = exported one)
 ```
@@ -142,7 +110,7 @@ python3 scripts/rl/test_budget_gates.py
 
 ## Important Files
 
-- `duck-rl/train.py` — **the entry point**: one command = one PPO run + submission (its docstring lists every knob).
+- `duck-rl/train.py` — historical trainer only; see the controlled checkout above.
 - `duck-rl/pyproject.toml` / `duck-rl/uv.lock` — the uv project (it's a *kit*, not a package); pins `mujoco`, `numpy`, `numba`, `torch`/`rsl-rl-lib`/`tensordict`, `onnx`/`onnxscript`/`onnxruntime`, `mlx` (Apple Silicon).
 - `duck-rl/duckbench-kit.json` — CLI pointers (`cli`, `cli_version`, `kit_version`, `plant_dir`, `moves_dir`).
 - `duck-rl/duck_rl/` + `lab/` — training source (bridge, budget, busy, device, moves, rank).
