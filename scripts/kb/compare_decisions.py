@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 __all__ = ["MIN_CASES", "compare"]
@@ -96,19 +97,46 @@ def _contamination(case: str, arms: dict[str, dict]) -> list[str]:
     if control.get("budget") != graph.get("budget"):
         out.append("budget_differs")
 
-    # the snapshot must exist BEFORE the answer, or the brief saw the future
+    # the snapshot must exist BEFORE the answer, or the brief saw the future.
+    # Timestamps are instants, not strings: "2026-12-12T09:00:00-08:00" is 17:00Z
+    # and must not be ordered lexicographically (mirrors eligibility._strict_instant).
+    def _unusable(arm: str) -> None:
+        problem = f"{arm}_unusable_timestamp"
+        if problem not in out:
+            out.append(problem)
+
     for arm in ARMS:
         snapshot_at = arms[arm].get("snapshot_at")
         answer_at = arms[arm].get("answer_at")
-        if snapshot_at and answer_at and str(snapshot_at) > str(answer_at):
-            out.append(f"{arm}_post_hoc_snapshot")
+        if snapshot_at and answer_at:
+            snap_dt, ans_dt = _instant(snapshot_at), _instant(answer_at)
+            if snap_dt is None or ans_dt is None:
+                _unusable(arm)
+            elif snap_dt > ans_dt:
+                out.append(f"{arm}_post_hoc_snapshot")
 
     # the independent answer is fixed before the run
     for arm in ARMS:
-        if arms[arm].get("independent_answer_at") and arms[arm].get("answer_at") \
-                and str(arms[arm]["independent_answer_at"]) > str(arms[arm]["answer_at"]):
-            out.append(f"{arm}_answer_fixed_after_the_run")
+        fixed_at = arms[arm].get("independent_answer_at")
+        answer_at = arms[arm].get("answer_at")
+        if fixed_at and answer_at:
+            fixed_dt, ans_dt = _instant(fixed_at), _instant(answer_at)
+            if fixed_dt is None or ans_dt is None:
+                _unusable(arm)
+            elif fixed_dt > ans_dt:
+                out.append(f"{arm}_answer_fixed_after_the_run")
     return out
+
+
+def _instant(value) -> datetime | None:
+    """An offset-bearing ISO instant -> aware datetime; anything else is None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo is not None else None
 
 
 def _flag(value) -> float | None:

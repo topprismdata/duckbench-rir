@@ -231,6 +231,49 @@ class BlindComparisonTest(unittest.TestCase):
                             for c in result["contaminated"]
                             for problem in c["problems"]))
 
+    def test_offset_timestamps_are_ordered_as_instants(self):
+        """A snapshot string that sorts after the answer may still precede it.
+
+        A 10:00Z snapshot precedes a 17:00Z answer (``09:00:00-08:00``), though as
+        a string it compares greater; a string compare would contaminate a legal
+        pair and block promotion.
+        """
+        pairs = []
+        for i in range(5):
+            case = f"c{i}"
+            for arm, blind in (("control", 0.5), ("graph", 0.7)):
+                pairs.append(self.pair(
+                    case, arm, blind_score=blind,
+                    snapshot_at="2026-12-12T10:00:00Z",
+                    answer_at="2026-12-12T09:00:00-08:00"))   # = 17:00Z
+        result = compare_decisions.compare(pairs)
+        self.assertTrue(result["promotable"], result["reasons"])
+
+    def test_a_post_hoc_snapshot_hidden_by_offset_formats_is_caught(self):
+        """17:00Z snapshot vs 10:00Z answer: the string compare saw nothing."""
+        pairs = []
+        for i in range(5):
+            case = f"c{i}"
+            for arm, blind in (("control", 0.5), ("graph", 0.7)):
+                pairs.append(self.pair(
+                    case, arm, blind_score=blind,
+                    snapshot_at="2026-12-12T09:00:00-08:00",   # 17:00Z
+                    answer_at="2026-12-12T10:00:00Z"))
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertTrue(any("post_hoc_snapshot" in problem
+                            for c in result["contaminated"]
+                            for problem in c["problems"]))
+
+    def test_an_unusable_timestamp_contaminates_instead_of_guessing(self):
+        pairs = self.five()
+        pairs[1]["snapshot_at"] = "yesterday"   # not an instant
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertTrue(any("unusable_timestamp" in problem
+                            for c in result["contaminated"]
+                            for problem in c["problems"]))
+
     def test_block_only_gain_cannot_promote(self):
         pairs = []
         for i in range(5):
