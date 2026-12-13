@@ -105,9 +105,39 @@ cd duck-rl && export DUCKBENCH_HOME=$PWD/../.duckbench-home && .venv/bin/python 
 
 **Inspect / submit / rank** (CLI at `sources/dbcli/node_modules/.bin/duckbench`):
 ```bash
-sources/dbcli/node_modules/.bin/duckbench submit <challenge> duck-rl/submissions/<label>/submission.json [--publish-weights]
 sources/dbcli/node_modules/.bin/duckbench leaderboard <challenge>
 sources/dbcli/node_modules/.bin/duckbench view      # checkpoint runs from the TS sim (train.final = exported one)
+```
+
+**Formal submission — the controlled entry point** (`scripts/rl/submit.py`). A submission is a
+*separate authorization use*: it needs a frozen decision with `purpose = SUBMIT` and `decision = RUN`.
+A **PILOT may never submit** (R8-P: a pilot only screens).
+
+```bash
+python3.12 scripts/rl/submit.py --decision-id <DECISION-ID>            # pre-flight only (default)
+python3.12 scripts/rl/submit.py --decision-id <DECISION-ID> --execute  # actually submit
+```
+
+- The pre-flight calls **nothing** external (no CLI, no network) and consumes **no permit**; only
+  `--execute` runs the official CLI, exactly once, with a **fixed argv** (no free pass-through).
+- The decision must bind the real artifacts: the submission file, the program file, every move file and
+  every move **binary** (a swapped binary no longer matches its pin), plus the evaluation panels and the
+  settled training run the submission rests on.
+- The panels are re-evaluated from their raw per-seed records against the frozen protocol
+  (`scripts/rl/panel_evidence.py`): the full seed universe, the DNF value, the roles, the control, the
+  challenge version, the executed pin and the R-tail disclosure are checked; a missing seed on either
+  side, a duplicated seed, a contaminated pool or an unknown scoring rule is refused, and a failing gate
+  blocks the submission.
+- The daily quota and the in-flight check are re-checked before the CLI runs; an unknown receipt **locks**
+  the action for verification and is **never retried**; a timeout looks the receipt up instead of
+  submitting again.
+- A public duckscript and public weights each need their **own owner approval**; without it nothing is
+  published.
+- This guards the in-repo path only — another terminal, the official CLI used directly or another host is
+  outside its reach. It does not claim that no bypass exists.
+
+```bash
+python3.12 scripts/rl/test_submit.py     # the F leg recomputed from the raw panels + the negative cases
 ```
 
 **Knowledge base (the audit trail):**
