@@ -150,6 +150,28 @@ def seg_t(arm_segs: dict, seed: int) -> float | None:
     return None if seg is None else seg.get("t_finish")
 
 
+def segment_medians(segs_a: dict, segs_b: dict, common: list[int]) -> tuple[dict, list[str]]:
+    """Per-key paired median + CI for one arm, plus its report lines.
+
+    An arm whose seeds are ALL rejected leaves `common` empty. `statistics.median([])`
+    raises StatisticsError, so an empty comparison is reported as NaN and the HOLD that
+    decide() already returns for n_paired < 32 is what stands. Without this the verdict
+    loop dies before any verdict is written.
+    """
+    seg_med, lines = {}, []
+    for key, label in (("seg_start", "0-1.0 m"), ("seg_mid", "1.0-3.2 m"),
+                       ("seg_finish", "3.2 m-line"), ("t_finish", "total")):
+        diffs = [(segs_a[s][key] - segs_b[s][key]) * 1000.0 for s in common]
+        if not diffs:
+            med = float("nan")
+            lines.append(f"  {label:>12}: no paired seeds (n=0); this arm HOLDs on the lost-seed clause")
+        else:
+            med, lo, hi = median_ci(diffs)
+            lines.append(f"  {label:>12}: median {med:+7.1f} ms  CI [{lo:+7.1f}, {hi:+7.1f}]  (n={len(diffs)}, faster<0)")
+        seg_med[key] = med
+    return seg_med, lines
+
+
 def fall_before_line(panel: dict, arm_segs: dict) -> list[int]:
     """Seeds whose first fall precedes their finish; REJECTed seeds are skipped."""
     out = []
@@ -385,12 +407,8 @@ def main() -> int:
                      f"   [diagnostic, best-16 from finish_t: {diag:+.1f} ms; not gating]")
         lines.append(f"  finished {finished}/32, DNF {dnf}; paired on {len(common)}/32 seeds"
                      f" ({32 - len(common)} excluded as REJECT/unfinished)")
-        seg_med = {}
-        for key, label in (("seg_start", "0-1.0 m"), ("seg_mid", "1.0-3.2 m"), ("seg_finish", "3.2 m-line"), ("t_finish", "total")):
-            diffs = [(segs[arm][s][key] - segs[opp][s][key]) * 1000.0 for s in common]
-            med, lo, hi = median_ci(diffs)
-            seg_med[key] = med
-            lines.append(f"  {label:>12}: median {med:+7.1f} ms  CI [{lo:+7.1f}, {hi:+7.1f}]  (n={len(diffs)}, faster<0)")
+        seg_med, seg_lines = segment_medians(segs[arm], segs[opp], common)
+        lines.extend(seg_lines)
         fastest_seg = min(seg_med[k] for k in ("seg_start", "seg_mid", "seg_finish"))
         verdict = decide(gain_ms, seg_med, dnf, len(common))
         pre_fall = len(fall_before_line(panels[arm], segs[arm]))

@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import importlib.util
+import math
+import statistics
 import sys
 import unittest
 from pathlib import Path
@@ -81,6 +83,46 @@ class MedianCiTest(unittest.TestCase):
         first = screen.median_ci(diffs)
         screen.median_ci([5.0, 6.0, 7.0, 8.0])
         self.assertEqual(first, screen.median_ci(diffs))
+
+    def test_an_empty_comparison_is_what_would_raise(self):
+        # Documents the hazard the caller guards: statistics.median([]) is a hard
+        # error, so the empty case must be intercepted before it gets here.
+        with self.assertRaises(statistics.StatisticsError):
+            screen.median_ci([])
+
+
+class SegmentMediansTest(unittest.TestCase):
+    KEY = ("seg_start", "seg_mid", "seg_finish", "t_finish")
+
+    def segs(self, *finishes):
+        return {8 + i: {k: t for k, t in zip(self.KEY, (0.5, 1.0, 0.7, f))}
+                for i, f in enumerate(finishes)}
+
+    def test_an_arm_with_no_paired_seeds_reports_nan_instead_of_raising(self):
+        # An arm whose 32 seeds are ALL rejected leaves `common` empty. The verdict
+        # loop used to call statistics.median([]) here and die with StatisticsError
+        # before writing a single verdict.
+        seg_med, lines = screen.segment_medians(self.segs(2.0), self.segs(2.1), [])
+        for key in self.KEY:
+            self.assertTrue(key in seg_med, key)
+            self.assertTrue(math.isnan(seg_med[key]), key)
+        self.assertEqual(len(lines), 4)
+        self.assertIn("no paired seeds (n=0)", lines[0])
+
+    def test_paired_seeds_reproduce_median_ci(self):
+        a, b = self.segs(2.0, 2.1), self.segs(2.2, 2.3)
+        seg_med, lines = screen.segment_medians(a, b, [8, 9])
+        # (2.0 - 2.2) s and (2.1 - 2.3) s, in ms: constant -200.0, so the CI collapses.
+        expect, lo, hi = screen.median_ci([-200.0, -200.0])
+        self.assertAlmostEqual(seg_med["t_finish"], expect, places=9)
+        self.assertEqual((lo, hi), (-200.0, -200.0))
+        self.assertIn("n=2", lines[3])
+
+    def test_a_lost_arm_holds_even_with_nan_in_place_of_medians(self):
+        # The lost-seed clause must fire before any NaN can reach the EXPLOIT/EXPLORE
+        # comparison, so a rejected arm can never be promoted by an unpaired median.
+        seg_med, _ = screen.segment_medians(self.segs(2.0), self.segs(2.1), [])
+        self.assertEqual(screen.decide(-37.0, seg_med, 0, 0), "HOLD")
 
 
 class PanelPreflightTest(unittest.TestCase):
