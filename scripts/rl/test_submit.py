@@ -1123,5 +1123,26 @@ class LoadBearingTest(unittest.TestCase):
         return {item["code"] for item in report["refusals"]}
 
 
+class CliSmokeTest(unittest.TestCase):
+    """The CLI hands ``submit()`` the repository root, not ``scripts/``.
+
+    Regression pin: with the old ``parents[1]`` the snapshot ran against
+    ``scripts/`` and refused ``snapshot_error``/``kb_missing``; with the root
+    fixed the refusal happens at the decision layer (the id is simply absent).
+    """
+
+    def test_submit_cli_default_root_reaches_the_decision_layer(self):
+        proc = subprocess.run(
+            [sys.executable, str(HERE / "submit.py"),
+             "--decision-id", "DEC:cli-smoke"],
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        report = json.loads(proc.stdout)
+        self.assertEqual(report["status"], "REFUSED")
+        codes = [item["code"] for item in report["refusals"]]
+        self.assertEqual(codes, ["decision_not_found"])
+        self.assertNotIn("kb_missing", proc.stdout + proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

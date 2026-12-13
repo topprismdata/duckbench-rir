@@ -98,8 +98,18 @@ def _settlement_id(action: str) -> str:
     return SETTLE_PREFIX + str(action)
 
 
+_ACTION_STORE = None
+
+
 def _load_action_store():
-    """Import ``scripts/rl/action_store.py`` by its resolved sibling path."""
+    """Import ``scripts/rl/action_store.py`` by its resolved sibling path.
+
+    Cached: a fresh module per call would define *different* exception classes,
+    so a caller could not catch the store's refusals by class.
+    """
+    global _ACTION_STORE
+    if _ACTION_STORE is not None:
+        return _ACTION_STORE
     import importlib.util
 
     path = HERE.parent / "rl" / "action_store.py"
@@ -108,6 +118,7 @@ def _load_action_store():
     spec = importlib.util.spec_from_file_location("action_store", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    _ACTION_STORE = module
     return module
 
 
@@ -523,7 +534,7 @@ def main(argv=None) -> int:
     ap.add_argument("--root", default=None, help="the repository root (default: the parent of scripts/)")
     args = ap.parse_args(argv)
 
-    root = Path(args.root).resolve() if args.root else HERE.parent
+    root = Path(args.root).resolve() if args.root else HERE.parents[1]
     try:
         evidence = json.loads(Path(args.evidence).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -536,6 +547,9 @@ def main(argv=None) -> int:
         return 3
     except decide.DecisionDenied as exc:
         print(f"[settle] REFUSED {exc.reason}: {exc.detail}", file=sys.stderr)
+        return 3
+    except _load_action_store().AuthorizationUnavailable as exc:
+        print(f"[settle] REFUSED authorization_unavailable: {exc}", file=sys.stderr)
         return 3
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

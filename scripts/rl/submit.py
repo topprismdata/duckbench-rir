@@ -914,7 +914,7 @@ def main(argv=None) -> int:
     ap.add_argument("--report", help="write the JSON report to this path")
     args = ap.parse_args(argv)
 
-    report = submit(Path(__file__).resolve().parents[1], args.decision_id, args.execute)
+    report = submit(Path(__file__).resolve().parents[2], args.decision_id, args.execute)
     text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False)
     if args.report:
         Path(args.report).write_text(text + "\n", encoding="utf-8")

@@ -402,5 +402,30 @@ class SettleTest(unittest.TestCase):
         self.assertIn("success rate", cov["note"])
 
 
+class CliSmokeTest(unittest.TestCase):
+    """The CLI's ``--root`` default is the repository root, not ``scripts/``.
+
+    The regression this pins: the old default parsed to ``scripts/``, so the very
+    first precheck (``brief.snapshot``) refused with ``kb_missing`` before the
+    action layer was ever reached.  With the default fixed the CLI gets past the
+    snapshot and refuses at its documented layer (action-not-found, or a clean
+    authorization refusal where the owner state is not provisioned); on no
+    machine may the default root make the snapshot fail.
+    """
+
+    def test_settle_cli_default_root_reaches_the_action_layer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp) / "evidence.json"
+            evidence.write_text("{}", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(HERE / "settle.py"),
+                 "ACT-" + "c" * 32, str(evidence)],
+                capture_output=True, text=True, timeout=120)
+        self.assertEqual(proc.returncode, 3, proc.stderr)
+        self.assertIn("REFUSED", proc.stderr)
+        self.assertNotIn("kb_missing", proc.stderr,
+                         "the default root parsed to scripts/, not the repository root")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
