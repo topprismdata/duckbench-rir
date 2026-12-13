@@ -1,10 +1,11 @@
 {
   "rule": "R8-P",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "controlled exception -- a short screening pilot is allowed, and cannot masquerade as validation",
-  "description": "Machine rules for the R8-P screening pilot. JSON content in a .yaml file, per the repository convention (the same convention as R-graph-decisions.yaml): no new parser dependency is introduced. Enforced by scripts/rl/validate_budget.py (budget entry) and by scripts/kb/decide.py (freeze/verify of a PILOT decision).",
+  "description": "Machine rules for the R8-P screening pilot. JSON content in a .yaml file, per the repository convention (the same convention as R-graph-decisions.yaml): no new parser dependency is introduced. Every policy key below is read by code: scripts/kb/decide.py (freeze/verify of a PILOT decision, the shared R8-P gate) and scripts/rl/validate_budget.py (the run manifest declares its own screening pilot). The plan ceiling is NOT in this file: it is owner state (plan-budgets.json in the owner authorization directory), because a request must not be able to choose it.",
+  "statement": "A screening pilot may run under the conditions below. Its result is never evidence that the hypothesis holds; promoting it requires a formal plan that satisfies R8. A pilot is declared as a SCREENING_ONLY segment of the run manifest; labelling it TEST_HYPOTHESIS or REPRODUCE_BASELINE is forbidden.",
   "rule_type": "NormativeRule",
-  "enforcement": "pre-launch (scripts/rl/validate_budget.py --pilot; scripts/kb/decide.py freeze/verify)",
+  "enforcement": "pre-launch: scripts/rl/validate_budget.py (validate() runs this gate for any manifest segment that declares SCREENING_ONLY); scripts/kb/decide.py freeze/verify (the same gate)",
   "applicability": {
     "purpose": "assess whether a hypothesis is worth a full budget, or measure a necessary precondition",
     "limits": {
@@ -28,25 +29,20 @@
       "INCOMPLETE",
       "INVALID"
     ],
-    "forbidden": [
-      "labelling a pilot as TEST_HYPOTHESIS",
-      "using a pilot result as a leaderboard result or as formal evidence",
-      "splitting one hypothesis into several numbered pilots to dodge the quota",
-      "approving your own exception",
-      "using a pilot result for a formal submission"
-    ]
+    "manifest": {
+      "pilot_purpose": "SCREENING_ONLY",
+      "pilot_field": "pilot",
+      "forbidden_purposes": [
+        "TEST_HYPOTHESIS",
+        "REPRODUCE_BASELINE"
+      ]
+    }
   },
   "approval": {
     "purpose_namespace": "R8-P-EXCEPTION",
-    "signature_scheme": "openssh-sshsig-v1",
-    "signed_object": "the frozen authorization content without the signature itself",
-    "independent_of": "decision_owner",
     "forbid_self_approval": true,
     "require_validity_window": true,
-    "max_validity_minutes": 1440,
-    "trusted_signers_file": "trusted-signers.json",
-    "trust_root": "the project owner's account home (pwd), outside every worktree",
-    "requested_by_the_request": false
+    "max_validity_minutes": 1440
   },
   "quota_identity": [
     "plan_id",
@@ -55,17 +51,10 @@
     "task",
     "control"
   ],
-  "budget": {
-    "counts_against_budget": true,
-    "plan_budget_field": "plan_budget_minutes",
-    "allocation_field": "allocated_budget_minutes",
-    "ledger_file": "pilot-ledger.jsonl"
-  },
   "evidence_status": {
-    "mutation_tests": "scripts/rl/test_budget_gates.py (test_pilot)",
+    "mutation_tests": "scripts/rl/test_budget_gates.py (test_pilot, test_manifest_pilot) and scripts/kb/test_decide.py (PilotTest)",
     "not_established": [
       "the pilot quota and the 15-minute cap are engineering parameters, not validated limits"
     ]
-  },
-  "statement": "A screening pilot may run under the conditions above. Its result is never evidence that the hypothesis holds; promoting it requires a formal plan that satisfies R8."
+  }
 }

@@ -47,6 +47,11 @@ import decide  # noqa: E402
 #: the machine rules of R8-P (JSON content in a .yaml file, per the repo convention)
 PILOT_RULES_REL = "sop-package/rules/R8P-screening-pilot.yaml"
 
+#: the segment purpose that declares a screening pilot in a run manifest.  The
+#: manifest carries the pilot request itself; validate() runs the R8-P gate on
+#: it (an operator flag is not a gate).
+PILOT_PURPOSE = "SCREENING_ONLY"
+
 # --- contract thresholds (the "hard constraints" of the gate) ---
 MIN_WARMUP_MINUTES = 20
 MIN_SAMPLE_ITERS = 200
@@ -128,6 +133,12 @@ def validate(manifest: dict, log_root: Path) -> list[str]:
 
     for seg in segments:
         name = seg.get("name", "?")
+        if (seg.get("purpose") or "").upper() == PILOT_PURPOSE:
+            # A screening pilot is a bounded exception, not a formal training
+            # stage: R1-R7 size a long run from a floor rate and do not apply
+            # to it.  R8-P governs the pilot (15-minute cap, approval, quota,
+            # owner-side plan ceiling) and is gated below.
+            continue
         cal = seg.get("rate_calibration") or {}
 
         # R7: concurrency flag
@@ -214,6 +225,8 @@ def validate(manifest: dict, log_root: Path) -> list[str]:
     hyp = base = 0.0
     for seg in segments:
         p = (seg.get("purpose") or "").upper()
+        if p == PILOT_PURPOSE:
+            continue  # screening time is neither hypothesis nor baseline evidence
         if p not in ("REPRODUCE_BASELINE", "TEST_HYPOTHESIS"):
             errs.append(f"[R8] {seg.get('name', '?')}: purpose must be REPRODUCE_BASELINE "
                         f"(re-deriving a known number) or TEST_HYPOTHESIS (can produce new knowledge); got {p!r}")
@@ -230,6 +243,60 @@ def validate(manifest: dict, log_root: Path) -> list[str]:
                     f"REPRODUCE_BASELINE segments get {base:.0f} min; on a slow machine, re-deriving an "
                     f"already-known baseline is how the whole budget gets spent on nothing new")
 
+    errs.extend(_manifest_pilot_gate(segments, Path(log_root)))
+    return errs
+
+
+def _manifest_pilot_gate(segments: list, root: Path) -> list[str]:
+    """R8-P on the manifest itself: a declared screening pilot is gated here.
+
+    The manifest carries the pilot request in its SCREENING_ONLY segment, so
+    the gate runs in validate() with no operator flag; a pilot labelled as a
+    formal segment (TEST_HYPOTHESIS / REPRODUCE_BASELINE) is refused, and a
+    SCREENING_ONLY segment without its pilot block is refused too.
+    """
+    errs: list[str] = []
+    pilot_segs, masquerade = [], []
+    for seg in segments:
+        if not isinstance(seg, dict):
+            continue
+        purpose = str(seg.get("purpose") or "").upper()
+        if purpose == PILOT_PURPOSE:
+            pilot_segs.append(seg)
+            if not isinstance(seg.get("pilot"), dict):
+                errs.append(f"[R8-P] {seg.get('name', '?')}: a {PILOT_PURPOSE} segment "
+                            "must carry its pilot block (the R8-P request)")
+        elif isinstance(seg.get("pilot"), dict):
+            masquerade.append(str(seg.get("name", "?")))
+    if not pilot_segs and not masquerade:
+        return errs
+    rules_path = root / PILOT_RULES_REL
+    try:
+        rules = load_pilot_rules(rules_path)
+    except (OSError, ValueError) as exc:
+        return errs + [f"[R8-P] the R8-P rules are unreadable ({rules_path}): {exc}"]
+    applicability = rules.get("applicability") or {}
+    declared = applicability.get("manifest") or {}
+    labels = applicability.get("result_labels") or []
+    forbidden = declared.get("forbidden_purposes") or ["TEST_HYPOTHESIS", "REPRODUCE_BASELINE"]
+    if PILOT_PURPOSE not in labels:
+        errs.append(f"[R8-P] rule drift: the screening label {PILOT_PURPOSE!r} is not in "
+                    f"result_labels {list(labels)}")
+    for name in masquerade:
+        errs.append(f"[R8-P] {name}: a screening pilot may not be labelled a formal "
+                    f"segment ({'/'.join(forbidden)}); declare it {PILOT_PURPOSE}, and "
+                    "a pilot's result is never validation evidence")
+    for seg in pilot_segs:
+        block = seg.get("pilot")
+        if not isinstance(block, dict):
+            continue
+        request = {"purpose": "TRAIN", "pilot": block}
+        try:
+            decide.check_pilot_request(request, rules=rules)
+        except decide.DecisionDenied as exc:
+            errs.append(f"[R8-P] {seg.get('name', '?')}: {exc.reason}: {exc.detail}")
+        except approval.ApprovalDenied as exc:
+            errs.append(f"[R8-P] {seg.get('name', '?')}: {exc.reason}: {exc.detail}")
     return errs
 
 

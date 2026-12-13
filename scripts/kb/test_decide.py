@@ -21,6 +21,7 @@ Run:  python3.12 scripts/kb/test_decide.py
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import shutil
@@ -43,6 +44,8 @@ TASK = "TASK:duckbench:sprint:v1"
 OBS = "OBS:sprint:clean"
 EXC = "EXC:sprint:eval-noise"
 LEGACY_DEC = "DEC:legacy:sprint:old"
+PLAN = "PLAN:sprint:v1"
+HYPOTHESIS = "HYP:sprint:m1"
 
 CLEAN_DOC = b"# clean measurement\n\nthe observation this record points at\n"
 CLEAN_SHA = decide.sha256_bytes(CLEAN_DOC)
@@ -140,20 +143,30 @@ class Fixture:
         return decide.snapshot(self.root)["snapshot_id"]
 
 
+def owner_plan_state(root: Path, plans: dict) -> Path:
+    """the OWNER-side plan registry (plan-budgets.json in the owner state dir)."""
+    state = root / "owner-state"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "plan-budgets.json").write_text(
+        json.dumps({"plans": plans}, indent=2) + "\n", encoding="utf-8")
+    return state
+
+
 def proposal(**over):
     base = {
         "task_id": TASK,
         "purpose": "TRAIN",
         "decision": "RUN",
         "evidence_refs": [OBS],
-        "invocation": {"mechanism": "m1", "control": "c1", "seed": 202},
+        "invocation": {"mechanism": "m1", "control": "c1", "seed": 202,
+                       "plan_id": PLAN, "hypothesis_id": HYPOTHESIS},
         "statement": "run the m1 mechanism on the sprint task",
         "hypothesis": "the m1 mechanism still helps after the noise floor",
         "expected_observation": "the p90 improves by more than the noise floor",
         "disconfirming_condition": "the p90 does not move beyond the noise floor",
         "alternatives": ["hold the current recipe and spend no budget"],
         "stop_condition": "stop after 30 minutes or at the first clean evaluation",
-        "budget": {"minutes": 30},
+        "budget": {"minutes": 30, "plan_budget_minutes": 120},
         "risk_checks": ["the noise floor is re-measured before the comparison"],
         "owner": "agent-1",
         "control": "c1",
@@ -179,6 +192,13 @@ class DecisionTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.fx = Fixture(self.root)
+        self.state = owner_plan_state(self.root, {PLAN: {"budget_minutes": 120}})
+        self._orig_state_dir = approval.state_dir
+        approval.state_dir = lambda: self.state
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        approval.state_dir = self._orig_state_dir
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -313,7 +333,7 @@ class DecisionTest(unittest.TestCase):
         knowledge = self.fx.read("knowledge")
         for row in knowledge:
             if row["id"] == dec_id:
-                row["data"]["budget"] = {"minutes": 999}
+                row["data"]["hypothesis"] = "an edited hypothesis"
         self.fx._write("knowledge", knowledge)
         self.assertDenied("fingerprint_mismatch", decide.verify, self.root, dec_id,
                           proposal()["invocation"])
@@ -393,6 +413,118 @@ class DecisionTest(unittest.TestCase):
         self.assertDenied("immutable_record", decide.publish, self.root,
                           self.fx.snapshot_id(), [entity], [])
 
+    # -- the frozen permit binding (Task 4 consumes it verbatim) ----------
+    def frozen_record(self, dec_id):
+        return [e for e in self.fx.read("knowledge") if e["id"] == dec_id][0]
+
+    def test_verify_returns_the_frozen_authorization_block(self):
+        dec_id = self.freeze_ok()
+        auth = decide.verify(self.root, dec_id, proposal()["invocation"])
+        self.assertEqual(auth["authorization"], {
+            "decision_id": dec_id,
+            "decision": "RUN",
+            "purpose": "TRAIN",
+            "task_id": TASK,
+            "hypothesis_id": HYPOTHESIS,
+            "plan_id": PLAN,
+            "budget_minutes": 30.0,
+            "plan_budget_minutes": 120.0,
+        })
+
+    def test_verify_refuses_a_record_without_the_authorization_block(self):
+        dec_id = self.freeze_ok()
+        record = copy.deepcopy(self.frozen_record(dec_id))
+        record["id"] = "DEC:graph:hand-written"
+        del record["data"]["invocation"]["plan_id"]
+        self.fx.append("knowledge", [record])
+        self.assertDenied("authorization_incomplete", decide.verify, self.root,
+                          "DEC:graph:hand-written", proposal()["invocation"])
+
+    def test_a_run_without_a_plan_id_is_refused_at_freeze(self):
+        invocation = dict(proposal()["invocation"])
+        del invocation["plan_id"]
+        self.assertDenied("authorization_incomplete", decide.freeze, self.root,
+                          proposal(invocation=invocation))
+
+    def test_a_run_without_a_hypothesis_id_is_refused_at_freeze(self):
+        invocation = dict(proposal()["invocation"])
+        del invocation["hypothesis_id"]
+        self.assertDenied("authorization_incomplete", decide.freeze, self.root,
+                          proposal(invocation=invocation))
+
+    def test_the_plan_ceiling_is_the_owner_number_not_the_request_number(self):
+        self.assertDenied(
+            "plan_budget_mismatch", decide.freeze, self.root,
+            proposal(budget={"minutes": 30, "plan_budget_minutes": 90}))
+
+    def test_a_plan_the_owner_never_registered_is_refused(self):
+        invocation = dict(proposal()["invocation"], plan_id="PLAN:unregistered")
+        self.assertDenied("plan_budget_unknown", decide.freeze, self.root,
+                          proposal(invocation=invocation))
+
+    def test_the_frozen_record_marks_asserted_and_computed_fields(self):
+        dec_id = self.freeze_ok()
+        provenance = self.frozen_record(dec_id)["data"]["provenance"]
+        self.assertEqual(provenance["asserted_by"], "proposer")
+        self.assertIsNone(provenance["independent_review"])
+        self.assertIn("hypothesis", provenance["asserted_fields"])
+        self.assertIn("fingerprint", provenance["computed_fields"])
+        self.assertNotIn("hypothesis", provenance["computed_fields"])
+        self.assertNotIn("fingerprint", provenance["asserted_fields"])
+
+    def test_a_claimed_independent_review_is_refused(self):
+        self.assertDenied("independent_review_unverifiable", decide.freeze,
+                          self.root, proposal(independent_review="gpt-5"))
+
+    def test_verify_refuses_a_record_that_claims_an_independent_review(self):
+        dec_id = self.freeze_ok()
+        record = copy.deepcopy(self.frozen_record(dec_id))
+        record["id"] = "DEC:graph:review-claim"
+        record["data"]["provenance"]["independent_review"] = "owner"
+        self.fx.append("knowledge", [record])
+        self.assertDenied("independent_review_without_evidence", decide.verify,
+                          self.root, "DEC:graph:review-claim",
+                          proposal()["invocation"])
+
+    def test_the_frozen_brief_retains_the_item_bodies(self):
+        dec_id = self.freeze_ok()
+        snapshot = self.frozen_record(dec_id)["data"]["brief_snapshot"]
+        self.assertTrue(snapshot["items"])
+        for item in snapshot["items"]:
+            self.assertIn("data", item)
+            self.assertIn("source_refs", item)
+        cited = [i for i in snapshot["items"] if i.get("id") == OBS]
+        self.assertTrue(cited, "the cited observation is missing from the brief")
+        self.assertEqual(cited[0]["source_refs"][0]["sha256"], CLEAN_SHA)
+
+    # -- the append-only anchor and the legacy registry -------------------
+    def test_the_anchor_catches_a_fingerprint_rewritten_with_the_record(self):
+        dec_id = self.freeze_ok()
+        # the record is untouched: its stored fingerprint still matches the
+        # recomputation.  Only the append-only anchor is rewritten, which is
+        # exactly what an editor of the record cannot do undetected.
+        (self.root / "kb" / "decision-policy" / "registry.jsonl").write_text(
+            json.dumps({"decision_id": dec_id, "fingerprint": "0" * 64}) + "\n",
+            encoding="utf-8")
+        self.assertDenied("fingerprint_anchor_mismatch", decide.verify, self.root,
+                          dec_id, proposal()["invocation"])
+
+    def test_a_post_launch_record_without_an_anchor_is_refused(self):
+        dec_id = self.freeze_ok()
+        (self.root / "kb" / "decision-policy" / "registry.jsonl").write_text(
+            "", encoding="utf-8")
+        self.assertDenied("decision_not_anchored", decide.verify, self.root, dec_id,
+                          proposal()["invocation"])
+
+    def test_legacy_write_never_demotes_a_frozen_decision(self):
+        dec_id = self.freeze_ok()
+        doc = decide._legacy_write(self.root, force=True)
+        self.assertNotIn(dec_id, doc["pre_launch_ids"])
+        self.assertIn(dec_id, doc["post_launch_excluded"])
+
+    def test_legacy_write_refuses_an_overwrite_after_the_first_freeze(self):
+        self.assertDenied("legacy_registry_frozen", decide._legacy_write, self.root)
+
 
 class PilotTest(unittest.TestCase):
     """R8-P: the controlled screening pilot."""
@@ -411,6 +543,9 @@ class PilotTest(unittest.TestCase):
             "signers": {"owner": {"public_key_file": "keys/owner.pub",
                                    "purposes": [R8P_PURPOSE]}},
         }), encoding="utf-8")
+        (self.state / "plan-budgets.json").write_text(json.dumps({"plans": {
+            "plan-sprint-r6": {"budget_minutes": 60},
+        }}), encoding="utf-8")
         self._orig_state_dir = approval.state_dir
         approval.state_dir = lambda: self.state
         self.addCleanup(self._restore)
@@ -453,12 +588,15 @@ class PilotTest(unittest.TestCase):
                         str(raw)], check=True, capture_output=True)
         return sig
 
-    def pilot_proposal(self, **over):
-        pilot = self.pilot_block(**over)
-        pilot["approval_signer"] = pilot.get("independent_approver")
-        pilot["request_digest"] = decide.pilot_request_digest(pilot)
-        pilot["approval_signature"] = str(self.sign(pilot))
+    def pilot_base(self, pilot):
+        """the frozen 3 -> 4 contract: one decision, one plan."""
         base = proposal(decision="PILOT", pilot=pilot)
+        base["invocation"] = dict(base["invocation"],
+                                  plan_id=pilot["plan_id"],
+                                  hypothesis_id=pilot["canonical_hypothesis_id"])
+        # the plan ceiling is owner state: a PILOT does not declare one in the
+        # proposal budget at all (the pilot block mirrors the owner number)
+        base["budget"] = {"minutes": 30}
         base["evidence_refs"] = []
         base["evidence_dispositions"] = [
             {"id": EXC,
@@ -466,6 +604,13 @@ class PilotTest(unittest.TestCase):
              "disposition": "CONDITIONAL"}]
         base["strongest_counter"] = EXC
         return base
+
+    def pilot_proposal(self, **over):
+        pilot = self.pilot_block(**over)
+        pilot["approval_signer"] = pilot.get("independent_approver")
+        pilot["request_digest"] = decide.pilot_request_digest(pilot)
+        pilot["approval_signature"] = str(self.sign(pilot))
+        return self.pilot_base(pilot)
 
     def assertDenied(self, reason, fn, *args, **kwargs):
         with self.assertRaises(decide.DecisionDenied) as ctx:
@@ -484,11 +629,7 @@ class PilotTest(unittest.TestCase):
                 pilot[field] = ""
                 pilot["approval_signer"] = pilot.get("independent_approver")
                 pilot["request_digest"] = decide.pilot_request_digest(pilot)
-                base = proposal(decision="PILOT", pilot=pilot)
-                base["evidence_refs"] = []
-                base["evidence_dispositions"] = [
-                    {"id": EXC, "impact": "measured by the pilot", "disposition": "CONDITIONAL"}]
-                base["strongest_counter"] = EXC
+                base = self.pilot_base(pilot)
                 self.assertDenied("pilot_preflight_incomplete", decide.freeze, self.root, base)
 
     def test_pilot_boundary(self):
@@ -497,22 +638,14 @@ class PilotTest(unittest.TestCase):
         pilot["approval_signer"] = pilot["independent_approver"]
         pilot["request_digest"] = decide.pilot_request_digest(pilot)
         pilot["approval_signature"] = str(self.sign(pilot))
-        base = proposal(decision="PILOT", pilot=pilot)
-        base["evidence_refs"] = []
-        base["evidence_dispositions"] = [
-            {"id": EXC, "impact": "measured by the pilot", "disposition": "CONDITIONAL"}]
-        base["strongest_counter"] = EXC
+        base = self.pilot_base(pilot)
         decide.freeze(self.root, base)
         # 16 minutes is not
         over = self.pilot_block(maximum_wallclock=16, allocated_budget=20)
         over["approval_signer"] = over["independent_approver"]
         over["request_digest"] = decide.pilot_request_digest(over)
         over["approval_signature"] = str(self.sign(over))
-        base = proposal(decision="PILOT", pilot=over)
-        base["evidence_refs"] = []
-        base["evidence_dispositions"] = [
-            {"id": EXC, "impact": "measured by the pilot", "disposition": "CONDITIONAL"}]
-        base["strongest_counter"] = EXC
+        base = self.pilot_base(over)
         self.assertDenied("pilot_over_cap", decide.freeze, self.root, base)
 
     def test_pilot_over_budget(self):
@@ -552,11 +685,7 @@ class PilotTest(unittest.TestCase):
         pilot["approval_signer"] = "owner"
         pilot["request_digest"] = decide.pilot_request_digest(pilot)
         pilot["approval_signature"] = str(self.sign(pilot, key=other))
-        base = proposal(decision="PILOT", pilot=pilot)
-        base["evidence_refs"] = []
-        base["evidence_dispositions"] = [
-            {"id": EXC, "impact": "measured by the pilot", "disposition": "CONDITIONAL"}]
-        base["strongest_counter"] = EXC
+        base = self.pilot_base(pilot)
         self.assertDenied("pilot_approval_rejected", decide.freeze, self.root, base)
 
     def test_pilot_without_a_trusted_key(self):
@@ -574,17 +703,80 @@ class PilotTest(unittest.TestCase):
         pilot["approval_signer"] = "owner"
         pilot["request_digest"] = decide.pilot_request_digest(pilot)
         pilot["approval_signature"] = str(self.sign(pilot, namespace="SUBMIT"))
-        base = proposal(decision="PILOT", pilot=pilot)
-        base["evidence_refs"] = []
-        base["evidence_dispositions"] = [
-            {"id": EXC, "impact": "measured by the pilot", "disposition": "CONDITIONAL"}]
-        base["strongest_counter"] = EXC
+        base = self.pilot_base(pilot)
         self.assertDenied("pilot_approval_rejected", decide.freeze, self.root, base)
 
     def test_pilot_may_not_authorize_a_submission(self):
         base = self.pilot_proposal()
         base["purpose"] = "SUBMIT"
         self.assertDenied("pilot_purpose_invalid", decide.freeze, self.root, base)
+
+    # -- the verified principal, the owner ceiling, the frozen permit ------
+    def add_reviewer(self):
+        """a second trusted principal, so a signature can come from someone else."""
+        reviewer = self.state / "keys" / "reviewer"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "reviewer",
+                        "-f", str(reviewer)], check=True, capture_output=True)
+        doc = json.loads((self.state / "trusted-signers.json").read_text(encoding="utf-8"))
+        doc["signers"]["reviewer"] = {"public_key_file": "keys/reviewer.pub",
+                                      "purposes": [R8P_PURPOSE]}
+        (self.state / "trusted-signers.json").write_text(json.dumps(doc), encoding="utf-8")
+        return reviewer
+
+    def test_the_declared_approver_must_be_the_verified_principal(self):
+        # the request names `owner`; the signature is the reviewer's.  Both are
+        # trusted signers, so verification succeeds and the MISMATCH is the fact.
+        reviewer = self.add_reviewer()
+        pilot = self.pilot_block()          # independent_approver == "owner"
+        pilot["request_digest"] = decide.pilot_request_digest(pilot)
+        pilot["approval_signature"] = str(self.sign(pilot, key=reviewer))
+        self.assertDenied("pilot_approval_subject_mismatch", decide.freeze,
+                          self.root, self.pilot_base(pilot))
+
+    def test_self_approval_is_judged_on_the_verified_principal(self):
+        # declared approver is the reviewer, but the OWNER signed: the verified
+        # principal -- not the declared name -- decides self-approval.
+        self.add_reviewer()
+        pilot = self.pilot_block(independent_approver="reviewer",
+                                 decision_owner="owner")
+        pilot["request_digest"] = decide.pilot_request_digest(pilot)
+        pilot["approval_signature"] = str(self.sign(pilot, key=self.key))
+        self.assertDenied("pilot_self_approved", decide.freeze, self.root,
+                          self.pilot_base(pilot))
+
+    def test_the_approval_validity_window_is_capped_by_the_rule(self):
+        # the rule's max_validity_minutes is EXECUTED: a two-hour approval
+        # under a one-hour ceiling is refused, not merely documented.
+        path = self.root / "sop-package" / "rules" / "R8P-screening-pilot.yaml"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["approval"]["max_validity_minutes"] = 60
+        path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        self.assertDenied("pilot_approval_rejected", decide.freeze, self.root,
+                          self.pilot_proposal())
+
+    def test_the_pilot_ceiling_is_the_owner_number(self):
+        base = self.pilot_proposal(plan_budget_minutes=90)
+        self.assertDenied("pilot_plan_budget_mismatch", decide.freeze, self.root, base)
+
+    def test_a_second_freeze_of_the_same_pilot_is_refused(self):
+        decide.freeze(self.root, self.pilot_proposal())
+        self.assertDenied("pilot_quota_exhausted", decide.freeze, self.root,
+                          self.pilot_proposal(hypothesis_id="H-R2 renumbered"))
+
+    def test_verify_returns_the_pilot_authorization_block(self):
+        base = self.pilot_proposal()
+        dec_id = decide.freeze(self.root, base)
+        auth = decide.verify(self.root, dec_id, base["invocation"])
+        self.assertEqual(auth["authorization"], {
+            "decision_id": dec_id,
+            "decision": "PILOT",
+            "purpose": "TRAIN",
+            "task_id": TASK,
+            "hypothesis_id": "H-R2",          # the CANONICAL id, not the label
+            "plan_id": "plan-sprint-r6",
+            "budget_minutes": 15.0,
+            "plan_budget_minutes": 60.0,
+        })
 
 
 if __name__ == "__main__":

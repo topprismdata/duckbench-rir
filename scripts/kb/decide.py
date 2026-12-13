@@ -56,6 +56,7 @@ from approval import (  # noqa: E402  -- trusted sibling module
     parse_instant,
     pilot_consumptions,
     pilot_identity,
+    plan_budget,
     verify_signature,
 )
 from brief import brief, snapshot  # noqa: E402
@@ -93,6 +94,46 @@ DECISION_FIELDS = (
 PURPOSES = ("TRAIN", "SUBMIT")
 DECISIONS = ("RUN", "PILOT", "DEFER", "REJECT")
 AUTHORIZING_DECISIONS = ("RUN", "PILOT")
+
+#: the append-only anchor outside the frozen record: decision_id -> fingerprint.
+#: A decision id is derived from its own content and the fingerprint lives
+#: inside the bound record, so a record whose budget was edited and whose
+#: fingerprint was recomputed with the public algorithm would otherwise look
+#: self-consistent.  The anchor is written once, at freeze time, into a
+#: separate file and is never rewritten.
+ANCHOR_FILE = "kb/decision-policy/registry.jsonl"
+
+#: the permit-binding fields Task 4 consumes verbatim (single key, no guessing)
+AUTHORIZATION_FIELDS = (
+    "decision_id",
+    "decision",
+    "purpose",
+    "task_id",
+    "hypothesis_id",
+    "plan_id",
+    "budget_minutes",
+    "plan_budget_minutes",
+)
+
+#: the fields the proposer ASSERTS (a claim), as opposed to the fields the
+#: freezer COMPUTES from the graph (evidence sets, assessment, fingerprint).
+#: The frozen record marks the two kinds separately so a downstream reader
+#: cannot mistake a proposer's sentence for a recomputed fact.
+ASSERTED_FIELDS = DECISION_FIELDS
+
+#: the fields the freezer computes, per frozen record
+COMPUTED_FIELDS = (
+    "eligible",
+    "adverse",
+    "unresolved",
+    "positive_refs",
+    "counter_refs",
+    "assessment",
+    "artifacts",
+    "brief_snapshot",
+    "fingerprint",
+    "plan_budget_minutes",
+)
 
 #: positive-evidence edges: the decision's positive edge set must equal the
 #: set of citations the decision makes as its positive basis.
@@ -331,8 +372,58 @@ def _target_file(root: Path, record: dict) -> str:
     return TYPE_FILES.get(etype, DEFAULT_FACT_FILE)
 
 
+def _line_style(lines: list[str]) -> str:
+    """the serialization style of a fact file, so an appended line matches."""
+    for line in lines:
+        try:
+            parsed = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(parsed, dict):
+            continue
+        if json.dumps(parsed, ensure_ascii=False) == line:
+            return "default"
+        if canonical_json(parsed) == line:
+            return "canonical"
+    return "default"
+
+
+def _serialize(obj: dict, style: str) -> str:
+    if style == "canonical":
+        return canonical_json(obj)
+    # the repository convention for the fact layer (json.dumps defaults)
+    return json.dumps(obj, ensure_ascii=False)
+
+
+def _append_lines(existing: list[str], objects: list[dict]) -> list[str]:
+    """the append-only delta of ``objects`` that ``existing`` does not carry.
+
+    The comparison is on PARSED content (canonical form), never on the raw
+    line: the repository's fact files use the default json.dumps style while
+    ``canonical_json`` uses compact separators, so a raw comparison would
+    never match and would append a second serialization of the same edge.
+    """
+    seen = set()
+    for line in existing:
+        try:
+            parsed = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            seen.add(canonical_json(parsed))
+    style = _line_style(existing)
+    out: list[str] = []
+    for obj in objects:
+        payload = canonical_json(obj)
+        if payload in seen:
+            continue
+        seen.add(payload)
+        out.append(_serialize(obj, style))
+    return out
+
+
 def publish(root: Path, expected_snapshot: str, records: list[dict],
-            edges: list[dict]) -> None:
+            edges: list[dict], appends: dict[str, list[dict]] | None = None) -> None:
     """append records and edges to the fact layer, transactionally.
 
     The caller states the snapshot it expects to write onto; a graph that moved
@@ -340,6 +431,10 @@ def publish(root: Path, expected_snapshot: str, records: list[dict],
     fact files is protected by a staging area plus the transaction marker
     ``.runtime/graph-publishing``: a reader that meets the marker must refuse,
     and a crash is recovered by validating the old and the new digests.
+
+    ``appends`` maps a root-relative path to the objects its append-only file
+    gains in the same transaction (the decision anchor lives there, so a
+    frozen record and its anchor are written together or not at all).
     """
     root = Path(root)
     with graph_lock(root):
@@ -380,16 +475,28 @@ def publish(root: Path, expected_snapshot: str, records: list[dict],
                         "a frozen record is never rewritten")
                 break
             if not known:
-                lines.append(payload)
+                lines.append(_serialize(record, _line_style(lines)))
 
-        edge_lines = []
+        edge_lines: list[str] = []
         existing_edges = _read_lines(_fact_path(root, RELATION_FILE))
         for edge in edges or []:
             if not isinstance(edge, dict):
                 raise DecisionDenied("edge_not_an_edge", repr(edge))
-            payload = canonical_json(edge)
-            if payload not in existing_edges and payload not in edge_lines:
-                edge_lines.append(payload)
+
+        # the edge delta is computed on PARSED content, so an edge that already
+        # exists in another serialization is not appended a second time
+        edge_lines = _append_lines(existing_edges, [e for e in (edges or [])
+                                                    if isinstance(e, dict)])
+        append_delta: dict[str, list[str]] = {}
+        for rel, objects in (appends or {}).items():
+            if not isinstance(rel, str) or not rel or rel.startswith("/") or ".." in rel:
+                raise DecisionDenied("append_path_invalid", repr(rel))
+            target = root / rel
+            existing_lines = _read_lines(target)
+            delta = _append_lines(existing_lines, [o for o in objects
+                                                   if isinstance(o, dict)])
+            if delta:
+                append_delta[rel] = delta
 
         # stage every file that changes, then replace them under the marker
         rt = _runtime(root)
@@ -423,6 +530,16 @@ def publish(root: Path, expected_snapshot: str, records: list[dict],
                     marker_files[rel] = {"old_sha256": sha256_bytes(old),
                                          "new_sha256": sha256_bytes(new)}
                     staged_files.append((staged_file, target))
+            for rel, delta in append_delta.items():
+                target = root / rel
+                old = target.read_bytes() if target.is_file() else b""
+                new = old + (("\n".join(delta) + "\n").encode("utf-8"))
+                staged_file = staged / rel
+                staged_file.parent.mkdir(parents=True, exist_ok=True)
+                staged_file.write_bytes(new)
+                marker_files[rel] = {"old_sha256": sha256_bytes(old),
+                                     "new_sha256": sha256_bytes(new)}
+                staged_files.append((staged_file, target))
 
             if not staged_files:
                 return  # nothing to write: the graph already carries the records
@@ -775,8 +892,33 @@ def check_pilot_request(proposal: dict, *, rules: dict) -> dict:
             f"this hypothesis already consumed its screening pilot under the same "
             f"plan/mechanism/control ({len(same)} of {max_pilots}); renumbering it "
             "does not buy a second pilot")
-    plan_budget = _minutes(pilot.get("plan_budget_minutes"))
-    if plan_budget is not None:
+    # the canonical (renumber-invariant) identity must be declared, because it
+    # is what the quota identity and the frozen permit binding both use
+    if not str(pilot.get("canonical_hypothesis_id") or "").strip():
+        raise DecisionDenied(
+            "pilot_identity_incomplete",
+            "the pilot request must declare canonical_hypothesis_id: renumbering "
+            "a pilot (hypothesis_id) must not change its quota identity")
+    if "result_label" in pilot:
+        allowed_labels = applicability.get("result_labels") or []
+        if pilot.get("result_label") not in allowed_labels:
+            raise DecisionDenied(
+                "pilot_result_label_invalid",
+                f"a screening pilot's result may only be labelled "
+                f"{list(allowed_labels)}; got {pilot.get('result_label')!r}")
+
+    # The plan ceiling is OWNER state, never the request's number.  A plan the
+    # owner has not registered has no ceiling, and a declared ceiling that
+    # differs from the registered one is a mismatch -- never a fallback.
+    plan_id = str(pilot.get("plan_id") or "").strip()
+    plan_budget = _plan_ceiling(plan_id, for_pilot=True)
+    declared_plan = _minutes(pilot.get("plan_budget_minutes"))
+    if declared_plan is None or abs(declared_plan - plan_budget) > 1e-9:
+        raise DecisionDenied(
+            "pilot_plan_budget_mismatch",
+            f"the pilot declares a plan budget of {declared_plan} min but the "
+            f"owner registry registers plan {plan_id!r} at {plan_budget:g} min")
+    if limits.get("counts_against_budget", True):
         spent = sum(float(row.get("allocated_minutes") or 0)
                     for row in consumed if row.get("plan_id") == identity.get("plan_id"))
         if spent + allocated > plan_budget:
@@ -786,11 +928,10 @@ def check_pilot_request(proposal: dict, *, rules: dict) -> dict:
                 f"spent on plan {identity.get('plan_id')!r} (budget {plan_budget} min)")
 
     purpose = approval_rules.get("purpose_namespace")
-    signer = pilot.get("approval_signer") or approver
     signature = pilot.get("approval_signature")
-    if not purpose or not signer or not signature:
+    if not purpose or not approver or not signature:
         raise DecisionDenied("pilot_approval_missing",
-                             "a screening pilot needs an approval (signer, purpose "
+                             "a screening pilot needs an approval (approver, purpose "
                              "namespace and signature)")
     if pilot.get("approval_purpose") and pilot["approval_purpose"] != purpose:
         raise DecisionDenied("pilot_approval_purpose_mismatch",
@@ -807,12 +948,140 @@ def check_pilot_request(proposal: dict, *, rules: dict) -> dict:
             "pilot_request_digest_mismatch",
             "the signed request digest does not match the pilot request")
     payload = pilot_approval_payload(pilot, purpose)
+    max_validity = approval_rules.get("max_validity_minutes")
     try:
-        verify_signature(payload, str(signer), str(purpose), Path(str(signature)))
+        verified = verify_signature(
+            payload, "", str(purpose), Path(str(signature)),
+            max_validity_minutes=max_validity if isinstance(max_validity, int) else None)
     except ApprovalDenied as exc:
+        # a signature made by someone other than the declared approver is a
+        # claim the request may not make: the verified principal is the fact
+        if getattr(exc, "verified", None) and exc.verified == owner:
+            raise DecisionDenied(
+                "pilot_self_approved",
+                f"the signature was made by {exc.verified!r}, who is the decision "
+                "owner; the exception must be approved by somebody else") from exc
         raise DecisionDenied("pilot_approval_rejected",
                              f"{exc.reason}: {exc.detail}") from exc
+    if verified == owner:
+        raise DecisionDenied(
+            "pilot_self_approved",
+            f"the signature was made by {verified!r}, who is the decision owner; "
+            "the exception must be approved by somebody else")
+    if verified != approver:
+        raise DecisionDenied(
+            "pilot_approval_subject_mismatch",
+            f"the request names {approver!r} as the approver, but the signature "
+            f"was made by {verified!r}")
     return pilot
+
+
+# ---------------------------------------------------------------------------
+# the authorization block (the frozen Task 3 -> Task 4 interface)
+# ---------------------------------------------------------------------------
+def _require_authorization_field(data: dict, label: str, value) -> object:
+    """read one permit-binding fact from the frozen record; never default it."""
+    if isinstance(value, str):
+        value = value.strip()
+    if value is None or value == "" or isinstance(value, bool):
+        raise DecisionDenied(
+            "authorization_incomplete",
+            f"the frozen record carries no {label}; the store cannot bind the "
+            "permit and must not guess")
+    return value
+
+
+def _minutes_value(data: dict, label: str, value) -> float:
+    """a positive number of minutes from the frozen record."""
+    _require_authorization_field(data, label, value)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise DecisionDenied(
+            "authorization_incomplete",
+            f"the frozen record's {label} is {value!r}, not a number of minutes")
+    if value <= 0:
+        raise DecisionDenied(
+            "authorization_incomplete",
+            f"the frozen record's {label} is {value!r}; a permit needs a "
+            "positive budget")
+    return float(value)
+
+
+def authorization_block(data: dict, decision_id: str) -> dict:
+    """the permit-binding fields, read from the frozen record and nowhere else.
+
+    Field names and provenance are the frozen Task 3 -> Task 4 contract; the
+    action store consumes this block verbatim (``auth["authorization"]``).
+    A missing field is a refusal (``authorization_incomplete``), never a
+    default, and never a value taken from the caller's invocation.
+    """
+    if not isinstance(data, dict):
+        raise DecisionDenied("authorization_incomplete", "the record has no data")
+    decision = _require_authorization_field(data, "decision", data.get("decision"))
+    purpose = _require_authorization_field(data, "purpose", data.get("purpose"))
+    task_id = _require_authorization_field(data, "task_id", data.get("task_id"))
+    if decision == "PILOT":
+        pilot = data.get("pilot")
+        if not isinstance(pilot, dict):
+            raise DecisionDenied(
+                "authorization_incomplete",
+                "a PILOT record carries no R8-P pilot block to bind the permit to")
+        hypothesis_id = _require_authorization_field(
+            data, "pilot.canonical_hypothesis_id", pilot.get("canonical_hypothesis_id"))
+        plan_id = _require_authorization_field(
+            data, "pilot.plan_id", pilot.get("plan_id"))
+        budget_minutes = _minutes_value(
+            data, "pilot.allocated_budget_minutes", pilot.get("allocated_budget_minutes"))
+        plan_budget_minutes = _minutes_value(
+            data, "pilot.plan_budget_minutes", pilot.get("plan_budget_minutes"))
+    else:
+        invocation = data.get("invocation")
+        if not isinstance(invocation, dict):
+            raise DecisionDenied(
+                "authorization_incomplete",
+                "the record carries no invocation to bind the permit to")
+        hypothesis_id = _require_authorization_field(
+            data, "invocation.hypothesis_id", invocation.get("hypothesis_id"))
+        plan_id = _require_authorization_field(
+            data, "invocation.plan_id", invocation.get("plan_id"))
+        budget = data.get("budget")
+        if not isinstance(budget, dict):
+            raise DecisionDenied(
+                "authorization_incomplete",
+                "the record carries no budget object to bind the permit to")
+        budget_minutes = _minutes_value(data, "budget.minutes", budget.get("minutes"))
+        plan_budget_minutes = _minutes_value(
+            data, "budget.plan_budget_minutes", budget.get("plan_budget_minutes"))
+    return {
+        "decision_id": decision_id,
+        "decision": decision,
+        "purpose": purpose,
+        "task_id": task_id,
+        "hypothesis_id": hypothesis_id,
+        "plan_id": plan_id,
+        "budget_minutes": budget_minutes,
+        "plan_budget_minutes": plan_budget_minutes,
+    }
+
+
+def _plan_ceiling(plan_id: str, *, for_pilot: bool) -> float:
+    """the plan ceiling from the OWNER-side registry (never from the request).
+
+    Both decision kinds take their ceiling from the same owner state; a plan
+    that the owner has not registered cannot be authorized at all.  A missing
+    plan is a refusal, never a default.
+    """
+    try:
+        return plan_budget(plan_id)
+    except ApprovalDenied as exc:
+        if exc.reason in ("plan_budget_unknown", "plan_budget_malformed",
+                          "plan_id_not_declared", "no_plan_budget_registry"):
+            reason = "pilot_plan_budget_unknown" if for_pilot else "plan_budget_unknown"
+        else:
+            # a state directory the owner never provisioned is not an unknown
+            # plan: the operator sees the real cause
+            reason = ("pilot_state_unavailable" if for_pilot
+                      else "authorization_state_unavailable")
+        raise DecisionDenied(reason, f"{exc.reason}: {exc.detail}") from exc
 
 
 # ---------------------------------------------------------------------------
@@ -847,15 +1116,77 @@ def freeze(root: Path, proposal: dict) -> str:
             raise DecisionDenied("decision_field_missing",
                                  f"the decision needs a {field}")
 
+    # -- the plan ceiling is OWNER state, for both decision kinds ----------
+    # A frozen decision records the ceiling that was in force at freeze time;
+    # the request can never choose it.  An authorizing decision whose plan has
+    # no owner-side ceiling is refused here, before anything is written: a
+    # record that could never authorize is not worth freezing.
+    budget = dict(proposal.get("budget") or {})
+    invocation = proposal.get("invocation") or {}
+    plan_id = str(invocation.get("plan_id") or "").strip()
+    hypothesis_id = str(invocation.get("hypothesis_id") or "").strip()
+    pilot = None
+    if proposal["decision"] in AUTHORIZING_DECISIONS:
+        if proposal["decision"] == "PILOT":
+            # the permit binds the pilot's own plan (data.pilot.plan_id); the
+            # invocation may not name a different one
+            pilot_plan = str((proposal.get("pilot") or {}).get("plan_id") or "").strip()
+            if pilot_plan:
+                if plan_id and plan_id != pilot_plan:
+                    raise DecisionDenied(
+                        "pilot_plan_identity_mismatch",
+                        f"the invocation names plan {plan_id!r} but the pilot "
+                        f"request names {pilot_plan!r}; a decision binds one plan")
+                plan_id = pilot_plan
+        if not plan_id:
+            raise DecisionDenied(
+                "authorization_incomplete",
+                "an authorizing decision must bind its plan (invocation.plan_id)")
+        if not hypothesis_id and proposal["decision"] == "RUN":
+            raise DecisionDenied(
+                "authorization_incomplete",
+                "an authorizing RUN must bind its hypothesis "
+                "(invocation.hypothesis_id)")
+        ceiling = _plan_ceiling(plan_id,
+                                for_pilot=proposal["decision"] == "PILOT")
+        declared = _minutes(budget.get("plan_budget_minutes"))
+        if declared is None and proposal["decision"] == "PILOT":
+            declared = _minutes((proposal.get("pilot") or {}).get("plan_budget_minutes"))
+        if declared is not None and abs(declared - ceiling) > 1e-9:
+            reason = ("pilot_plan_budget_mismatch"
+                      if proposal["decision"] == "PILOT" else "plan_budget_mismatch")
+            raise DecisionDenied(
+                reason,
+                f"the request declares a plan budget of {declared:g} min but the "
+                f"owner registry registers plan {plan_id!r} at {ceiling:g} min")
+        budget["plan_budget_minutes"] = ceiling
+        proposal = {**proposal, "budget": budget}
+
     at = _now()
     at_iso = _iso(at)
     snap = _read_snapshot(root)
     if snap.get("query_status") != "OK":
         raise DecisionDenied("snapshot_error", str(snap.get("error")))
 
-    pilot = None
     if proposal["decision"] == "PILOT":
         pilot = _check_pilot(root, snap, proposal)
+        # The quota is consumed by the frozen PILOT decision itself, in the
+        # same transaction: a second freeze of the same pilot identity is
+        # refused here, so the quota does not depend on a later ledger.
+        identity = pilot_identity(pilot)
+        for eid, ent in sorted((snap.get("entities") or {}).items()):
+            d = ent.get("data") or {}
+            if ent.get("type") != "Decision" or d.get("scheme") != SCHEME:
+                continue
+            if d.get("decision") != "PILOT":
+                continue
+            other = d.get("pilot")
+            if isinstance(other, dict) and pilot_identity(other) == identity:
+                raise DecisionDenied(
+                    "pilot_quota_exhausted",
+                    f"{eid} already froze a screening pilot with this identity "
+                    "(plan/hypothesis/mechanism/task/control); one pilot per "
+                    "hypothesis, and renumbering it does not buy a second one")
 
     report = _brief_for(snap, proposal, at_iso)
     assessment = _assessment(snap, report, proposal, at_iso)
@@ -920,6 +1251,16 @@ def freeze(root: Path, proposal: dict) -> str:
             raise DecisionDenied("run_with_unresolved_evidence",
                                  f"unresolved evidence blocks a positive conclusion: {unresolved}")
 
+    # A proposer cannot claim an independent review: nothing in the frozen
+    # record can establish who reviewed it, so a claimed review is an
+    # unverifiable fact and is refused rather than recorded.
+    if proposal.get("independent_review") not in (None, "", False):
+        raise DecisionDenied(
+            "independent_review_unverifiable",
+            "the proposal claims an independent review, but a frozen decision "
+            "carries no evidence of who reviewed it; record the review as "
+            "evidence and cite it instead")
+
     artifacts = _artifacts(root, proposal)
     fingerprint = _fingerprint(root=root, snap=snap, proposal=proposal, report=report,
                                assessment=assessment, dispositions=dispositions,
@@ -941,7 +1282,7 @@ def freeze(root: Path, proposal: dict) -> str:
         "disconfirming_condition": proposal["disconfirming_condition"],
         "alternatives": proposal["alternatives"],
         "stop_condition": proposal["stop_condition"],
-        "budget": proposal["budget"],
+        "budget": budget,
         "risk_checks": proposal["risk_checks"],
         "owner": proposal["owner"],
         "control": proposal["control"],
@@ -965,6 +1306,15 @@ def freeze(root: Path, proposal: dict) -> str:
         "fingerprint": {"algorithm": "sha256", "value": fingerprint},
         "authorized": proposal["decision"] in AUTHORIZING_DECISIONS,
         "pilot": pilot,
+        # asserted vs computed: the proposer's sentences are labelled as
+        # assertions, and the record states that no independent review was
+        # established (freeze refuses a claimed one).
+        "provenance": {
+            "asserted_by": "proposer",
+            "asserted_fields": list(ASSERTED_FIELDS),
+            "computed_fields": list(COMPUTED_FIELDS),
+            "independent_review": None,
+        },
     }
     entity = {
         "id": dec_id,
@@ -979,7 +1329,25 @@ def freeze(root: Path, proposal: dict) -> str:
     }
     edges = [{"from": dec_id, "relation": "DEPENDS_ON", "to": eid}
              for eid in positive_refs]
-    publish(root, snap["snapshot_id"], [entity], edges)
+
+    # Never burn a decision id on a record that could not authorize: the
+    # permit-binding fields must be complete in the record we are about to
+    # write, or the freeze refuses before anything is published.
+    if proposal["decision"] in AUTHORIZING_DECISIONS:
+        authorization_block(data, dec_id)
+
+    # The anchor is written in the SAME transaction as the record: an
+    # append-only mapping decision_id -> fingerprint outside the record, so an
+    # edited budget with a recomputed fingerprint is still caught.
+    anchor = {
+        "decision_id": dec_id,
+        "fingerprint": fingerprint,
+        "scheme": SCHEME,
+        "task_id": data["task_id"],
+        "decided_at": at_iso,
+    }
+    publish(root, snap["snapshot_id"], [entity], edges,
+            appends={ANCHOR_FILE: [anchor]})
     return dec_id
 
 
@@ -991,27 +1359,22 @@ def _label(proposal: dict) -> str:
 
 
 def _frozen_brief(report: dict) -> dict:
-    """the brief snapshot kept for traceability (the raw item data is dropped:
-    the graph itself is the record of that data, the snapshot keeps the
-    selection, the times and the digest of the full brief)."""
+    """the ORIGINAL brief, retained in full for traceability.
+
+    The snapshot keeps every item as it was selected -- including the raw
+    entity ``data`` and its ``source_refs`` -- plus the digest of the whole
+    brief.  Design §3: the original brief snapshot is retained so that a
+    historical audit reads what the decision actually saw, not a later
+    re-selection.
+    """
     items = []
     for item in report.get("items") or []:
-        items.append({
-            "id": item.get("id"),
-            "type": item.get("type"),
-            "label": item.get("label"),
-            "section": item.get("section"),
-            "kind": item.get("kind"),
-            "risk": item.get("risk"),
-            "binding_basis": item.get("binding_basis"),
-            "binding_verified": item.get("binding_verified"),
-            "recorded_at": item.get("recorded_at"),
-            "summary": item.get("summary"),
-            "reopen_condition": item.get("reopen_condition"),
-            "reason_ref": item.get("reason_ref"),
-            "negative_basis": item.get("negative_basis"),
-            "candidate_match": item.get("candidate_match"),
-        })
+        kept = dict(item)
+        # the two fields the traceability requirement names explicitly; keep
+        # them even if a future brief projection drops them
+        kept.setdefault("data", {})
+        kept.setdefault("source_refs", [])
+        items.append(kept)
     return {
         "digest": canonical_sha256(report),
         "snapshot_id": report.get("snapshot_id"),
@@ -1032,6 +1395,36 @@ def _frozen_brief(report: dict) -> dict:
         "sources": report.get("sources") or [],
         "missing_inputs": report.get("missing_inputs") or [],
     }
+
+
+# ---------------------------------------------------------------------------
+# the append-only anchor (decision_id -> fingerprint, outside the record)
+# ---------------------------------------------------------------------------
+def _anchors(root: Path) -> dict:
+    """the anchor file's entries: decision_id -> fingerprint (first wins).
+
+    Read-only.  The file is append-only and is only written by ``freeze`` in
+    the same transaction as the record it anchors.
+    """
+    path = Path(root) / ANCHOR_FILE
+    if not path.is_file():
+        return {}
+    out: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        did = row.get("decision_id")
+        fp = row.get("fingerprint")
+        if isinstance(did, str) and isinstance(fp, str) and did not in out:
+            out[did] = fp
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1074,6 +1467,23 @@ def verify(root: Path, decision_id: str, invocation: dict) -> dict:
     if not data.get("authorized"):
         raise DecisionDenied("decision_authorizes_nothing",
                              f"{decision_id} is a {data.get('decision')} decision")
+
+    # The permit-binding fields are read from the frozen record.  An
+    # incomplete record cannot authorize anything, and must be refused with
+    # the reason the store can act on -- before any recomputation, so a
+    # record that lost a field is reported as incomplete rather than as
+    # some derivative mismatch.
+    authorization = authorization_block(data, decision_id)
+
+    # an asserted field must not be read as a computed one: a record that
+    # claims an independent review carries no evidence for it, so it is
+    # refused rather than trusted.
+    claimed_review = (data.get("provenance") or {}).get("independent_review")
+    if claimed_review not in (None, "", False, {}):
+        raise DecisionDenied(
+            "independent_review_without_evidence",
+            f"{decision_id} claims an independent review ({claimed_review!r}) but "
+            "the frozen record carries no evidence of it")
 
     if _canonical_invocation(invocation) != _canonical_invocation(data.get("invocation") or {}):
         raise DecisionDenied(
@@ -1163,6 +1573,22 @@ def verify(root: Path, decision_id: str, invocation: dict) -> dict:
             "the frozen fingerprint no longer matches the recomputed one "
             "(a source byte, a rule, a budget or the configuration changed)")
 
+    # The record's own fingerprint cannot prove the record was not rewritten:
+    # editing the budget and recomputing the fingerprint with the public
+    # algorithm yields a self-consistent record.  The append-only anchor,
+    # written at freeze time outside the record, is what catches that.
+    anchored = _anchors(root).get(decision_id)
+    if anchored is None:
+        raise DecisionDenied(
+            "decision_not_anchored",
+            f"{decision_id} has no append-only anchor; a post-launch decision "
+            "must be frozen through decide.freeze")
+    if anchored != fingerprint:
+        raise DecisionDenied(
+            "fingerprint_anchor_mismatch",
+            f"the record's fingerprint was recomputed after the freeze "
+            f"(anchor {anchored}, recomputed {fingerprint})")
+
     if data.get("decision") == "PILOT":
         pilot = data.get("pilot")
         if not isinstance(pilot, dict):
@@ -1186,22 +1612,67 @@ def verify(root: Path, decision_id: str, invocation: dict) -> dict:
         "budget": data.get("budget"),
         "artifacts": artifacts,
         "brief_digest": (data.get("brief_snapshot") or {}).get("digest"),
+        # the frozen permit binding (single key, consumed verbatim by the store)
+        "authorization": authorization,
     }
 
 
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-def _legacy_write(root: Path) -> dict:
-    """freeze the pre-launch Decision ID -> digest registry."""
+def _legacy_registry_doc(root: Path) -> dict:
+    path = Path(root) / LEGACY_FILE
+    if not path.is_file():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _legacy_write(root: Path, force: bool = False) -> dict:
+    """freeze the pre-launch Decision ID -> digest registry (once).
+
+    The registry separates the pre-launch decisions from the post-launch ones.
+    It must never demote a frozen decision: a decision that carries the
+    post-launch scheme marker is not a legacy record and is never registered.
+    The registry is frozen on first write; a later run may only re-stamp it
+    (``--force``) and may never change the recorded pre-launch ID set.
+    """
     snap = _read_snapshot(root)
     if snap.get("query_status") != "OK":
         raise DecisionDenied("snapshot_error", str(snap.get("error")))
     entries = {}
+    post_launch = []
     for eid, ent in sorted((snap.get("entities") or {}).items()):
         if ent.get("type") != "Decision":
             continue
+        if (ent.get("data") or {}).get("scheme") == SCHEME:
+            # a frozen post-launch decision: registering it as legacy would
+            # demote it and verify would refuse it forever
+            post_launch.append(eid)
+            continue
         entries[eid] = legacy_digest(ent)
+
+    existing = _legacy_registry_doc(root)
+    if existing and not force:
+        raise DecisionDenied(
+            "legacy_registry_frozen",
+            f"{LEGACY_FILE} is already frozen (frozen_at "
+            f"{existing.get('frozen_at')!r}); overwriting it needs an explicit "
+            "--force")
+    if existing:
+        recorded = existing.get("pre_launch_ids")
+        if not isinstance(recorded, list):
+            recorded = list((existing.get("entries") or {}).keys())
+        added = sorted(set(entries) - set(recorded))
+        if added:
+            raise DecisionDenied(
+                "legacy_registry_append_forbidden",
+                "the pre-launch ID set is frozen; a later run may only append "
+                f"nothing, but it would add {added}")
+
     doc = {
         "scheme": LEGACY_SCHEME,
         "rule": "R-graph-decisions",
@@ -1211,7 +1682,10 @@ def _legacy_write(root: Path) -> dict:
                  "canonical content: a legacy record must not be edited (it would "
                  "masquerade as a post-launch frozen decision) and it never grants "
                  "an execution permission. A decision that is NOT listed here is a "
-                 "post-launch decision and must carry the scheme marker."),
+                 "post-launch decision and must carry the scheme marker. Decisions "
+                 "carrying the scheme marker are never registered here."),
+        "pre_launch_ids": sorted(entries),
+        "post_launch_excluded": sorted(post_launch),
         "entries": entries,
     }
     path = Path(root) / LEGACY_FILE
@@ -1232,6 +1706,8 @@ def main(argv=None) -> int:
     verify_p.add_argument("invocation", help="JSON file with the effective invocation")
     legacy_p = sub.add_parser("legacy", help="write the pre-launch decision registry")
     legacy_p.add_argument("--write", action="store_true")
+    legacy_p.add_argument("--force", action="store_true",
+                          help="re-stamp an already frozen registry (same ID set)")
     args = ap.parse_args(argv)
     root = Path(args.root)
     try:
@@ -1245,8 +1721,19 @@ def main(argv=None) -> int:
             print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
             return 0
         if args.command == "legacy":
-            doc = _legacy_write(root)
-            print(f"{LEGACY_FILE}: {len(doc['entries'])} pre-launch decisions frozen")
+            if not args.write:
+                doc = _legacy_registry_doc(root)
+                entries = doc.get("entries") if isinstance(doc, dict) else None
+                if not isinstance(entries, dict) or not entries:
+                    print(f"{LEGACY_FILE}: no registry yet (run with --write)")
+                else:
+                    print(f"{LEGACY_FILE}: {len(entries)} pre-launch decisions frozen "
+                          f"at {doc.get('frozen_at')!r}")
+                return 0
+            doc = _legacy_write(root, force=bool(args.force))
+            print(f"{LEGACY_FILE}: {len(doc['entries'])} pre-launch decisions frozen, "
+                  f"{len(doc.get('post_launch_excluded') or [])} post-launch decision(s) "
+                  "never registered")
             return 0
     except DecisionDenied as exc:
         print(f"DENIED [{exc.reason}] {exc.detail}", file=sys.stderr)

@@ -130,6 +130,8 @@ class Pilot:
             "signers": {"owner": {"public_key_file": "keys/owner.pub",
                                    "purposes": [R8P_PURPOSE]}},
         }), encoding="utf-8")
+        (self.state / "plan-budgets.json").write_text(json.dumps({"plans": {
+            "plan-sprint-r6": {"budget_minutes": 60}}}), encoding="utf-8")
         self._orig = approval.state_dir
         approval.state_dir = lambda: self.state
 
@@ -329,7 +331,66 @@ def main() -> int:
 
     if not test_pilot():
         return 1
+    if not test_manifest_pilot():
+        return 1
     return 0
+
+
+def test_manifest_pilot() -> bool:
+    """R8-P binds to the manifest that admits the run: no operator flag needed."""
+    failures = []
+
+    def check(name, condition, detail=""):
+        if condition:
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: {detail}")
+            failures.append(name)
+
+    def manifest(segments):
+        return {"hardware_profile": "test-profile", "segments": segments}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pilot = Pilot(Path(tmp))
+        try:
+            pilot_seg = {"name": "pilot", "purpose": "SCREENING_ONLY",
+                         "pilot": pilot.request()["pilot"]}
+            errors = validate(manifest([pilot_seg]), REPO)
+            check("a SCREENING_ONLY segment with an approved pilot passes the manifest gate",
+                  not [e for e in errors if "[R8-P]" in e], "; ".join(errors))
+
+            masquerade = {"name": "pilot", "purpose": "TEST_HYPOTHESIS",
+                          "pilot": pilot.request()["pilot"]}
+            errors = validate(manifest([masquerade]), REPO)
+            check("a pilot labelled TEST_HYPOTHESIS is refused (it is not evidence)",
+                  any("[R8-P]" in e for e in errors), "; ".join(errors))
+
+            errors = validate(manifest([{"name": "pilot", "purpose": "SCREENING_ONLY"}]), REPO)
+            check("a SCREENING_ONLY segment without its pilot block is refused",
+                  any("must carry its pilot block" in e for e in errors), "; ".join(errors))
+
+            broken = pilot.request()
+            broken["pilot"]["allocated_budget"] = ""
+            errors = validate(manifest([{"name": "pilot", "purpose": "SCREENING_ONLY",
+                                         "pilot": broken["pilot"]}]), REPO)
+            check("an incomplete pilot is refused by the manifest gate",
+                  any("pilot_preflight_incomplete" in e for e in errors), "; ".join(errors))
+
+            # the CLI itself: a piloted manifest is refused with NO --pilot flag
+            path = Path(tmp) / "piloted-manifest.json"
+            path.write_text(json.dumps(manifest([{
+                "name": "pilot", "purpose": "SCREENING_ONLY",
+                "pilot": {"hypothesis_id": "H-R2"}}])), encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(HERE / "validate_budget.py"),
+                 "--manifest", str(path), "--log-root", str(REPO)],
+                capture_output=True, text=True)
+            check("the CLI refuses a piloted manifest without --pilot",
+                  proc.returncode != 0 and "[R8-P]" in proc.stdout,
+                  f"exit={proc.returncode} out={proc.stdout[-300:]}")
+        finally:
+            pilot.close()
+    return not failures
 
 
 if __name__ == "__main__":

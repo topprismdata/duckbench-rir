@@ -61,13 +61,23 @@ TRUSTED_SIGNERS_FILE = "trusted-signers.json"
 #: the ledger of consumed screening pilots (inside the state directory).
 PILOT_LEDGER_FILE = "pilot-ledger.jsonl"
 
+#: the owner's registry of plan budgets (inside the state directory).  The
+#: plan ceiling is a fact about the OWNER's plan, not something the request
+#: may choose: both decision kinds (RUN and PILOT) take their ceiling from
+#: here.  A plan that is not listed cannot be authorized at all.
+PLAN_BUDGETS_FILE = "plan-budgets.json"
+
 class ApprovalDenied(Exception):
     """An approval could not be established.  Never swallowed by callers."""
 
-    def __init__(self, reason: str, detail: str = ""):
+    def __init__(self, reason: str, detail: str = "", verified: str | None = None):
         super().__init__(reason if not detail else f"{reason}: {detail}")
         self.reason = reason
         self.detail = detail
+        #: the principal the signature was actually made by, when the failure
+        #: happened after the signature was checked (a mismatch between the
+        #: claimed subject and the real signer).
+        self.verified = verified
 
 
 # ---------------------------------------------------------------------------
@@ -143,8 +153,61 @@ def trusted_signers(state=None) -> dict:
     return signers
 
 
+def plan_budgets(state=None) -> dict:
+    """the owner's plan registry: plan_id -> {"budget_minutes": N}.
+
+    This is the trusted source of the plan ceiling.  It lives in the OWNER's
+    state directory, outside every worktree, so a request cannot choose its
+    own ceiling.  A plan that is not listed here has no ceiling at all.
+    """
+    root = _require_state_dir(state)
+    path = root / PLAN_BUDGETS_FILE
+    if not path.is_file():
+        raise ApprovalDenied(
+            "no_plan_budget_registry",
+            f"{path} is missing; without an owner-side plan budget no plan can "
+            "be authorized")
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ApprovalDenied("plan_budget_registry_unreadable", str(exc)) from exc
+    plans = doc.get("plans") if isinstance(doc, dict) else None
+    if plans is None and isinstance(doc, dict):
+        # the flat shape {"<plan_id>": {"budget_minutes": N}} is also accepted
+        plans = {k: v for k, v in doc.items() if isinstance(v, dict)}
+    if not isinstance(plans, dict):
+        raise ApprovalDenied("plan_budget_registry_malformed",
+                             "the registry has no 'plans' object")
+    return plans
+
+
+def plan_budget(plan_id, state=None) -> float:
+    """the owner's ceiling for ``plan_id`` in minutes.
+
+    Raises ApprovalDenied when the plan is unknown: a missing plan is NOT a
+    free pass and NOT a default ceiling.
+    """
+    if not isinstance(plan_id, str) or not plan_id.strip():
+        raise ApprovalDenied("plan_id_not_declared", "no plan id named")
+    plans = plan_budgets(state)
+    entry = plans.get(plan_id)
+    if not isinstance(entry, dict):
+        raise ApprovalDenied(
+            "plan_budget_unknown",
+            f"plan {plan_id!r} has no owner-side budget; the owner must register "
+            "it before a decision for it can be frozen")
+    minutes = entry.get("budget_minutes")
+    if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) \
+            or minutes <= 0:
+        raise ApprovalDenied(
+            "plan_budget_malformed",
+            f"plan {plan_id!r} has no positive budget_minutes")
+    return float(minutes)
+
+
 def _trusted_key_line(root: Path, entry: dict, principal: str) -> str:
     """the allowed_signers line for the trusted key of one signer."""
+
     rel = entry.get("public_key_file")
     if not isinstance(rel, str) or not rel.strip():
         raise ApprovalDenied("trusted_key_not_declared",
@@ -174,13 +237,22 @@ def _trusted_key_line(root: Path, entry: dict, principal: str) -> str:
 # signature verification
 # ---------------------------------------------------------------------------
 def verify_signature(payload: bytes, signer: str, purpose: str,
-                     signature: Path) -> None:
+                     signature: Path,
+                     max_validity_minutes: int | None = None) -> str:
     """Verify a detached OpenSSH signature over ``payload``.
 
     payload   the frozen authorization content, WITHOUT the signature itself
-    signer    the trusted signer's name (looked up in the owner's registry)
+    signer    the subject the caller claims signed it ("" = no claim); when
+              given it must equal the principal that actually signed
     purpose   the purpose namespace the signature must belong to
     signature path of the armored detached signature
+
+    Returns the VERIFIED PRINCIPAL: the trusted signer whose registered key
+    actually produced this signature.  It is derived from the signature
+    itself (the SSH signature carries the signing key), never from a name the
+    request wrote into itself -- a request that claims "owner approved" while
+    signing with its own key must be caught by the caller comparing this
+    value, not by the request's own wording.
 
     Raises ApprovalDenied when the approval cannot be established.  The
     request never chooses the trust source: the key comes from the owner's
@@ -189,28 +261,18 @@ def verify_signature(payload: bytes, signer: str, purpose: str,
     """
     if not isinstance(payload, (bytes, bytearray)):
         raise ApprovalDenied("payload_not_bytes", type(payload).__name__)
-    if not isinstance(signer, str) or not signer.strip():
-        raise ApprovalDenied("signer_not_declared", "no signer named")
     if not isinstance(purpose, str) or not purpose.strip():
         raise ApprovalDenied("purpose_not_declared", "no purpose namespace named")
     if purpose.strip() == "":
         raise ApprovalDenied("purpose_namespace_empty",
                              "the sshsig namespace must not be empty")
-    signer = signer.strip()
     purpose = purpose.strip()
 
     root = _require_state_dir()
     signers = trusted_signers(root)
-    entry = signers.get(signer)
-    if not isinstance(entry, dict):
-        raise ApprovalDenied("signer_not_trusted",
-                             f"{signer} is not in the owner's trusted signer registry")
-    purposes = entry.get("purposes")
-    if not isinstance(purposes, list) or purpose not in purposes:
-        raise ApprovalDenied(
-            "purpose_not_trusted_for_signer",
-            f"{signer} is not trusted for the purpose {purpose!r} "
-            f"(trusted purposes: {sorted(purposes) if isinstance(purposes, list) else purposes})")
+    if not signers:
+        raise ApprovalDenied("no_trusted_signer_registry",
+                             "the owner's trusted signer registry is empty")
 
     signature = Path(signature)
     if not signature.is_file():
@@ -220,29 +282,81 @@ def verify_signature(payload: bytes, signer: str, purpose: str,
         raise ApprovalDenied("no_signature_tool",
                              "ssh-keygen is not available; signatures cannot be verified")
 
-    allowed_line = _trusted_key_line(root, entry, signer)
+    # The trusted key set: every signer the owner trusts for this purpose.
+    # The signature is checked against ALL of them, so the verified principal
+    # is discovered from the signature rather than read from the request.
+    candidates = []
+    for name in sorted(signers):
+        entry = signers[name]
+        if not isinstance(entry, dict):
+            continue
+        purposes = entry.get("purposes")
+        if not isinstance(purposes, list) or purpose not in purposes:
+            continue
+        try:
+            candidates.append((name, _trusted_key_line(root, entry, name)))
+        except ApprovalDenied:
+            continue
+    if not candidates:
+        raise ApprovalDenied(
+            "no_trusted_signer_for_purpose",
+            f"no trusted signer is registered for the purpose {purpose!r}")
+
     with tempfile.TemporaryDirectory(prefix="approval-") as tmp:
         tmpdir = Path(tmp)
         allowed = tmpdir / "allowed_signers"
-        allowed.write_text(allowed_line + "\n", encoding="utf-8")
+        allowed.write_text("\n".join(line for _, line in candidates) + "\n",
+                           encoding="utf-8")
         message = tmpdir / "message"
         message.write_bytes(bytes(payload))
-        with open(message, "rb") as stdin:
-            proc = subprocess.run(
-                [tool, "-Y", "verify", "-f", str(allowed), "-I", signer,
-                 "-n", purpose, "-s", str(signature)],
-                stdin=stdin, capture_output=True, text=True)
-    if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+        # which of the trusted principals actually made this signature?
+        found = subprocess.run(
+            [tool, "-Y", "find-principals", "-s", str(signature), "-f", str(allowed)],
+            capture_output=True, text=True)
+        principals = [line.strip() for line in (found.stdout or "").splitlines()
+                      if line.strip()]
+        by_name = {name: line for name, line in candidates}
+        # find-principals may report several principals; the one whose key
+        # verifies the payload AND is trusted for the purpose is the subject.
+        verified = None
+        for principal in principals:
+            if principal not in by_name:
+                continue
+            with open(message, "rb") as stdin:
+                proc = subprocess.run(
+                    [tool, "-Y", "verify", "-f", str(allowed), "-I", principal,
+                     "-n", purpose, "-s", str(signature)],
+                    stdin=stdin, capture_output=True, text=True)
+            if proc.returncode == 0:
+                verified = principal
+                break
+    if verified is None:
+        detail = (found.stderr or found.stdout or "").strip().splitlines()
         raise ApprovalDenied(
             "signature_verification_failed",
-            f"{signer} / {purpose}: " + (detail[-1] if detail else "no diagnostic"))
+            f"{purpose}: " + (detail[-1] if detail else
+                               "no trusted principal made this signature"))
 
-    _check_validity(payload)
+    # the claimed subject must be the one that actually signed
+    claimed = signer.strip() if isinstance(signer, str) else ""
+    if claimed and claimed != verified:
+        raise ApprovalDenied(
+            "signer_mismatch",
+            f"the request names {claimed!r} as the approver, but the signature "
+            f"was made by {verified!r}",
+            verified=verified)
+
+    _check_validity(payload, max_validity_minutes)
+    return verified
 
 
-def _check_validity(payload: bytes) -> None:
-    """an approval carries its own expiry; an expired approval is not one."""
+def _check_validity(payload: bytes, max_validity_minutes: int | None = None) -> None:
+    """an approval carries its own expiry; an expired approval is not one.
+
+    ``max_validity_minutes`` caps how long an approval may be valid at all:
+    an approval that claims to be good for a year is not an approval, it is
+    an open-ended permission.
+    """
     try:
         doc = json.loads(payload.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -256,8 +370,16 @@ def _check_validity(payload: bytes) -> None:
     if dt is None:
         raise ApprovalDenied("approval_validity_unknown",
                              "valid_until is not an offset-bearing instant")
-    if now_utc() > dt:
+    now = now_utc()
+    if now > dt:
         raise ApprovalDenied("approval_expired", f"valid_until {valid_until} has passed")
+    if isinstance(max_validity_minutes, int) and max_validity_minutes > 0:
+        span = (dt - now).total_seconds() / 60.0
+        if span > max_validity_minutes:
+            raise ApprovalDenied(
+                "approval_validity_too_long",
+                f"the approval is valid for {span:.0f} min; the rule caps it at "
+                f"{max_validity_minutes} min")
 
 
 # ---------------------------------------------------------------------------
