@@ -39,7 +39,8 @@ DONOR_ARM = "submissions/dg11r_sc60"
 
 PROGRAM = "../experiments/sprint-r7-donor-2026-12-13/program_sprint-a2-deploy.json"
 TRAINED_NODE = "finish"
-BASE_STRATEGY = DONOR_ARM                       # drive runs the donor during training/export
+BASE_STRATEGY = "submissions/r7_dg11r_drive.json"  # donor weights bound to the deploy program's `drive` node
+                                                 # (the donor's own move hangs on `run`, absent from the deploy program)
 WARM_START = "alpha_walking"
 WARM_MLP = f"../{DONOR_ARM}/policy.mlp.json"    # warm start from the donor itself, not r48
 INIT_STD = 0.1
