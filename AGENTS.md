@@ -74,16 +74,22 @@ home/runs/<label>/ → log.jsonl, ts_eval.jsonl, stats.json, curve — and `duck
 
 First time (once): `cd duck-rl && uv sync` (run by `duckbench kit init`), then set `export DUCKBENCH_HOME=$PWD/../.duckbench-home`.
 
-- **Train (one command = one run):** keep the required flags on the first line and list optionals separately below — inline `[...]` and a backslash before a comment break the shell. The concrete example below is copy-paste clean (`bash -n` passes); swap in your own Challenge / label / minutes.
+- **Train (one command = one run):** keep the required flags on the first line and list optionals separately below — inline `[...]` and a backslash before a comment break the shell. The concrete example below is copy-paste clean (`bash -n` passes); swap in your own Challenge / label / minutes. A controlled run also needs `--decision-id`, `--plan-id`, `--hypothesis-id` and `--seed` (see "The gate" below): the gate refuses a training without them.
 ```bash
 # concrete, copy-paste example — one Saucer run; any configs/<challenge>/baseline.py works
 cd duck-rl && export DUCKBENCH_HOME=$PWD/../.duckbench-home && .venv/bin/python train.py \
     --config configs/saucer/baseline.py \
     --label r36_saucer_a5 \
-    --minutes 120
+    --minutes 120 \
+    --seed 1 \
+    --decision-id DEC-EXAMPLE \
+    --plan-id PLAN-EXAMPLE \
+    --hypothesis-id H-EXAMPLE
 ```
 **Optional flags** (real — `train.py --help` lists them and starts nothing / charges no budget):
-- `--seed <n>` — recorded in `train.seed` (random per run in a player's kit)
+- `--decision-id <id>` — **required for a controlled run** (see "The gate" below); the help text starts nothing
+- `--plan-id <id>` / `--hypothesis-id <id>` — **required too**: the plan and the hypothesis the decision binds
+- `--seed <n>` — recorded in `train.seed` (random per run in a player's kit; a controlled run must pass it, because a random default cannot be bound)
 - `--model <path>` — the inference model the export stamps (`train.model`)
 - `--device <id>` — the training machine (`train.device`)
 - `--init  submissions/<label>/last.pt` — new run from those weights (fresh optimizer + std/critic)
@@ -102,6 +108,38 @@ cd duck-rl && export DUCKBENCH_HOME=$PWD/../.duckbench-home && .venv/bin/python 
 - `--detach` — run in the background (own session: `home/runs/<label>/train.log` + `train.pid`)
 
 - `--minutes <n>` — wall-clock cap (the budget deadline caps this too). Keep distinct labels — `--label` becomes `submissions/<label>/` **and** `home/runs/<label>/`, and a same `label` ≠ the same run.
+
+**The gate — a controlled training (`scripts/rl/train_gate.py`).** `duck-rl/train.py` is the
+only entry point that trains, and it enforces the gate itself (not a wrapper, not a file hook).
+The order is fixed, and a refusal starts nothing:
+
+1. `--help` prints and exits 0: no budget record, no permit, nothing starts.
+2. The **decision is verified and its single permit occupied** (the decision layer's `verify`,
+   then the action store's `reserve`): *before* the budget record, *before* the old run
+   directory moves aside, *before* the learner and *before* the site announcement.
+   The run must also name `--plan-id` and `--hypothesis-id` (a frozen RUN binds both from its
+   invocation), and its `--minutes` may not exceed the decision's `budget_minutes`.
+3. The **effective check** compares the live run with the facts the decision bound — *before*
+   the run directory moves and before the learner: the config's bytes and its `after_set()`
+   values, the program's bytes, the Challenge and the eval Challenge, `--set` overrides, the
+   init checkpoint and its `opt*.pt` sidecar (by content, never by name), the seed, the
+   warm move, the cross-session best of a `--resume`, the export selection, the backend, and
+   the minutes (a run may be shortened, never lengthened past the permit).
+
+A refusal exits **3** (never 0: an exit code is not a success claim) and moves nothing. A
+refusal *after* the permit was occupied keeps the accounting: the permit is settled honestly
+(`VOID` when it is proven that nothing started), never rolled back. The permit's end state is
+written **before** `os._exit` (a run that started owes a `PENDING_SETTLEMENT`). `--resume` and
+a later `--init` are **new actions**: a new decision id, and the earlier segment settled first
+(the store refuses a task that still owes a settlement). `--detach` occupies the permit once:
+the child claims a single-use credential through a private pipe (never the command line, never
+the environment) and re-verifies the decision by itself.
+
+Freeze the invocation a decision must bind with
+`python3.12 scripts/rl/train_gate.py invocation --config <cfg> --label <label> --plan-id <id>
+--hypothesis-id <id> --seed <n> ...`
+(it prints the JSON; it occupies nothing). Boundaries: the adapter only stops *identifiable*
+direct uploads — it is not an endpoint sandbox, and no claim of global zero-bypass is made.
 
 **Inspect / submit / rank** (CLI at `sources/dbcli/node_modules/.bin/duckbench`):
 ```bash
