@@ -101,3 +101,4 @@ entities=694 relations=614 tasks=12 claims=123 hypotheses=27
 - M06_experiment: registered 23/30; protocol-valid 12/30; repeated 1/43
 - M07_transfer: METHOD: 1/1 positive; POLICY: 0/1 positive
 - M08_decision_evidence: 5/30 decisions cite in-scope, non-retracted, pre-decision evidence
+- M08_note: LEGACY 口径（v0.2）：只数“决策引用了当时在域内、未撤回、决策前的证据”，不区分冻结决策与上线前记录，也不区分已结算动作。新的覆盖口径见 `scripts/kb/settle.py coverage()`（请求/查询/入口尝试/真实启动/结算分列，拒绝/未结/失败/零样本单列）；两者不得相加或互相替代。

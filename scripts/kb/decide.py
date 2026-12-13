@@ -154,6 +154,7 @@ TYPE_FILES = {
     "TrainingRun": "evaluations",
     "EvaluationRun": "evaluations",
     "MetricResult": "evaluations",
+    "Settlement": "evaluations",
 }
 DEFAULT_FACT_FILE = "knowledge"
 FACT_FILES = ("domain", "assets", "experiments", "evaluations", "knowledge", "learning")

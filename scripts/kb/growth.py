@@ -136,6 +136,10 @@ def main():
         "M06_experiment": m06,
         "M07_transfer": m07 or "NO_DATA",
         "M08_decision_evidence": f"{len(ok_dec)}/{len(decs)} decisions cite in-scope, non-retracted, pre-decision evidence",
+        "M08_note": ("LEGACY 口径（v0.2）：只数“决策引用了当时在域内、未撤回、决策前的证据”，"
+                     "不区分冻结决策与上线前记录，也不区分已结算动作。新的覆盖口径见 "
+                     "`scripts/kb/settle.py coverage()`（请求/查询/入口尝试/真实启动/结算分列，"
+                     "拒绝/未结/失败/零样本单列）；两者不得相加或互相替代。"),
     }
     L += ["", "## Growth metrics (v0.2, DB-KG-04 honest denominators)", ""]
     for k, v in m.items():
