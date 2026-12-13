@@ -1,0 +1,138 @@
+{
+  "decision_id": "D-SPRINT-R6-V6-FREEZE",
+  "created_at": "2026-12-13T08:30:00Z",
+  "decision": {
+    "action": "FREEZE",
+    "reason": "the R6 v5 package was incomplete (5 of 10 declared members) and its config byte record could not be re-verified in-repo; v6 rebuilds the package with the real member set, registers the config bytes in two places, and closes P1 with the measured assembly verdict",
+    "scope": "Sprint R6 plan v6: package completeness, config byte registration, G09 confirmation, P1 closeout and the G05/G06 host correction. P2 (new donor), the 2002-2385 confirmation band and any submission remain unauthorized"
+  },
+  "supersedes": {
+    "plan_version": "v5",
+    "file": "experiments/sprint-r6-v5-freeze-2026-12-12/plan.md",
+    "sha256": "b2696402d514c66df53bf8d43cdd1bca0e11d633a0198dc510661f8b97a26743",
+    "bytes_untouched": true,
+    "note": "the v5 freeze directory stays as the historical package; it holds only 5 files while its own decision.json declares 10 members (see changes V6-1). The live plan now points at v6"
+  },
+  "changes": [
+    {
+      "id": "V6-1",
+      "what": "the 'ghost sha' 47b89521 is resolved and the config bytes are registered in two places: the in-repo live config is 80093763 (docstring carries the P0 retraction note and the dell58 host name) and is the v6 package member; the v5 bytes 47b89521 are the run's launch-time provenance snapshot (the kit writes run-dir config.py during setup, before the learner starts) and are now frozen INSIDE this package as dg1_a2r_hinge.launch-snapshot-47b89521.py, because duck-rl/home/ is gitignored and a single git clean -x would have recreated the ghost",
+      "because": "sha256 of the r6_a2r config snapshot equals 47b89521 and stats.json/submission.json both carry lineage.recipe = sha256:47b89521..., so the v5 edit did land on disk and r6_a2r ran with it; the worktree copy was later reverted at file level (git history for that file has only three revisions, none of them 47b89521, and there is no stash), and the v5 package kept no config copy",
+      "cost": "the v6 member dg1_a2r_hinge.py is 80093763, not the v5 bytes; the v5 bytes are preserved as a second, explicitly named member; behaviour is unchanged (behavior-parity.txt: AST identical without the docstring, post-docstring code byte-identical to the frozen v4 baseline 762009b2)",
+      "v5_package_state": "incomplete: 5 files present (MANIFEST.sha256, behavior-parity.txt, decision.json, plan.md, seed-bands.tsv) against 10 declared members"
+    },
+    {
+      "id": "V6-2",
+      "what": "the upstream verdict reference is corrected: duck-rl/docs/sprint-r6-plan-gpt-verdict-v1-2026-12-12.md does not exist; the R6PLAN-1 verdict (APPROVE_WITH_CONDITIONS) exists as verdict-v1.md (sha256 5fcc871a...) inside the v4 and v6 freeze packages",
+      "because": "ls duck-rl/docs/ plus a sha256 comparison against the package copies",
+      "cost": "reference wording only; bytes unchanged"
+    },
+    {
+      "id": "V6-3",
+      "what": "G09 is recorded as actually in force rather than pending: the r6_a2r launch argv carries no --ts-select last, the in-loop TS eval was {seeds 100-115, select 'best', final True}, and the exported finish weights are byte-identical to ts_eval/ckpt-23003136/policy.mlp.json (sha256 010b68e3...)",
+      "because": "duck-rl/home/runs/r6_a2r/train.log, the ts_eval tree and submissions/r6_a2r/",
+      "cost": "none; the pre-registered selection rule is unchanged and was honoured"
+    },
+    {
+      "id": "V6-4",
+      "what": "the P1 launch authorisation gap is registered: the r6_a2r run started 2026-12-12 15:42:46 local (status.json started_at 07:42:46Z) with no archived authorisation - the admission record of 15:20 said P1 training must not start, the v5 record of 16:05 said training_started=false, and the in-repo permit system (train_gate.py) was created on 2026-12-13, after the launch",
+      "because": "experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md, git log (a01da82, c451edf) and duck-rl/home/runs/r6_a2r/status.json",
+      "cost": "the technical validity of the run is unaffected (dose, MLX failures, export and selection all verified) but the process compliance is recorded as a gap; the run is NOT repeated, because repeating it would consume budget without removing the authorisation gap and without adding information"
+    },
+    {
+      "id": "V6-5",
+      "what": "the P1 assembly verdict is recorded: on the comparison band 8-39 (32 seeds, this macOS arm64 seat, official CLI 0.3.87, isolated HOME and DUCKBENCH_HOME, on_site=no) the candidate drive(r48)->finish(A2R ckpt-23003136) scored 2.2550 s with 32/32 finished against the same-structure control drive(r48)->finish(r48) at 2.2730 s with 32/32 finished - gain +18.0 ms, gain-scale paired CI [+17.7, +23.3] ms, candidate faster on 32/32 ranks, median per-seed shift -19.5 ms, finish dwell 0.470 vs 0.490 s (20 ms shorter). The frozen five-item conjunction returns NOT CONFIRMED because the gain is 18.0 ms against a 20 ms gate",
+      "because": "duck-rl/kb/evidence/a2r-assembly-2026-12-13/ (both panels, strategies, program, verdict output, manifest) and duck-rl/tools/a2r_assembly_verdict.py",
+      "cost": "DG-1's falsifier is not confirmed (this is a near miss, not an empty result); the confirmation band 2002-2385 stays SEALED; the control arm reproduces the historical falsifier anchor (r48/r48 @8-39 = 2.274 s on dell58) to 2.2730 s on this seat, a 1 ms cross-machine difference"
+    },
+    {
+      "id": "V6-6",
+      "what": "the training host and gates G05/G06 are restated against the machine that actually trained: 192.168.31.191 is still unreachable and the Windows hosts cannot run train.py, so P1 ran on the local M1 Max MacBook Pro; G06 is registered from measurement (python 3.12.12, mlx.core 0.32.2, torch 2.9.1, numpy 2.5.3, mujoco 3.14.0, kit 1.31.2, CLI 0.3.87, learner MLX with 0 failures, env device cpu, 8 workers x 16 envs); G05 passes under the rewritten local criterion (a nohup-detached probe wrote its marker after the launching call ended and exited 0; a launchctl/launchd-hosted probe did the same; the 30 min r6_a2r run itself finished with exit 0 and a continuous heartbeat across the launching call)",
+      "because": "duck-rl/home/runs/r6_a2r/{summary.json,status.json,train.log}, version probes of the training venv, and the two detach probes",
+      "cost": "the criterion's subject changes from a remote Linux systemd-run transient service to the local Mac - stated explicitly; the remote Linux part remains unverified and is not claimed as passed. Note: the harness suspends background jobs between calls, so a probe marker only appears after the next call - an earlier reading of 'the job was reaped' was wrong and is corrected here"
+    },
+    {
+      "id": "V6-7",
+      "what": "new section 1.9 records the P1 closeout, and section 2.1 (G02/G05/G06), 2.3, 2.4, 2.5, 5, 7 and the footer are updated to match the executed state",
+      "because": "same sources as V6-3/V6-5/V6-6",
+      "cost": "none (record keeping and status correction)"
+    },
+    {
+      "id": "V6-8",
+      "what": "the two program inputs the config names (programs/sprint-a2-deploy.json, programs/sprint-a2-cloneC.json) are absent from this worktree, so their authoritative bytes are frozen into the package as program_sprint-a2-deploy.json (sha256 d50512c68b03419fde8dca079e3d89c630578bef713f3cb70d72475077a3f67a) and program_sprint-a2-cloneC.json (sha256 d3f09e810cf4884c407dc576954b758976c9b41b7d68977cdbef93eedc918225)",
+      "because": "the worktree has no programs/sprint-a2-deploy.json, yet the frozen config still points at it and P0 pinned its digest; the main checkout holds both files with exactly the P0-pinned digests, so the bytes are identical and only the location differs",
+      "cost": "the package carries the program bytes explicitly instead of relying on a path that is missing from the worktree; the deployed program's own copy (submissions/r6_a2r/program.json, sha256 61543689...) is a near-identical variant of the deploy program and is not the pinned input - the pinned digest above is the authority"
+    }
+  ],
+  "unchanged": {
+    "dose_band": "1740<=train_s<=1920 (inclusive); primary clock train_s; charged is ledger-only; mlx failures == 0",
+    "seed_bands": "TS 100-115 / comparison 8-39 / confirmation 2002-2385 SEALED / second band 1264-1295",
+    "gates_unchanged": ["G01", "G03", "G04", "G07", "G08", "G10"],
+    "verdict_tool": "duck-rl/tools/a2r_assembly_verdict.py - five-item conjunction unchanged; it still prints the CLI's own headline and never a recomputed one",
+    "confirmation_band": "2002-2385 untouched; v6 contains no 384-seed confirmation",
+    "p2": "not started; the R6 verdicts (GO_WITH_GATES / ONE_FULL_DOSE_RERUN / REVISE_THEN_GO / HOLD / DG-14 CLOSED) stand"
+  },
+  "p1_outcome": {
+    "run": "r6_a2r (session r6_a2r-20261212-154246, pid 85235)",
+    "started_at": "2026-12-12T07:42:46Z",
+    "ended_at": "2026-12-12T08:13:06Z",
+    "exit_code": 0,
+    "train_s": 1801.6,
+    "dose_gate": "PASS",
+    "mlx_failures": 0,
+    "stopped_by": "minutes",
+    "selection": "best-by-TS on the pre-registered band 100-115; export bytes == ts_eval/ckpt-23003136/policy.mlp.json",
+    "assembly": {
+      "band": "8-39 (32 seeds, comparison band, not the confirmation band)",
+      "candidate_result_s": 2.255,
+      "control_result_s": 2.273,
+      "gain_ms": 18.0,
+      "paired_ci_gain_scale_ms": [17.7, 23.3],
+      "ranks_candidate_faster": "32/32",
+      "median_per_seed_shift_ms": -19.5,
+      "dwell_candidate_s": 0.47,
+      "dwell_control_s": 0.49,
+      "verdict": "NOT CONFIRMED (gain < 20 ms; CI, dwell and shift all pass)",
+      "cross_check": "control reproduces the historical anchor 2.274 s (dell58) as 2.2730 s on this seat"
+    },
+    "evidence": "duck-rl/kb/evidence/a2r-assembly-2026-12-13/"
+  },
+  "admission_status_at_freeze": {
+    "pass": 9,
+    "blocked": [],
+    "not_verified": ["G05 on the remote Linux host (192.168.31.191 unreachable; the local Mac criterion is met instead)"],
+    "resolved_by_v6": ["G09 (was CONFLICT in v4, rewritten by V5-1, confirmed in force by V6-3)", "G02 (both config byte registrations)", "G06 (registered from measurement on the training host)"],
+    "training_started": true,
+    "training_started_at": "2026-12-12T07:42:46Z",
+    "authorisation_on_record": false,
+    "record": "experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md"
+  },
+  "governance_gaps": [
+    {
+      "id": "GOV-1",
+      "what": "the r6_a2r training launch has no archived authorisation in-repo",
+      "evidence": "ADMISSION.md (2026-12-12 15:20 local: P1 training must not start), v5 decision.json (created 16:05 local: training_started=false), git log for the permit system (a01da82, c451edf, dated 2026-12-13)",
+      "disposition": "registered, not repaired by re-running; the run's technical validity is unaffected",
+      "not_a": "no claim is made that the run was authorised, and no claim is made that re-running would fix it"
+    }
+  ],
+  "freeze_package": {
+    "dir": "experiments/sprint-r6-v6-freeze-2026-12-13",
+    "manifest": "MANIFEST.sha256",
+    "manifest_note": "covers the 13 members below and does not include itself",
+    "members": ["plan.md", "verdict-v1.md", "dg1_a2r_hinge.py", "dg1_a2r_hinge.launch-snapshot-47b89521.py",
+                "sn_chain_hinge.py", "duckbench-kit.json", "seed-bands.tsv", "inputs.sha256", "cli.sha256",
+                "behavior-parity.txt", "decision.json", "program_sprint-a2-deploy.json", "program_sprint-a2-cloneC.json"],
+    "structure": "mirrors the v5 package layout (flat members plus one manifest)"
+  },
+  "evidence_refs": [
+    "duck-rl/kb/evidence/a2r-assembly-2026-12-13/",
+    "kb/K74-sprint-finish-segment-structure-free-weights-irrelevant-2026-12-12.md",
+    "kb/K72-sprint-dg11r-official-receipt-and-local-official-conversion-2026-12-12.md",
+    "duck-rl/kb/evidence/dg14-blackbox-es-2026-12-12/summary.json",
+    "experiments/sprint-r6-p0-2026-12-12/RESULTS.md",
+    "experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md",
+    "duck-rl/home/runs/r6_a2r/{summary.json,stats.json,status.json,train.log,config.py}",
+    "docs/decisions/2026-12-11-sprint-post-A3-gates.md"
+  ]
+}

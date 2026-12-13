@@ -11,18 +11,21 @@ Pre-registered (docs/decisions/2026-12-11-sprint-post-A3-gates.md §DG-1, 2026-1
                   (configs/sprint/sn_chain_hinge.py: w_prog=3.0, forward clip 2.5, w_smooth=0.1,
                   w_fast=40, fast_q=2.35). The earlier A2 arm used the control reward with no
                   `fast` term and was killed by SIGTERM at 2.52 min; A2 is retracted as evidence.
-  what the 38 ms costs   a handoff at t>=1.8 is free ONLY while one policy instance spans the
-                  node; binding the finish node to another instance costs ~38 ms even with
-                  bit-identical weights (2026-12-12, K74 §1b). The paired control is therefore
-                  the SAME structure (drive=r48 + finish=r48, two move entries), so that cost
-                  cancels in the gain instead of being charged to the arm.
+  38 ms retracted     the "~38 ms instance-switch cost" (K74 §1b) is RETRACTED by P0
+                  (experiments/sprint-r6-p0-2026-12-12/RESULTS.md): the historical arms ran
+                  DIFFERENT weights -- old B=DG-11R (mv_1eb43cdeffba), old C=r48 (mv_309871ec9f73)
+                  -- so the +38.7725 ms pair measured a WEIGHT gap, not an instance cost. Re-run
+                  with matched weights, C-B = 0 ms on both 32-63 and 1264-1295; the 38 ms is a
+                  weight difference (+38.773 ms). The paired control stays the SAME structure
+                  (drive=r48 + finish=r48, two move entries) to isolate the TRAINING effect, but
+                  no instance-switch cost is charged to the arm.
   why the handoff bank   a finish move has never seen a spawn start, so it must be trained on the
                   deployment state distribution (t=1.8, x≈3.2–3.37 m). A node entry at t>=0.3 costs
                   0.07 s / 12 seeds (experiments/sprint-a2-phasestructure C3); an entry at t>=1.8
-                  measured free (variant B: one instance across the node; variant C is the two-entry
-                  assembly that PAYS the 38 ms), re-verified 2026-12-12 with our own best weight on
-                  ghb-dell (A single 2.229 s vs B same-weight run->finish@1.8 2.231 s, 8/32 seeds
-                  differing by 0.01 s rounding, falls 22 vs 19, 32/32 finished in both).
+                  measured free at matched weights (variant B: one instance across the node; the
+                  two-entry assembly is the paired control, not a cost) -- the same-weight re-run
+                  ran on dell58 2026-12-12 (P0 diagnostic/receipts.jsonl: B_finish18_sameweight,
+                  2.231 s, seeds 32-63).
   what may NOT gate it   training-side `ret`/`success`/`metric@end` stay perfect while the deployed
                   assembly loses 0.8 s (K70 §5); only the official CLI's TS eval of the ASSEMBLED
                   strategy decides. Do not score the finish move single-node (in-loop eval of a

@@ -1,0 +1,104 @@
+{
+ "measurement": "A2R (DG-1) finish-segment arm: assembled-strategy panel, comparison band 8-39",
+ "date_local": "2026-12-13",
+ "seat": {
+  "host": "macOS arm64 (M1 Max MacBook Pro, local)",
+  "os": "darwin 27.2.0",
+  "node": "v22.23.1",
+  "cli": "/Users/guohongbin/1-Projects/duckbench-rir/sources/dbcli/node_modules/duckbench/dist/main.js",
+  "cli_version": "0.3.87",
+  "kit_version": "1.31.2",
+  "challenge": "sprint v6",
+  "isolation": "HOME and DUCKBENCH_HOME redirected to a scratch dir; the CLI reported on_site=no (not a leaderboard submission)"
+ },
+ "arms": {
+  "candidate": {
+   "program": "program_a2r_deploy.json (A2R's own deploy program: drive -> finish @t>=1.8 -> recover(BACK))",
+   "moves": [
+    {
+     "nodes": [
+      "drive"
+     ],
+     "move": "base-0.mlp.json",
+     "pin": "mv_309871ec9f73",
+     "role": "r48 (unchanged)"
+    },
+    {
+     "nodes": [
+      "finish"
+     ],
+     "move": "policy.mlp.json",
+     "pin": "mv_d36f154aec8d",
+     "role": "A2R trained finish weights"
+    }
+   ],
+   "weights": {
+    "finish": "sha256:010b68e3a763026ecf0ed06c48ae0b24c4ba90dfe8cbaf0c8bc13c60b0757da9 (= ts_eval/ckpt-23003136/policy.mlp.json)",
+    "drive": "sha256:22b448ec4b20b642fb0767ed3446a8ec6c0126608f4669fdc0f8bc532985412b (= r48 base-0.mlp.json)"
+   },
+   "panel": "panel_candidate_a2r_8-39.json"
+  },
+  "control": {
+   "program": "same program file (byte-identical to the candidate's)",
+   "moves": [
+    {
+     "nodes": [
+      "drive"
+     ],
+     "move": "base-0.mlp.json",
+     "pin": "mv_309871ec9f73",
+     "role": "r48"
+    },
+    {
+     "nodes": [
+      "finish"
+     ],
+     "move": "base-0.mlp.json",
+     "pin": "mv_309871ec9f73",
+     "role": "r48 (same weight)"
+    }
+   ],
+   "panel": "panel_control_r48r48_8-39.json"
+  }
+ },
+ "seeds": "8-39 (32 seeds; the pre-registered COMPARISON band, not the sealed confirmation band 2002-2385)",
+ "invocation": "(cd <arm dir> && HOME=<iso>/home DUCKBENCH_HOME=<iso>/ddbhome node <cli> simulate sprint <strategy>.json --seeds 8-39 --json)",
+ "prereg_criterion": "DG-1 falsification: gain >= 20 ms AND gain-scale paired CI lower bound >= -20 ms AND finish dwell shorter AND median per-seed shift improves (a2r_assembly_verdict.py, five-item conjunction unchanged)",
+ "result": {
+  "candidate_cli_result_s": 2.255,
+  "control_cli_result_s": 2.273,
+  "gain_ms": 18.0,
+  "paired_ci_gain_scale_ms": [
+   17.7,
+   23.3
+  ],
+  "paired_mean_cand_minus_ctrl_ms": -20.5,
+  "ranks_candidate_faster": "32/32",
+  "median_rank_delta_ms": -20.0,
+  "median_per_seed_shift_ms": -19.5,
+  "dwell_candidate_s": 0.47,
+  "dwell_control_s": 0.49,
+  "falls_candidate": 23,
+  "falls_control": 18,
+  "finished_candidate": "32/32",
+  "finished_control": "32/32",
+  "verdict": "NOT CONFIRMED (gain +18.0 ms < the pre-registered 20 ms gate; CI, dwell and shift all pass)"
+ },
+ "cross_check": "the control arm reproduces the historical falsifier anchor (r48/r48 @8-39 = 2.274 s on dell58) to 2.2730 s on this seat (-1 ms), 32/32 finished",
+ "auxiliary": "aux_panel_*_launchvariant_8-39.json: a 4-node program variant with a launch phase (t>=0.3); mass DNFs (21/32 vs 29/32 finished); NOT the pre-registered structure and NOT used for the verdict",
+ "training_run": {
+  "label": "r6_a2r",
+  "train_s": 1801.6,
+  "dose_band": "1740-1920",
+  "learner": "mlx",
+  "mlx_failures": 0,
+  "ts_band": "100-115",
+  "export_sha256": "010b68e3a763026ecf0ed06c48ae0b24c4ba90dfe8cbaf0c8bc13c60b0757da9",
+  "export_equals": "ts_eval/ckpt-23003136/policy.mlp.json (the pre-registered best-by-TS selection)",
+  "start_result_s": 2.2636,
+  "best_result_s": 2.2465,
+  "final_result_s": 2.2465,
+  "final_mean_s": 2.2672
+ },
+ "governance_disclosure": "the r6_a2r training launch has no archived authorisation record in-repo (the permit system post-dates the run); technical validity is unaffected (dose, MLX failures, export and selection all verified); the gap is registered in the R6 v6 freeze decision.json"
+}
