@@ -119,9 +119,10 @@ cd duck-rl && .venv/bin/python make_bank.py --challenge sprint \
 规定：
 - `.traj` 行宽 = `nq+3`；`tail = frame[nq:] = [torso_reach, feet_on_ground, y]`（K70 §解码器已核）。**分段阈值 1.0 m / 3.2 m / 4.5 m 全部作用在 `tail[0]`（torso_reach）上**，与判定口径同源。
 - 自校验：由 `.traj` 算出的过线时刻必须与面板 `finish_t` 相差 **≤ 1 帧（20 ms）**；超过则该 seed 记 `REJECT` 并报数，**不许**用它。
+- **已在本设计阶段实测**（只读，用既有 `decode.py` + 已入册的 r48/r48 控制面板与其 run 目录 `20261213-081201-d64add`，6 个 seed）：`nq=21`、1501 帧（=30 s @ 50 Hz）；`t(1.0)`≈0.80–0.83 s、`t(3.2)`≈1.74–1.80 s、`t(4.5)` 与面板 `finish_t` 的**最大偏差 4.6 ms**，且六例全为小幅负值（`t` 略早于面板值）——与面板 `finish_t` 的 10 ms 取整一致。结论：**分段方案与 20 ms 对账门在真实数据上成立**，不是纸面推导。
 - 复用既有解码器：`experiments/sprint-champion-compare/decode.py` 的 `load(p) -> (nq, frames, rows)`（已在真实冠军轨迹上验证过），**不重写**。它只校验 magic、按 `nq+3` 解行宽，**不会拒绝 `nq≠21`**——所以调用方必须自己加 `nq == 21` 守卫（见计划 Task 2）。
 
-**为什么不用别的来源**（逐一排除，免得实施者再试一遍）：
+**为什么不用别的来源**（逐一排除，免得实施者再试一遍；`milestones` 一条已实测核对）：
 - `signals.json`：`every_s = 0.5`，对 15–20 ms 的判据太粗，淘汰。
 - 面板行的 `milestones`：实测只有 `peak_height`、`score_reached_t`、`finish_t` 三个键，**没有距离检查点**，拿不到 1.0 m / 3.2 m 的过点时刻。
 - 面板 `trace`：稀疏（约 15 行、且只覆盖尾段，实测 x 从 3.82 起），算不出 0–1 m。
