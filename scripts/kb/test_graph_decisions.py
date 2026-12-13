@@ -303,6 +303,56 @@ class BlindComparisonTest(unittest.TestCase):
                             for c in result["contaminated"]
                             for problem in c["problems"]))
 
+    def test_different_models_contaminate(self):
+        pairs = self.five()
+        pairs[1]["model"] = "m2"
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertTrue(any("model_differs" in problem
+                            for c in result["contaminated"]
+                            for problem in c["problems"]))
+
+    def test_different_budgets_contaminate(self):
+        pairs = self.five()
+        pairs[1]["budget"] = 31
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertTrue(any("budget_differs" in problem
+                            for c in result["contaminated"]
+                            for problem in c["problems"]))
+
+    def test_an_answer_fixed_after_the_run_contaminates(self):
+        pairs = self.five()
+        pairs[1]["independent_answer_at"] = "2026-12-05T00:00:00Z"   # answer: 12-02
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertTrue(any("answer_fixed_after_the_run" in problem
+                            for c in result["contaminated"]
+                            for problem in c["problems"]))
+
+    def test_a_naive_timestamp_does_not_crash_and_contaminates(self):
+        """A parseable but offset-less timestamp is not an instant; unknown does not pass."""
+        pairs = self.five()
+        pairs[1]["snapshot_at"] = "2026-12-12T09:00:00"   # naive: no offset
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertTrue(any("unusable_timestamp" in problem
+                            for c in result["contaminated"]
+                            for problem in c["problems"]))
+
+    def test_an_unmeasured_metric_cannot_promote(self):
+        """No measurement, no promotion: the non-regression side must be shown."""
+        pairs = []
+        for i in range(5):
+            case = f"c{i}"
+            for arm, blind in (("control", 0.5), ("graph", 0.7)):
+                row = self.pair(case, arm, blind_score=blind)
+                row.pop("citations_verifiable")
+                pairs.append(row)
+        result = compare_decisions.compare(pairs)
+        self.assertFalse(result["promotable"])
+        self.assertIn("quality_gain_with_regression", result["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -219,20 +219,32 @@ def compare(pairs: list[dict]) -> dict:
         return ((c["deltas"].get("blind_score") or 0) > 0
                 or (c["deltas"].get("counterexample_recall") or 0) > 0)
 
-    def _regressions(c: dict) -> list[str]:
+    def _blocks_promotion(c: dict) -> list[str]:
+        """Design §5's non-regression side, fail-closed on unmeasured values.
+
+        Repeated errors must not increase, citation accuracy and the blind score must
+        not drop -- and a value nobody measured cannot demonstrate that.  An unknown
+        does not pass.
+        """
         d = c["deltas"]
         out = []
-        if d.get("errors") is not None and d["errors"] > 0:
+        if d.get("errors") is None:
+            out.append("errors_unmeasured")
+        elif d["errors"] > 0:
             out.append("errors_increased")
-        if d.get("citations_verifiable") is not None and d["citations_verifiable"] < 0:
+        if d.get("citations_verifiable") is None:
+            out.append("citations_unmeasured")
+        elif d["citations_verifiable"] < 0:
             out.append("citations_dropped")
-        if d.get("blind_score") is not None and d["blind_score"] < 0:
+        if d.get("blind_score") is None:
+            out.append("blind_score_unmeasured")
+        elif d["blind_score"] < 0:
             out.append("blind_score_dropped")
         return out
 
     gained = [c for c in complete if _gain(c)]
-    quality_improved = [c for c in gained if not _regressions(c)]
-    regressed = [c for c in gained if _regressions(c)]
+    quality_improved = [c for c in gained if not _blocks_promotion(c)]
+    regressed = [c for c in gained if _blocks_promotion(c)]
     if regressed:
         reasons.append("quality_gain_with_regression")
     block_only = bool(complete) and not gained and all(
@@ -255,9 +267,9 @@ def compare(pairs: list[dict]) -> dict:
         "cost": cost,
         "policy": ("an improvement that exists only in blocked-counts is not a quality "
                    "gain; promotion needs five complete, uncontaminated pairs with a "
-                   "proposal-quality delta and no regression (errors, citations, blind), "
-                   "and a second project must accept the contract independently before "
-                   "it is generalised"),
+                   "proposal-quality delta and no regression (errors, citations, blind; "
+                   "an unmeasured value does not pass), and a second project must accept "
+                   "the contract independently before it is generalised"),
     }
 
 
