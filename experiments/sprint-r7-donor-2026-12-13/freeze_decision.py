@@ -2,7 +2,14 @@
 """Freeze the R7 dg11r RUN decision into the real KB (Task 5).
 
 Runs the exact proposal shape proven on the /tmp fixture. Prints the DEC id.
-Idempotent in effect: a re-run recomputes the same fingerprint -> same DEC id.
+
+Fixed 2026-12-14 (owner-approved) so the round_plan is internally consistent:
+  * the single factor is FINISH_ARM (the finish node's weights — what this RUN trains),
+    not DONOR_ARM (which framed a donor swap against a donor baseline, a mismatch);
+  * baseline = 2.2376 s, the STRUCTURALLY ALIGNED control donor->donor assembly
+    (drive=dg11r + finish=dg11r original), prereg §5 (never the single-node solo panel);
+  * min_gain = 0.020 s, matching the disconfirming condition (< 20 ms) and A2R's frozen
+    >= 20 ms gate, so 10-20 ms can no longer be both a pass and a disconfirm.
 """
 import sys
 from pathlib import Path
@@ -11,13 +18,19 @@ ROOT = Path("/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch"
 sys.path.insert(0, str(ROOT / "scripts" / "kb"))
 import decide  # noqa: E402
 
-OBS = "OBS:sprint:r7-donor-dg11r-exploit-explore"
+SEL = "OBS:sprint:r7-donor-dg11r-exploit-explore"      # the Phase A donor screen
+CTRL = "OBS:sprint:r7-donor-donor-assembly-8-39"      # the aligned assembly baseline
+BASELINE = 2.2376497067292096
+CONTROL_PHRASE = ("drive(dg11r) + finish(dg11r original weights), two-instance "
+                  "assembly over the same deploy program")
+CHANGE = {"FINISH_ARM": ["dg11r finish (donor original weights, 2.2376 s control)",
+                         "r7 dg11r finish (trained this round)"]}
 
 proposal = {
     "task_id": "TASK:duckbench:sprint:v6",
     "purpose": "TRAIN",
     "decision": "RUN",
-    "evidence_refs": [OBS],
+    "evidence_refs": [SEL, CTRL],
     "invocation": {
         "command": "train",
         "plan_id": "r7-donor",
@@ -37,37 +50,43 @@ proposal = {
             "prior_best_sha256": None, "kit_version": "1.31.2",
         },
     },
-    "statement": "train dg11r's finish node on its own handoff distribution for 30 min (single change: DONOR_ARM)",
-    "hypothesis": "dg11r's drive distribution hands off to a finish node trainable to hold the last 1.8 s faster than r48's",
-    "expected_observation": "the assembled drive(dg11r)->finish(r7) beats the donor(finish) control on band 8-39",
-    "disconfirming_condition": "at full dose the assembled gain is < 20 ms with the finish dwell unchanged",
+    "statement": "train dg11r's finish node on its own handoff distribution for 30 min (single change: FINISH_ARM)",
+    "hypothesis": "dg11r's drive distribution hands off to a finish node trainable to hold the last 1.8 s faster than the donor's own finish",
+    "expected_observation": "the assembled drive(dg11r)->finish(r7 trained) beats the donor->donor control by >= 20 ms on band 8-39",
+    "disconfirming_condition": "the assembled gain is < 20 ms (or the finish dwell is unchanged) at full dose",
     "alternatives": ["hold the current r48 arm and spend no budget"],
     "stop_condition": "stop after 30 minutes or at the first clean evaluation",
     "budget": {"minutes": 30},
-    "risk_checks": ["the bank's policies[0].id is the donor pin and nodes==['drive'] before launch"],
+    "risk_checks": [
+        "the bank's policies[0].id is the donor pin and nodes==['drive'] before launch",
+        "the baseline is the two-instance donor->donor assembly (2.2376 s), never the single-node solo panel",
+    ],
     "owner": "guohongbin",
-    "control": "donor(finish)=r48",
+    "control": CONTROL_PHRASE,
     "scope": "TASK:duckbench:sprint:v6",
     "evidence_dispositions": [
-        {"id": OBS,
+        {"id": SEL,
          "impact": "sets the donor choice: dg11r is the only EXPLOIT+EXPLORE arm, worth the 30 min",
+         "disposition": "ACCEPTED"},
+        {"id": CTRL,
+         "impact": "the structurally aligned baseline the trained finish must beat; fixes the earlier single-node/assembly mismatch",
          "disposition": "ACCEPTED"},
     ],
     "round_plan": {
-        "hypothesis": "dg11r's finish node, trained on its own handoff distribution, holds speed to the line",
-        "control": "the same program with the donor's own finish weights (donor->donor)",
-        "expected_observation": "assembled candidate beats donor(finish) control on band 8-39",
-        "disconfirming_condition": "gain < 20 ms with an unchanged finish dwell at full dose",
+        "hypothesis": "dg11r's finish node, trained on its own handoff distribution, holds speed to the line faster than the donor's own finish",
+        "control": CONTROL_PHRASE,
+        "expected_observation": "the assembled drive(dg11r)->finish(r7 trained) beats the donor->donor control (2.2376 s) by >= 20 ms on band 8-39",
+        "disconfirming_condition": "the assembled gain is < 20 ms (or the finish dwell is unchanged) at full dose",
         "stop_condition": "stop after 30 minutes or at the first clean evaluation",
-        "baseline_ref": OBS,
-        "baseline": 2.236,
+        "baseline_ref": CTRL,
+        "baseline": BASELINE,
         "metric": "best_k_s",
         "direction": "lower",
-        "min_gain": 0.010,
+        "min_gain": 0.020,
         "best_k": 16,
         "dnf_s": 30.0,
         "confirm_seeds": list(range(8, 40)),
-        "change": {"DONOR_ARM": ["submissions/r48_sprint_hinge_long", "submissions/dg11r_sc60"]},
+        "change": CHANGE,
     },
 }
 
