@@ -18,6 +18,8 @@ import hashlib
 import json
 import random
 import statistics
+import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -38,15 +40,36 @@ SEED = 1204
 EXPLOIT_MS = 10.0
 EXPLORE_SEG_MS = 15.0
 TOL_FRAMES = 1.0
+BAND = (8, 39)
+EXPECTED_SEEDS = BAND[1] - BAND[0] + 1
+CLI = Path("/Users/guohongbin/1-Projects/duckbench-rir/sources/dbcli/node_modules/duckbench/dist/main.js")
+NODE = Path("/Users/guohongbin/.local/bin/node")
+KIT = "1.31.2"
+SUBMISSION_DIRS = {
+    "r48solo": "r48_sprint_hinge_long",
+    "dg11r": "dg11r_sc60",
+    "a3drv": "a3drv_r48_1101",
+    "dg10": "dg10_latslip",
+}
 
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def preflight_panel(panel: dict, arm: str) -> dict:
+    """Refuse a panel that is not this band, not valid, or not an isolated local run."""
+    seeds = [r["seed"] for r in panel.get("seeds", [])]
+    assert panel.get("valid") is True, f"{arm}: panel is not valid"
+    assert panel.get("on_site") == "no", f"{arm}: on_site={panel.get('on_site')!r}"
+    assert len(seeds) == EXPECTED_SEEDS, f"{arm}: {len(seeds)} seeds, expected {EXPECTED_SEEDS}"
+    assert seeds == list(range(BAND[0], BAND[1] + 1)), f"{arm}: seed band is not {BAND[0]}-{BAND[1]}"
+    return panel
+
+
 def load_panel(arm: str) -> dict:
     path = EV / f"panel_{arm}_8-39.json" if arm != "control_r48r48" else A2R / "panel_control_r48r48_8-39.json"
-    return json.loads(path.read_text())
+    return preflight_panel(json.loads(path.read_text()), arm)
 
 
 def run_dir_for(arm: str, panel: dict) -> Path:
@@ -61,7 +84,29 @@ def best_half(seeds: list[dict]) -> float:
     return 2.0 / n * sum(ts[: n // 2])
 
 
-def median_ci(diffs: list[float], rng: random.Random) -> tuple[float, float, float]:
+def headline(panel: dict) -> float:
+    """The CLI's own `result` — the board's number, never a recomputation.
+
+    House rule (duck-rl/tools/a2r_assembly_verdict.py): the headline must be the CLI's
+    `result`. Rebuilding it from the 2-dp per-seed `finish_t` measures something else,
+    off by up to ~1.4 ms, which is 14 % of the 10 ms EXPLOIT gate.
+    """
+    return float(panel["result"])
+
+
+def pair_common(segs_a: dict, segs_b: dict) -> list[int]:
+    """Seeds usable in a paired statistic: both decoded, both crossed the line."""
+    out = []
+    for s in sorted(set(segs_a) & set(segs_b)):
+        a, b = segs_a[s], segs_b[s]
+        if a is not None and b is not None and a["t_finish"] is not None and b["t_finish"] is not None:
+            out.append(s)
+    return out
+
+
+def median_ci(diffs: list[float]) -> tuple[float, float, float]:
+    """Median of paired diffs with a percentile CI; its own RNG, so call order never matters."""
+    rng = random.Random(SEED)
     n = len(diffs)
     med = statistics.median(diffs)
     boots = []
@@ -69,12 +114,97 @@ def median_ci(diffs: list[float], rng: random.Random) -> tuple[float, float, flo
         sample = [diffs[rng.randrange(n)] for _ in range(n)]
         boots.append(statistics.median(sample))
     boots.sort()
-    return med, boots[int(0.025 * BOOTSTRAP)], boots[min(BOOTSTRAP - 1, int(0.975 * BOOTSTRAP))]
+    return med, boots[int(0.025 * BOOTSTRAP)], boots[min(BOOTSTRAP - 1, int(0.975 * BOOTSTRAP) - 1)]
+
+
+def decide(gain_ms: float, seg_med: dict, dnf: int, n_paired: int) -> str:
+    """The prereg's gates. Any DNF or lost seed drops the arm to HOLD (§4 HOLD clause)."""
+    if dnf or n_paired < EXPECTED_SEEDS:
+        return "HOLD"
+    exploit = gain_ms >= EXPLOIT_MS and seg_med["t_finish"] < 0
+    fastest_seg = min(seg_med[k] for k in ("seg_start", "seg_mid", "seg_finish"))
+    explore = fastest_seg <= -EXPLORE_SEG_MS and seg_med["t_finish"] < 0
+    if exploit and explore:
+        return "EXPLOIT+EXPLORE"
+    if exploit:
+        return "EXPLOIT"
+    if explore:
+        return "EXPLORE"
+    return "HOLD"
+
+
+def _bound_nodes(moves: list[str]) -> list[str]:
+    return sorted(m.split("←")[0].strip() for m in moves)
+
+
+def write_panel_record(panels: dict) -> None:
+    """Rewrite panels_record.json from pinned inputs; asserts the panel bound every move."""
+    node_version = subprocess.run(
+        [str(NODE), "--version"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    rec = {
+        "band": f"{BAND[0]}-{BAND[1]}",
+        "purpose": "Phase A screening; not confirmatory",
+        "seat": {
+            "cli": str(CLI),
+            "cli_sha256": sha(CLI),
+            "node": str(NODE),
+            "node_version": node_version,
+            "kit": KIT,
+        },
+        "invocation": (
+            f"cd <arm dir> && HOME=<iso>/home DUCKBENCH_HOME=<iso>/ddbhome "
+            f"{NODE} {CLI} simulate sprint submission.json --seeds {BAND[0]}-{BAND[1]} --json"
+        ),
+        "note": "each arm ran with its own submission.json and its own program.json (prereg §2)",
+        "arms": {},
+    }
+    for arm in ARMS:
+        subdir = SUBMISSION_DIRS[arm]
+        sub_path = W / "duck-rl" / "submissions" / subdir
+        submission = json.loads((sub_path / "submission.json").read_text())
+        declared = sorted(n for m in submission["moves"] for n in m["nodes"])
+        bound = _bound_nodes(panels[arm]["moves"])
+        assert declared == bound, f"{arm}: panel bound {bound}, submission declares {declared}"
+        panel = panels[arm]
+        rec["arms"][arm] = {
+            "submission_dir": f"duck-rl/submissions/{subdir}",
+            "panel": f"panel_{arm}_8-39.json",
+            "panel_sha256": sha(EV / f"panel_{arm}_8-39.json"),
+            "run_id": panel["run_id"],
+            "run_dir": str(RUNS / panel["run_id"]),
+            "moves": panel["moves"],
+            "bound_nodes": bound,
+            "result": panel["result"],
+            "finished": panel["finished"],
+            "on_site": panel["on_site"],
+            "valid": panel["valid"],
+            "wall_s": panel["wall_s"],
+            "submission_sha256": sha(sub_path / "submission.json"),
+            "program_sha256": sha(sub_path / "program.json"),
+            "policy_sha256": sha(sub_path / "policy.mlp.json"),
+        }
+    control = panels["control_r48r48"]
+    rec["arms"]["control_r48r48"] = {
+        "panel": "a2r-assembly-2026-12-13/panel_control_r48r48_8-39.json",
+        "panel_sha256": sha(A2R / "panel_control_r48r48_8-39.json"),
+        "run_id": control["run_id"],
+        "run_dir": str(A2R_RUN),
+        "moves": control["moves"],
+        "result": control["result"],
+        "finished": control["finished"],
+        "on_site": control["on_site"],
+        "valid": control["valid"],
+        "trajectories": "committed as gz under traj_control_r48r48/ (this run is not reproducible from this package alone)",
+    }
+    (EV / "panels_record.json").write_text(
+        json.dumps(rec, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def main() -> int:
-    rng = random.Random(SEED)
     panels = {a: load_panel(a) for a in ARMS + ["control_r48r48"]}
+    write_panel_record(panels)
     rows_tsv = ["arm\tseed\tt_1m\tt_32m\tt_finish\tseg_start\tseg_mid\tseg_finish\tstatus"]
     traj_sha = []
     segs: dict[str, dict[int, dict]] = {}
@@ -86,20 +216,29 @@ def main() -> int:
         for row in panel["seeds"]:
             s = row["seed"]
             traj = rd / f"seed-{s}.traj"
-            nq, frames, frames_rows = st.load_checked(traj)
-            seg = st.segments(frames_rows)
-            fin = (row.get("milestones") or {}).get("finish_t")
-            ok = st.check_against_panel(seg, fin, TOL_FRAMES)
-            status = "OK" if ok else "REJECT"
-            if not ok:
-                rejects.append((arm, s, seg["t_finish"], fin))
+            seg = None
+            try:
+                digest = sha(traj)
+                _, _, frames_rows = st.load_checked(traj)
+                seg = st.segments(frames_rows)
+            except (AssertionError, ValueError, struct.error, OSError) as exc:
+                rejects.append((arm, s, f"decode/read failed: {exc}", None))
+                status = "REJECT"
+            else:
+                traj_sha.append(f"{digest}  {arm}/seed-{s}.traj")
+                fin = (row.get("milestones") or {}).get("finish_t")
+                ok = st.check_against_panel(seg, fin, TOL_FRAMES)
+                status = "OK" if ok else "REJECT"
+                if not ok:
+                    rejects.append((arm, s, seg["t_finish"], fin))
             segs[arm][s] = seg
-            traj_sha.append(f"{sha(traj)}  {arm}/seed-{s}.traj")
             rows_tsv.append(
                 "\t".join(
                     [arm, str(s)]
-                    + [f"{seg[k]:.4f}" if seg[k] is not None else "NA"
-                       for k in ("t_1m", "t_32m", "t_finish", "seg_start", "seg_mid", "seg_finish")]
+                    + [
+                        f"{seg[k]:.4f}" if seg is not None and seg[k] is not None else "NA"
+                        for k in ("t_1m", "t_32m", "t_finish", "seg_start", "seg_mid", "seg_finish")
+                    ]
                     + [status]
                 )
             )
@@ -115,10 +254,16 @@ def main() -> int:
     lines.append("aligned (prereg §5): single-node arms vs r48solo; a3drv vs the registered")
     lines.append("two-instance control (2.273).")
     lines.append("")
-    lines.append(f"Segment reconciliation: {len(segments_checked := [1 for a in ARMS + ['control_r48r48'] for _ in segs[a]])} trajectories checked, "
+    checked = sum(1 for a in ARMS + ["control_r48r48"] for v in segs[a].values() if v is not None)
+    total_rows = sum(len(segs[a]) for a in ARMS + ["control_r48r48"])
+    lines.append(f"Segment reconciliation: {checked}/{total_rows} trajectories decoded and checked, "
                  f"{len(rejects)} REJECT (tolerance {TOL_FRAMES} frame = {TOL_FRAMES * st.DT * 1000:.0f} ms vs unrounded milestones.finish_t).")
     if rejects:
-        lines.append("  REJECTS: " + ", ".join(f"{a}/s{s} t={t} vs panel={f}" for a, s, t, f in rejects))
+        lines.append(
+            "  REJECTS: "
+            + ", ".join(f"{a}/s{s} ({t} vs panel {f})" if f is not None else f"{a}/s{s} ({t})"
+                        for a, s, t, f in rejects)
+        )
     lines.append("")
     lines.append("Fall timing (a fall only ends the run in training, not in scoring; the question is")
     lines.append("whether a speed gain is bought by falling *before* the line):")
@@ -142,28 +287,26 @@ def main() -> int:
     verdicts = {}
     for arm in ("dg11r", "a3drv", "dg10"):
         opp = HEADS[arm]
-        common = sorted(set(segs[arm]) & set(segs[opp]))
-        head = best_half(panels[arm]["seeds"])
-        head_opp = best_half(panels[opp]["seeds"])
+        common = pair_common(segs[arm], segs[opp])
+        head = headline(panels[arm])
+        head_opp = headline(panels[opp])
         gain_ms = (head_opp - head) * 1000.0
+        diag = (best_half(panels[opp]["seeds"]) - best_half(panels[arm]["seeds"])) * 1000.0
         finished = sum(1 for r in panels[arm]["seeds"] if r.get("finished"))
         dnf = len(panels[arm]["seeds"]) - finished
         lines.append(f"--- {arm}  (opponent: {opp})")
-        lines.append(f"  headline: this {head:.4f} s vs {opp} {head_opp:.4f} s  -> gain {gain_ms:+.1f} ms"
-                     f"   [CLI reported: {panels[arm]['result']} vs {panels[opp]['result']}]")
-        lines.append(f"  finished {finished}/32, DNF {dnf}")
+        lines.append(f"  headline (CLI result): this {head:.3f} s vs {opp} {head_opp:.3f} s -> gain {gain_ms:+.1f} ms"
+                     f"   [diagnostic, best-16 from finish_t: {diag:+.1f} ms; not gating]")
+        lines.append(f"  finished {finished}/32, DNF {dnf}; paired on {len(common)}/32 seeds"
+                     f" ({32 - len(common)} excluded as REJECT/unfinished)")
         seg_med = {}
         for key, label in (("seg_start", "0-1.0 m"), ("seg_mid", "1.0-3.2 m"), ("seg_finish", "3.2 m-line"), ("t_finish", "total")):
             diffs = [(segs[arm][s][key] - segs[opp][s][key]) * 1000.0 for s in common]
-            med, lo, hi = median_ci(diffs, rng)
+            med, lo, hi = median_ci(diffs)
             seg_med[key] = med
             lines.append(f"  {label:>12}: median {med:+7.1f} ms  CI [{lo:+7.1f}, {hi:+7.1f}]  (n={len(diffs)}, faster<0)")
-        exploit = gain_ms >= EXPLOIT_MS and seg_med["t_finish"] < 0
         fastest_seg = min(seg_med[k] for k in ("seg_start", "seg_mid", "seg_finish"))
-        explore = fastest_seg <= -EXPLORE_SEG_MS and seg_med["t_finish"] <= 0 and dnf == 0
-        verdict = "EXPLOIT" if exploit else ("EXPLORE" if explore else "HOLD")
-        if exploit and explore:
-            verdict = "EXPLOIT+EXPLORE"
+        verdict = decide(gain_ms, seg_med, dnf, len(common))
         pre_fall = sum(
             1
             for r in panels[arm]["seeds"]
@@ -176,8 +319,15 @@ def main() -> int:
         verdicts[arm] = verdict
         lines.append(f"  VERDICT: {verdict}  (headline {gain_ms:+.1f} ms; fastest segment {fastest_seg:+.1f} ms; total median {seg_med['t_finish']:+.1f} ms)")
         lines.append("")
+    lines.append("Mechanism disclosure:")
+    lines.append("  D_pi: NOT RUN — no action-difference perturbation was measured this round.")
+    lines.append("  N2-lite: segment times plus trace-level fall markers only; no torque, no stride")
+    lines.append("  telemetry, no mechanism attribution. Screening signals, not confirmations.")
+    lines.append("")
     lines.append("Trajectories are not committed (14 MB gz); traj_sha256.txt pins every file and")
     lines.append("each arm re-runs in ~4 s from the pinned submissions (panels_record.json).")
+    lines.append("The A3 opponent's 32 trajectories ARE committed (gz) because that run is not")
+    lines.append("reproducible from this package alone.")
     lines.append("")
     lines.append("SUMMARY: " + "  ".join(f"{a}={v}" for a, v in verdicts.items()))
     (EV / "dual_entry_verdict.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

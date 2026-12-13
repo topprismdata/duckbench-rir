@@ -1,0 +1,112 @@
+"""R7 Phase A screen tests (review findings 1 and 2).
+
+1. The headline must be the CLI's own `result` — the house rule in
+   `duck-rl/tools/a2r_assembly_verdict.py` is explicit that recomputing it from
+   the 2-dp `finish_t` measures something the board does not.
+2. A seed that fails decoding/reconciliation, or that never finishes, must be
+   excluded from the paired statistics rather than crash the screen or pollute
+   the medians.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+W = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+SCRIPT = W / "experiments" / "sprint-r7-donor-2026-12-13" / "phase_a_screen.py"
+
+spec = importlib.util.spec_from_file_location("phase_a_screen", SCRIPT)
+screen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(screen)  # must not run main()
+
+
+class HeadlineTest(unittest.TestCase):
+    def test_headline_is_the_cli_result_not_a_recomputation(self):
+        panel = {"result": 2.236, "seeds": [{"seed": 8, "finish_t": 2.26, "finished": True}]}
+        self.assertEqual(screen.headline(panel), 2.236)
+
+    def test_headline_keeps_the_cli_number_even_when_it_looks_rounded(self):
+        panel = {"result": 2.27, "seeds": [{"seed": 8, "finish_t": 2.2557, "finished": True}]}
+        self.assertEqual(screen.headline(panel), 2.27)
+
+
+class PairCommonTest(unittest.TestCase):
+    OK = {"t_finish": 2.0}
+
+    def test_excludes_a_rejected_seed(self):
+        a = {8: self.OK, 9: None, 10: self.OK}
+        b = {8: self.OK, 9: self.OK, 10: self.OK}
+        self.assertEqual(screen.pair_common(a, b), [8, 10])
+
+    def test_excludes_a_seed_that_never_reached_the_line(self):
+        a = {8: self.OK, 9: {"t_finish": None}}
+        b = {8: self.OK, 9: self.OK}
+        self.assertEqual(screen.pair_common(a, b), [8])
+
+    def test_keeps_only_seeds_present_in_both(self):
+        self.assertEqual(screen.pair_common({8: self.OK, 9: self.OK}, {9: self.OK}), [9])
+
+
+class DecideTest(unittest.TestCase):
+    """The prereg's HOLD clause: any DNF or any seed lost to a REJECT means no verdict."""
+
+    SEG_FAST = {"seg_start": -1.0, "seg_mid": -2.0, "seg_finish": -21.0, "t_finish": -37.0}
+    SEG_SLOW = {"seg_start": 3.0, "seg_mid": 3.5, "seg_finish": 2.6, "t_finish": 7.9}
+
+    def test_exploit_when_headline_passes_and_total_median_is_negative(self):
+        self.assertEqual(screen.decide(34.0, self.SEG_FAST, dnf=0, n_paired=32), "EXPLOIT+EXPLORE")
+
+    def test_explore_when_only_a_segment_is_fast(self):
+        self.assertEqual(screen.decide(2.0, self.SEG_FAST, dnf=0, n_paired=32), "EXPLORE")
+
+    def test_hold_when_the_total_is_slower(self):
+        self.assertEqual(screen.decide(-28.0, self.SEG_SLOW, dnf=0, n_paired=32), "HOLD")
+
+    def test_hold_when_any_seed_was_lost(self):
+        self.assertEqual(screen.decide(34.0, self.SEG_FAST, dnf=0, n_paired=31), "HOLD")
+
+    def test_hold_when_any_seed_did_not_finish(self):
+        self.assertEqual(screen.decide(34.0, self.SEG_FAST, dnf=1, n_paired=32), "HOLD")
+
+
+class MedianCiTest(unittest.TestCase):
+    def test_ci_does_not_depend_on_call_order(self):
+        diffs = [-41.0, -35.0, -30.0, -50.0, -20.0, -33.0, -44.0, -28.0]
+        first = screen.median_ci(diffs)
+        screen.median_ci([5.0, 6.0, 7.0, 8.0])
+        self.assertEqual(first, screen.median_ci(diffs))
+
+
+class PanelPreflightTest(unittest.TestCase):
+    def _panel(self, **over):
+        base = {
+            "valid": True,
+            "on_site": "no",
+            "seeds": [{"seed": s} for s in range(8, 40)],
+        }
+        base.update(over)
+        return base
+
+    def test_rejects_a_wrong_seed_band(self):
+        p = self._panel(seeds=[{"seed": s} for s in range(100, 116)])
+        with self.assertRaises(AssertionError):
+            screen.preflight_panel(p, "dg11r")
+
+    def test_rejects_a_wrong_seed_count(self):
+        p = self._panel(seeds=[{"seed": s} for s in range(8, 39)])
+        with self.assertRaises(AssertionError):
+            screen.preflight_panel(p, "dg11r")
+
+    def test_rejects_an_invalid_or_on_site_panel(self):
+        with self.assertRaises(AssertionError):
+            screen.preflight_panel(self._panel(valid=False), "dg11r")
+        with self.assertRaises(AssertionError):
+            screen.preflight_panel(self._panel(on_site="yes"), "dg11r")
+
+
+if __name__ == "__main__":
+    unittest.main()
