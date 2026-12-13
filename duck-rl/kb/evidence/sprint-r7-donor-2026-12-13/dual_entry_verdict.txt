@@ -1,0 +1,41 @@
+R7 Phase A — dual-entry screening verdict (band 8-39)
+========================================================================
+Non-confirmatory. Per prereg §4: EXPLOIT needs headline gain >= 10 ms AND
+per-seed median < 0; EXPLORE needs some segment's paired median <= -15 ms AND
+total-time median <= 0 (faster) AND 32/32 finished. Opponents are structurally
+aligned (prereg §5): single-node arms vs r48solo; a3drv vs the registered
+two-instance control (2.273).
+
+Segment reconciliation: 160 trajectories checked, 0 REJECT (tolerance 1.0 frame = 20 ms vs unrounded milestones.finish_t).
+
+--- dg11r  (opponent: r48solo)
+  headline: this 2.2363 s vs r48solo 2.2700 s  -> gain +33.7 ms   [CLI reported: 2.236 vs 2.27]
+  finished 32/32, DNF 0
+       0-1.0 m: median    -5.6 ms  CI [   -7.0,    -4.0]  (n=32, faster<0)
+     1.0-3.2 m: median    -8.5 ms  CI [  -13.9,    -4.2]  (n=32, faster<0)
+    3.2 m-line: median   -21.3 ms  CI [  -25.8,   -15.1]  (n=32, faster<0)
+         total: median   -37.4 ms  CI [  -41.5,   -31.6]  (n=32, faster<0)
+  VERDICT: EXPLOIT+EXPLORE  (headline +33.7 ms; fastest segment -21.3 ms; total median -37.4 ms)
+
+--- a3drv  (opponent: control_r48r48)
+  headline: this 2.3006 s vs control_r48r48 2.2744 s  -> gain -26.3 ms   [CLI reported: 2.301 vs 2.273]
+  finished 32/32, DNF 0
+       0-1.0 m: median    +7.9 ms  CI [   +6.1,    +9.4]  (n=32, faster<0)
+     1.0-3.2 m: median    +9.7 ms  CI [   +6.6,   +17.8]  (n=32, faster<0)
+    3.2 m-line: median    +8.3 ms  CI [   -3.5,   +13.9]  (n=32, faster<0)
+         total: median   +26.1 ms  CI [  +11.9,   +36.1]  (n=32, faster<0)
+  VERDICT: HOLD  (headline -26.3 ms; fastest segment +7.9 ms; total median +26.1 ms)
+
+--- dg10  (opponent: r48solo)
+  headline: this 2.2812 s vs r48solo 2.2700 s  -> gain -11.2 ms   [CLI reported: 2.28 vs 2.27]
+  finished 32/32, DNF 0
+       0-1.0 m: median    +3.0 ms  CI [   +2.3,    +4.2]  (n=32, faster<0)
+     1.0-3.2 m: median    +3.5 ms  CI [   -0.5,    +7.2]  (n=32, faster<0)
+    3.2 m-line: median    +2.6 ms  CI [   -4.4,   +10.6]  (n=32, faster<0)
+         total: median    +7.9 ms  CI [   +0.6,   +19.3]  (n=32, faster<0)
+  VERDICT: HOLD  (headline -11.2 ms; fastest segment +2.6 ms; total median +7.9 ms)
+
+Trajectories are not committed (14 MB gz); traj_sha256.txt pins every file and
+each arm re-runs in ~4 s from the pinned submissions (panels_record.json).
+
+SUMMARY: dg11r=EXPLOIT+EXPLORE  a3drv=HOLD  dg10=HOLD
