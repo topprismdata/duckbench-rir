@@ -295,6 +295,24 @@ class TrainGateChainTest(RealFixture):
         again = train_gate.preflight(second + ["--decision-id", second_id])
         self.assertTrue(again.startswith("ACT-"))
 
+    def test_prelearner_exit_routes_by_persisted_start_not_learning(self):
+        argv = self.argv()
+        decision_id, _ = self._freeze(argv)
+        action = train_gate.preflight(argv + ["--decision-id", decision_id])
+        train_gate.record_state(action, "STARTED", {})
+        train_gate.record_exit(action, {"exit_code": 1, "learned": False})
+        states = [e["state"] for e in A.events(self.root) if e["action_id"] == action and e["state"]]
+        self.assertEqual(states, ["RESERVED", "STARTED", "PENDING_SETTLEMENT"])
+        self.assertEqual(self.close_round(action, aborted=True)["outcome"], "VOID")
+
+    def test_refusal_before_start_voids_reservation(self):
+        argv = self.argv()
+        decision_id, _ = self._freeze(argv)
+        action = train_gate.preflight(argv + ["--decision-id", decision_id])
+        train_gate.record_exit(action, {"exit_code": 3, "learned": False})
+        states = [e["state"] for e in A.events(self.root) if e["action_id"] == action and e["state"]]
+        self.assertEqual(states, ["RESERVED", "VOID"])
+
     def test_started_abort_cannot_skip_review_by_writing_void(self):
         argv = self.argv()
         decision_id, invocation = self._freeze(argv)

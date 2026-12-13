@@ -260,7 +260,7 @@ STATUS: dict = {"s": None, "error": None}
 ACTION: str | None = None
 # the detach parent owns no permit: its child claims the credential and settles it
 OWNS_PERMIT = True
-# the learner was let go (the permit owes a settlement from here on)
+# Learner entry is diagnostic only; the permit may already have started during setup.
 LEARNED = False
 
 
@@ -2545,7 +2545,7 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
     stopped, error = None, None
     summary = {}
     k = knobs
-    LEARNED = True  # the learner starts now: the permit owes a settlement from here on
+    LEARNED = True
     try:
         summary = L.train(move, out, minutes=minutes, workers=a.workers, per_worker=a.per_worker, seed=a.seed,
                           init_from=a.init, init_critic=init_critic, final_curriculum=not move.curriculum, learner=a.learner,
@@ -2766,8 +2766,7 @@ if __name__ == "__main__":
     # parent owns no permit -- its child claims the credential and settles it.
     if ACTION is not None and OWNS_PERMIT:
         try:
-            train_gate.record_state(ACTION, "PENDING_SETTLEMENT" if LEARNED else "VOID",
-                                    {"exit_code": code, "error": err, "learned": LEARNED})
+            train_gate.record_exit(ACTION, {"exit_code": code, "error": err, "learned": LEARNED})
         except Exception as exc:  # a settlement that cannot be written must not hide the run's end
             print(f"[duck-rl] the permit {ACTION} could not be settled: {exc}", file=sys.stderr, flush=True)
     if DETACHED is not None:  # --detach: the log's last line says the training has ended

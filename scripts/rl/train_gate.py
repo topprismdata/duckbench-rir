@@ -691,13 +691,9 @@ def _read_pipe(fd: int) -> dict:
     return payload
 
 
-def _settle(action: str, state: str, details: dict) -> None:
-    """Settle the permit honestly (the store's frozen API)."""
-    store = _sibling("action_store")
-    try:
-        _call(store.record, action, state, details)
-    except Exception:  # the settlement itself must never mask the refusal
-        pass
+def record_exit(action: str, details: dict) -> None:
+    """Record the process exit; the store decides whether review is owed."""
+    _call(_sibling("action_store").record_training_exit, action, details)
 
 
 def preflight(argv: list[str], *, handoff_secret: bytes | None = None) -> str:
@@ -737,8 +733,12 @@ def _claim(fd: int, decision_id: str, invocation: dict, facts: dict) -> str:
         _check_purpose(authorization)
         _check_budget(authorization, facts["minutes"])
     except GateDenied as exc:
-        # the permit is occupied and nothing started: say so, do not hide it
-        _settle(action, "VOID", {"reason": "the child refused the decision", "detail": str(exc)})
+        # Claiming the handoff already recorded STARTED, even if re-verification fails.
+        try:
+            record_exit(action, {"reason": "the child refused the decision", "detail": str(exc),
+                                 "learned": False, "exit_code": 3})
+        except Exception as failure:
+            raise GateDenied(f"{exc}; failed to record exit for {action}: {failure}") from failure
         raise
     _BOUND[action] = {"facts": facts, "authorization": authorization}
     return action

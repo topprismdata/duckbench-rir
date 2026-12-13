@@ -172,6 +172,11 @@ def record(action, state, details, *, root=None):
     _note("STATE", action=action, state=state, details=details)
 
 
+def record_training_exit(action, details, *, root=None):
+    reserved = _state()["actions"][action]["state"] == "RESERVED"
+    record(action, "VOID" if reserved else "PENDING_SETTLEMENT", details, root=root)
+
+
 def events(root=None):
     out = []
     path = _events_path()
@@ -349,6 +354,9 @@ EFFECTIVE_BLOCK = '''    train_gate.check_effective(ACTION, effective)
 '''
 
 PROBED_EFFECTIVE_BLOCK = '''    train_gate.check_effective(ACTION, effective)
+    if os.environ.get("PROBE_STOP_AFTER_START"):
+        train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
+        raise KeyboardInterrupt
     LEARNED = True  # the offline probe stands in for the learner from here on
     train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
     _probe("LEARN")
@@ -631,7 +639,7 @@ class GateUnitTest(unittest.TestCase):
             train_gate.preflight(self.argv("--decision-id", "DEC-1", "--duck-rl-handoff-fd", "999"))
         self.assertEqual(self.actions(), {})
 
-    def test_a_child_whose_decision_fails_is_voided_honestly(self) -> None:
+    def test_a_child_whose_decision_fails_after_handoff_owes_review(self) -> None:
         self.freeze(self.argv())
         secret = os.urandom(32)
         action = train_gate.preflight(self.argv("--decision-id", "DEC-1"), handoff_secret=secret)
@@ -645,8 +653,7 @@ class GateUnitTest(unittest.TestCase):
         with self.assertRaises(train_gate.GateDenied):
             train_gate.preflight(self.argv("--decision-id", "DEC-1", "--duck-rl-handoff-fd", str(read_fd)))
         row = self.actions()[action]
-        self.assertEqual(row["state"], "VOID")  # the accounting is kept, not rolled back
-        self.assertIn("RESERVED", row["history"])
+        self.assertEqual(row["history"], ["RESERVED", "STARTED", "PENDING_SETTLEMENT"])
 
     # ---------------------------------------------------------------- one action, one permit
     def test_a_decision_is_consumed_once(self) -> None:
@@ -781,6 +788,15 @@ class TrainingEntryTest(unittest.TestCase):
         self.assertEqual(len(actions), 1)
         self.assertEqual(list(actions.values())[0]["state"], "PENDING_SETTLEMENT")  # settled before os._exit
         self.assertEqual(list(actions.values())[0]["decision_id"], "DEC-1")
+
+    def test_interrupt_after_start_before_learning_owes_review(self) -> None:
+        self.freeze("DEC-1", self.argv())
+        result = self.run_entry(*self.argv("--decision-id", "DEC-1"), PROBE_STOP_AFTER_START="1")
+        self.assertEqual(result.returncode, 130, result.stdout + result.stderr)
+        self.assertEqual(_read_probe(self.probe), [])
+        row, = self.stored().values()
+        self.assertEqual(row["history"], ["RESERVED", "STARTED", "PENDING_SETTLEMENT"])
+        self.assertFalse(_read_events(self.events)[-1]["details"]["learned"])
 
     def test_the_help_text_starts_nothing(self) -> None:
         result = self.run_entry("--help")

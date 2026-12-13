@@ -872,6 +872,15 @@ def record(action: str, state: str, details: dict, *, root: Path | None = None) 
     """
     if state not in _EDGES:
         raise ActionDenied(f"unknown state {state!r}")
+    _record(action, state, details, root=root)
+
+
+def record_training_exit(action: str, details: dict, *, root: Path | None = None) -> None:
+    """Resolve exit under the same lock as handoff: only an unused reservation can be voided."""
+    _record(action, None, details, root=root)
+
+
+def _record(action: str, state: str | None, details: dict, *, root: Path | None) -> None:
     if not isinstance(details, dict):
         raise ActionDenied("details must be an object")
     conn, identity = _open_domain(root)
@@ -889,6 +898,10 @@ def record(action: str, state: str, details: dict, *, root: Path | None = None) 
             if row["project_id"] != identity["project"]:
                 raise ActionDenied(f"action {action} belongs to another project")
             current = row["state"]
+            if state is None:
+                if row["usage"] != "TRAIN":
+                    raise ActionDenied(f"not a training action: {action}")
+                state = "VOID" if current == "RESERVED" else "PENDING_SETTLEMENT"
             if state == current:
                 _rollback(conn, in_tx)
                 in_tx = False
