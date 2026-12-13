@@ -120,6 +120,25 @@ def main() -> int:
     if rejects:
         lines.append("  REJECTS: " + ", ".join(f"{a}/s{s} t={t} vs panel={f}" for a, s, t, f in rejects))
     lines.append("")
+    lines.append("Fall timing (a fall only ends the run in training, not in scoring; the question is")
+    lines.append("whether a speed gain is bought by falling *before* the line):")
+    for arm in ARMS + ["control_r48r48"]:
+        panel = panels[arm]
+        seg = segs[arm]
+        n_fall = sum(1 for r in panel["seeds"] if r.get("falls"))
+        pre = [
+            r["seed"]
+            for r in panel["seeds"]
+            if r.get("first_fall_t") is not None
+            and seg[r["seed"]]["t_finish"] is not None
+            and r["first_fall_t"] < seg[r["seed"]]["t_finish"]
+        ]
+        firsts = [r["first_fall_t"] for r in panel["seeds"] if r.get("first_fall_t") is not None]
+        lines.append(
+            f"  {arm:>14}: {n_fall}/32 seeds fall, {len(pre)} fall before the line"
+            + (f", first fall {min(firsts):.2f}-{max(firsts):.2f} s" if firsts else "")
+        )
+    lines.append("")
     verdicts = {}
     for arm in ("dg11r", "a3drv", "dg10"):
         opp = HEADS[arm]
@@ -145,6 +164,15 @@ def main() -> int:
         verdict = "EXPLOIT" if exploit else ("EXPLORE" if explore else "HOLD")
         if exploit and explore:
             verdict = "EXPLOIT+EXPLORE"
+        pre_fall = sum(
+            1
+            for r in panels[arm]["seeds"]
+            if r.get("first_fall_t") is not None
+            and segs[arm][r["seed"]]["t_finish"] is not None
+            and r["first_fall_t"] < segs[arm][r["seed"]]["t_finish"]
+        )
+        if pre_fall:
+            verdict += f" (CAVEAT: {pre_fall}/32 fall before the line)"
         verdicts[arm] = verdict
         lines.append(f"  VERDICT: {verdict}  (headline {gain_ms:+.1f} ms; fastest segment {fastest_seg:+.1f} ms; total median {seg_med['t_finish']:+.1f} ms)")
         lines.append("")
