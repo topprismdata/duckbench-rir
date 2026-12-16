@@ -68,7 +68,7 @@
 |---|---|---|---|
 | H1 | **着地制动冲量**是每步少走 6–8% 的机制 | 3.5–4.5 m 窗口 per-foot J− 显著，J+/J− 比 < 2，且大于 champ 运动学隐含值 | **UNRESOLVED（已测，P0）**：动量闭合过门；\|J−\|/J+ 判据被稳态动量平衡混淆（净冲量→0 ⇒ 比值必然→1），无法在无冠军力数据下判定。新事实（已双仪器验证）：TS 官方回放竞速窗 duty 0.187/脚、81% 双脚腾空、只有 {0,2}（同步双足跳），vs bonuck 0.65 连续双支撑 {1,2}；锥比 p95 0.95–1.00、J−前移 |
 | H2 | **晚期 dense 速度梯度**缺失是"锁在 2.6"的训练侧原因 | 冻结权重真 batch，新 dense 项 w_late·clip(vx−2.6,0,·)·[x>3.2] 的 actor 梯度质量集中在 >3.2 m ticks（E12 GEG-04 形状） | **DEAD（已测，P1 v2）**：形状对（late 0.72、focus 1.36×）但梯度饿死——gate 只在 8.2% 晚 tick 触发，\|Δg\| 仅 progress 的 0.05%（w=10 仍 0.5%），cos≈0；ramp 变体退化为已关的 clip 族 |
-| H3 | 步态族锁定需**换盆地**（新 donor / BC / 形态奖励） | 存档/微调都不动 ⇒ 只有从新 init 或模仿 quacker/bonuck 轨迹（有 25 条 .traj 在 /tmp）能到 2.7 m/s | **唯一存活**；P0/P1/P2 同向指认；形态靶子见 RESULTS.md（duty/双支撑）；H3 option (a) 接触形态奖励臂已过梯度门失败（P3 DG-13，零 ALIVE）；**H3 option (b) BC 动作标签可模仿性门判 `NOT_EVALUABLE_INSTRUMENT_CANNOT_RECOVER`（P4 DG-15：合成阳性对照也失败，qpos-only 逆解装置不能恢复 14 维动作）⇒ 只剩新 donor（R7 package 已 prereg 待 plan-budgets.json）或接受 2.217** |
+| H3 | 步态族锁定需**换盆地**（新 donor / BC / 形态奖励） | 存档/微调都不动 ⇒ 只有从新 init 或模仿 quacker/bonuck 轨迹（有 25 条 .traj 在 /tmp）能到 2.7 m/s | **唯一存活**；P0/P1/P2 同向指认；形态靶子见 RESULTS.md（duty/双支撑）；H3 option (a) 接触形态奖励臂已过梯度门失败（P3 DG-13，零 ALIVE）；**H3 option (b) BC 动作标签可模仿性门判 `NOT_EVALUABLE_INSTRUMENT_CANNOT_RECOVER`（P4 DG-15：合成阳性对照也失败，qpos-only 逆解装置不能恢复 14 维动作）⇒ 只剩新 donor（R7 package 已 prereg 待 plan-budgets.json）或接受 2.217**。**2026-12-17 所有者决策 c：接受 2.217，Sprint 收口；H3 剩余路径（含新 donor）关闭 —— `CLOSED_BY_OWNER_DECISION`，非科学证伪（见 CLOSEOUT-2026-12-17.md）** |
 | H4 | 上游 **air_time（速度门控）** 能把步态推向更大每步冲量 | 梯度形状检查落在摆动 tick；窗参数取实测速度门控而非 command 门 | **DEAD（已测，P2）**：暴露 93%、信号 19% of progress（不小），但摆动相梯度占比 0.613 ≈ 相位翻转对照 0.614 ≈ tick 自然占比 0.640 ⇒ 无相位特异性，只是全局广播项 |
 | H5 | **姿态槽 body_0/1** + 参考步态是 quacker 的加速手段（但非必要） | raw host 训练后 body_0 槽非零使用 | 未测；按 bonuck 证据降级 |
 
@@ -77,6 +77,7 @@
 > **2026-12-16 结算**：P0/P1/P2 已跑完，判词 H1=UNRESOLVED / H2=DEAD / H4=DEAD，见
 > `RESULTS.md`（产物 sha256 在档）。§5 下文的探针设计保留为历史记录；现行下一步见
 > RESULTS.md「综合结论与下一步」（盆内奖励杠杆三重关闭，H3 为唯一存活路径，等所有者）。
+> **2026-12-17 收口**：所有者选 c（接受 2.217），见 `CLOSEOUT-2026-12-17.md`。
 
 **P0 — DG-4 LATE-IMPULSE（零训练，~1 分钟）**
 - 用 `m0_replay`/`e09_momentum_guard` 的接触力能力，对现役 r7_dg11r_finish 与 r48 跑 seeds 8-39：
@@ -124,3 +125,4 @@
   和 49.3 ms，方向与量级一致。
 
 **2026-12-17 结算（DG-15）**：BC 路经零训练门判定为装置不可恢复（见 RESULTS.md P4）；不跑训练。
+**2026-12-17 收口**：所有者决策 c —— 接受 2.217，Sprint 收口，H3 剩余路径全部关闭（`CLOSEOUT-2026-12-17.md`）。

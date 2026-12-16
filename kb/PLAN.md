@@ -6,6 +6,8 @@
 
 **Sprint R6（2026-12-12，取代下表启动时快照）**：官方 2.233 s，距目标 ≤2.1692 s 差 63.8 ms。DG-14 已结束；R5 A2R 因 SIGTERM 中断，不是阴性结果。[v4 冻结件（历史）](../experiments/sprint-r6-p0-2026-12-12/freeze/plan.md) 仅放行 P0；[P0 已收口](../experiments/sprint-r6-p0-2026-12-12/RESULTS.md)，撤回 38 ms 切换归因，P3 HOLD；**[当前生效方案 v5](../experiments/sprint-r6-v5-freeze-2026-12-12/plan.md)**（G09 恢复 DG-1 基线选择规则、配置 docstring 更正且行为字节未变、训练主机写实、TS 选带不新鲜已披露）；[P1 准入](../experiments/sprint-r6-p1-admission-2026-12-12/ADMISSION.md) 8 PASS / 2 BLOCKED / 0 CONFLICT（G05/G06，192.168.31.191 不可达）⇒ 训练未启动。其他赛事暂停。
 
+**Sprint 收口（2026-12-17，所有者决策 c）**：接受 **2.217350 s**（attempt `4kbudvner71w`，官方第 3，达标线已过）；Sprint 不再开 R11，所有 Sprint 实验臂停止；H3 剩余路径（a 形态奖励 DG-13 零 ALIVE / b BC 装置门 DG-15 不可恢复 / c 新 donor 决策关闭）全部关闭，状态 `CLOSED_BY_OWNER_DECISION`（项目决策收口，非科学证伪）。记录：[`experiments/sprint-research-2026-12-16/CLOSEOUT-2026-12-17.md`](../experiments/sprint-research-2026-12-16/CLOSEOUT-2026-12-17.md)。零训练分钟、零提交、零 RUN decision；GPT 收口讨论未做（记欠账）。
+
 旧 `NBPLAN-1` 仅留作历史，不再送审。更正：2.2287 s 是 DG-14 开发带 32–63 基线，不是确认值；2002–2385 未启用。本轮登记册 664 实体、563 关系。
 
 | 赛事 | 已核实的官方结果 | 目前的决定 |
