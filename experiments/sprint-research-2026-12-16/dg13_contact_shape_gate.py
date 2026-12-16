@@ -9,8 +9,10 @@ exact epoch-0 PPO surrogate gradient difference (no step), 4 GEG-04 telemetry qu
 
 WHY THIS GATE EXISTS
   P0 (dg4) measured the shape gap directly: incumbent spends ~64% of cruise ticks airborne (both
-  feet off the ground; `feet_contact` sum=0), single-support ~30%, double support 0% in race;
-  bonuck winner stays in contact 1-2 feet the whole race (duty ~0.65, no flight). H3 option (a)
+  feet off the ground; `feet_contact` sum=0), single-support ~30%, double support 0% in race
+  (single-node training env; P0's TS assembly replay gave {0,2} with 18.7% double — same weights,
+  different gait topology per env); bonuck's K71 §11 record (KB-sourced, s13 final 1.16 s window
+  only, NOT re-measured here) has feet_on_ground always 1-2 (duty ~0.65, no flight). H3 option (a)
   proposes rewarding that contact shape. But DG-5 (late dense speed) and DG-8 (air_time) both
   died at this same gate, and the H4 lesson was that GAE (gamma*lam=0.9405, ~17-tick smearing)
   flattens dense terms; additionally a dense term that merely correlates with episode length is a
@@ -66,7 +68,10 @@ FROZEN GATE RULES (set before running; any control failure => UNRESOLVED_TELEMET
   w_max = largest grid weight with cost <= 8% AND amp <= 8%
   signal(w_max) < 0.10                         => GRADIENT_EXTINGUISHED
   shape(w_max) < 0.10                          => CONFOUNDED_WITH_LENGTH_GRADIENT (disguised time knob)
-  cross-batch (40-71, 72-103): signal or shape fails threshold in any batch => NOT_REPLICATED
+  cos_with_pos(w_max) >= 0.90                  => POSCONTROL_CLONE (2026-12-17 amendment 2: the
+                  gradient is the same-support spatial mask zone_poscontrol's gradient, not a
+                  distinct contact-shape mechanism — the DG-8 smearing lesson again; only non-
+                  control candidates are subject to this clause)
   otherwise                                    => ALIVE (clears the pre-training gradient gate at w_max)
 A candidate is ALIVE only if it clears ALL clauses; otherwise it is dead for training purposes at the
 current policy distribution.
@@ -222,6 +227,10 @@ def main():
     g_len = grad_concat(actor, sigma, obs_t, act_t, A_len) - g_base
     len_norm2 = float(np.dot(g_len, g_len))
 
+    # same-support positive control gradient (at its own w_max=3.0) for the specificity clause
+    _, A_pos_ref, _ = gae_norm(eps, cands["zone_poscontrol"], 3.0)
+    g_pos = grad_concat(actor, sigma, obs_t, act_t, A_pos_ref) - g_base
+
     # base cumulative per-episode reward (for the cost gate)
     base_cum = float(sum(float(d["r_base"].sum() * dg.DT) for d in eps)) / len(eps)
 
@@ -272,6 +281,7 @@ def main():
                 "signal": ndg / max(1e-12, PG),
                 "cos_base": cos(dgv, g_base),
                 "cos_len": cos(dgv, g_len),
+                "cos_pos": cos(dgv, g_pos),
                 "shape_resid_norm": float(np.linalg.norm(resid)),
                 "shape_signal": float(np.linalg.norm(resid)) / max(1e-12, PG),
                 "half_cos": cos(hcs[0], hcs[1]),
@@ -288,6 +298,9 @@ def main():
             verdict = "GRADIENT_EXTINGUISHED"
         elif per_w[w_max]["shape_signal"] < SHAPE_MIN:
             verdict = "CONFOUNDED_WITH_LENGTH_GRADIENT"
+        elif (nm not in ("zone_poscontrol", "zero_negcontrol")
+              and per_w[w_max]["cos_pos"] >= 0.90):
+            verdict = "POSCONTROL_CLONE"
         else:
             verdict = "ALIVE"  # half_cos is diagnostic only (noise floor ~0, see docstring)
         results[nm] = {
@@ -431,7 +444,7 @@ def main():
         w = r["w_max"]
         if w is not None:
             pw = r["per_weight"][str(w)]
-            detail = f"sig={pw['signal']:.4f} shape={pw['shape_signal']:.4f} amp={pw['amp']:.3f} coslen={pw['cos_len']:+.3f} half={pw['half_cos']:+.3f}"
+            detail = f"sig={pw['signal']:.4f} shape={pw['shape_signal']:.4f} amp={pw['amp']:.3f} coslen={pw['cos_len']:+.3f} cospos={pw['cos_pos']:+.3f} half={pw['half_cos']:+.3f}"
         else:
             detail = ""
         print("%-20s %6.3f %6s %5s %-32s %s" % (

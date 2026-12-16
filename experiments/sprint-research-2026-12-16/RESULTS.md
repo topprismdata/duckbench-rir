@@ -63,7 +63,9 @@ H1 无法用冠军力数据判定。
    - **探针 vs env state 列**：逐 tick 一致率 92–97%（113 tick 中仅 3 个过渡 tick 分歧）。
      附：先前的均值不一致（R 0.21 vs 0.005）是校验脚本自身的索引 bug
      （`LAYOUT["feet_contact"][0+1]` 取的是该字段的宽度 2 而非右脚列），非探针缺陷，如实记录。
-   - 对照 K71 §11 的 bonuck 公开轨迹 `feet_on_ground` 恒 1–2（每脚 duty≈0.65、全程无腾空相）。
+   - 对照 K71 §11 的 bonuck 记录（**KB 来源，非本轮重测**：s13 末段 1.16 s 窗口内
+     `feet_on_ground` 恒 1–2、每脚 duty≈0.65、无腾空相；K71:220-223 明言该列为 0/1/2 计数只
+     见于 bonuck，`/tmp/champ_s*` 是 quacker 的 9–18 另一量，不可混用）。
      我们的步态是**同步双足跳**（{0,2}），胜者是**连续双支撑走**（{1,2}）—— 形态差是数量级的，
      且我方侧两台仪器（Python 接触力、TS 接触列）一致。
 2. **摩擦锥骑线事件真实存在**：cruise 5–9% 的接触 substep 锥比 ≥0.98（p95 达 0.95–1.00），
@@ -177,9 +179,12 @@ flight_centered（零均值诊断变体）+ 对照 zone_poscontrol / zero_negcon
   flight_centered 每 episode 内正负抵消（stance≈0.36 vs flight≈0.64）使积分 cost≈0.1% 而每-tick
   摆幅是基线速率的 ~54%（隐匿的 7× 时间罚） ⇒ 追加 **amp 条款**：处理后的 mean_ticks |w·term_rate|
   / mean_ticks |base_rate| ≤ 8%。修后 flight_centered 在 w=1 的 sig=0.0137 ⇒ 饿死，漏洞关闭。
+- **特异性条款（advisory 2026-12-17 第 2 条，补 DG-5 的 focus_ratio 思路）**：非对照候选在 w_max 上
+  与 `zone_poscontrol`（同支持空间掩膜 I(metric>3.2)）的梯度 cos ≥ 0.90 → **POSCONTROL_CLONE**
+  （GAE 把接触子集抹平成空间掩膜，DG-8 教训重现；不是独立形态机制）。
 - 最终判定：exposure<5% → SIGNAL_UNOBSERVABLE；无 cost≤8% 且 amp≤8% 的权重 → COST_EXCEEDED；
   w_max 上 signal<0.10 → GRADIENT_EXTINGUISHED；shape（正交于长度梯度）<0.10 →
-  CONFOUNDED_WITH_LENGTH_GRADIENT；全过 → ALIVE（须三批复现)。
+  CONFOUNDED_WITH_LENGTH_GRADIENT；cos_with_pos ≥ 0.90 → POSCONTROL_CLONE；全过 → ALIVE。
 
 **读数（批次 A，种 8-39；B/C 为独立复现，标量一致）**：
 
@@ -192,31 +197,40 @@ flight_centered（零均值诊断变体）+ 对照 zone_poscontrol / zero_negcon
 | double_bonus | 0.047 | 10.0 | 4.0% | 3.8% | 0.095 | 0.095 | −0.066 | SIGNAL_UNOBSERVABLE（竞速窗双支撑 0%） |
 | double_moving_bonus | 0.018 | 10.0 | 1.5% | 1.5% | 0.045 | 0.045 | −0.059 | SIGNAL_UNOBSERVABLE |
 | flight_centered | 1.000 | 1.0 | 0.1% | 3.7% | 0.014 | 0.014 | +0.052 | GRADIENT_EXTINGUISHED（amp 条款后） |
-| stance_late_bonus | 0.068 | 10.0 | 5.8% | 5.5% | 0.110 | 0.104 | +0.321 | 机械 ALIVE → **与 zone_poscontrol 梯度 cos 0.92–0.96、norm 比 0.96–1.01 ⇒ 正对照克隆，非独立形态杠杆** |
+| stance_late_bonus | 0.068 | 10.0 | 5.8% | 5.5% | 0.110 | 0.104 | +0.321 | **POSCONTROL_CLONE**（与 zone_poscontrol 梯度 cos 0.949/0.916/0.962 三批，norm 比 0.96–1.01） |
 | zone_poscontrol（对照） | 0.236 | 3.0 | 6.0% | 5.7% | 0.114 | 0.107 | +0.352 | 同支持正对照（仪器可看见） |
 | zero_negcontrol | 0 | 10.0 | 0 | 0 | 0 | 0 | 0 | 接线对照精确 |
 
-**跨批复现**（B=40-71，C=72-103）：全部标量在 ±0.02 内一致；三批 ALIVE 集合相同
-（stance_late_bonus + zone_poscontrol），三批 stance_late_bonus vs poscontrol cos = 0.949 /
-0.916 / 0.962。C 批出现 1 个跌倒 seed（terr-fall n=1，GEG-04 终值记录正常）。
+**跨批复现**（B=40-71，C=72-103）：全部标量在 ±0.02 内一致；三批 `ALIVE` 均只剩正对照本身
+（zone_poscontrol，仪器可见性证明）；三批 stance_late_bonus vs poscontrol cos = 0.949 / 0.916 /
+0.962，均被判 POSCONTROL_CLONE。C 批出现 1 个跌倒 seed（terr-fall n=1，GEG-04 终值记录正常）。
+
+**环境口径注**：本门禁回放的是**单节点训练 env**（program sprint-fast，与 r9/r10 臂同分布）。
+其竞速窗（metric>0.5）接触分布为 {0: 70.6%, 1: 29.4%, 2: 0.0%}，而 P0 的 TS 装配回放是
+{0: 81.3%, 2: 18.7%}（同步双足跳，无单支撑）——**同权重、不同 env 给出不同步态拓扑**
+（训练 env 有单支撑、装配无；装配有双支撑、训练 env 无）。因此本门禁里 double 项天然零暴露
+是 env 口径所决定（也是 H3 的一个材料性发现）；另本回放 ticks=3663 与 dg5 同量（同 rng 种子
+20261216 逐字节可复现），两仪器共用同一 batch 口径。
 
 **判决**：**接触形态塑造臂（H3 option (a)）未过梯度门 —— 零候选 ALIVE，不进入训练。**
 机制解释：
 1. **现役分布上飞行/支撑项本身信号饿死**——最直接的 flight_pen（w=1，cost 5.4% 合法）signal
    只有 0.030（<0.10 门），且 89% 与长度梯度（"短 episode 更好"）同向，真正正交的形态成分只剩
-   progress 梯度的 1.3%；把权重拉到 10 要到 27% 成本（>8% 门）且 90% 仍是长度梯度。
+   progress 梯度的 1.3%；把权重拉到 10 要到 54% 成本（>8% 门）且 90% 仍是长度梯度。
 2. **双支撑/晚段接触项暴露≈0（竞速窗 0% 双支撑、6.8% 晚段单支撑）**——不是梯度问题而是分布
    问题：现役策略在目标区根本不产生该形态，稠密项无暴露（与 dg5 的 8.2% 暴露同型但更极端）。
-3. 唯一过线的 stance_late_bonus 是 **zone_poscontrol（晚区位置项）的近克隆**（cos 0.95）——
-   它奖励的是"在 3.2 m 之后"，与接触形态无关；训练它等于重训一个 DG-5 已证伪的晚区位置项。
+3. 唯一数值过线的 stance_late_bonus 是 **zone_poscontrol（晚区位置项）的近克隆**（cos 0.95，
+   三批 0.92–0.96）——它奖励的是"在 3.2 m 之后"，与接触形态无关；训练它等于重训一个 DG-5 已
+   证伪的晚区位置项 ⇒ 特异性条款判 POSCONTROL_CLONE。**本门禁的 ALIVE 集合（三批）只剩正对照本身。**
 4. 结论与 DG-5/DG-8 同向：**在现役分布上用奖励稠密项塑形不可行**；改变接触形态需要先改变
    分布（新 donor / BC 模仿胜者轨迹），即 H3 的 b/c 路径，而非奖励项。
 
-**产物 sha256**：
-- `dg13_contact_shape_gate.py` `525553471feedd82949eb964949e470a11a95341a544037420ed97fdeef7ae9c`
-- `dg13_contact_shape_gate.json`（A，8-39）`cd64b0b2bf31e2ae30ef89e68a27fce7c70897ec266fabb635ad47c810017cf3`
-- `dg13_contact_shape_gate_batchB_40-71.json` `381737b0766844e49b87db7baceb268d7186ee82a3e6e1255c666c02b29d58eb`
-- `dg13_contact_shape_gate_batchC_72-103.json` `d3cd9a71d473d9a137166b28142ea551df466a6a0825f413d055b5b9279bd213`
+**产物 sha256**（2026-12-17 修订版，含 specificity 条款；下游引用以此版为准）：
+- `dg13_contact_shape_gate.py` `548b6d6a655596065393dae8be7cbbf600c2c8fd03747aff196430ea394255db`
+- `dg13_contact_shape_gate.json`（A，8-39）`011fc82ca1a89a12291b5c935544669a6cc7cbb28dd5c59673c9f90bbe6acda7`
+- `dg13_contact_shape_gate_batchB_40-71.json` `e265481dd9ba10bc2d7579e587aa0a2790c397dccd77ae9f474a128ded3906d5`
+- `dg13_contact_shape_gate_batchC_72-103.json` `8bfa881ca4c7253e941386d4657ace6513fae47dec03bd3bf6c6114a4d994dd4`
+  （前一版 sha 的 JSON 已被本轮 specificity 条款重跑取代）
 
 **治理状态**：零训练分钟、零提交、零 RUN decision；预算闸（plan-budgets.json 缺失，GOV-1）未触碰。
 所有数字为 Python env 机制诊断口径（与 DG-4/DG-5 同装置、同口径）。
