@@ -25,12 +25,12 @@ WHY NOT "REWARD CADENCE" (the idea this replaced, recorded so a null cannot be r
 
 SINGLE VARIABLE: r48's own recipe, warm start `submissions/r48_sprint_hinge_long/policy.mlp.json`,
 one node, DESIRED_KL adaptive, w_prog 3.0, forward clip 2.5, fast hinge 40 @ 2.35 -- identical to
-`sn_chain_hinge.py` except `w_smooth`, which goes 0.1 -> 0.05 (NOT 0.2: 0.2 is `configs/sprint/
-baseline.py`'s stock value; the r48 lineage already lives at 0.1, landed by arm S-N1, which measured
--0.009 s paired with CI [-0.0199, -0.0036], 24/32 seeds improved). So this arm continues a direction
-that already moved, instead of opening a new one.
-  Expected live share at 0.05: smooth ~ -0.28/step (vs -0.57 now), i.e. the largest single brake
-  drops below DG-10's two leak terms combined.
+`sn_chain_hinge.py` except `w_smooth`, which goes 0.1 -> 0.0 (NOT 0.05: dg11 already landed 0.05;
+NOT 0.2: 0.2 is `configs/sprint/baseline.py`'s stock value; the r48 lineage already lives at 0.1,
+landed by arm S-N1, which measured -0.009 s paired with CI [-0.0199, -0.0036], 24/32 seeds
+improved). So this arm continues a direction that already moved, instead of opening a new one.
+  Expected live share at 0.0: the smooth term pays exactly 0 -- the largest single brake is removed
+  outright (dose-response ladder: 0.2 baseline -> 0.1 S-N1 -> 0.05 dg11 -> 0.0 this arm).
 
 READOUT (registered before the run)
   * MECHANISM: trunk-attitude dominant frequency on the exported move's replay, measured exactly as
