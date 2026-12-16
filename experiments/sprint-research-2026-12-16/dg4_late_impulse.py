@@ -258,7 +258,8 @@ def analyze(rec):
     zsub = zone_of_tick_metric(metric, n_sub, dec)
     comx = rec["comx"]
     fx_all = rec["fx_all"]
-    res = {"seed": int(rec["seed"]), "finish_t": rec["finish_t"], "zones": {}}
+    res = {"seed": int(rec["seed"]), "finish_t": rec["finish_t"],
+           "finished": bool(rec["finish_t"] < 29.9), "zones": {}}
     for z in ZONE_NAMES:
         mask = zsub == z
         idx = np.nonzero(mask)[0]
@@ -314,13 +315,17 @@ def analyze(rec):
         w_mean = float(qv.mean()); w_p95 = float(np.quantile(qv, 0.95)); w_max = float(qv.max())
         frac_gt_68 = float((qv > PWM_KNEE).mean()); frac_gt_202 = float((qv > NO_LOAD).mean())
         sumtau = float(np.abs(tau).sum(axis=1).mean())
+        Jp_tot = float(per["left"]["Jp"] + per["right"]["Jp"])
+        Jn_tot = float(per["left"]["Jn"] + per["right"]["Jn"])
+        J_other = float(J - Jp_tot - Jn_tot)  # contact x-impulse NOT attributed to a sole geom
         res["zones"][z] = {
             "n_sub": int(a1 - a0),
             "metric_lo": float(metric[int(a0 // dec)]) if a0 // dec < len(metric) else None,
             "dp_x": float(dp), "J_all": float(J), "eps": float(eps), "gate": float(gate),
             "closure_pass": closure_pass,
-            "Jp": float(per["left"]["Jp"] + per["right"]["Jp"]),
-            "Jn": float(per["left"]["Jn"] + per["right"]["Jn"]),
+            "Jp": Jp_tot, "Jn": Jn_tot,
+            "J_other": J_other,
+            "J_other_frac": (abs(J_other) / abs(J)) if abs(J) > 1e-12 else float("nan"),
             "per_foot": {s: {k: v for k, v in per[s].items() if k != "stances"} for s in per},
             "cone_max": cmax, "cone_p95": cp95,
             "cone_saturated_share": float((cone >= 0.98).mean()) if len(cone) else float("nan"),
@@ -335,8 +340,11 @@ def analyze(rec):
 def summarize(results):
     """Median across seeds per zone (only closure-passing seeds for impulse stats)."""
     out = {}
+    dnf_seeds = [r["seed"] for r in results if not r["finished"]]
     for z in ZONE_NAMES:
-        rows = [r["zones"][z] for r in results if r["zones"].get(z)]
+        rows = [r["zones"][z] for r in results if r["zones"].get(z) and r["finished"]]
+        closure_fail = [r["seed"] for r in results
+                        if r["finished"] and r["zones"].get(z) and not r["zones"][z]["closure_pass"]]
         if not rows:
             out[z] = None
             continue
@@ -358,6 +366,9 @@ def summarize(results):
         out[z] = {
             "n_seeds": len(rows), "n_closure_pass": len(ok),
             "closure_pass_frac": len(ok) / len(rows),
+            "closure_fail_seeds": closure_fail,
+            "dnf_seeds_excluded": dnf_seeds,
+            "J_other_frac_med": gm(lambda x: x["J_other_frac"]),
             "pooled_Jp": pooled_jp, "pooled_Jn": pooled_jn,
             "pooled_abs_Jn_over_Jp": (-pooled_jn / pooled_jp) if pooled_jp > 0 else float("nan"),
             "n_stance_L_med": gm(lambda x: x["per_foot"]["left"]["n_stance"]),
@@ -422,6 +433,7 @@ def main():
               f"stance_dur L/R={x['left_stance_dur_med']*1000:.0f}/{x['right_stance_dur_med']*1000:.0f} ms "
               f"stance_Jp L/R={x['left_stance_Jp_med']:.3f}/{x['right_stance_Jp_med']:.3f} "
               f"stance_Jn L/R={x['left_stance_Jn_med']:.3f}/{x['right_stance_Jn_med']:.3f}")
+        print(f"      J_other_frac={x['J_other_frac_med']:.3f} closure_fail_seeds={x['closure_fail_seeds']} dnf_excluded={x['dnf_seeds_excluded']}")
         print(f"      cone p95/max={x['cone_p95_med']:.3f}/{x['cone_max_med']:.3f} sat_share={x['cone_sat_share_med']:.3f} "
               f"|omega| mean/p95={x['w_mean_med']:.2f}/{x['w_p95_med']:.2f} "
               f"frac>6.8={x['frac_gt_6p8_med']:.2f} frac>20.2={x['frac_gt_20p2_med']:.2f} "
@@ -433,10 +445,13 @@ def main():
     ratio_mid = mid.get("Jn_over_Jp_med", float("nan"))
     cone_late = late.get("cone_p95_med", float("nan"))
     verdict = []
-    h1 = (ratio_late >= 0.35) if ratio_late == ratio_late else False
-    verdict.append("H1_BRAKING_SUPPORTED" if h1 else "H1_NOT_SUPPORTED")
+    # The pre-registered |Jn|/Jp >= 0.35 criterion is CONFOUNDED by steady-state momentum balance
+    # (net impulse -> 0 at cruise forces |Jn| -> J+): the ratio tracks when acceleration stops, not
+    # whether braking is excessive. Champion forces are unavailable (weights private, mv_ ids not
+    # in the local move index — checked 2026-12-16), so H1 stays UNRESOLVED regardless of the ratio.
+    verdict.append("H1_INCONCLUSIVE_RATIO_CONFOUNDED")
     if cone_late == cone_late and cone_late >= 0.95:
-        verdict.append("FRICTION_CONE_BOUND")
+        verdict.append("FRICTION_CONE_EVENTS_PRESENT")
     print("\nVERDICT:", " | ".join(verdict), f"(late |Jn|/Jp={ratio_late:.3f}, mid={ratio_mid:.3f}, cone_p95_late={cone_late:.3f})")
     out = {"seeds": seeds, "verdict": verdict, "summary": summ, "per_seed": results,
            "config": {"drive": str(DRIVE), "finish": str(FINISH), "program": str(PROGRAM),
