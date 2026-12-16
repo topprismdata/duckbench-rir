@@ -236,3 +236,45 @@ flight_centered（零均值诊断变体）+ 对照 zone_poscontrol / zero_negcon
 所有数字为 Python env 机制诊断口径（与 DG-4/DG-5 同装置、同口径）。
 
 ---
+
+---
+
+## P4 — DG-15 BC 动作标签可模仿性门（H3 option (b)，2026-12-17，零训练）
+
+**授权**：所有者 2026-12-17 选择「A」——先跑 BC 可模仿性零训练门（判据：能否从公开轨迹恢复 14 维动作标签）。
+
+**前提核验（本轮新增）**：quacker 的 10 个 raw move id（`mv_004f428eb1d9` 等）在本地 CLI move 索引
+`moves.json`（110961 B）与 `moves-board.json`（379677 B）**均无命中** ⇒ 权重不可得；`/tmp/champ_s*.traj`
+共 25 个文件，除 `s30`（89 B 残桩）外还有 `s10` 无过线（max x=3.30 < 4.5）⇒ **23 条可用竞速窗轨迹**
+（此前 RESULTS 口径「24 条」是把未过线的 s10 也算入；`traj_sha256` 与 attempt per_seed 的 sha 均不匹配，
+映射不到 official ordinal，但帧内数据本身完整可用）。DUCKTRJ1 = qpos(21)+3 tail，**无 action 列、无 obs 列**。
+
+**装置**（`dg15_bc_imitability_gate.py`，复用 DG-5/DG-13 同款单节点 sprint-fast env，nominal draws）：
+- 真值映射校准（合成轨迹验证）：BAM delay ring 4 substep + 每 tick latch 一次 ⇒ `a_k` 作用于
+  **帧 k+1 → 帧 k+2**；tick 0 用 reset 默认目标（帧0→1 与动作无关，误差 0.0）。
+- 逐 tick 逆解：base = 观测帧 k+1 的 qpos + 中心差分估 qvel（BAM/ctrl/lag 清零、ring=default），
+  target = 观测帧 k+2；14 维 LM（15 iters，h=1e-3，lam0=1e-2）。
+- 开环回放：帧0 → 中性 tick（默认目标）→ 帧1 → 依次施加恢复的 a_0..；与观测比根 x / 关节角。
+
+**对照**：
+| 对照 | 结果 |
+|---|---|
+| WIRING（用真值动作序列回放合成轨迹） | max\|Δqpos\| = **0.0**（< 1e-5 过） |
+| POSITIVE（合成已知动作，同装置逆解+回放） | action rms **0.889** / max 14.8；open-loop 根 x max 误差 **4.07 m**；joints max 1.94 rad；**pos_pass=False** |
+| NEGATIVE（零动作开环） | quacker 平均 x max 4.38 m，与恢复动作的 4.46 m **无正向 margin**（负 margin −0.07） |
+
+**判决**：**`NOT_EVALUABLE_INSTRUMENT_CANNOT_RECOVER`**（冻结规则命中：阳性对照本身未过
+«x_max ≤ 0.10 m 且 |finish_frame_err| ≤ 2» ⇒ 装置在真值已知时都不能恢复标签，对 quacker 不作任何
+可恢复性断言）。23 条 quacker 轨迹逆解逐 tick 残差中位 1.8e-3–2.6e-2、开环 x max 4.34–4.55 m、
+finish_frame_err=None，全部 n_pass=0。
+
+**机制解释**：仅凭 qpos 无法观测隐藏状态（qvel、BAM ring/friction/prev_torque、lag_joint_vel），
+逐 tick 重置隐藏状态后单步逆解存在 nullspace（例如头/踝若干维不动点差 0.1–0.6 仍满足单步残差），
+误差在开环里指数累积。**改进方向**（若要救 BC）：把隐藏状态作为可优化变量做多步联合（shooting）
+逆解，或只从我们自己的可观测（带 action 列）数据做 BC——但后者不是模仿 quacker。
+
+**产物 sha256**：
+- `dg15_bc_imitability_gate.py` `128ee6a0477143ad82489de44893dea0a52db68d774c29be0c482ce864e6b674`（docstring 措辞修正版；行为与产出 JSON 未变）
+- `dg15_bc_imitability_gate.json` `aea37618d2a84705da50ca46b48f7dbd41a647c67575249f410849c93cf106f4`
+
+**治理状态**：零训练分钟、零提交、零 RUN decision；预算闸未触碰。
