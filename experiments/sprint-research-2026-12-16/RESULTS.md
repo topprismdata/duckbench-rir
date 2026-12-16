@@ -246,8 +246,15 @@ flight_centered（零均值诊断变体）+ 对照 zone_poscontrol / zero_negcon
 **前提核验（本轮新增）**：quacker 的 10 个 raw move id（`mv_004f428eb1d9` 等）在本地 CLI move 索引
 `moves.json`（110961 B）与 `moves-board.json`（379677 B）**均无命中** ⇒ 权重不可得；`/tmp/champ_s*.traj`
 共 25 个文件，除 `s30`（89 B 残桩）外还有 `s10` 无过线（max x=3.30 < 4.5）⇒ **23 条可用竞速窗轨迹**
-（此前 RESULTS 口径「24 条」是把未过线的 s10 也算入；`traj_sha256` 与 attempt per_seed 的 sha 均不匹配，
-映射不到 official ordinal，但帧内数据本身完整可用）。DUCKTRJ1 = qpos(21)+3 tail，**无 action 列、无 obs 列**。
+（此前 RESULTS 口径「24 条」是把未过线的 s10 也算入）。DUCKTRJ1 = qpos(21)+3 tail，**无 action 列、无 obs 列**。
+
+**来源（provenance）已核**：用 tail[0] = `torso_reach` 列对账 attempt `4k2cu6fd2ukn` 的 `per_seed`
+（2026-12-17 补核）：**23/23 条过线时间与 official `finish_t` 完全相等（误差 0.0）**，文件名序号 =
+official ordinal（`s10` 对应 ordinal 10 的 DNF，`s30` 无对应 ordinal）。此前「0/24 匹配」的旧读数是拿
+root x（qpos[0]）当 finish 线且拿 `traj_sha256` 去比造成的——official finish_t 来自 `torso_reach` 列，
+而 server 的 `traj_sha256` 与本地下载字节哈希口径不同；两项均不构成来源存疑。次要遗留：帧 0 的
+dx/dy/yaw 在 python `prng.episode_label('sprint',6,N)` + DR 常数下未能逐位复现（可能是当时 TS 版本
+DR 或标签流差异）；身份锚定以 23/23 精确 finish_t 为准。
 
 **装置**（`dg15_bc_imitability_gate.py`，复用 DG-5/DG-13 同款单节点 sprint-fast env，nominal draws）：
 - 真值映射校准（合成轨迹验证）：BAM delay ring 4 substep + 每 tick latch 一次 ⇒ `a_k` 作用于
