@@ -58,6 +58,7 @@
 | NBPLAN-1 | 2026-12-12 | NotebookLM 接入定位与门禁 | GO_WITH_GATES 四问 | GO_WITH_GATES（发现层定位；选 (b) 精选包；12 探针门槛；四条 DEAD_END） | `duck-rl/docs/notebooklm-plan-gpt-verdict-v1-2026-12-12.md` |
 | **R5（待 GPT 讨论）** | 2026-12-12 | A2R 中断、DG-14 终局、同权重拆实例对照 | DG-1 五项装配判据不变；DG-14 dev ≥10 ms | DG-14：`SEARCH_NEGATIVE_AT_BUDGET`（150 代，0/4774 达门）；DG-1：`INVALID`（train_s 472.1，未完成 30 min），假设未决 | [R5 咨询包](../duck-rl/docs/sprint-r5-closeout-gpt-consult-packet-v1-2026-12-12.md)，未取得裁决 |
 | **W1 Wheel r37（未收口，GPT 欠账）** | 2026-12-12 | E1/E2 θ-链 + 冻结门 G2 + 双参照第二腿 + G3 H/F 池 + 代码代次审计 | G2：S 8-39 配对 Δ̄ ≤ −0.084 s 且 paired-t 95% CI upper < 0（参照 bg_212）；G3：H 128-191 → F 256-319 方向门 Δ̄ < 0（参照 E0 匹配步数），全 DNF 披露 | **G2 PASS**（Δ̄ −0.1169，CI [−0.2010, −0.0327]，27/32 更快）；**G3-H PASS**（Δ̄ −0.3594，t-CI 含 0 / bootstrap 不含 0 并列披露）；**G3-F FAIL**（Δ̄ **+0.2463**，链在 F 池更慢，剔除参照 DNF 后 +0.3813）；第二腿并报（Δ̄ −0.0688 < 0.084 s 实质门槛）；E0 参照有效性经「三文件字节不同但对 baseline 路径惰性 + 重建曲线逐位复现」判定为**有效对照** | [K75](K75-wheel-r37-chain-frozen-gate-pass-and-dual-reference-2026-12-12.md) · `DEC:wheel:r37:gpt-round-debt`（`GPT_ROUND_UNAVAILABLE`，本轮**未收口**，SOP §1/§4 欠账须在下一轮补做） |
+| **Sprint 研究轮 P0–P4（未做 GPT 收口讨论，欠账）** | 2026-12-16/17 | 零训练探针 P0 DG-4 / P1 DG-5 / P2 DG-8 → P3 DG-13 / P4 DG-15；所有者收口决策 c | 各探针 prereg 判据（梯度门/装置阳性对照门） | H1 UNRESOLVED；H2·H4 DEAD；H3 option (a) 零 ALIVE、(b) NOT_EVALUABLE_INSTRUMENT_CANNOT_RECOVER、全路径 `CLOSED_BY_OWNER_DECISION`（接受 2.217350） | [CLOSEOUT-2026-12-17.md](../experiments/sprint-research-2026-12-16/CLOSEOUT-2026-12-17.md)、`RESULTS.md` P0–P4；**GPT 收口讨论 `GPT_ROUND_UNAVAILABLE`（未做，欠账）** |
 
 ## 下一轮
 
