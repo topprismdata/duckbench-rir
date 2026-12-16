@@ -144,10 +144,81 @@ R10 INCONCLUSIVE_AT_DOSE：formative 步态够不到暴露区）。**DG-5 稠密
 2. **唯一还活着的机制假说是 H3（换盆地/换形态）**，且 P0 给了它一个可观测的形态靶子：
    duty 0.2 vs 0.65、stance 20–45 ms vs 连续双支撑、摆动 0.22 s vs 0。
    可选形态（全部需要预算 + 新 prereg + GPT relay，R10 治理）：
-   a. **接触形态目标**（duty/双支撑占比作为塑造项或课程）——需先过本轮同款梯度形状门
-     （本轮的 v2 仪器可直接复用）；
+   a. ~~**接触形态目标**（duty/双支撑占比作为塑造项或课程）~~ —— **已测，未过梯度门（2026-12-17，
+     DG-13，见下 P3）**：8 候选零 ALIVE；零训练堵死这条奖励塑形路；
    b. **BC 模仿**胜者 24 条公开轨迹的相位/足端序列后退火（K71 DG-11 路线）；
    c. 接受 2.217 现状（官方 #3，达标线早已过）。
 3. P0 的接触形态测量本身已成为新_arm 的 prereg 基线数据（JSON 在档）。
 
 不跑任何训练/提交；所有训练路径按 §7 治理前置等待所有者。
+
+---
+
+## P3 — DG-13 接触形态塑造臂梯度门（H3 option (a)，2026-12-17，零训练）
+
+**授权**：所有者 2026-12-17「选 a，接触形态塑造臂，先过梯度门再谈训练」——只跑零训练梯度门，不占预算闸。
+
+**装置**：复用 DG-5 v2 仪器（`dg13_contact_shape_gate.py` 直接 import `dg5_gradient_shape.py`）：
+冻结 dg11r_sc60 actor+critic、单节点 sprint-fast 谱系 env、生产采集分布（策略自身高斯 σ=ckpt
+log_std）、32 episodes 种子 8-39（另两独立批次 40-71、72-103 做跨批复现）、生产 GAE γ=0.99
+λ=0.95、批归一化优势、epoch-0 PPO surrogate 精确梯度差、GEG-04 四量。对照组全过：
+actor-vs-SimdMlp 1.4e-6、zero_negcontrol 梯度差 0.0、zone_poscontrol 原质量 100% 落在晚区。
+
+**候选**（每 tick 速率，feet_contact 列派生）：flight_pen、stance_bonus、double_bonus、
+stance_moving_bonus、stance_late_bonus、stance_early_bonus、double_moving_bonus、
+flight_centered（零均值诊断变体）+ 对照 zone_poscontrol / zero_negcontrol。
+
+**判据（冻结，经两条诚实修正）**：
+- 原始冻结判据有 `half_cos ≥ 0.5`（半批方向稳定性）。**标定失败**：基线梯度自身的半分 cos =
+  −0.007、progress 项 +0.035、zone_poscontrol 的 Δ 梯度 −0.163 ⇒ 16 seed/半的 PPO batch 梯度
+  方向就是噪声主导，该判据不能区分任何候选（错误地驳回正对照）⇒ 删除，改报为诊断项并用
+  独立种子批次（40-71、72-103）的标量指标复现替代。
+- `cost ≤ 8%` 按 per-episode 积分定义，被 **zero-mean 抵消漏洞**（advisory 2026-12-17 指出）：
+  flight_centered 每 episode 内正负抵消（stance≈0.36 vs flight≈0.64）使积分 cost≈0.1% 而每-tick
+  摆幅是基线速率的 ~54%（隐匿的 7× 时间罚） ⇒ 追加 **amp 条款**：处理后的 mean_ticks |w·term_rate|
+  / mean_ticks |base_rate| ≤ 8%。修后 flight_centered 在 w=1 的 sig=0.0137 ⇒ 饿死，漏洞关闭。
+- 最终判定：exposure<5% → SIGNAL_UNOBSERVABLE；无 cost≤8% 且 amp≤8% 的权重 → COST_EXCEEDED；
+  w_max 上 signal<0.10 → GRADIENT_EXTINGUISHED；shape（正交于长度梯度）<0.10 →
+  CONFOUNDED_WITH_LENGTH_GRADIENT；全过 → ALIVE（须三批复现)。
+
+**读数（批次 A，种 8-39；B/C 为独立复现，标量一致）**：
+
+| 候选 | expo | w_max | cost | amp | signal | shape | cos_len | 判词 |
+|---|---|---|---|---|---|---|---|---|
+| flight_pen | 0.640 | 1.0 | 5.4% | 5.2% | 0.030 | 0.013 | +0.893 | **GRADIENT_EXTINGUISHED**（9 成是长度梯度伪装：长 epis 少罚） |
+| stance_bonus | 0.360 | 1.0 | 3.1% | 2.9% | 0.020 | 0.014 | −0.720 | GRADIENT_EXTINGUISHED |
+| stance_moving_bonus | 0.308 | 3.0 | 7.8% | 7.5% | 0.051 | 0.030 | −0.804 | GRADIENT_EXTINGUISHED |
+| stance_early_bonus | 0.168 | 3.0 | 4.3% | 4.1% | 0.082 | 0.080 | −0.218 | GRADIENT_EXTINGUISHED |
+| double_bonus | 0.047 | 10.0 | 4.0% | 3.8% | 0.095 | 0.095 | −0.066 | SIGNAL_UNOBSERVABLE（竞速窗双支撑 0%） |
+| double_moving_bonus | 0.018 | 10.0 | 1.5% | 1.5% | 0.045 | 0.045 | −0.059 | SIGNAL_UNOBSERVABLE |
+| flight_centered | 1.000 | 1.0 | 0.1% | 3.7% | 0.014 | 0.014 | +0.052 | GRADIENT_EXTINGUISHED（amp 条款后） |
+| stance_late_bonus | 0.068 | 10.0 | 5.8% | 5.5% | 0.110 | 0.104 | +0.321 | 机械 ALIVE → **与 zone_poscontrol 梯度 cos 0.92–0.96、norm 比 0.96–1.01 ⇒ 正对照克隆，非独立形态杠杆** |
+| zone_poscontrol（对照） | 0.236 | 3.0 | 6.0% | 5.7% | 0.114 | 0.107 | +0.352 | 同支持正对照（仪器可看见） |
+| zero_negcontrol | 0 | 10.0 | 0 | 0 | 0 | 0 | 0 | 接线对照精确 |
+
+**跨批复现**（B=40-71，C=72-103）：全部标量在 ±0.02 内一致；三批 ALIVE 集合相同
+（stance_late_bonus + zone_poscontrol），三批 stance_late_bonus vs poscontrol cos = 0.949 /
+0.916 / 0.962。C 批出现 1 个跌倒 seed（terr-fall n=1，GEG-04 终值记录正常）。
+
+**判决**：**接触形态塑造臂（H3 option (a)）未过梯度门 —— 零候选 ALIVE，不进入训练。**
+机制解释：
+1. **现役分布上飞行/支撑项本身信号饿死**——最直接的 flight_pen（w=1，cost 5.4% 合法）signal
+   只有 0.030（<0.10 门），且 89% 与长度梯度（"短 episode 更好"）同向，真正正交的形态成分只剩
+   progress 梯度的 1.3%；把权重拉到 10 要到 27% 成本（>8% 门）且 90% 仍是长度梯度。
+2. **双支撑/晚段接触项暴露≈0（竞速窗 0% 双支撑、6.8% 晚段单支撑）**——不是梯度问题而是分布
+   问题：现役策略在目标区根本不产生该形态，稠密项无暴露（与 dg5 的 8.2% 暴露同型但更极端）。
+3. 唯一过线的 stance_late_bonus 是 **zone_poscontrol（晚区位置项）的近克隆**（cos 0.95）——
+   它奖励的是"在 3.2 m 之后"，与接触形态无关；训练它等于重训一个 DG-5 已证伪的晚区位置项。
+4. 结论与 DG-5/DG-8 同向：**在现役分布上用奖励稠密项塑形不可行**；改变接触形态需要先改变
+   分布（新 donor / BC 模仿胜者轨迹），即 H3 的 b/c 路径，而非奖励项。
+
+**产物 sha256**：
+- `dg13_contact_shape_gate.py` `525553471feedd82949eb964949e470a11a95341a544037420ed97fdeef7ae9c`
+- `dg13_contact_shape_gate.json`（A，8-39）`cd64b0b2bf31e2ae30ef89e68a27fce7c70897ec266fabb635ad47c810017cf3`
+- `dg13_contact_shape_gate_batchB_40-71.json` `381737b0766844e49b87db7baceb268d7186ee82a3e6e1255c666c02b29d58eb`
+- `dg13_contact_shape_gate_batchC_72-103.json` `d3cd9a71d473d9a137166b28142ea551df466a6a0825f413d055b5b9279bd213`
+
+**治理状态**：零训练分钟、零提交、零 RUN decision；预算闸（plan-budgets.json 缺失，GOV-1）未触碰。
+所有数字为 Python env 机制诊断口径（与 DG-4/DG-5 同装置、同口径）。
+
+---
