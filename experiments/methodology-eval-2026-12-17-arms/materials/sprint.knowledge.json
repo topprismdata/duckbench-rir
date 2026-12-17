@@ -1,0 +1,1236 @@
+{
+ "task": "TASK:duckbench:sprint:v6",
+ "task_version": "v6",
+ "cutoff": "2026-12-11T00:00:00+08:00",
+ "snapshot_id": "a5d267d9eb75ef0e21e1c3dd3ea32682056ec97562d83b86a49e0e6826a49fc5",
+ "counts": {
+  "entities": 882,
+  "relations": 830
+ },
+ "blockers": [
+  "evidence_gaps_present"
+ ],
+ "conflicts": [],
+ "items": [
+  {
+   "id": "CEX:K24",
+   "section": "adverse",
+   "kind": "counterexample",
+   "type": "Counterexample",
+   "label": "Accel penalty falsifies H-S1",
+   "summary": "H-S1 预测 ≤2.35，实测 2.42 且完赛下降",
+   "reopen_condition": null
+  },
+  {
+   "id": "CEX:e09:launch-timing:phase-shift-lethal",
+   "section": "adverse",
+   "kind": "counterexample",
+   "type": "Counterexample",
+   "label": "Every timing shift ends in a fall before any speed difference exists",
+   "summary": "All 8 schedules fell (64/64 schedule seeds) within 0.18-0.86 s while the L1+L2 intervention-efficacy evidence held for every seed: the timing shift destroyed the gait before the first-metre difference could be measured, so the grid produced no signal rather than a negative signal about the first-metre lever",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:BATCH:01",
+   "section": "adverse",
+   "kind": "refuted_record",
+   "type": "Claim",
+   "label": "Larger PPO batch improves sprint score",
+   "summary": "等墙钟等样本量级下，PPO batch 16k（256 envs）优于 8k（128 envs）≈0.035 s（2.376/2.378 vs 2.412）；n=2 vs n=1，run 间 sd≈0.001–0.01，分离显著；与 Rudin 2022 §4.1 一致",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K13:01",
+   "section": "adverse",
+   "kind": "negative_result",
+   "type": "Claim",
+   "label": "Cross-task weights fail",
+   "summary": "跨任务权重复用在 wheel/hurdles 失败",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K21:01",
+   "section": "adverse",
+   "kind": "negative_result",
+   "type": "Claim",
+   "label": "Handoff finish no gain",
+   "summary": "handoff 训练的 finish 组合仍 2.41",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K24:01",
+   "section": "adverse",
+   "kind": "negative_result",
+   "type": "Claim",
+   "label": "Accel penalty no gain",
+   "summary": "早期速度不足惩罚未改善 sprint（2.42）",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:PLATEAU:01",
+   "section": "adverse",
+   "kind": "refuted_record",
+   "type": "Claim",
+   "label": "Flat-start arms read null by construction",
+   "summary": "从 2.41 平台起点跑 10 min 的所有臂（kit 5M、arena 5M/10M）均无改善；作用于早期学习的杠杆（batch、envs、rollout）应在有斜率的起点上对照（如 r13_o2_40min 曲线陡段），从 2.41 起点只测'逃逸局部最优'类杠杆（探索 std、奖励/终止、课程）",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXC:sprint:lr3e-4",
+   "section": "adverse",
+   "kind": "exclusion",
+   "type": "Exclusion",
+   "label": "Sprint LR 3e-4 route",
+   "summary": "REW:sprint:fast + LR_FIXED=3e-4",
+   "reopen_condition": "换 KL/critic 配置后"
+  },
+  {
+   "id": "HYP:S1",
+   "section": "adverse",
+   "kind": "refuted_record",
+   "type": "Hypothesis",
+   "label": "Sprint early acceleration is the gap",
+   "summary": "前 2 s 加速不足是 Sprint 差距主因",
+   "reopen_condition": null
+  },
+  {
+   "id": "HYP:S3",
+   "section": "adverse",
+   "kind": "refuted_record",
+   "type": "Hypothesis",
+   "label": "Sprint gap is capacity/stack",
+   "summary": "Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）",
+   "reopen_condition": null
+  },
+  {
+   "id": "HYP:e09:launch-timing:timing-shift",
+   "section": "adverse",
+   "kind": "refuted_record",
+   "type": "Hypothesis",
+   "label": "A single-leg launch phase shift cuts the first metre",
+   "summary": "A single-leg action-phase shift of 20-40 ms applied at launch changes the start-zone timing enough to cut the first-metre time without destroying the gait",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:S3:wide-probe",
+   "section": "adverse",
+   "kind": "negative_result",
+   "type": "Observation",
+   "label": "Wide 1024-512-256 from scratch 5 min fails",
+   "summary": "1024-512-256 网络随机初始化训练 5 min（4.29M steps，24,426 steps/s）：TS eval 30.00 s (0/16 finished, 8 of 16)，start 22.73 s (16/16 finished)，training did not help; warm start (alpha_walking stock graph) skipped (shape mismatch); seed 901; configs/e4/capB.py",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:sprint:sn2a:local",
+   "section": "adverse",
+   "kind": "negative_result",
+   "type": "MetricResult",
+   "label": "Sprint S-N2a local best-half 2.29 s (diagnostic, not formal FAIL)",
+   "summary": "Sprint S-N2a local best-half 2.29 s (diagnostic, not formal FAIL)",
+   "reopen_condition": null
+  },
+  {
+   "id": "TRA:policy-steps-hurdles",
+   "section": "adverse",
+   "kind": "negative_result",
+   "type": "TransferAssessment",
+   "label": "Steps policy does not transfer",
+   "summary": "Steps policy does not transfer",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:baseline-reconciliation",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing evidence: baseline reconciliation vs the authenticated M0",
+   "summary": "E09 launch timing evidence: baseline reconciliation vs the authenticated M0",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:closeout",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing evidence: closeout facts",
+   "summary": "E09 launch timing evidence: closeout facts",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:golden-a1",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing authenticated M0 baseline: a1",
+   "summary": "E09 launch timing authenticated M0 baseline: a1",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:golden-b1",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing authenticated M0 baseline: b1",
+   "summary": "E09 launch timing authenticated M0 baseline: b1",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:golden-sn3",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing authenticated M0 baseline: sn3",
+   "summary": "E09 launch timing authenticated M0 baseline: sn3",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:reproof",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing evidence: reproduction proof of the penalised re-score",
+   "summary": "E09 launch timing evidence: reproduction proof of the penalised re-score",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:screen-evidence",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing evidence: raw per-seed screen records (un-penalised gates)",
+   "summary": "E09 launch timing evidence: raw per-seed screen records (un-penalised gates)",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:screen-evidence-v2",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing evidence: DNF-penalised screen gates (authoritative)",
+   "summary": "E09 launch timing evidence: DNF-penalised screen gates (authoritative)",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:e09:launch-timing:screen-verdict",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "E09 launch timing evidence: screen verdict",
+   "summary": "E09 launch timing evidence: screen verdict",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:sprintf20:json",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "sprintf20 8-71 eval",
+   "summary": "sprintf20 8-71 eval",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:sprintf50:json",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "sprintf50 8-71 eval",
+   "summary": "sprintf50 8-71 eval",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:sprintf80:json",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "sprintf80 8-71 eval",
+   "summary": "sprintf80 8-71 eval",
+   "reopen_condition": null
+  },
+  {
+   "id": "ART:t2p:cross",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvidenceArtifact",
+   "label": "cross-task eval",
+   "summary": "cross-task eval",
+   "reopen_condition": null
+  },
+  {
+   "id": "ATT:sprint",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "CompetitionAttempt",
+   "label": "Sprint 2.40 attempt",
+   "summary": "Sprint 2.40 attempt",
+   "reopen_condition": null
+  },
+  {
+   "id": "ATT:sprint:r31_L4",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "CompetitionAttempt",
+   "label": "Sprint r31_L4 2.31 attempt",
+   "summary": "attempt 2jlydvt7kw58; 24/24 finished, worst test run 10: 2.36 s; model lm-studio/Inkling-2-Mini-oQ3e-mtp; weights published Apache-2.0",
+   "reopen_condition": null
+  },
+  {
+   "id": "BUD:sprint",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "BudgetAllocation",
+   "label": "Sprint budget",
+   "summary": "Sprint budget",
+   "reopen_condition": null
+  },
+  {
+   "id": "CAS:evidence-discipline:sprint",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "CompetencyAssessment",
+   "label": "Gate discipline shown on Sprint",
+   "summary": "Gate discipline shown on Sprint",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K19:01",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint clip fix",
+   "summary": "解除 fwd clip 与提高 w_prog 使 sprint 2.99→2.59",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K19:02",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint 2.40",
+   "summary": "续训后 sprint 隐藏 2.40（rank 4）",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K32:01",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint r31_L4 marginal improvement",
+   "summary": "Sprint r31_L4 单变量续训（40 min, seed 924, init=r31_L3）从 2.33 微幅改善到 2.31 s（8-71 门禁 2.31 s，rank 5 of 11）",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:K33:02",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Robot simulation knowledge system beyond DuckBench",
+   "summary": "通用机器人仿真知识体系：MuJoCo/PPO/奖励设计/域随机化/sim-to-real 方法论，不限于 DuckBench；DuckBench 挑战细节放入 K32/K31",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:PLATEAU:02",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Fine-tune plateau at 2.38 for sprintf80 family",
+   "summary": "从 sprintf80（2.40）出发，batch、envs、fall 终止、样本预算四个杠杆全部收敛到 2.376–2.380 平台；run 间 sd≈0.002。继续微调该策略族预计无收益；突破需换范式",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:S3:01",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Capacity arm needs weight grafting",
+   "summary": "宽网络从零训练在 5 min 内无法形成行走能力（0/32）；容量假设只能在把现有 512 权重移植进宽网络（net2wider）后才可检验",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:S3:02",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Net2Wider is function-preserving here",
+   "summary": "net2wider 在 float64 下函数保持（3.8e-6），TS 与基线在报告精度（2 dp）内一致，但非逐位相同（5/32 种子跌倒翻转）；因此容量臂的比较必须用同一评价口径并报告跌倒差异",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:S3:03",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Capacity arm requires identical reward and start function",
+   "summary": "容量臂必须同奖励（w_prog/fwd clip 相同）且同起点函数（net2wider 保证）；首版 A/B 用不同配置（sprint_fast vs sprint_big）被外部审查判定混杂并弃用，未产生可用数据",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:S3:04",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Capacity arm: wider net gives no gain at 10 min",
+   "summary": "同奖励、同起点函数、同 seed：A(512) 2.410/x2 3.519；B'(1024，破对称) 2.416/x2 3.504；两臂均在首个 checkpoint 即 2.41 并平台。宽度未带来前 2 s 位移 +5%（实测 −0.4%）",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:SCRATCH:01",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Scratch asymptote ~2.50 at 11.6k updates",
+   "summary": "本机 Mac（~35k sps）从零训练 sprint：4.18（1,073 更新）→2.92→2.55→2.50（~11,655 更新 / 382M steps / 165 min），32/32 与 64/64 完赛——鲁棒性已收敛。斜率衰减 45×（0.00057→0.000012 s/update），曲线变平未 falsified：按当前速率到 2.38 需 ~3 h、到 2.17 需 ~8 h+，故今日被 10 min 微调臂（2.38）支配。冠军假设保持开放：更新次数定律成立但在 Mac 吞吐下受限，2.17 缺口既可能纯粹是算力时长，也含未知配方成分——两者当前不可区分",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:STACK:01",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Mac arena stack is convertible but ~15x slower",
+   "summary": "microduck_rl_mac 可训练并导出可转 duck-mlp/1 的 MLP（obs/act 布局一致），但实测吞吐 1,642 transitions/s（1,495–1,906），约为 kit/MLX（23–32k steps/s）的 1/15；等样本栈对照每臂约 2.7 h，等墙钟对照混淆吞吐与栈",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:STACK:02",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Arena PPO hyperparams break warm-started policies",
+   "summary": "Arena 的训练超参（lr 1e-3、init_std 1.0、adaptive KL）面向从零训练；对 warm-start 的 2.41 策略第一个 update 即崩坏。对照需显式改 lr/std 并记录，否则混淆栈与超参",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:STACK:03",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Arena stack matches kit score with fewer transitions",
+   "summary": "早期 10-update 点与 kit 5.65M 同为 2.42，但两臂均未改善（起点 2.41），不能据此声称样本效率优势；等样本 51 updates（~5M）结果见 CLM:STACK:04",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:STACK:04",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Arena 5M transitions does not beat kit 5.65M",
+   "summary": "同一 2.41 起点、同奖励数据集语义：Arena 51 updates ≈5M transitions → 8–71 2.45（64/64，略差于起点）；kit 5.65M → 2.42。等样本下 Arena 栈没有优势；墙钟 42 min vs 3.4 min",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:STACK:05",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Arena objective does not transfer to DuckBench TS",
+   "summary": "Arena 训练中 mean_reward 从 ~1.0 升到 1.4，但同一导出策略在 DuckBench TS 从 2.41 退化到 2.45 —— Arena 的 MuJoCo 目标与 DuckBench TS 赛道不对齐；相对而言 kit 环境更贴合榜单",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:e09:launch-timing:no-signal",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "No schedule in the frozen timing grid met the screen criteria",
+   "summary": "In the frozen 8-schedule single-leg timing grid (leg x delay_ticks x active_ticks, dev seeds 8-15) no schedule met the screen criteria: all 64 schedule seeds fell within 0.18-0.86 s and none finished, so the terminal verdict is NO_SIGNAL_IN_GRID, the confirm pool 16-39 was never consumed and no candidate was frozen",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:e09:launch-timing:phase-shift-intolerance",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "The sprint gait has no tolerance for a single-leg launch phase shift",
+   "summary": "INTERPRETATION (not a measurement): the sprint gait has no tolerance for a single-leg 20-40 ms action-phase shift applied at launch - the duck falls within 0.18-0.86 s, so the intervention is lethal before the hypothesis it tests can be measured",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:sprint:fwd-clip-binds",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint fwd clip 2.5 绑定（fwd probe）",
+   "summary": "Sprint fwd clip 2.5 绑定：sprint_fwdprobe（1 min, seed 924, init r31_L4/ckpt.pt）实测 term_max.progress=7.50（=w_prog 3.0×up 1.0×clip 2.5）每 iteration 达到；terms.progress 5.29–6.12（~75–80% of cap）；vx 1.73–2.01 m/s；故 2.5→4.0 探针是合法 S1 单变量（非 no-op）",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:sprint:sn1:generalization",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint S-N1 generalization",
+   "summary": "S-N1 能够稳定优于此前最佳策略",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:sprint:sn1:official",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint S-N1 official result",
+   "summary": "Sprint S-N1 官方 2.29 s，rank 4 of 11，better than 45% of 74 attempts",
+   "reopen_condition": null
+  },
+  {
+   "id": "CLM:sprint:sn1:performance",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Claim",
+   "label": "Sprint S-N1 local performance",
+   "summary": "Sprint S-N1 (w_prog=3.0, resume append) 本地 TS best 2.2862 s，best 8 of 16, mean 2.30 s, worst 2.34 s, 16/16 finished",
+   "reopen_condition": null
+  },
+  {
+   "id": "DEC:e09:launch-timing:closeout",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Decision",
+   "label": "E09 launch timing screen closed as NO_SIGNAL_IN_GRID",
+   "summary": "E09 launch-timing closed as NO_SIGNAL_IN_GRID: the frozen timing-shift grid is excluded, the confirm pool was not consumed, no candidate was frozen and no weight was submitted; the first-metre lever stays open but needs a new spec version and a new episode budget",
+   "reopen_condition": null
+  },
+  {
+   "id": "DEC:e10:first-metre-campaign",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Decision",
+   "label": "开 E10：零训练的首米起步损失项诊断 campaign（spec 冻结待审）",
+   "summary": "Sprint 首米杠杆是唯一未决的可学习轴（86% 赤字、2.160 s 锚点）。开一个**零训练**的诊断 campaign（E10）来判定是否存在**可立项**的首米损失项：Stage A-I 测分区边际奖励/米、Stage A-II 测起步区前向冲量分解；两者由冻结门 G-A1..G-A5 分诊，Stage B 是否立项由冻结裁决规则决定。**不在 spec 内新造干预族**：封闭清单里力度族与动作相位族均已否证，只剩 `initial_posture` 且可行性未验证 ⇒ Stage B 大概率不可执行，这本身就是要交付的判断。",
+   "reopen_condition": null
+  },
+  {
+   "id": "EPR:e09:launch-timing",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationProtocol",
+   "label": "E09 launch timing screen protocol",
+   "summary": "E09 launch timing screen protocol",
+   "reopen_condition": null
+  },
+  {
+   "id": "EPR:e10:first-metre-launch-term",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationProtocol",
+   "label": "E10 首米起步损失项诊断协议",
+   "summary": "E10 首米起步损失项诊断协议",
+   "reopen_condition": null
+  },
+  {
+   "id": "EPR:local-8-71",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationProtocol",
+   "label": "Local 8-71 best-half",
+   "summary": "Local 8-71 best-half",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:acc:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "sprintacc on 8-71",
+   "summary": "sprintacc on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:e09:launch-timing:screen",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "E09 launch timing screen run (88 episodes)",
+   "summary": "E09 launch timing screen run (88 episodes)",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:fin18:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "fin18 on 8-71",
+   "summary": "fin18 on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:sprint:sn1:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "Sprint S-N1 local TS eval",
+   "summary": "Sprint S-N1 local TS eval",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:sprint:sn2a:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "Sprint S-N2a local TS eval (diagnostic, 16 seeds, no S-pool)",
+   "summary": "Sprint S-N2a local TS eval (diagnostic, 16 seeds, no S-pool)",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:sprintf20:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "sprintf20 on 8-71",
+   "summary": "sprintf20 on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:sprintf50:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "sprintf50 on 8-71",
+   "summary": "sprintf50 on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:sprintf80:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "sprintf80 on 8-71",
+   "summary": "sprintf80 on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "EV:sprintf80:local2",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "EvaluationRun",
+   "label": "sprintf80 on 8-71 (2)",
+   "summary": "sprintf80 on 8-71 (2)",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:A2",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Per-node specialists from 2.38 clone",
+   "summary": "三份 10 min×256 envs 训练（TRAINED_NODE=launch/drive/finish，其余节点冻结克隆），再拼装三节点策略。判据：拼装<2.38 → A2 有增益；≥2.38 → 专门化在 10 min 预算下无效",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:e09:launch-timing",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "E09 launch timing intervention screen (zero training)",
+   "summary": "E09 launch timing intervention screen (zero training)",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:acc",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint acceleration-penalty test",
+   "summary": "Sprint acceleration-penalty test",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:cap",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint capacity arm A/B",
+   "summary": "Sprint capacity arm A/B",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:fin18",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint handoff finish test",
+   "summary": "Sprint handoff finish test",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:sn1",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint S-N1 best-half experiment",
+   "summary": "Sprint S-N1 best-half experiment",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:sn2a",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint S-N2a best-half continuation experiment (diagnostic)",
+   "summary": "Sprint S-N2a best-half continuation experiment (diagnostic)",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:sprintf20",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint reward fix 20 min",
+   "summary": "Sprint reward fix 20 min",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:sprintf50",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint continuation 30 min",
+   "summary": "Sprint continuation 30 min",
+   "reopen_condition": null
+  },
+  {
+   "id": "EXP:sprint:sprintf80",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Experiment",
+   "label": "Sprint continuation 30 min (2)",
+   "summary": "Sprint continuation 30 min (2)",
+   "reopen_condition": null
+  },
+  {
+   "id": "LA:generalize-sprint",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "LearningActivity",
+   "label": "Generalize reward audit to Sprint",
+   "summary": "Generalize reward audit to Sprint",
+   "reopen_condition": null
+  },
+  {
+   "id": "LIT:ANDRYCHOWICZ2020",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "LiteratureSource",
+   "label": "What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study",
+   "summary": "25 万 agent 实证:clip 阈值起手 0.25 并建议上下扫;observation normalization 必做;gradient clipping 属次要;多并行环境+大 batch 更快但可能伤 sample complexity;应调每轮 transitions 数(rollout length)",
+   "reopen_condition": null
+  },
+  {
+   "id": "LIT:HILTON2022",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "LiteratureSource",
+   "label": "Batch size-invariance for policy optimization",
+   "summary": "batch size-invariance 是要达成的性质:'doubling the batch size halves the number of steps needed';且 PPO 默认不具备该性质,'because of how they control the size of policy updates'",
+   "reopen_condition": null
+  },
+  {
+   "id": "LIT:RUDIN2022",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "LiteratureSource",
+   "label": "Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning",
+   "summary": "batch B 是关键超参:过小梯度噪声大、过大样本重复;甜点为 2048-4096 robots × ~50 步 ≈ batch 100k-200k;n_steps 少于 25 步不收敛;并行度存在上限",
+   "reopen_condition": null
+  },
+  {
+   "id": "MET:sprint:best-half:v1",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricDefinition",
+   "label": "sprint best-half",
+   "summary": "sprint best-half",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:E02-MECH",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "E02: adaptive-KL halves clipping, -0.019; std bump mild",
+   "summary": "同一 2.38 ckpt+Adam 续训 5 min 三臂(seed 921,256 envs):P0 固定 lr 2.380;P1' adaptive+DKL0.01 2.361(8-39)/2.359(8-71,64/64);P2 std 0.080→0.12 2.370。机制:clip_frac 0.393→0.184,kl_mb 0.0449→0.0138,lr 自适应 1e-5..7.6e-5 未停更;P2 clip 0.307/kl 0.028/entropy -10.9(探索确实恢复但成绩仅 -0.010)。GPT 门禁(≤2.34 且相对 ≥0.02)P1' 未过(实测 -0.019)但方向为正且为当前最佳资产",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:KIT-DECOUPLED",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Kit already implements decoupled PPO with IW correction (Hilton-style)",
+   "summary": "kit 内置 decoupled PPO + importance weight 修正(mlx_ppo.py:227 cfg['decoupled']、:297 _decouple、iw_cap),注释直接引 Hilton 2022;我们历次 run 的 log.jsonl 中 iw_capped≈0.0006 非零,说明该路径一直启用。因此 P1' 的收益**不是**'首次获得 batch 不变性',而是'在已 decoupling 之上进一步缩小步长'",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:REFLECT-01",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Stage-1 reflection: four corrections recorded",
+   "summary": "第一阶段复盘记录 4 处纠正:(1) head_pitch 0.72 的'免费收益'是显示值误读(2.375 vs 2.376);(2) 接触负载解释无效(指标是模拟时间);(3) 梯度裁剪在文献中属次要(GPT 侧重需交叉验证);(4) batch 16k 饱和是算力天花板而非 PPO 规律(Rudin 甜点 100k-200k,差 6-12x)",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:S3:null-test",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Identical-replica net2wider is a null test",
+   "summary": "无噪声复制的宽网络训练 10 min 仍 2.43–2.46：副本输入/梯度/Adam 全对称，永远不分离，等价于窄网络（外部审查指出，Chen et al. 用扰动破对称）",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:S3:scratch-wide",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Wide net from scratch cannot walk",
+   "summary": "1024-512-256 网络随机初始化训练 5 min：8–39 全 miss（30 s，0/32）；warm start 因形状不匹配被跳过",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:arena-graft",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Arena graft faithful pre-training, broken by first update",
+   "summary": "把 2.41 策略权重+log_std 灌入 Arena actor、冻结 normalizer 后，训练前导出 ONNX 在 duckbench 8–39 评价 2.41/32（graft 忠实）；Arena 默认 lr=1e-3 下第一个 update 后即 0/32（动作均值 0.68→2.28）",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:arena-mac",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Arena Mac port runs here and converts to duck-mlp",
+   "summary": "uv sync --extra mac-gpu 安装成功；4096 envs 5-update 冒烟：1,495–1,906 transitions/s（均值 1,642）；导出 ONNX ops Sub/Div/Gemm/Elu 经 kit to_mlp 转 duck-mlp/1，parity 1.3e-6；5-update 策略在 DuckBench Sprint 0/32（未训练）",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:arena-vs-kit-5m",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Arena 10 updates matches kit 5.6M transitions",
+   "summary": "同一 2.41 起点：kit 5.65M transitions（3.4 min）→2.42；Arena 10 updates（~0.98M，10 min）→2.42。两臂都在起点附近徘徊，**不构成样本效率证据**（等样本 51 updates 见 CLM:STACK:04）",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:b64k-2.38",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "512 envs same 2.38: batch saturates at 16k",
+   "summary": "512 envs（batch 32,768）、24.6M steps、10 min → 8–39 2.38，与 256 envs 17.7M 同分。注意这是等墙钟对比：512 臂只有 ~750 次 PPO 更新 vs 256 臂 ~1,083 次（-31% 更新次数），故只能说\"512@10min 不优于 256@10min\"，不能干净地断言 batch 在 16k 饱和；等更新次数对照未做。256+ envs 全部臂落在 2.376–2.380 的平台结论（CLM:PLATEAU:02）不受影响",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:batch16k",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "256 envs × 64 steps beats 128 envs",
+   "summary": "capA + 256 envs（batch 16,384）10 min：8–39 board 口径 2.38 s（2.376，best16/32），8–71 2.37 64/64；吞吐 29.5k steps/s（此前 25k）。超过此前最好 2.40。与 Rudin 2022 §2.2.1/§4.1 一致：更大 batch 提升最终性能；注意：17.7M 样本 vs 此前 5.65M（3×），batch 与预算混杂，128-env 10 min 对照待跑",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:ctl128-2.41",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "128-env equal-budget control: 2.41, flat",
+   "summary": "同 config、同 10 min、~16.6M 样本（与 256-env 臂 17.7M 相近）：128 envs → 8–39 2.41 s（曲线未超起点 2.40）；256 envs → 2.38。等墙钟等样本下 batch 16k 优于 batch 8k ≈0.03 s，预算混杂假说被排除。单运行，re-seed（seed 922）进行中",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:net2wider",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Net2Wider preserves the policy function",
+   "summary": "61→512→256→128→14 扩宽为 61→1024→256→128→14（复制首层 + 下游 1/2 缩放）：64 随机观测最大输出差 3.8e-6（float64 等价）；TS 8–39 结果 2.413 vs 2.411，时间在 2 dp 内全一致，但 5/32 种子的跌倒模式翻转（seeds 10/17/23/24/32，falls 10→11）——不是逐位相同",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:nofall-2.38",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "no-fall-termination arm also 2.38",
+   "summary": "capA_noFall（fall=none、fall_pen=0、256 envs、10 min、seed 921、19.8M steps）→ 8–39 2.38 s 32/32；与 batch 臂同分，样本量（19.8M）不低于 batch s1（17.7M），故 noFall 无独立增益证据",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:scratch-2.50-final",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "scratch 165min final: 2.50, flattening; campaign closed",
+   "summary": "续训 60 min（全局 382.0M steps，累计 ~11,655 更新）→ 8–39 2.50 s 32/32、8–71 2.49 64/64（best ckpt 2.49 @134 min，最后三分之一仅 +1.6%）。全程轨迹 4.18→2.92→2.55→2.50，斜率衰减 0.00057→0.000012 s/update。外推穿 2.38 需 ≥2 h 且可能停在 2.40+，战役按决策规则（严格 <2.38 且 32/32 才取代）收束：**今日最佳 = r25_batch32k 2.38 s（8–71：2.37/64-64）**，从零 2.50 记为长期选项",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:sprint:final-result",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Sprint final result",
+   "summary": "Sprint submission 53q6qlk5qbrr (rank 5 of 11, 2.30 s, worst 2.35 s, 24/24 finished, better than 45% of 74 attempts)",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:sprint:final-result-updated",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Sprint final result updated",
+   "summary": "Sprint submission 53q6qlk5qbrr (rank 5 of 11, 2.30 s, worst 2.35 s, 24/24 finished, better than 45% of 74 attempts)",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:sprint:w30-init-r31_L4",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Sprint capP1 + w_prog=3.0 + init r31_L4 20min",
+   "summary": "Sprint capP1.py + w_prog=3.0 + --init submissions/r31_L4/last.pt (20 min, seed 924, 19.3M steps, 15,983 steps/s): TS eval start 2.33 s → best 2.30 s at 8:33 (43% of run), last third no change; gate 2.304 s (worst 2.379 s), better than current 2.313 s; submit deferred (server unreachable)",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:sprint:w30-landed",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Sprint capP1 + w_prog=3.0 + init r31_L4 landed",
+   "summary": "Sprint capP1.py + w_prog=3.0 + --init submissions/r31_L4/last.pt (20 min, seed 924, 19.3M steps): TS eval start 2.33 s → best 2.30 s at 8:33 (43% of run); gate 2.304 s; submission 53q6qlk5qbrr landed (rank 5 of 11, 2.30 s, worst 2.35 s, better than 45% of 74 attempts)",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:update-scaling",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Scratch-phase update-count hypothesis (scoped)",
+   "summary": "**仅从零阶段的假设**：E1 baseline 128 envs ×5 min（~7.5M steps，~915 更新）→ 3.77-4.35（4.13±0.23）；capA_scratch 512 envs ×15 min（35.2M，~1,073 更新）→ 4.18，落分布内；样本 4.7× 分数不变。该规律不统一 warm-start 数据：512 臂更新更少（750）与 256 臂（1,083）同分，128 对照更新最多（2,328）反而最差（2.412）——warm 侧的正确描述是 CLM:PLATEAU:02 的平台效应（从 2.40 起点约 1,000 更新内饱和）。从零侧假设待 30 min 续训（累计 ~3,300 更新）检验。注：warm 系 2.59-2.65 曲线为 hfw@1 官方策略热启动；E1 从零最好 3.77",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:wide:noisy-start",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Symmetry-broken wide start keeps 2.41",
+   "summary": "复制行加 1e-5 噪声（前向差 1.25e-3）后，TS 8–39 仍 2.41、32/32 —— 可用于真实容量臂",
+   "reopen_condition": null
+  },
+  {
+   "id": "OBS:wide:seed-flips",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "Observation",
+   "label": "Widened policy fall flips",
+   "summary": "扩宽前后逐种子对比：32/32 时间在 0.005 s 内一致；5 个种子跌倒数不同（10,17,23,24,32）；总跌倒 10→11",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:acc:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "sprintacc on 8-71 value",
+   "summary": "sprintacc on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:e09:launch-timing:fall-rate",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "Schedule seeds that fell",
+   "summary": "Schedule seeds that fell",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:e09:launch-timing:qualifying",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "Qualifying schedules in the frozen grid",
+   "summary": "Qualifying schedules in the frozen grid",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:fin18:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "fin18 on 8-71 value",
+   "summary": "fin18 on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:hfast20:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "hfast20 on 8-71 value",
+   "summary": "hfast20 on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:hfast50",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "hurdles 2.025",
+   "summary": "hurdles 2.025",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_s2:0_7",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_s2 best-half on 0-7",
+   "summary": "omp_st_s2 best-half on 0-7",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_s2:8_39",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_s2 best-half on 8-39",
+   "summary": "omp_st_s2 best-half on 8-39",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_s2:8_71",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_s2 best-half on 8-71",
+   "summary": "omp_st_s2 best-half on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_s2c:8_71",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_s2c best-half on 8-71",
+   "summary": "the 0-7 pool is reported only, never gated (8 seeds, and it is the easiest pool)",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_t0:0_7",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_t0 best-half on 0-7",
+   "summary": "omp_st_t0 best-half on 0-7",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_t0:8_39",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_t0 best-half on 8-39",
+   "summary": "omp_st_t0 best-half on 8-39",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:omp_st_t0:8_71",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "omp_st_t0 best-half on 8-71",
+   "summary": "omp_st_t0 best-half on 8-71",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:sprint:sn1:official",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "Sprint S-N1 official 2.29 s",
+   "summary": "Sprint S-N1 official 2.29 s",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:sprintf20:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "sprintf20 on 8-71 value",
+   "summary": "sprintf20 on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:sprintf50:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "sprintf50 on 8-71 value",
+   "summary": "sprintf50 on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:sprintf80",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "sprint 2.41",
+   "summary": "sprint 2.41",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:sprintf80:local2",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "sprintf80 on 8-71 (2) value",
+   "summary": "sprintf80 on 8-71 (2) value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:tail:s2b",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "the same full distribution for the previous stage (s2b)",
+   "summary": "s2b: 9 of 64 seeds (14.1%) did not finish; median 6.019, p90 30.0. So the continuation improved the tail as well as the best half (6.2% vs 14.1% failures).",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:tail:s2c",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "the full distribution of the submitted policy, not its best half",
+   "summary": "the board shows the best-half mean (5.257); the full distribution is median 5.442, mean 7.023, p90 5.713, p95 30.0, max 30.0, and 4 of 64 seeds (6.2%) did not finish within the 30 s cap. The ranking metric discards the worst half.",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:turn20:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "turn20 on 8-71 value",
+   "summary": "turn20 on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "RES:turnscore:local",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "MetricResult",
+   "label": "turnscore on 8-71 value",
+   "summary": "turnscore on 8-71 value",
+   "reopen_condition": null
+  },
+  {
+   "id": "REW:sprint:base",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "RewardVersion",
+   "label": "Sprint baseline reward",
+   "summary": "Sprint baseline reward",
+   "reopen_condition": null
+  },
+  {
+   "id": "REW:sprint:fast",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "RewardVersion",
+   "label": "Sprint reward fix (K19)",
+   "summary": "Sprint reward fix (K19)",
+   "reopen_condition": null
+  },
+  {
+   "id": "RUN:sprint:sn1",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "TrainingRun",
+   "label": "Sprint S-N1 training run",
+   "summary": "Sprint S-N1 training run",
+   "reopen_condition": null
+  },
+  {
+   "id": "RUN:sprint:sn2a",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "TrainingRun",
+   "label": "Sprint S-N2a training run",
+   "summary": "Sprint S-N2a training run",
+   "reopen_condition": null
+  },
+  {
+   "id": "RUN:sprintf80",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "TrainingRun",
+   "label": "sprint_fast seed 861",
+   "summary": "sprint_fast seed 861",
+   "reopen_condition": null
+  },
+  {
+   "id": "TRA:reward-method-sprint",
+   "section": "positive",
+   "kind": "supporting_record",
+   "type": "TransferAssessment",
+   "label": "Reward audit transfers to Sprint",
+   "summary": "Reward audit transfers to Sprint",
+   "reopen_condition": null
+  },
+  {
+   "id": "HYP:e09:launch-timing:first-meter-lever",
+   "section": "open_hypothesis",
+   "kind": "open_hypothesis",
+   "type": "Hypothesis",
+   "label": "The first-metre lever is still open",
+   "summary": "The sprint first-metre deficit (86% of the time deficit per the sn3 zone ledger) can be cut by a causal launch-dynamics intervention that does not destroy the gait",
+   "reopen_condition": null
+  },
+  {
+   "id": "LIT:rudin2022",
+   "section": "transferable",
+   "kind": "cross_task_record",
+   "type": "LiteratureSource",
+   "label": "Rudin et al. 2022 Learning to Walk in Minutes",
+   "summary": "massively parallel PPO；batch B=n_robots×n_steps 为关键超参；推荐 ~100k–200k batch、2–4k robots；n_steps<25 不收敛；mini-batch 数万样本稳定学习",
+   "reopen_condition": null
+  }
+ ],
+ "pending_exclusions": [
+  {
+   "binding_basis": "unbound",
+   "id": "EXC:e09:launch-timing:timing-grid",
+   "reason_ref": "CLM:e09:launch-timing:no-signal",
+   "reopen_condition": "a new spec version with a new episode budget and a fresh review; a smaller, earlier or differently-phased intervention, or a different lever (e.g. the first-metre reward), may be tested under a new frozen grid",
+   "route": "E09 launch single-leg timing-shift grid (leg x delay_ticks x active_ticks, 8 schedules, dev seeds 8-15)",
+   "type": "Exclusion"
+  },
+  {
+   "binding_basis": "unbound",
+   "id": "EXC:multinode",
+   "reason_ref": "CLM:K21:01",
+   "reopen_condition": "有状态分布训练支持",
+   "route": "节点拆分/异权重拼接",
+   "type": "Exclusion"
+  },
+  {
+   "binding_basis": "unbound",
+   "id": "EXC:saucer:reward-weights",
+   "reason_ref": "CLM:K17:01",
+   "reopen_condition": "改机制（角动量/接触）",
+   "route": "w_spin/w_peak/end_s 调整",
+   "type": "Exclusion"
+  }
+ ],
+ "required_caveats": [
+  "brief_is_input_not_qualification",
+  "derived_db_not_fresh_jsonl_is_authoritative",
+  "negative_result_token_heuristic_used"
+ ],
+ "evidence_gaps_count": 210
+}
