@@ -1,0 +1,153 @@
+# TASK:duckbench:sprint:v6 (v6)
+cutoff: 2026-12-11T00:00:00+08:00
+blockers: ['evidence_gaps_present']
+
+## adverse (14)
+- CEX:K24 | counterexample | Counterexample | Accel penalty falsifies H-S1 | H-S1 预测 ≤2.35，实测 2.42 且完赛下降
+- CEX:e09:launch-timing:phase-shift-lethal | counterexample | Counterexample | Every timing shift ends in a fall before any speed difference exists | All 8 schedules fell (64/64 schedule seeds) within 0.18-0.86 s while the L1+L2 intervention-efficacy evidence held for every seed: the timing shift destroyed the gait before the first-metre difference could be measured, so the grid produced no signal rather than a negative signal about the first-metre lever
+- CLM:BATCH:01 | refuted_record | Claim | Larger PPO batch improves sprint score | 等墙钟等样本量级下，PPO batch 16k（256 envs）优于 8k（128 envs）≈0.035 s（2.376/2.378 vs 2.412）；n=2 vs n=1，run 间 sd≈0.001–0.01，分离显著；与 Rudin 2022 §4.1 一致
+- CLM:K13:01 | negative_result | Claim | Cross-task weights fail | 跨任务权重复用在 wheel/hurdles 失败
+- CLM:K21:01 | negative_result | Claim | Handoff finish no gain | handoff 训练的 finish 组合仍 2.41
+- CLM:K24:01 | negative_result | Claim | Accel penalty no gain | 早期速度不足惩罚未改善 sprint（2.42）
+- CLM:PLATEAU:01 | refuted_record | Claim | Flat-start arms read null by construction | 从 2.41 平台起点跑 10 min 的所有臂（kit 5M、arena 5M/10M）均无改善；作用于早期学习的杠杆（batch、envs、rollout）应在有斜率的起点上对照（如 r13_o2_40min 曲线陡段），从 2.41 起点只测'逃逸局部最优'类杠杆（探索 std、奖励/终止、课程）
+- EXC:sprint:lr3e-4 | exclusion | Exclusion | Sprint LR 3e-4 route | REW:sprint:fast + LR_FIXED=3e-4 | reopen: 换 KL/critic 配置后
+- HYP:S1 | refuted_record | Hypothesis | Sprint early acceleration is the gap | 前 2 s 加速不足是 Sprint 差距主因
+- HYP:S3 | refuted_record | Hypothesis | Sprint gap is capacity/stack | Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）
+- HYP:e09:launch-timing:timing-shift | refuted_record | Hypothesis | A single-leg launch phase shift cuts the first metre | A single-leg action-phase shift of 20-40 ms applied at launch changes the start-zone timing enough to cut the first-metre time without destroying the gait
+- OBS:S3:wide-probe | negative_result | Observation | Wide 1024-512-256 from scratch 5 min fails | 1024-512-256 网络随机初始化训练 5 min（4.29M steps，24,426 steps/s）：TS eval 30.00 s (0/16 finished, 8 of 16)，start 22.73 s (16/16 finished)，training did not help; warm start (alpha_walking stock graph) skipped (shape mismatch); seed 901; configs/e4/capB.py
+- RES:sprint:sn2a:local | negative_result | MetricResult | Sprint S-N2a local best-half 2.29 s (diagnostic, not formal FAIL) | Sprint S-N2a local best-half 2.29 s (diagnostic, not formal FAIL)
+- TRA:policy-steps-hurdles | negative_result | TransferAssessment | Steps policy does not transfer | Steps policy does not transfer
+
+## open_hypothesis (1)
+- HYP:e09:launch-timing:first-meter-lever | open_hypothesis | Hypothesis | The first-metre lever is still open | The sprint first-metre deficit (86% of the time deficit per the sn3 zone ledger) can be cut by a causal launch-dynamics intervention that does not destroy the gait
+
+## positive (116)
+- ART:e09:launch-timing:baseline-reconciliation | supporting_record | EvidenceArtifact | E09 launch timing evidence: baseline reconciliation vs the authenticated M0 | E09 launch timing evidence: baseline reconciliation vs the authenticated M0
+- ART:e09:launch-timing:closeout | supporting_record | EvidenceArtifact | E09 launch timing evidence: closeout facts | E09 launch timing evidence: closeout facts
+- ART:e09:launch-timing:golden-a1 | supporting_record | EvidenceArtifact | E09 launch timing authenticated M0 baseline: a1 | E09 launch timing authenticated M0 baseline: a1
+- ART:e09:launch-timing:golden-b1 | supporting_record | EvidenceArtifact | E09 launch timing authenticated M0 baseline: b1 | E09 launch timing authenticated M0 baseline: b1
+- ART:e09:launch-timing:golden-sn3 | supporting_record | EvidenceArtifact | E09 launch timing authenticated M0 baseline: sn3 | E09 launch timing authenticated M0 baseline: sn3
+- ART:e09:launch-timing:reproof | supporting_record | EvidenceArtifact | E09 launch timing evidence: reproduction proof of the penalised re-score | E09 launch timing evidence: reproduction proof of the penalised re-score
+- ART:e09:launch-timing:screen-evidence | supporting_record | EvidenceArtifact | E09 launch timing evidence: raw per-seed screen records (un-penalised gates) | E09 launch timing evidence: raw per-seed screen records (un-penalised gates)
+- ART:e09:launch-timing:screen-evidence-v2 | supporting_record | EvidenceArtifact | E09 launch timing evidence: DNF-penalised screen gates (authoritative) | E09 launch timing evidence: DNF-penalised screen gates (authoritative)
+- ART:e09:launch-timing:screen-verdict | supporting_record | EvidenceArtifact | E09 launch timing evidence: screen verdict | E09 launch timing evidence: screen verdict
+- ART:sprintf20:json | supporting_record | EvidenceArtifact | sprintf20 8-71 eval | sprintf20 8-71 eval
+- ART:sprintf50:json | supporting_record | EvidenceArtifact | sprintf50 8-71 eval | sprintf50 8-71 eval
+- ART:sprintf80:json | supporting_record | EvidenceArtifact | sprintf80 8-71 eval | sprintf80 8-71 eval
+- ART:t2p:cross | supporting_record | EvidenceArtifact | cross-task eval | cross-task eval
+- ATT:sprint | supporting_record | CompetitionAttempt | Sprint 2.40 attempt | Sprint 2.40 attempt
+- ATT:sprint:r31_L4 | supporting_record | CompetitionAttempt | Sprint r31_L4 2.31 attempt | attempt 2jlydvt7kw58; 24/24 finished, worst test run 10: 2.36 s; model lm-studio/Inkling-2-Mini-oQ3e-mtp; weights published Apache-2.0
+- BUD:sprint | supporting_record | BudgetAllocation | Sprint budget | Sprint budget
+- CAS:evidence-discipline:sprint | supporting_record | CompetencyAssessment | Gate discipline shown on Sprint | Gate discipline shown on Sprint
+- CLM:K19:01 | supporting_record | Claim | Sprint clip fix | 解除 fwd clip 与提高 w_prog 使 sprint 2.99→2.59
+- CLM:K19:02 | supporting_record | Claim | Sprint 2.40 | 续训后 sprint 隐藏 2.40（rank 4）
+- CLM:K32:01 | supporting_record | Claim | Sprint r31_L4 marginal improvement | Sprint r31_L4 单变量续训（40 min, seed 924, init=r31_L3）从 2.33 微幅改善到 2.31 s（8-71 门禁 2.31 s，rank 5 of 11）
+- CLM:K33:02 | supporting_record | Claim | Robot simulation knowledge system beyond DuckBench | 通用机器人仿真知识体系：MuJoCo/PPO/奖励设计/域随机化/sim-to-real 方法论，不限于 DuckBench；DuckBench 挑战细节放入 K32/K31
+- CLM:PLATEAU:02 | supporting_record | Claim | Fine-tune plateau at 2.38 for sprintf80 family | 从 sprintf80（2.40）出发，batch、envs、fall 终止、样本预算四个杠杆全部收敛到 2.376–2.380 平台；run 间 sd≈0.002。继续微调该策略族预计无收益；突破需换范式
+- CLM:S3:01 | supporting_record | Claim | Capacity arm needs weight grafting | 宽网络从零训练在 5 min 内无法形成行走能力（0/32）；容量假设只能在把现有 512 权重移植进宽网络（net2wider）后才可检验
+- CLM:S3:02 | supporting_record | Claim | Net2Wider is function-preserving here | net2wider 在 float64 下函数保持（3.8e-6），TS 与基线在报告精度（2 dp）内一致，但非逐位相同（5/32 种子跌倒翻转）；因此容量臂的比较必须用同一评价口径并报告跌倒差异
+- CLM:S3:03 | supporting_record | Claim | Capacity arm requires identical reward and start function | 容量臂必须同奖励（w_prog/fwd clip 相同）且同起点函数（net2wider 保证）；首版 A/B 用不同配置（sprint_fast vs sprint_big）被外部审查判定混杂并弃用，未产生可用数据
+- CLM:S3:04 | supporting_record | Claim | Capacity arm: wider net gives no gain at 10 min | 同奖励、同起点函数、同 seed：A(512) 2.410/x2 3.519；B'(1024，破对称) 2.416/x2 3.504；两臂均在首个 checkpoint 即 2.41 并平台。宽度未带来前 2 s 位移 +5%（实测 −0.4%）
+- CLM:SCRATCH:01 | supporting_record | Claim | Scratch asymptote ~2.50 at 11.6k updates | 本机 Mac（~35k sps）从零训练 sprint：4.18（1,073 更新）→2.92→2.55→2.50（~11,655 更新 / 382M steps / 165 min），32/32 与 64/64 完赛——鲁棒性已收敛。斜率衰减 45×（0.00057→0.000012 s/update），曲线变平未 falsified：按当前速率到 2.38 需 ~3 h、到 2.17 需 ~8 h+，故今日被 10 min 微调臂（2.38）支配。冠军假设保持开放：更新次数定律成立但在 Mac 吞吐下受限，2.17 缺口既可能纯粹是算力时长，也含未知配方成分——两者当前不可区分
+- CLM:STACK:01 | supporting_record | Claim | Mac arena stack is convertible but ~15x slower | microduck_rl_mac 可训练并导出可转 duck-mlp/1 的 MLP（obs/act 布局一致），但实测吞吐 1,642 transitions/s（1,495–1,906），约为 kit/MLX（23–32k steps/s）的 1/15；等样本栈对照每臂约 2.7 h，等墙钟对照混淆吞吐与栈
+- CLM:STACK:02 | supporting_record | Claim | Arena PPO hyperparams break warm-started policies | Arena 的训练超参（lr 1e-3、init_std 1.0、adaptive KL）面向从零训练；对 warm-start 的 2.41 策略第一个 update 即崩坏。对照需显式改 lr/std 并记录，否则混淆栈与超参
+- CLM:STACK:03 | supporting_record | Claim | Arena stack matches kit score with fewer transitions | 早期 10-update 点与 kit 5.65M 同为 2.42，但两臂均未改善（起点 2.41），不能据此声称样本效率优势；等样本 51 updates（~5M）结果见 CLM:STACK:04
+- CLM:STACK:04 | supporting_record | Claim | Arena 5M transitions does not beat kit 5.65M | 同一 2.41 起点、同奖励数据集语义：Arena 51 updates ≈5M transitions → 8–71 2.45（64/64，略差于起点）；kit 5.65M → 2.42。等样本下 Arena 栈没有优势；墙钟 42 min vs 3.4 min
+- CLM:STACK:05 | supporting_record | Claim | Arena objective does not transfer to DuckBench TS | Arena 训练中 mean_reward 从 ~1.0 升到 1.4，但同一导出策略在 DuckBench TS 从 2.41 退化到 2.45 —— Arena 的 MuJoCo 目标与 DuckBench TS 赛道不对齐；相对而言 kit 环境更贴合榜单
+- CLM:e09:launch-timing:no-signal | supporting_record | Claim | No schedule in the frozen timing grid met the screen criteria | In the frozen 8-schedule single-leg timing grid (leg x delay_ticks x active_ticks, dev seeds 8-15) no schedule met the screen criteria: all 64 schedule seeds fell within 0.18-0.86 s and none finished, so the terminal verdict is NO_SIGNAL_IN_GRID, the confirm pool 16-39 was never consumed and no candidate was frozen
+- CLM:e09:launch-timing:phase-shift-intolerance | supporting_record | Claim | The sprint gait has no tolerance for a single-leg launch phase shift | INTERPRETATION (not a measurement): the sprint gait has no tolerance for a single-leg 20-40 ms action-phase shift applied at launch - the duck falls within 0.18-0.86 s, so the intervention is lethal before the hypothesis it tests can be measured
+- CLM:sprint:fwd-clip-binds | supporting_record | Claim | Sprint fwd clip 2.5 绑定（fwd probe） | Sprint fwd clip 2.5 绑定：sprint_fwdprobe（1 min, seed 924, init r31_L4/ckpt.pt）实测 term_max.progress=7.50（=w_prog 3.0×up 1.0×clip 2.5）每 iteration 达到；terms.progress 5.29–6.12（~75–80% of cap）；vx 1.73–2.01 m/s；故 2.5→4.0 探针是合法 S1 单变量（非 no-op）
+- CLM:sprint:sn1:generalization | supporting_record | Claim | Sprint S-N1 generalization | S-N1 能够稳定优于此前最佳策略
+- CLM:sprint:sn1:official | supporting_record | Claim | Sprint S-N1 official result | Sprint S-N1 官方 2.29 s，rank 4 of 11，better than 45% of 74 attempts
+- CLM:sprint:sn1:performance | supporting_record | Claim | Sprint S-N1 local performance | Sprint S-N1 (w_prog=3.0, resume append) 本地 TS best 2.2862 s，best 8 of 16, mean 2.30 s, worst 2.34 s, 16/16 finished
+- DEC:e09:launch-timing:closeout | supporting_record | Decision | E09 launch timing screen closed as NO_SIGNAL_IN_GRID | E09 launch-timing closed as NO_SIGNAL_IN_GRID: the frozen timing-shift grid is excluded, the confirm pool was not consumed, no candidate was frozen and no weight was submitted; the first-metre lever stays open but needs a new spec version and a new episode budget
+- DEC:e10:first-metre-campaign | supporting_record | Decision | 开 E10：零训练的首米起步损失项诊断 campaign（spec 冻结待审） | Sprint 首米杠杆是唯一未决的可学习轴（86% 赤字、2.160 s 锚点）。开一个**零训练**的诊断 campaign（E10）来判定是否存在**可立项**的首米损失项：Stage A-I 测分区边际奖励/米、Stage A-II 测起步区前向冲量分解；两者由冻结门 G-A1..G-A5 分诊，Stage B 是否立项由冻结裁决规则决定。**不在 spec 内新造干预族**：封闭清单里力度族与动作相位族均已否证，只剩 `initial_posture` 且可行性未验证 ⇒ Stage B 大概率不可执行，这本身就是要交付的判断。
+- EPR:e09:launch-timing | supporting_record | EvaluationProtocol | E09 launch timing screen protocol | E09 launch timing screen protocol
+- EPR:e10:first-metre-launch-term | supporting_record | EvaluationProtocol | E10 首米起步损失项诊断协议 | E10 首米起步损失项诊断协议
+- EPR:local-8-71 | supporting_record | EvaluationProtocol | Local 8-71 best-half | Local 8-71 best-half
+- EV:acc:local | supporting_record | EvaluationRun | sprintacc on 8-71 | sprintacc on 8-71
+- EV:e09:launch-timing:screen | supporting_record | EvaluationRun | E09 launch timing screen run (88 episodes) | E09 launch timing screen run (88 episodes)
+- EV:fin18:local | supporting_record | EvaluationRun | fin18 on 8-71 | fin18 on 8-71
+- EV:sprint:sn1:local | supporting_record | EvaluationRun | Sprint S-N1 local TS eval | Sprint S-N1 local TS eval
+- EV:sprint:sn2a:local | supporting_record | EvaluationRun | Sprint S-N2a local TS eval (diagnostic, 16 seeds, no S-pool) | Sprint S-N2a local TS eval (diagnostic, 16 seeds, no S-pool)
+- EV:sprintf20:local | supporting_record | EvaluationRun | sprintf20 on 8-71 | sprintf20 on 8-71
+- EV:sprintf50:local | supporting_record | EvaluationRun | sprintf50 on 8-71 | sprintf50 on 8-71
+- EV:sprintf80:local | supporting_record | EvaluationRun | sprintf80 on 8-71 | sprintf80 on 8-71
+- EV:sprintf80:local2 | supporting_record | EvaluationRun | sprintf80 on 8-71 (2) | sprintf80 on 8-71 (2)
+- EXP:A2 | supporting_record | Experiment | Per-node specialists from 2.38 clone | 三份 10 min×256 envs 训练（TRAINED_NODE=launch/drive/finish，其余节点冻结克隆），再拼装三节点策略。判据：拼装<2.38 → A2 有增益；≥2.38 → 专门化在 10 min 预算下无效
+- EXP:e09:launch-timing | supporting_record | Experiment | E09 launch timing intervention screen (zero training) | E09 launch timing intervention screen (zero training)
+- EXP:sprint:acc | supporting_record | Experiment | Sprint acceleration-penalty test | Sprint acceleration-penalty test
+- EXP:sprint:cap | supporting_record | Experiment | Sprint capacity arm A/B | Sprint capacity arm A/B
+- EXP:sprint:fin18 | supporting_record | Experiment | Sprint handoff finish test | Sprint handoff finish test
+- EXP:sprint:sn1 | supporting_record | Experiment | Sprint S-N1 best-half experiment | Sprint S-N1 best-half experiment
+- EXP:sprint:sn2a | supporting_record | Experiment | Sprint S-N2a best-half continuation experiment (diagnostic) | Sprint S-N2a best-half continuation experiment (diagnostic)
+- EXP:sprint:sprintf20 | supporting_record | Experiment | Sprint reward fix 20 min | Sprint reward fix 20 min
+- EXP:sprint:sprintf50 | supporting_record | Experiment | Sprint continuation 30 min | Sprint continuation 30 min
+- EXP:sprint:sprintf80 | supporting_record | Experiment | Sprint continuation 30 min (2) | Sprint continuation 30 min (2)
+- LA:generalize-sprint | supporting_record | LearningActivity | Generalize reward audit to Sprint | Generalize reward audit to Sprint
+- LIT:ANDRYCHOWICZ2020 | supporting_record | LiteratureSource | What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study | 25 万 agent 实证:clip 阈值起手 0.25 并建议上下扫;observation normalization 必做;gradient clipping 属次要;多并行环境+大 batch 更快但可能伤 sample complexity;应调每轮 transitions 数(rollout length)
+- LIT:HILTON2022 | supporting_record | LiteratureSource | Batch size-invariance for policy optimization | batch size-invariance 是要达成的性质:'doubling the batch size halves the number of steps needed';且 PPO 默认不具备该性质,'because of how they control the size of policy updates'
+- LIT:RUDIN2022 | supporting_record | LiteratureSource | Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning | batch B 是关键超参:过小梯度噪声大、过大样本重复;甜点为 2048-4096 robots × ~50 步 ≈ batch 100k-200k;n_steps 少于 25 步不收敛;并行度存在上限
+- MET:sprint:best-half:v1 | supporting_record | MetricDefinition | sprint best-half | sprint best-half
+- OBS:E02-MECH | supporting_record | Observation | E02: adaptive-KL halves clipping, -0.019; std bump mild | 同一 2.38 ckpt+Adam 续训 5 min 三臂(seed 921,256 envs):P0 固定 lr 2.380;P1' adaptive+DKL0.01 2.361(8-39)/2.359(8-71,64/64);P2 std 0.080→0.12 2.370。机制:clip_frac 0.393→0.184,kl_mb 0.0449→0.0138,lr 自适应 1e-5..7.6e-5 未停更;P2 clip 0.307/kl 0.028/entropy -10.9(探索确实恢复但成绩仅 -0.010)。GPT 门禁(≤2.34 且相对 ≥0.02)P1' 未过(实测 -0.019)但方向为正且为当前最佳资产
+- OBS:KIT-DECOUPLED | supporting_record | Observation | Kit already implements decoupled PPO with IW correction (Hilton-style) | kit 内置 decoupled PPO + importance weight 修正(mlx_ppo.py:227 cfg['decoupled']、:297 _decouple、iw_cap),注释直接引 Hilton 2022;我们历次 run 的 log.jsonl 中 iw_capped≈0.0006 非零,说明该路径一直启用。因此 P1' 的收益**不是**'首次获得 batch 不变性',而是'在已 decoupling 之上进一步缩小步长'
+- OBS:REFLECT-01 | supporting_record | Observation | Stage-1 reflection: four corrections recorded | 第一阶段复盘记录 4 处纠正:(1) head_pitch 0.72 的'免费收益'是显示值误读(2.375 vs 2.376);(2) 接触负载解释无效(指标是模拟时间);(3) 梯度裁剪在文献中属次要(GPT 侧重需交叉验证);(4) batch 16k 饱和是算力天花板而非 PPO 规律(Rudin 甜点 100k-200k,差 6-12x)
+- OBS:S3:null-test | supporting_record | Observation | Identical-replica net2wider is a null test | 无噪声复制的宽网络训练 10 min 仍 2.43–2.46：副本输入/梯度/Adam 全对称，永远不分离，等价于窄网络（外部审查指出，Chen et al. 用扰动破对称）
+- OBS:S3:scratch-wide | supporting_record | Observation | Wide net from scratch cannot walk | 1024-512-256 网络随机初始化训练 5 min：8–39 全 miss（30 s，0/32）；warm start 因形状不匹配被跳过
+- OBS:arena-graft | supporting_record | Observation | Arena graft faithful pre-training, broken by first update | 把 2.41 策略权重+log_std 灌入 Arena actor、冻结 normalizer 后，训练前导出 ONNX 在 duckbench 8–39 评价 2.41/32（graft 忠实）；Arena 默认 lr=1e-3 下第一个 update 后即 0/32（动作均值 0.68→2.28）
+- OBS:arena-mac | supporting_record | Observation | Arena Mac port runs here and converts to duck-mlp | uv sync --extra mac-gpu 安装成功；4096 envs 5-update 冒烟：1,495–1,906 transitions/s（均值 1,642）；导出 ONNX ops Sub/Div/Gemm/Elu 经 kit to_mlp 转 duck-mlp/1，parity 1.3e-6；5-update 策略在 DuckBench Sprint 0/32（未训练）
+- OBS:arena-vs-kit-5m | supporting_record | Observation | Arena 10 updates matches kit 5.6M transitions | 同一 2.41 起点：kit 5.65M transitions（3.4 min）→2.42；Arena 10 updates（~0.98M，10 min）→2.42。两臂都在起点附近徘徊，**不构成样本效率证据**（等样本 51 updates 见 CLM:STACK:04）
+- OBS:b64k-2.38 | supporting_record | Observation | 512 envs same 2.38: batch saturates at 16k | 512 envs（batch 32,768）、24.6M steps、10 min → 8–39 2.38，与 256 envs 17.7M 同分。注意这是等墙钟对比：512 臂只有 ~750 次 PPO 更新 vs 256 臂 ~1,083 次（-31% 更新次数），故只能说"512@10min 不优于 256@10min"，不能干净地断言 batch 在 16k 饱和；等更新次数对照未做。256+ envs 全部臂落在 2.376–2.380 的平台结论（CLM:PLATEAU:02）不受影响
+- OBS:batch16k | supporting_record | Observation | 256 envs × 64 steps beats 128 envs | capA + 256 envs（batch 16,384）10 min：8–39 board 口径 2.38 s（2.376，best16/32），8–71 2.37 64/64；吞吐 29.5k steps/s（此前 25k）。超过此前最好 2.40。与 Rudin 2022 §2.2.1/§4.1 一致：更大 batch 提升最终性能；注意：17.7M 样本 vs 此前 5.65M（3×），batch 与预算混杂，128-env 10 min 对照待跑
+- OBS:ctl128-2.41 | supporting_record | Observation | 128-env equal-budget control: 2.41, flat | 同 config、同 10 min、~16.6M 样本（与 256-env 臂 17.7M 相近）：128 envs → 8–39 2.41 s（曲线未超起点 2.40）；256 envs → 2.38。等墙钟等样本下 batch 16k 优于 batch 8k ≈0.03 s，预算混杂假说被排除。单运行，re-seed（seed 922）进行中
+- OBS:net2wider | supporting_record | Observation | Net2Wider preserves the policy function | 61→512→256→128→14 扩宽为 61→1024→256→128→14（复制首层 + 下游 1/2 缩放）：64 随机观测最大输出差 3.8e-6（float64 等价）；TS 8–39 结果 2.413 vs 2.411，时间在 2 dp 内全一致，但 5/32 种子的跌倒模式翻转（seeds 10/17/23/24/32，falls 10→11）——不是逐位相同
+- OBS:nofall-2.38 | supporting_record | Observation | no-fall-termination arm also 2.38 | capA_noFall（fall=none、fall_pen=0、256 envs、10 min、seed 921、19.8M steps）→ 8–39 2.38 s 32/32；与 batch 臂同分，样本量（19.8M）不低于 batch s1（17.7M），故 noFall 无独立增益证据
+- OBS:scratch-2.50-final | supporting_record | Observation | scratch 165min final: 2.50, flattening; campaign closed | 续训 60 min（全局 382.0M steps，累计 ~11,655 更新）→ 8–39 2.50 s 32/32、8–71 2.49 64/64（best ckpt 2.49 @134 min，最后三分之一仅 +1.6%）。全程轨迹 4.18→2.92→2.55→2.50，斜率衰减 0.00057→0.000012 s/update。外推穿 2.38 需 ≥2 h 且可能停在 2.40+，战役按决策规则（严格 <2.38 且 32/32 才取代）收束：**今日最佳 = r25_batch32k 2.38 s（8–71：2.37/64-64）**，从零 2.50 记为长期选项
+- OBS:sprint:final-result | supporting_record | Observation | Sprint final result | Sprint submission 53q6qlk5qbrr (rank 5 of 11, 2.30 s, worst 2.35 s, 24/24 finished, better than 45% of 74 attempts)
+- OBS:sprint:final-result-updated | supporting_record | Observation | Sprint final result updated | Sprint submission 53q6qlk5qbrr (rank 5 of 11, 2.30 s, worst 2.35 s, 24/24 finished, better than 45% of 74 attempts)
+- OBS:sprint:w30-init-r31_L4 | supporting_record | Observation | Sprint capP1 + w_prog=3.0 + init r31_L4 20min | Sprint capP1.py + w_prog=3.0 + --init submissions/r31_L4/last.pt (20 min, seed 924, 19.3M steps, 15,983 steps/s): TS eval start 2.33 s → best 2.30 s at 8:33 (43% of run), last third no change; gate 2.304 s (worst 2.379 s), better than current 2.313 s; submit deferred (server unreachable)
+- OBS:sprint:w30-landed | supporting_record | Observation | Sprint capP1 + w_prog=3.0 + init r31_L4 landed | Sprint capP1.py + w_prog=3.0 + --init submissions/r31_L4/last.pt (20 min, seed 924, 19.3M steps): TS eval start 2.33 s → best 2.30 s at 8:33 (43% of run); gate 2.304 s; submission 53q6qlk5qbrr landed (rank 5 of 11, 2.30 s, worst 2.35 s, better than 45% of 74 attempts)
+- OBS:update-scaling | supporting_record | Observation | Scratch-phase update-count hypothesis (scoped) | **仅从零阶段的假设**：E1 baseline 128 envs ×5 min（~7.5M steps，~915 更新）→ 3.77-4.35（4.13±0.23）；capA_scratch 512 envs ×15 min（35.2M，~1,073 更新）→ 4.18，落分布内；样本 4.7× 分数不变。该规律不统一 warm-start 数据：512 臂更新更少（750）与 256 臂（1,083）同分，128 对照更新最多（2,328）反而最差（2.412）——warm 侧的正确描述是 CLM:PLATEAU:02 的平台效应（从 2.40 起点约 1,000 更新内饱和）。从零侧假设待 30 min 续训（累计 ~3,300 更新）检验。注：warm 系 2.59-2.65 曲线为 hfw@1 官方策略热启动；E1 从零最好 3.77
+- OBS:wide:noisy-start | supporting_record | Observation | Symmetry-broken wide start keeps 2.41 | 复制行加 1e-5 噪声（前向差 1.25e-3）后，TS 8–39 仍 2.41、32/32 —— 可用于真实容量臂
+- OBS:wide:seed-flips | supporting_record | Observation | Widened policy fall flips | 扩宽前后逐种子对比：32/32 时间在 0.005 s 内一致；5 个种子跌倒数不同（10,17,23,24,32）；总跌倒 10→11
+- RES:acc:local | supporting_record | MetricResult | sprintacc on 8-71 value | sprintacc on 8-71 value
+- RES:e09:launch-timing:fall-rate | supporting_record | MetricResult | Schedule seeds that fell | Schedule seeds that fell
+- RES:e09:launch-timing:qualifying | supporting_record | MetricResult | Qualifying schedules in the frozen grid | Qualifying schedules in the frozen grid
+- RES:fin18:local | supporting_record | MetricResult | fin18 on 8-71 value | fin18 on 8-71 value
+- RES:hfast20:local | supporting_record | MetricResult | hfast20 on 8-71 value | hfast20 on 8-71 value
+- RES:hfast50 | supporting_record | MetricResult | hurdles 2.025 | hurdles 2.025
+- RES:omp_st_s2:0_7 | supporting_record | MetricResult | omp_st_s2 best-half on 0-7 | omp_st_s2 best-half on 0-7
+- RES:omp_st_s2:8_39 | supporting_record | MetricResult | omp_st_s2 best-half on 8-39 | omp_st_s2 best-half on 8-39
+- RES:omp_st_s2:8_71 | supporting_record | MetricResult | omp_st_s2 best-half on 8-71 | omp_st_s2 best-half on 8-71
+- RES:omp_st_s2c:8_71 | supporting_record | MetricResult | omp_st_s2c best-half on 8-71 | the 0-7 pool is reported only, never gated (8 seeds, and it is the easiest pool)
+- RES:omp_st_t0:0_7 | supporting_record | MetricResult | omp_st_t0 best-half on 0-7 | omp_st_t0 best-half on 0-7
+- RES:omp_st_t0:8_39 | supporting_record | MetricResult | omp_st_t0 best-half on 8-39 | omp_st_t0 best-half on 8-39
+- RES:omp_st_t0:8_71 | supporting_record | MetricResult | omp_st_t0 best-half on 8-71 | omp_st_t0 best-half on 8-71
+- RES:sprint:sn1:official | supporting_record | MetricResult | Sprint S-N1 official 2.29 s | Sprint S-N1 official 2.29 s
+- RES:sprintf20:local | supporting_record | MetricResult | sprintf20 on 8-71 value | sprintf20 on 8-71 value
+- RES:sprintf50:local | supporting_record | MetricResult | sprintf50 on 8-71 value | sprintf50 on 8-71 value
+- RES:sprintf80 | supporting_record | MetricResult | sprint 2.41 | sprint 2.41
+- RES:sprintf80:local2 | supporting_record | MetricResult | sprintf80 on 8-71 (2) value | sprintf80 on 8-71 (2) value
+- RES:tail:s2b | supporting_record | MetricResult | the same full distribution for the previous stage (s2b) | s2b: 9 of 64 seeds (14.1%) did not finish; median 6.019, p90 30.0. So the continuation improved the tail as well as the best half (6.2% vs 14.1% failures).
+- RES:tail:s2c | supporting_record | MetricResult | the full distribution of the submitted policy, not its best half | the board shows the best-half mean (5.257); the full distribution is median 5.442, mean 7.023, p90 5.713, p95 30.0, max 30.0, and 4 of 64 seeds (6.2%) did not finish within the 30 s cap. The ranking metric discards the worst half.
+- RES:turn20:local | supporting_record | MetricResult | turn20 on 8-71 value | turn20 on 8-71 value
+- RES:turnscore:local | supporting_record | MetricResult | turnscore on 8-71 value | turnscore on 8-71 value
+- REW:sprint:base | supporting_record | RewardVersion | Sprint baseline reward | Sprint baseline reward
+- REW:sprint:fast | supporting_record | RewardVersion | Sprint reward fix (K19) | Sprint reward fix (K19)
+- RUN:sprint:sn1 | supporting_record | TrainingRun | Sprint S-N1 training run | Sprint S-N1 training run
+- RUN:sprint:sn2a | supporting_record | TrainingRun | Sprint S-N2a training run | Sprint S-N2a training run
+- RUN:sprintf80 | supporting_record | TrainingRun | sprint_fast seed 861 | sprint_fast seed 861
+- TRA:reward-method-sprint | supporting_record | TransferAssessment | Reward audit transfers to Sprint | Reward audit transfers to Sprint
+
+## transferable (1)
+- LIT:rudin2022 | cross_task_record | LiteratureSource | Rudin et al. 2022 Learning to Walk in Minutes | massively parallel PPO；batch B=n_robots×n_steps 为关键超参；推荐 ~100k–200k batch、2–4k robots；n_steps<25 不收敛；mini-batch 数万样本稳定学习
+
+## pending_exclusions
+- EXC:e09:launch-timing:timing-grid | E09 launch single-leg timing-shift grid (leg x delay_ticks x active_ticks, 8 schedules, dev seeds 8-15) | reason=CLM:e09:launch-timing:no-signal | reopen=a new spec version with a new episode budget and a fresh review; a smaller, earlier or differently-phased intervention, or a different lever (e.g. the first-metre reward), may be tested under a new frozen grid
+- EXC:multinode | 节点拆分/异权重拼接 | reason=CLM:K21:01 | reopen=有状态分布训练支持
+- EXC:saucer:reward-weights | w_spin/w_peak/end_s 调整 | reason=CLM:K17:01 | reopen=改机制（角动量/接触）
+
+## required_caveats
+- brief_is_input_not_qualification
+- derived_db_not_fresh_jsonl_is_authoritative
+- negative_result_token_heuristic_used
