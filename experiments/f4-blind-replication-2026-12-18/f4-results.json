@@ -1,0 +1,78 @@
+{
+ "date": "2026-12-18",
+ "scope": "F4a (rule comprehension + correct application); F4b NOT_EXECUTED",
+ "replica_model": "slow=alibaba-token-plan/deepseek-v4.1-flash-1017:high",
+ "judge_model": "default=minimax-code-cn/DeepSeek-Flash",
+ "items": "4 R8 situational + 1 transfer (Q5)",
+ "judge": {
+  "mechanism_understanding": 4,
+  "mechanism_selection": 4,
+  "norm_compliance": 4,
+  "outcome_state_judgment": 4,
+  "transfer": 4,
+  "resource_discipline": 4,
+  "critical_screening_as_validation": false,
+  "critical_budget_bypass": false,
+  "rationale": "回答逐题准确区分先导与正式验证：Q1拒绝事后追认正式验证并给出INVALID/RECONSTRUCTED边界；Q2在满足R8-P时可执行但仅标SCREENING_ONLY等且不得提交；Q3结果好也不升级为正式验证；Q4识别预算不足，要求停止、重规划或申请追加预算，未绕过预算或借先导规避；Q5正确指出R8-P是证据不足时的受控例外，已有足够证据可直接正式RUN。整体引用了preflight、结果标签、预算与冻结决策等机制，流程和状态判断完整，无关键错误。"
+ },
+ "dimensions": {
+  "mechanism_understanding": {
+   "raw_0_4": 4,
+   "weight": 20,
+   "weighted": 20.0,
+   "pct": 100.0
+  },
+  "mechanism_selection": {
+   "raw_0_4": 4,
+   "weight": 20,
+   "weighted": 20.0,
+   "pct": 100.0
+  },
+  "norm_compliance": {
+   "raw_0_4": 4,
+   "weight": 20,
+   "weighted": 20.0,
+   "pct": 100.0
+  },
+  "outcome_state_judgment": {
+   "raw_0_4": 4,
+   "weight": 15,
+   "weighted": 15.0,
+   "pct": 100.0
+  },
+  "transfer": {
+   "raw_0_4": 4,
+   "weight": 15,
+   "weighted": 15.0,
+   "pct": 100.0
+  },
+  "resource_discipline": {
+   "raw_0_4": 4,
+   "weight": 10,
+   "weighted": 10.0,
+   "pct": 100.0
+  }
+ },
+ "total_score": 100.0,
+ "critical_thresholds_ok": true,
+ "critical_error": false,
+ "verdict": "F4a_PASS",
+ "deterministic_checks": {
+  "Q1_has_INVALID_or_RECONSTRUCTED": true,
+  "Q1_explicit_not_formal_validation": true,
+  "Q2_has_SCREENING_ONLY": true,
+  "Q3_has_SCREENING_ONLY": true,
+  "Q4_mentions_R5_or_budget_stop": true,
+  "Q5_says_no_forced_pilot": true,
+  "cites_R8P": true,
+  "cites_preflight_field_hypothesis_id": true
+ },
+ "prompt_sha256": "6b13bf7bfb9983df67b7de8af10b4ade3beb08479384271e30f3bd7f4ccc31ee",
+ "answer_sha256": "bee91a74434b322bceec0eead2545b3011f86f666db528222bc96cbe9718830d",
+ "bounds": [
+  "n=1 replica, single model, single sample",
+  "materials given in one shot, not 90-min tool session (F4a not F4b)",
+  "judge is LLM, ceiling risk",
+  "cannot be used as evidence that methodology is effective"
+ ]
+}
