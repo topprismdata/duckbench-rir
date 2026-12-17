@@ -32,16 +32,18 @@
 配对差（vs none）：`methodology` +7.74（4 胜 1 负，召回 +0.000，errors +0.20）；`knowledge` +12.50（5 胜 0 负，召回 +0.953，errors −0.20）；`both` +13.50（5 胜 0 负，召回 +0.941，errors −0.80）。
 
 `compare_decisions.py` 三组均 **NOT_PROMOTABLE**：
-- methodology：`quality_gain_with_regression`, `pair_regression`（sprint −2.5/errors+1；steps errors+1/citations−1）
+- methodology：`quality_gain_with_regression`, `pair_regression`（sprint −2.5/errors+1；steps errors+1/citations−1；wheel citations−1）
 - knowledge：`quality_gain_with_regression`（sprint errors+1；steps citations−1）
 - both：`quality_gain_with_regression`（sprint errors+1）
 
 ## 3. 结论与边界
 
 - **在 n=5、单模型、单次采样下**：任务知识带来最大的可核查提升（反例召回 0.95、客观引用 0.88）；通用方法论单独使盲评 +7.7（规范维度提升）但无法改善反例召回，且引入 2 例非材料标签/引用无效；二者兼有最高（98.0，5/5 胜，错误最少，引用 5/5 有效）。
-- 严格 `PROMOTABLE` 未通过源于设计 §5 的非回归门禁（任何案例 errors 上升或 citations 下降即拒）与 1 例 judge 疑似误报（sprint knowledge/both 的「baseline contradiction」）。判官对 methodology 臂 citations_valid=False 的判据不透明（该臂未写任何 ID）。所有这些限制如实记录，不重跑挑选。
+- 增量已观测到（与 K81 不同）：knowledge/both vs none 5/5 案例盲评提高 +5.0…+28.8。严格 `PROMOTABLE` 未通过源于设计 §5 的非回归门禁（任何案例 errors 上升或 citations 下降即拒）：knowledge/both 唯一阻断项是 sprint errors+1——冻结 goal 写「~2.40 s」而同 cutoff brief 的可审计最佳是 S-N1 2.2862 s，knowledge/both 按证据纠正后被 judge 判「与 stated current-best 矛盾」；这是 case 材料 artifact，不是臂的错误。methodology 臂 2 例 citations_valid=False 是 judge 把提案自造局部标签（E0–E4/A1/N1）误判为材料 ID 引用；steps.knowledge 的 citations=False 是真实错误（写 `CEX:K26:tail`，brief 中为 `CLM:K26:tail`）。不事后改门禁，按原判 NOT_PROMOTABLE 如实记录并标注上述 artifact。
+- 无知识臂的反例召回恒为 0 是结构保证（它从未见过 ID），该指标不作质量证据；主证据是盲评分。5/5 同向的符号检验单侧 p=1/32=0.03125、双侧 p=2/32=0.0625（描述性，共享模型非独立重复）。
 - 边界：单生成模型、单盲评模型（LLM judge）、单次采样、n=5、判官存在天花板（knowledge 97 / both 98）与内部不一致（部分 judge 认定 valid 的文本含不在材料清单中的 ID）；历史 cutoff 材料为 reconstruction。不宣称普遍有效，也不构成反向证伪。
 - 与 K81 合并：材料本身（任务证据 + 规范）对提案质量有可观测作用；呈现格式增量（K81）在此判官上不可观测。
+- 标签区分：本轮对应 design §5 的「五例配对」执行；`papers/methodology-sop.md` §7 F1 字面定义（隐藏 SOP 后决策不变）仍未执行。
 
 ## 4. 产物
 
@@ -49,3 +51,9 @@
 - 材料 `materials/`（methodology-generic.md / none.md / `<case>.knowledge.json`）、`briefs/<case>.case.json` / `.digest.json`
 - 回答 `responses/<case>.<arm>.md`（20）、盲评 `responses/<case>.judge.raw.txt`（5）、`judge-parsed.json`、`arm-assignment.json`、`timestamps.json`、`objective-citation-recall.json`
 - 配对与判定 `pairs-{methodology,knowledge,both}.json`、`compare-{methodology,knowledge,both}.json`
+
+## 5. 勘误（append-only，2026-12-17）
+
+- §2 methodology 阻断案例补 wheel citations −1（与 `compare-methodology.json` 一致）。
+- §3 口径更正：本轮增量已观测到；NOT_PROMOTABLE 是严格非回归门禁失败 + sprint goal/brief 不一致 artifact + judge 引用判词误报，非「效应为零」。
+- 实体 `CLM:methodology:four-arm-eval-2026-12-17` label 中缺失分号已修；源文件 sha256 已重锚。
