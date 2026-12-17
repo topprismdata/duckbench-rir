@@ -242,9 +242,10 @@ def build_parser() -> argparse.ArgumentParser:
                     "shell (its own session: it survives a harness that ends the shell or kills its background jobs): "
                     "prints the pid and returns at once; the output goes to home/runs/<label>/train.log, the pid to "
                     "train.pid there, and the log's last line is \"[duck-rl] exit <code>\" when it has ended")
-    ap.add_argument("--decision-id", dest="decision_id", default=None, help="the decision that authorizes this training "
-                    "(a controlled training runs under a decision: the gate verifies it and occupies its single permit "
-                    "before the budget record, the run directory move, the learner and the site announcement)")
+    ap.add_argument("--decision-id", dest="decision_id", default=None, help="optional: the decision that authorizes "
+                    "this training (when given, the gate verifies it and occupies its single permit before the budget "
+                    "record, the run directory move, the learner and the site announcement; when absent the run is a "
+                    "plain unconstrained training)")
     ap.add_argument("--plan-id", dest="plan_id", default=None,
                     help="the plan this training belongs to (the decision binds it, next to --hypothesis-id)")
     ap.add_argument("--hypothesis-id", dest="hypothesis_id", default=None,
@@ -288,15 +289,15 @@ def refuse_live(out: Path, label: str) -> None:
         raise SystemExit(2)
 
 
-def detach(argv: list[str], action: str, secret: bytes) -> int:
+def detach(argv: list[str], action: str | None, secret: bytes | None) -> int:
     """--detach: this same command started again as a child in its own session (setsid: no controlling terminal, not in
     the shell's process group or job table, so a harness that ends the shell or kills its background jobs leaves it
     running), its output in home/runs/<label>/train.log and its pid in train.pid there; returns at once. The child
     trains (and charges the budget) exactly as a foreground run; this command charges nothing.
 
-    The permit was already occupied by the gate (once, for both processes): the child claims
-    the parent's single-use credential through a private pipe -- never the command line, never
-    the environment -- and re-verifies the decision by itself."""
+    With a decision (``--decision-id``): the permit was already occupied by the gate (once, for
+    both processes) and the child claims the parent's single-use credential through a private
+    pipe to re-verify the decision by itself.  Without one the child is a plain foreground run."""
     read_fd = None
     try:
         a = build_parser().parse_args(argv)  # the usual checks (a missing --config or --label) before anything starts
@@ -310,27 +311,33 @@ def detach(argv: list[str], action: str, secret: bytes) -> int:
             args = _repoint(args, old, aside.resolve())
         out.mkdir(parents=True)
         log_path, pid_path = out / "train.log", out / "train.pid"
-        # the handoff credential: a private pipe (the value is in neither the command line nor the environment)
-        read_fd, write_fd = os.pipe()
-        payload = json.dumps({"action": action, "secret": base64.b64encode(secret).decode("ascii")}).encode("utf-8")
-        with os.fdopen(write_fd, "wb") as handle:
-            handle.write(payload)
-        os.set_inheritable(read_fd, True)
+        child_argv = [sys.executable, str(Path(__file__).resolve()), *args]
+        extra: dict = {}
+        if action is not None:
+            # the handoff credential: a private pipe (the value is in neither the command line nor the environment)
+            read_fd, write_fd = os.pipe()
+            payload = json.dumps({"action": action, "secret": base64.b64encode(secret).decode("ascii")}).encode("utf-8")
+            with os.fdopen(write_fd, "wb") as handle:
+                handle.write(payload)
+            os.set_inheritable(read_fd, True)
+            child_argv += [train_gate.HANDOFF_FD_FLAG, str(read_fd)]
+            extra = {"pass_fds": (read_fd,)}
         with open(log_path, "ab") as log:
-            child = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), *args,
-                                      train_gate.HANDOFF_FD_FLAG, str(read_fd)], stdin=subprocess.DEVNULL,
+            child = subprocess.Popen(child_argv, stdin=subprocess.DEVNULL,
                                      stdout=log, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
-                                     pass_fds=(read_fd,),
-                                     env=dict(os.environ, DUCK_RL_DETACHED=str(out), PYTHONUNBUFFERED="1"))
+                                     env=dict(os.environ, DUCK_RL_DETACHED=str(out), PYTHONUNBUFFERED="1"),
+                                     **extra)
     except BaseException:
-        # the child never started: the permit is occupied, so say what happened (proven not started -> VOID)
-        if read_fd is not None:
-            with contextlib.suppress(OSError):
-                os.close(read_fd)
-        with contextlib.suppress(Exception):
-            train_gate.record_state(action, "VOID", {"reason": "the detached parent could not start the child"})
+        if action is not None:
+            # the child never started: the permit is occupied, so say what happened (proven not started -> VOID)
+            if read_fd is not None:
+                with contextlib.suppress(OSError):
+                    os.close(read_fd)
+            with contextlib.suppress(Exception):
+                train_gate.record_state(action, "VOID", {"reason": "the detached parent could not start the child"})
         raise
-    os.close(read_fd)
+    if read_fd is not None:
+        os.close(read_fd)
     pid_path.write_text(f"{child.pid}\n")
     # kit 1.26.0: status.json says "running" from now on (the child rewrites it, beats and writes the end)
     status.Status(out, a.label, pid=child.pid, started_at=status.now_iso()).start(heartbeat=False)
@@ -356,13 +363,21 @@ if __name__ == "__main__":
     # the gate (scripts/rl/train_gate.py): the decision is verified and its single permit occupied
     # before the budget record, before the run directory moves aside, before the learner and before the
     # site announcement.  A refusal starts nothing and exits 3 (not 0: the exit code is not a success claim).
+    # --decision-id is optional: with it the gate verifies the decision and occupies its
+    # single permit (exit 3 on refusal, nothing started); without it this is a plain
+    # unconstrained training run (the kit's own budget still applies).
+    HAS_DECISION = any(
+        x.split("=", 1)[0].startswith("--decision") or x == train_gate.HANDOFF_FD_FLAG
+        for x in sys.argv[1:]
+    )
     DETACH_PARENT = "--detach" in sys.argv[1:] and DETACHED is None
-    HANDOFF_SECRET = os.urandom(32) if DETACH_PARENT else None
-    try:
-        ACTION = train_gate.preflight(sys.argv[1:], handoff_secret=HANDOFF_SECRET)
-    except train_gate.GateDenied as exc:
-        print(f"[duck-rl] refused: {exc}", file=sys.stderr, flush=True)
-        sys.exit(3)
+    HANDOFF_SECRET = os.urandom(32) if (DETACH_PARENT and HAS_DECISION) else None
+    if HAS_DECISION:
+        try:
+            ACTION = train_gate.preflight(sys.argv[1:], handoff_secret=HANDOFF_SECRET)
+        except train_gate.GateDenied as exc:
+            print(f"[duck-rl] refused: {exc}", file=sys.stderr, flush=True)
+            sys.exit(3)
     if DETACH_PARENT:
         OWNS_PERMIT = False  # the child claims the credential and settles the permit
         sys.exit(detach(sys.argv[1:], ACTION, HANDOFF_SECRET))
@@ -2276,39 +2291,40 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
         minutes = min(minutes, (deadline - time.time() - a.reserve_s) / 60.0)
     if minutes <= 0.05:
         raise SystemExit(f"not enough budget left to train ({minutes * 60:.0f} s after the export reserve)")
-    # the effective check (scripts/rl/train_gate.py): the live run against the facts the decision
-    # bound.  It happens before the run directory moves aside, before the learner and before the site
-    # announcement: a substituted init checkpoint or optimizer sidecar, another seed, another
-    # Challenge, another warm move, another selection, another backend or a longer run than the
-    # decision allows stops the run here.  The permit is settled honestly, never rolled back.
-    init_path = Path(a.init).resolve() if a.init else None
-    warm_ref, warm_sha = train_gate.warm_facts(cfg_mod)
-    ts_select, ts_seeds = train_gate.ts_selection(a.ts_select, getattr(cfg_mod, "TS_EVAL", {}) or {})
-    effective = train_gate.runtime_facts(
-        ACTION,
-        plan_id=a.plan_id,
-        hypothesis_id=a.hypothesis_id,
-        config_sha256=train_gate.file_digest(cfg_path),
-        config_effective_sha256=train_gate.config_digest(cfg_mod),
-        program_sha256=train_gate.file_digest(program),
-        challenge=challenge,
-        eval_challenge=eval_challenge,
-        overrides=overrides,
-        init_kind="resume" if resume else ("init" if a.init else "none"),
-        init_sha256=train_gate.file_digest(init_path) if init_path else None,
-        init_opt_sha256=train_gate.optimizer_digest(init_path),
-        warm_ref=warm_ref,
-        warm_sha256=warm_sha,
-        seed=a.seed,
-        ts_select=ts_select,
-        ts_seeds=ts_seeds,
-        learner=a.learner,
-        device=dev,
-        minutes=minutes,
-        prior_best_sha256=train_gate.prior_best_digest(init_path) if resume else None,
-    )
-    train_gate.check_effective(ACTION, effective)
-    train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
+    if ACTION is not None:
+        # the effective check (scripts/rl/train_gate.py): the live run against the facts the decision
+        # bound.  It happens before the run directory moves aside, before the learner and before the site
+        # announcement: a substituted init checkpoint or optimizer sidecar, another seed, another
+        # Challenge, another warm move, another selection, another backend or a longer run than the
+        # decision allows stops the run here.  The permit is settled honestly, never rolled back.
+        init_path = Path(a.init).resolve() if a.init else None
+        warm_ref, warm_sha = train_gate.warm_facts(cfg_mod)
+        ts_select, ts_seeds = train_gate.ts_selection(a.ts_select, getattr(cfg_mod, "TS_EVAL", {}) or {})
+        effective = train_gate.runtime_facts(
+            ACTION,
+            plan_id=a.plan_id,
+            hypothesis_id=a.hypothesis_id,
+            config_sha256=train_gate.file_digest(cfg_path),
+            config_effective_sha256=train_gate.config_digest(cfg_mod),
+            program_sha256=train_gate.file_digest(program),
+            challenge=challenge,
+            eval_challenge=eval_challenge,
+            overrides=overrides,
+            init_kind="resume" if resume else ("init" if a.init else "none"),
+            init_sha256=train_gate.file_digest(init_path) if init_path else None,
+            init_opt_sha256=train_gate.optimizer_digest(init_path),
+            warm_ref=warm_ref,
+            warm_sha256=warm_sha,
+            seed=a.seed,
+            ts_select=ts_select,
+            ts_seeds=ts_seeds,
+            learner=a.learner,
+            device=dev,
+            minutes=minutes,
+            prior_best_sha256=train_gate.prior_best_digest(init_path) if resume else None,
+        )
+        train_gate.check_effective(ACTION, effective)
+        train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
     mine = DETACHED is not None and Path(DETACHED) == out  # --detach made it (it holds this run's train.log)
     if out.exists() and not mine:
         refuse_live(out, a.label)
@@ -2318,6 +2334,7 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
     STATUS["s"] = status.Status(out, a.label, session=f"{a.label}-{time.strftime('%Y%m%d-%H%M%S', time.localtime(T0))}",
                                 started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0))).start()
     fixed_moves = node_moves(cfg_mod, challenge, out)  # kit 1.19.0: a PROGRAM with moves on its nodes ([] for a plain one)
+    program = resolve(cfg_mod.PROGRAM)
     compiled = compile_program(challenge, program, out / "compiled.json")
     nodes = trained_nodes(cfg_mod)
     # kit 1.24.0: a node gets one move: PROGRAM's own (node_moves) or BASE_STRATEGY's, never both
@@ -2339,6 +2356,11 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
     if hc["host"] == "raw":
         print(f"[duck-rl] raw host: command {hc['export']}" + (f", ranges {hc['ranges']} (per episode)" if hc["ranges"] else ""), flush=True)
     params = dict(getattr(cfg_mod, "REWARD_PARAMS", {}))
+    if os.environ.get("DUCK_R10_EXPOSURE"):  # R10 instrument: the config's internal progress coefficient
+        # (REWARD_PARAMS["w_prog"]) — the learner's curriculum weight is 1.0 per term, and the config's
+        # reward() already multiplies progress by w_prog inside the term; the exposure log's real-Δr needs
+        # BOTH factors (see lab/learn.py exp_step docstring).
+        os.environ["DUCK_R10_PROG_COEF"] = str(params.get("w_prog", 1.0))
     names, episode_s = term_names(cfg_mod, params, env_cfg)
     warm = getattr(cfg_mod, "WARM_START", "alpha_walking")
     warm_mlp = getattr(cfg_mod, "WARM_MLP", None)

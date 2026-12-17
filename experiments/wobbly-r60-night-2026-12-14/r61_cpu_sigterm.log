@@ -1,0 +1,43 @@
+duck-rl kit 1.31.2 · standalone · budget no limit (4071.8 min spent)
+[duck-rl] train.model: none yet (no --model, no DUCKBENCH_AGENT_MODEL, no model in /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/agent.json); the export takes it from there if the CLI saves one meanwhile; else pass --model <your model>
+[duck-rl] WARNING: this machine is busy (load 7.0 on 10 cores) before training starts: expect fewer steps/s than usual and a later best checkpoint; close other heavy work, or train longer
+[duck-rl] CPU learner: 1 torch thread(s) (--learner-threads; 8 env workers)
+[duck-rl] note: --learner cpu runs the critic's 5 epochs (the default CRITIC_EPOCHS 10 is MLX only)
+[duck-rl] raw host: command {'hold': {}, 'seek': {'vx': 0.25, 'wz': 0.15}, 'left': {'vx': 0.25, 'wz': 0.6}, 'right': {'vx': 0.25, 'wz': -0.6}}
+[duck-rl] WARM_MLP raft-holder@1 -> mv_0c83b270dfe4 (raft-holder@1): /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/cache/moves/mv_0c83b270dfe4/policy.mlp.json
+[duck-rl] lineage: parent mv_0c83b270dfe4 (raft-holder@1), root stock:alpha_walking, parent cumulative {'steps': 17989632, 'train_s': 3569.4}
+[duck-rl] rollout: fast (requested): fused substeps, pipelined halves, 4 MB pipe buffers
+[duck-rl] kit 1.31.2 wobbly-raft v5 r61_wb_selfplay_cpu: nodes ['hold', 'seek', 'left', 'right'] (raw host, command {'hold': {}, 'seek': {'vx': 0.25, 'wz': 0.15}, 'left': {'vx': 0.25, 'wz': 0.6}, 'right': {'vx': 0.25, 'wz': -0.6}}), warm start alpha_walking graph, weights raft-holder@1 = /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/cache/moves/mv_0c83b270dfe4/policy.mlp.json (mv_0c83b270dfe4, raft-holder@1), init stock, terms ['attack', 'centre', 'loss', 'smooth', 'unbound', 'upright', 'win'], episode 30.0 s, 40.00 min, 8x16 envs (one per performance core (8)), nice 10, seed 777, device M1 Max MacBook Pro -> /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/home/runs/r61_wb_selfplay_cpu
+[duck-rl] learner: CRITIC_EPOCHS None, GAMMA 0.995, STAGGER_START True; recipe sha256:ea5f909715355fe7
+[duck-rl] duel: the learner (side A, either slot) vs submissions/r35_wobbly_raft_hard x1; UNBOUND end; the in-loop TS eval vs house:hard, /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r35_wobbly_raft_hard
+[duck-rl] in-loop TS eval: {'enabled': True, 'seeds': '200-215', 'every_s': 90.0, 'nice': 10, 'select': 'best', 'final': True, 'variants': None, 'select_key': None, 'save_runs': 'improved'}
+[duck-rl] checkpoint runs: saving only checkpoints that improve (+ the final one) to /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs; --save-runs all saves every checkpoint for the viewer (more disk), --save-runs off none
+[duck-rl] a checkpoint run is a match: vs house:hard on the first 4 eval seeds from both sides (the score is the whole eval's)
+[duck-rl] scoring the start (raft-holder@1) on the eval seeds first, for the end's start -> trained comparison
+[duck-rl] warm start from /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/cache/moves/mv_0c83b270dfe4/policy.mlp.json
+it    0 steps      8192 t      2s sps   4819 eps   6 len 43 W/D/L 0/0/0 unbound 0 cut 6 pts - ret -0.30 std 0.100 lr 1.0e-03 (warm-up: critic only)
+[duck-rl] WARNING: 6260 steps/s with 8 workers (782 per worker; a quiet machine does ~2.5-3.5k per worker): the machine is loaded or throttled, so this run will see fewer steps than its minutes suggest
+it   10 steps     90112 t     14s sps   6260 eps  40 len 180 W/D/L 0/0/19 unbound 21 pts 0.00 ret -4.99 std 0.100 lr 2.3e-05
+[duck-rl] TS eval of the start (raft-holder@1): mean 0.219 pts per round (14 W 0 D 50 L of 64), worst seed 0.000 [vs house:hard 0.438, vs /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r35_wobbly_raft_hard 0.000] (20.4 s), the same seeds and opponents as every checkpoint's
+it   20 steps    172032 t     26s sps   6971 eps  42 len 168 W/D/L 1/0/30 unbound 11 pts 0.03 ret -4.08 std 0.100 lr 2.3e-05
+it   30 steps    253952 t     38s sps   6899 eps  48 len 156 W/D/L 1/0/23 unbound 24 pts 0.04 ret -4.50 std 0.100 lr 7.6e-05 ckpt 253952
+it   40 steps    335872 t     51s sps   6366 eps  35 len 209 W/D/L 0/0/17 unbound 18 pts 0.00 ret -5.12 std 0.100 lr 5.1e-05
+[duck-rl] TS eval of ckpt-0253952.onnx failed (exit -15)
+    warning: --opponent house:hard: $.nodes.left.params: node "left" runs raft-holder@1 on the raw host: its params (vx, wz) don't reach the move, which reads its command block in the policy's own units (not the walk's m/s) · applied: vx 0.25, wz 0.6
+    warning: --opponent house:hard: $.nodes.right.params: node "right" runs raft-holder@1 on the raw host: its params (vx, wz) don't reach the move, which reads its command block in the policy's own units (not the walk's m/s) · applied: vx 0.25, wz -0.6
+    warning: --opponent /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r35_wobbly_raft_hard: $.nodes.seek.params: node "seek" runs mv_f5afc318897e on the raw host: its params (vx) don't reach the move, which reads its command block in the policy's own units (not the walk's m/s) · applied: vx 0.25, wz 0.15
+    warning: --opponent /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r35_wobbly_raft_hard: $.nodes.left.params: node "left" runs mv_f5afc318897e on the raw host: its params (vx, wz) don't reach the move, which reads its command block in the policy's own units (not the walk's m/s) · applied: vx 0.25, wz 0.6
+    warning: --opponent /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r35_wobbly_raft_hard: $.nodes.right.params: node "right" runs mv_f5afc318897e on the raw host: its params (vx, wz) don't reach the move, which reads its command block in the policy's own units (not the walk's m/s) · applied: vx 0.25, wz -0.6
+[duck-rl] rollout ran: fast: fused 128/128 envs, pipelined halves, 4 MB buffers ok
+[duck-rl] submitting ckpt-0253952.onnx: last
+[duck-rl] run card: median 6637 sps (last/first min 1.009)
+/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/home/runs/r61_wb_selfplay_cpu/ckpt-0253952.onnx [ONNX ops ['Sub', 'Div', 'Gemm', 'Elu', 'Gemm', 'Elu', 'Gemm', 'Elu', 'Gemm']] -> /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r61_wb_selfplay_cpu/policy.mlp.json (+.bin): 61 -> 512+elu -> 256+elu -> 128+elu -> 14
+  numpy(blob) vs onnxruntime(source) on 256 obs: max |diff| 1.91e-06 (max |out| 4.45)
+  OK (tolerance 4.4e-04)
+[duck-rl] warm_start.json: the same strategy with raft-holder@1 (score both on the same seeds)
+[duck-rl] exported duck-strategy/1 /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r61_wb_selfplay_cpu: move mv_c3ec8a69d878, ckpt.pt = ckpt-0253952.pt, last.pt = ckpt-0253952.pt
+[duck-rl] checkpoint runs: kept 0 of 0 (0.00 MB) in /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs; all would have been ~0.00 MB
+[duck-rl] done: 344,064 env steps, median 6637 steps/s -> submission /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r61_wb_selfplay_cpu
+[duck-rl] start -> trained: no comparison (the exported weights were not scored).
+Curve: no checkpoint was scored in the loop.
+[budget] train charged 61 s

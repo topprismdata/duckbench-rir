@@ -1,0 +1,134 @@
+{
+ "format": "duck-strategy/1",
+ "challenge": {
+  "id": "wobbly-raft",
+  "version": 5,
+  "world": "sha256:553b6a98dd1f0d233644c205cbd25052849369c4bc99e285852e4df7ba0f27c6"
+ },
+ "program": {
+  "format": "duck-program/2",
+  "start": "seek",
+  "nodes": {
+   "hold": {
+    "skill": "stand",
+    "until": [
+     {
+      "if": "fallen",
+      "go": "up"
+     },
+     {
+      "if": "hill_dist > 0.22",
+      "go": "seek"
+     }
+    ]
+   },
+   "seek": {
+    "skill": "walk",
+    "params": {
+     "vx": 0.15
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "up"
+     },
+     {
+      "if": "hill_dist < 0.20",
+      "go": "hold"
+     },
+     {
+      "if": "hill_bearing > 0.3",
+      "go": "left"
+     },
+     {
+      "if": "hill_bearing < -0.3",
+      "go": "right"
+     }
+    ]
+   },
+   "left": {
+    "skill": "walk",
+    "params": {
+     "vx": 0.05,
+     "wz": 0.6
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "up"
+     },
+     {
+      "if": "hill_dist < 0.20",
+      "go": "hold"
+     },
+     {
+      "if": "hill_bearing < 0.1",
+      "go": "seek"
+     }
+    ]
+   },
+   "right": {
+    "skill": "walk",
+    "params": {
+     "vx": 0.05,
+     "wz": -0.6
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "up"
+     },
+     {
+      "if": "hill_dist < 0.20",
+      "go": "hold"
+     },
+     {
+      "if": "hill_bearing > -0.1",
+      "go": "seek"
+     }
+    ]
+   },
+   "up": {
+    "skill": "get_up",
+    "until": [
+     {
+      "if": "done",
+      "go": "seek"
+     }
+    ]
+   }
+  },
+  "meta": {
+   "title": "r63_wb_initr35 (trained from Arena bot: medium's duckscript)",
+   "idea": "stock walk to the raft centre (hill_bearing/hill_dist) and stand there; walks back when it slides 25 cm off"
+  }
+ },
+ "moves": [
+  {
+   "nodes": [
+    "hold",
+    "seek",
+    "left",
+    "right"
+   ],
+   "move": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/wobbly-r60-night-2026-12-14/r65_variantA/policy.mlp.json",
+   "pin": "mv_d57ab23e9f9c",
+   "host": "raw",
+   "command": {
+    "hold": {},
+    "seek": {
+     "vx": 0.25,
+     "wz": 0.05
+    },
+    "left": {
+     "vx": 0.25,
+     "wz": 0.6
+    },
+    "right": {
+     "vx": 0.25,
+     "wz": -0.6
+    }
+   }
+  }
+ ]
+}

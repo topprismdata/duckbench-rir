@@ -28,6 +28,46 @@ from tensordict import TensorDict
 
 from . import PLANT
 from .duck import DT, unpack
+
+# R10 formative probe (configs/sprint/r10_clip25f.py / r10_clip28f.py): opt-in training-time reward-intervention
+# exposure instrumentation, gated by DUCK_R10_EXPOSURE=1. Diagnostic-only: adds per-update fwd-distribution stats
+# (exposure gates of the R10 prereg patch) to log.jsonl's record; no change to rewards, PPO, weights or the pool.
+EXPOSURE = bool(os.environ.get("DUCK_R10_EXPOSURE"))
+
+
+def exp_step(e: dict, fwd, up, w_prog: float, ended, flag) -> None:
+    """R10 EXPOSURE one-step accumulation (module-level so the synthetic-transition unit test can drive it).
+
+    e: the per-update counter dict (reset_acc). fwd: per-step forward speeds (m/s). up: up32 column.
+    w_prog: the learner's curriculum weight for the progress term (move.weights; 1.0 without curriculum).
+    ended: per-row episode-end mask (term|tout). flag: persistent per-row exposed-in-current-episode mask
+    (mutated; cleared on ended rows).
+    Records the geometric clip difference d_geo (sumd) AND the real per-step reward difference entering the
+    optimizer. The config's reward() already multiplies progress by REWARD_PARAMS["w_prog"] INSIDE the term,
+    and the learner applies r = curriculum_w * term * DT, so the true difference is
+        sum_dr = DT * w_prog(curriculum) * prog_coef * up * d_geo summed over steps,
+    where prog_coef = DUCK_R10_PROG_COEF (exported by train.py from REWARD_PARAMS["w_prog"]; default 1.0).
+    Using only the curriculum weight (1.0) would undercount the real Δr by prog_coef (3x for R10).
+    """
+    exposed = fwd > 2.5
+    flag |= exposed
+    prog_coef = float(os.environ.get("DUCK_R10_PROG_COEF", "1.0"))
+    d_geo = np.clip(fwd, -0.5, 2.8) - np.clip(fwd, -0.5, 2.5)
+    e["steps"] += int(exposed.sum())
+    e["gt24"] += int((fwd > 2.4).sum())
+    e["gt25"] += int((fwd > 2.5).sum())
+    e["b25_28"] += int(((fwd > 2.5) & (fwd < 2.8)).sum())
+    e["ge28"] += int((fwd >= 2.8).sum())
+    e["sumd"] += float(d_geo.sum())
+    e["sum_dr"] += float((DT * w_prog * prog_coef * up * d_geo).sum())
+    e["step_idx"] += 1
+    if exposed.any() and e["first_step"] < 0:
+        e["first_step"] = e["step_idx"] - 1
+    for i in np.nonzero(ended)[0]:  # episodes ending this step (term|tout boundaries are the pool's)
+        e["eps_ended"] += 1
+        if flag[i]:
+            e["eps_exposed"] += 1
+        flag[i] = False
 from .fastenv import FastPool
 from .overlap import Updater
 from .pool import Pool
@@ -50,6 +90,7 @@ class PoolVecEnv(VecEnv):
         self.weights = move.weights(0.0)
         self._obs = self._td(*self.pool.reset())
         self.acc = None
+        self._exp_flag = None  # R10 EXPOSURE: persistent per-row exposed-in-current-episode flag
 
     @staticmethod
     def _td(obs, priv):
@@ -76,6 +117,11 @@ class PoolVecEnv(VecEnv):
         self.acc["yaw_rate"] += float(np.abs(duck["yaw_rate"]).sum())
         self.acc["falls"] += int(duck["fell"].sum())
         self.acc["terms_other"] += int((term & (duck["fell"] == 0)).sum())
+        if EXPOSURE:
+            fwd = (duck["disp"][:, 0] - duck["prev_disp"][:, 0]) / DT
+            if self._exp_flag is None:
+                self._exp_flag = np.zeros(n, dtype=bool)
+            exp_step(self.acc["exp"], fwd, duck["up32"], self.weights.get("progress", 0.0), term | tout, self._exp_flag)
         self.acc["eps"] += eps
         self.episode_length_buf = torch.from_numpy(k.astype(np.int64))
         self._obs = self._td(obs, priv)
@@ -85,6 +131,9 @@ class PoolVecEnv(VecEnv):
 
     def reset_acc(self):
         self.acc = dict(terms={}, n=0, vx=0.0, yaw_rate=0.0, falls=0, terms_other=0, eps=[], tmax={}, tmin={})
+        if EXPOSURE:
+            self.acc["exp"] = dict(steps=0, gt24=0, gt25=0, b25_28=0, ge28=0, sumd=0.0, sum_dr=0.0,
+                                   step_idx=0, first_step=-1, eps_ended=0, eps_exposed=0)
 
     def close(self):
         self.pool.close()
@@ -580,6 +629,13 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
             ls = alg.actor.distribution.log_std_param.detach().exp()
             rec.update(std_min=round(float(ls.min()), 5), std_max=round(float(ls.max()), 5),
                        loadavg1=round(os.getloadavg()[0], 2) if hasattr(os, "getloadavg") else None)
+            if EXPOSURE:
+                e = a["exp"]
+                rec["exp"] = dict(steps=e["steps"], gt24=e["gt24"], gt25=e["gt25"], b25_28=e["b25_28"],
+                                  ge28=e["ge28"], sumd=round(e["sumd"], 4), sum_dr=round(e["sum_dr"], 5),
+                                  first_step=e["first_step"], eps_ended=e["eps_ended"], eps_exposed=e["eps_exposed"],
+                                  frac_gt25=round(e["gt25"] / n, 4) if n else None,
+                                  E_B=round(e["sum_dr"] / n, 7) if n else None)
             if lr_cycle is not None:  # LR_ANNEAL "cos3": the cycle of the LR set this iteration (the record's `lr`)
                 rec["lr_cycle"] = lr_cycle
             if losses:

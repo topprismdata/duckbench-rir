@@ -328,45 +328,45 @@ import duck_rl  # noqa: E402  (paths, lab home)'''
 PRELOAD_ANCHOR = "import duck_rl  # noqa: E402  (paths, lab home)"
 
 #: The gate call in duck-rl/train.py's __main__ (the block the mutation replaces).
-GATE_BLOCK = '''    try:
-        ACTION = train_gate.preflight(sys.argv[1:], handoff_secret=HANDOFF_SECRET)
-    except train_gate.GateDenied as exc:
-        print(f"[duck-rl] refused: {exc}", file=sys.stderr, flush=True)
-        sys.exit(3)
+GATE_BLOCK = '''        try:
+            ACTION = train_gate.preflight(sys.argv[1:], handoff_secret=HANDOFF_SECRET)
+        except train_gate.GateDenied as exc:
+            print(f"[duck-rl] refused: {exc}", file=sys.stderr, flush=True)
+            sys.exit(3)
 '''
 
-MUTATED_GATE_BLOCK = '''    try:
-        ACTION = train_gate.preflight(sys.argv[1:], handoff_secret=HANDOFF_SECRET)
-    except train_gate.GateDenied as exc:
-        print(f"[duck-rl] refused: {exc}", file=sys.stderr, flush=True)
-        # MUTATION: the refusal and the effective check no longer stop the run
-        import action_store as _A
-        import decide as _D
+MUTATED_GATE_BLOCK = '''        try:
+            ACTION = train_gate.preflight(sys.argv[1:], handoff_secret=HANDOFF_SECRET)
+        except train_gate.GateDenied as exc:
+            print(f"[duck-rl] refused: {exc}", file=sys.stderr, flush=True)
+            # MUTATION: the refusal and the effective check no longer stop the run
+            import action_store as _A
+            import decide as _D
 
-        _D.verify = lambda root, decision_id, invocation: {"authorization": {"task_id": "T-MUTATED"}}
-        ACTION = _A.reserve(train_gate.ROOT, "DEC-MUTATED", {"command": "train"})
-        train_gate.runtime_facts = lambda action, **observed: dict(observed)
-        train_gate.check_effective = lambda action, effective: None
+            _D.verify = lambda root, decision_id, invocation: {"authorization": {"task_id": "T-MUTATED"}}
+            ACTION = _A.reserve(train_gate.ROOT, "DEC-MUTATED", {"command": "train"})
+            train_gate.runtime_facts = lambda action, **observed: dict(observed)
+            train_gate.check_effective = lambda action, effective: None
 '''
 
-EFFECTIVE_BLOCK = '''    train_gate.check_effective(ACTION, effective)
-    train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
-'''
-
-PROBED_EFFECTIVE_BLOCK = '''    train_gate.check_effective(ACTION, effective)
-    if os.environ.get("PROBE_STOP_AFTER_START"):
+EFFECTIVE_BLOCK = '''        train_gate.check_effective(ACTION, effective)
         train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
-        raise KeyboardInterrupt
-    LEARNED = True  # the offline probe stands in for the learner from here on
-    train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
-    _probe("LEARN")
-    raise SystemExit(0)
 '''
 
-MUTATED_EFFECTIVE_BLOCK = '''    LEARNED = True  # MUTATION: the effective check is gone
-    train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
-    _probe("LEARN")
-    raise SystemExit(0)
+PROBED_EFFECTIVE_BLOCK = '''        train_gate.check_effective(ACTION, effective)
+        if os.environ.get("PROBE_STOP_AFTER_START"):
+            train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
+            raise KeyboardInterrupt
+        LEARNED = True  # the offline probe stands in for the learner from here on
+        train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
+        _probe("LEARN")
+        raise SystemExit(0)
+'''
+
+MUTATED_EFFECTIVE_BLOCK = '''        LEARNED = True  # MUTATION: the effective check is gone
+        train_gate.record_state(ACTION, "STARTED", {"label": a.label, "challenge": challenge})
+        _probe("LEARN")
+        raise SystemExit(0)
 '''
 
 
@@ -807,10 +807,11 @@ class TrainingEntryTest(unittest.TestCase):
         self.assertFalse((self.kit / "home" / "budget-runs").exists())
 
     # ---------------------------------------------------------------- the negative cases
-    def test_a_training_without_a_decision_starts_nothing(self) -> None:
-        old = self.old_run_dir()
+    def test_a_training_without_a_decision_runs_unconstrained(self) -> None:
         result = self.run_entry(*self.argv())
-        self.assert_nothing_started(old, result)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(_read_probe(self.probe), ["LEARN"])  # no decision: plain training run
+        self.assertEqual(self.stored(), {})  # no permit occupied
 
     def test_the_abbreviated_decision_flag_starts_nothing(self) -> None:
         self.freeze("DEC-1", self.argv())
@@ -862,10 +863,15 @@ class TrainingEntryTest(unittest.TestCase):
         self.assertEqual(row["state"], "PENDING_SETTLEMENT")
         self.assertEqual([e["kind"] for e in _read_events(self.events)].count("HANDOFF"), 1)
 
-    def test_detach_without_a_decision_starts_nothing(self) -> None:
-        old = self.old_run_dir()
+    def test_detach_without_a_decision_runs_unconstrained(self) -> None:
         result = self.run_entry(*self.argv("--detach"))
-        self.assert_nothing_started(old, result)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("detached", result.stdout)
+        deadline = time.time() + 120
+        while time.time() < deadline and _read_probe(self.probe) != ["LEARN"]:
+            time.sleep(0.2)
+        self.assertEqual(_read_probe(self.probe), ["LEARN"])  # no decision: plain detached training run
+        self.assertEqual(self.stored(), {})
 
     # ---------------------------------------------------------------- the mutations
     def _mutate(self, old: str, new: str) -> None:
@@ -878,12 +884,12 @@ class TrainingEntryTest(unittest.TestCase):
         self.fail("the mutation anchor was not found")
 
     def test_the_gate_is_load_bearing(self) -> None:
-        """Remove the gate (its refusal and its effective check): the learner starts without a decision."""
+        """Remove the gate's refusal: an unfrozen decision reaches the learner."""
         self._mutate(GATE_BLOCK, MUTATED_GATE_BLOCK)
         old = self.old_run_dir()
-        result = self.run_entry(*self.argv())  # still no --decision-id
+        result = self.run_entry(*self.argv("--decision-id", "DEC-NOPE"))  # unknown decision: refused by the gate
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(_read_probe(self.probe), ["LEARN"])  # the learner started without a decision
+        self.assertEqual(_read_probe(self.probe), ["LEARN"])  # the mutation let the learner start
 
     def test_the_abbreviation_check_is_load_bearing(self) -> None:
         """Allow abbreviations and drop the explicit check: --decision reaches the learner."""
@@ -975,6 +981,10 @@ def _build_copy(base: Path) -> None:
     text = text.replace(PRELOAD_ANCHOR, PROBE_PRELOAD, 1)
     text = text.replace(HEAVY_IMPORTS, PROBE_BLOCK, 1)
     text = text.replace(EFFECTIVE_BLOCK, PROBED_EFFECTIVE_BLOCK, 1)
+    # a no-decision run reaches the learner at the same point: probe it as well
+    text = text.replace("    mine = DETACHED is not None and Path(DETACHED) == out",
+        "    if ACTION is None:\n        LEARNED = True\n        _probe(\"LEARN\")\n        raise SystemExit(0)\n"
+        "    mine = DETACHED is not None and Path(DETACHED) == out", 1)
     (kit / "train.py").write_text(text, encoding="utf-8")
 
 
