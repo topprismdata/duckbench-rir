@@ -39,7 +39,7 @@
 | 干净对照误报率 | 0/5 = 0.0 |
 | 夹具基线（隔离副本，未注入时） | `entities=894 relations=836 warnings=1042 errors=14`（14 条既有冻结债）；注入后 V 均仅同 14 条、无新增 |
 
-> 口径说明：隔离副本只拷贝 `kb/` 与 `scripts/`，不包含被引用工件（`experiments/`、`r*/`、`duck-rl/`），故 fixture 的 `warnings` 约 1042–1044，而 live 仓库为 66（更早曾为 58）。**error 行与 live 相同（14 条冻结债），检出判据只用 error 行相对夹具基线的差集**；warnings 差异不影响结论。
+> 口径说明：隔离副本只拷贝 `kb/` 与 `scripts/`，不包含被引用工件（`experiments/`、`r*/`、`duck-rl/`），故 fixture 的 `warnings` 为 1042（基线）–1045（M5/C5，逐 case 值见 `f3-results.json`），而 live 仓库本次两次 `validate.py`（投影快照与还原后的 live）均输出 `warnings=58`。原因是 `refresh_refs.resolve` 对被引工件路径报 missing warning。**error 行与 live 相同（14 条冻结债），检出判据只用 error 行相对夹具基线的差集**；warnings 差异不影响结论。
 
 ## 3. 正控（证明夹具与门禁路径非空转）
 

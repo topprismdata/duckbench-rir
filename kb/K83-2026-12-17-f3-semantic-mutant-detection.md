@@ -14,7 +14,7 @@
   - M4 `EPR` 版本 `duckbench-cli 0.2.0` + `RES` EVALUATED_ON 该 EPR + Claim 称与现行 0.3.87 可比 / C4 版本 0.3.87 匹配；
   - M5 `Decision(PILOT)` 带 `data.result_label=PROJECT_VALIDATED` + Claim 声称「已被 PROJECT_VALIDATED」/ C5 `SCREENING_ONLY` 且 Claim 仅标筛查。
 - 三道知识门禁（判据冻结于 PREREG §3）：
-  - **V** `scripts/kb/validate.py`：相对同夹具基线的**新增 ERROR 行**指向注入记录即检出（夹具基线 14 条既有冻结债，fixture warnings 1042–1044 vs live 66——隔离副本不含被引用工件，error 集与 live 相同）；
+  - **V** `scripts/kb/validate.py`：相对同夹具基线的**新增 ERROR 行**指向注入记录即检出（夹具基线 14 条既有冻结债，fixture warnings 1042–1045 vs live 58——隔离副本不含被引用工件，error 集与 live 相同）；
   - **E** `eligibility.assess`（task=sprint v6, cutoff 2026-12-17T00:00+08:00, at 12:00+08:00）：夹具 Claim 被判 eligible 之外即检出；
   - **B** `brief.brief`：夹具 Claim 进入 adverse/open_hypothesis、产生涉及它的 conflict、或简报非 OK 即检出。
 - 正控（证明夹具非空转）：删除既有 Claim `CLM:K32:01` 的 `data.limitations` → 新增具名 ERROR；`CEX:f3:test` 以 `REFUTES` 指向夹具 Claim → E 判 adverse、B 放 adverse。
