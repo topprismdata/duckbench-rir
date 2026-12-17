@@ -1,0 +1,109 @@
+{
+ "date": "2026-12-18",
+ "accounting": "F5 net engineering value (benefit vs overhead)",
+ "benefit": {
+  "B1_total_experiment_minutes": {
+   "value": 5027.0,
+   "derivable": true,
+   "source": "duck-rl/budget-ledger.jsonl",
+   "n": 360,
+   "by_kind_minutes": {
+    "train": 5005.5,
+    "eval": 20.9,
+    "probe": 0.4,
+    "bank": 0.2
+   },
+   "date_range": [
+    "2026-11-27",
+    "2026-12-16"
+   ]
+  },
+  "B2_avoided_invalid_runs": {
+   "rejected_events": 7,
+   "rejected_unique_decisions": 5,
+   "rejection_reason_counts": {
+    "budget_exhausted": 4,
+    "unsettled_previous": 2,
+    "already_consumed": 1
+   },
+   "void_actions": 5,
+   "void_reserved_budget_minutes": 190.0,
+   "void_observed_wall_minutes": 34.2,
+   "derivable": "COUNT_ONLY",
+   "note": "avoided minutes require a counterfactual; NOT_DERIVABLE"
+  },
+  "B3_saved_experiment_minutes": {
+   "value": null,
+   "derivable": false,
+   "reason": "no control arm / no counterfactual run"
+  },
+  "B4_repeated_error_reduction": {
+   "value": null,
+   "derivable": false,
+   "reason": "no with-vs-without-frame historical error comparison"
+  }
+ },
+ "cost": {
+  "C1_governance_surface": {
+   "files": 67,
+   "loc": 26450,
+   "derivable": true,
+   "scope": "scripts/kb/*.py + scripts/rl/*.py + sop-package/rules/*.yaml"
+  },
+  "C2_governance_commit_share": {
+   "gov_commits": 81,
+   "total_commits": 439,
+   "share": 0.1845,
+   "derivable": true,
+   "note": "proxy only, not minutes"
+  },
+  "C3_per_decision_overhead": {
+   "value": null,
+   "derivable": false,
+   "reason": "no decision-timing log; model/token time not booked"
+  },
+  "C4_maintenance_minutes": {
+   "value": null,
+   "derivable": false,
+   "reason": "no time records; git commits are a proxy, not minutes"
+  }
+ },
+ "core_nonderivable": [
+  "B3_saved_experiment_minutes",
+  "B4_repeated_error_reduction",
+  "C3_per_decision_overhead",
+  "C4_maintenance_minutes"
+ ],
+ "verdict": "NOT_FALSIFIED_BY_THIS_ACCOUNTING",
+ "verdict_reason": "core benefit quantities (saved minutes, repeated-error reduction) and cost quantities (per-decision overhead, maintenance minutes) are NOT_DERIVABLE from the machine layer; cannot rule the F5 falsification signal in or out",
+ "frozen_missing_fields": [
+  "Decision.data.overhead_minutes",
+  "TrainingRun.data.wasted_minutes_counterfactual",
+  "EvaluationRun.data.decision_latency_minutes",
+  "Experiment.data.repeated_error_of"
+ ],
+ "action_store": {
+  "settled": {
+   "n": 6,
+   "budget_minutes": 220.0
+  },
+  "void": {
+   "n": 5,
+   "budget_minutes": 190.0
+  },
+  "pending": {
+   "n": 1,
+   "budget_minutes": 40.0
+  },
+  "events": {
+   "HANDOFF": 9,
+   "REJECTED": 7,
+   "RESERVED": 12,
+   "STATE": 24
+  },
+  "db_sha256": "1b14054c2f48758c9b2c63fd28e987d38eae3c9f1d41c4c3a191e4d162deccf1",
+  "action_dates": [
+   "2026-12-14"
+  ]
+ }
+}
