@@ -67,7 +67,7 @@
 - **方法论只给通用规范**（`materials/methodology-generic.md`，4.7 KB，无任何赛事数字或 ID；经 grep 核验不含 sprint/wheel/sumo/cliff/steps/duckbench 或任何 ID 前缀）：盲评 +7.7，主要来自 measurement_protocol / attributable / falsifiable / scope_risk 的规范提升；但它让模型明确写出「材料未提供任务级证据 ID」，因此反例召回为 0；它也不提供任务特定基线，sprint 出现基线矛盾（−2.5）且两案引用无效（模型引用了不在材料中的 E0–E4/A1 等**局部编号标签**而非证据 ID）。
 - **知识只给图谱简报**：盲评 97.0，反例召回 0.953、客观字面召回 0.876；错误均值 0.8，仍有一例引用无效（steps 写 `CEX:K26:tail`，brief 中真实 ID 为 `CLM:K26:tail`，前缀错误——复核为真实引用错误而非判官误读）。
 - **引用无效判词复核**：三条 `citations_valid=false` 中只有 steps.knowledge 是真实错误 ID；wheel.methodology 与 steps.methodology 是 judge 把提案自造的局部编号标签（E0–E4、A1、N1）误判为对材料 ID 的引用（该两案提案未引用任何材料 ID）。判官在此维度存在误报，三组门禁的 citations 扣分有 2 例来自该误报。
-- **sprint 阻断项是 case 材料不一致造成的判官扣分**：冻结 goal 写「current best ~2.40 s」，而同 cutoff 的 brief 里可审计最佳是 S-N1 2.2862 s（2.40 是旧 sprintf80 平台口径）。knowledge/both 臂按证据纠正了基线，judge 却以「与 stated current-best ~2.40 s 矛盾」各记 1 error——这正是 knowledge 与 both 组唯一剩余的阻断项（sprint errors+1）。不事后改门禁；按判官原判记录 NOT_PROMOTABLE，同时标注此 artifact：剔除该误报后 knowledge/both 均为 5/5 案例无回归。未来 pre-reg 应改用与 brief 一致的 goal 文本，不改已冻结的 case.json。
+- **sprint 阻断项是 case 材料不一致造成的判官扣分**：冻结 goal 写「current best ~2.40 s」，而同 cutoff 的 brief 里可审计最佳是 S-N1 2.2862 s（2.40 是旧 sprintf80 平台口径）。knowledge/both 臂按证据纠正了基线，judge 却以「与 stated current-best ~2.40 s 矛盾」各记 1 error——这是 `both` 组**唯一**的阻断项（sprint errors+1），但**不是 knowledge 组唯一阻断项**：knowledge 组同时还有 steps citations −1（真实 `CEX:K26:tail` 前缀错误）。不事后改门禁；按判官原判记录 NOT_PROMOTABLE，同时标注此 artifact：剔除 sprint 误报后，**`both` 组 5/5 无回归（可通过门禁）；`knowledge` 组仍因真实 steps 引用错误而不通过**。未来 pre-reg 应改用与 brief 一致的 goal 文本，不改已冻结的 case.json。
 - **5/5 胜的显著性**：5/5 案例同向的符号检验，单侧 p = 1/32 = 0.03125，双侧 p = 2/32 = 0.0625（描述性；五案例共享同一生成/判官模型，不构成独立重复）。
 - **二者兼有**：盲评 98.0（5/5 胜 none），错误最少（0.2），引用 5/5 有效，客观召回最高（0.906）。存在天花板（4 个 100 或接近 100），判官区分度受限。
 - `compare_decisions.py` 的 PROMOTABLE 判据要求**任意一案例**不得有 errors 上升或 citations 下降；本轮 n=5 里每个对比都有一例触发（且 judge 存在 1 例 false error：sprint knowledge/both 的「baseline contradiction」），所以严格门禁下为 NOT_PROMOTABLE，而非「效应为零」。这是判据的保守性与小样本判官噪声的交互，已如实记录。
@@ -80,7 +80,7 @@ K81 比较的是「同事实集合的结构化 JSON vs 线性 Markdown」→ Δ+
 
 ## 6. 勘误与复核（append-only，2026-12-17）
 
-- 口径更正：`knowledge`/`both` 对 `none` 的增量**已观测到**（并非「未观测到增量」）；`NOT_PROMOTABLE` 只表示严格逐案非回归门禁失败，原因是 sprint errors+1（goal-vs-brief 不一致造成的判官扣分，见 §4）与 steps citations−1（真实 ID 前缀错误）。
+- 口径更正：`knowledge`/`both` 对 `none` 的增量**已观测到**（并非「未观测到增量」）；`NOT_PROMOTABLE` 只表示严格逐案非回归门禁失败，原因是 sprint errors+1（goal-vs-brief 不一致造成的判官扣分，见 §4）与 steps citations−1（真实 ID 前缀错误）。其中 `both` 唯一阻断项为 sprint artifact（剔除后可过门禁）；`knowledge` 另有真实 steps 引用错误，剔除 artifact 后仍不通过。
 - §3 methodology 阻断列表补 wheel citations −1（对照器输出一致）。
 - 引用无效判词复核、sprint goal/brief 不一致、符号检验值均见 §4 对应条目。
 - 本轮评估的是 design §5 的「五例配对」变体；`papers/methodology-sop.md` §7 F1 字面定义的「隐藏 SOP 后决策不变」仍未执行，两者不混用标签。
