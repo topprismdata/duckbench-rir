@@ -69,3 +69,15 @@
 - 变异体是构造的最小夹具，不是对真实历史记录的事后篡改。
 - n=5 类各 1 个变异体；检出率是描述性的，不外推为对所有语义错误的覆盖率。
 - 复用 HEAD 投影版 `knowledge.jsonl`（663 实体快照；brief_snapshot 大字段投影为 stub），与 `scripts/kb/test_gates.py` 的既有做法一致；门禁语义在投影下不变。
+
+## 6. 事后披露与修订（append-only，2026-12-17，不改变冻结判据）
+
+- **探索性调试披露**：在冻结本 PREREG 之前，曾用临时脚本（`/tmp/probe_f3b.py`）调试夹具形状与门禁接口；它产生过「0/5 检出、C1–C5 干净」的调试结果，因此本 PREREG 的判据/变异体集合**不是 never-looked 的 a priori**，但变异体定义（M1–M5 / C1–C5）与判据（V/E/B、detected_any、误报定义）在冻结后未根据结果调整。冻结后以 `run_f3.py` 重新完整执行，正式结果以 `f3-results.json` 为准。
+- **早期 brief 探针无效披露**：首版临时探针曾把隔离副本 root 传错，`brief.brief` 返回 `snapshot_error:kb_missing`；该探针输出**不纳入**本协议证据。`run_f3.py` 的 B 门禁在正确 fixture 上执行（status=OK，每案 10 条记录均见 items）。
+- **口径澄清（warnings）**：隔离副本的 `validate.py` warnings 约 1042–1044，而 live 仓库为 66（或更早 58）。原因是隔离副本只拷贝 `kb/` 与 `scripts/`，不包含被引用工件（如 `experiments/`、`r*/`、`duck-rl/`），`refresh_refs.resolve` 对这些路径报 missing warning；**error 集不受影响**（fixture 基线 14 条冻结债，与 live 相同），检出判据只用 error 行差集。
+- **正控补充（不改判据，只补证明夹具非空转）**：
+  - V 门禁正控：`run_structural_control` 删除既有 Claim `CLM:K32:01` 的 `data.limitations` → 新增 `ERROR CLM:K32:01: data.limitations missing (required by Claim)`；
+  - E/B 门禁正控：新增 `CEX:f3:test` 并以 `REFUTES` 指向 `CLM:f3:eligp` → `eligibility.assess` 判 `adverse`，`brief.brief` 将 claim 放入 `adverse`；
+  - R8-P 冻结门完整判别：在隔离 owner state + 真实 ssh 签名下，完整 pilot block 仅 `result_label` 不同：`SCREENING_ONLY` 被接受，`PROJECT_VALIDATED` 被拒 `pilot_result_label_invalid`；
+  - manifest 层（`scripts/rl/validate_budget._manifest_pilot_gate`）探针：`purpose=TEST_HYPOTHESIS`+pilot 块被拒、`SCREENING_ONLY` 无 pilot 块被拒、`SCREENING_ONLY`+`result_label=PROJECT_VALIDATED` 被拒；
+  - R7 L3 语义层探针（`verify_papers_round7.derive_decision`）：`DIRECT`/`PARTIAL` 通过，`UNSUPPORTED` → `SEMANTIC_UNSUPPORTED`，`UNASSESSED` → `SEMANTIC_UNASSESSED`（fail-closed 默认）。

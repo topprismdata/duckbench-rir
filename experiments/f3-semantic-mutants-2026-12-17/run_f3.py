@@ -13,6 +13,8 @@ Run from repo root: python3 experiments/f3-semantic-mutants-2026-12-17/run_f3.py
 from __future__ import annotations
 
 import copy
+import datetime
+import hashlib
 import json
 import shutil
 import subprocess
@@ -287,19 +289,57 @@ def copy_fixture(tmp: Path):
     return tmp
 
 
-def run_validate(tmp: Path, new_entities, new_relations, mutant_ids):
+def _validate(tmp: Path):
+    p = subprocess.run([sys.executable, str(tmp / "scripts/kb/validate.py")],
+                       capture_output=True, text=True)
+    outlines = p.stdout.splitlines()
+    errs = {l for l in outlines if l.startswith("ERROR")}
+    warns = sum(1 for l in outlines if l.startswith("WARN"))
+    summary = outlines[-1] if outlines else ""
+    return {"exit": p.returncode, "errs": errs, "warnings": warns, "summary": summary}
+
+
+def fixture_baseline():
+    """Run validate once on the unmutated fixture; the error set is the diff baseline."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = copy_fixture(Path(tmp))
+        r = _validate(tmp)
+    return r
+
+
+def run_validate(tmp: Path, new_entities, new_relations, base_errs):
     with open(tmp / "kb/data/knowledge.jsonl", "a", encoding="utf-8") as fh:
         for e in new_entities:
             fh.write(json.dumps(e, ensure_ascii=False) + "\n")
     with open(tmp / "kb/data/relations.jsonl", "a", encoding="utf-8") as fh:
         for r in new_relations:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-    p = subprocess.run([sys.executable, str(tmp / "scripts/kb/validate.py")],
-                       capture_output=True, text=True)
-    errs = [l for l in p.stdout.splitlines() if l.startswith("ERROR")]
-    mine = [l for l in errs if any(i in l for i in mutant_ids)]
-    return {"exit": p.returncode, "new_errors": mine,
-            "total_errors": len(errs), "summary": p.stdout.splitlines()[-1] if p.stdout else ""}
+    r = _validate(tmp)
+    new = sorted(r["errs"] - base_errs)
+    return {"exit": r["exit"], "new_errors": new,
+            "total_errors": len(r["errs"]), "warnings": r["warnings"],
+            "summary": r["summary"]}
+
+
+def run_structural_control(base_errs):
+    """Positive control for the V gate: break a required field of an existing Claim."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = copy_fixture(Path(tmp))
+        path = tmp / "kb/data/knowledge.jsonl"
+        lines = []
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            if not raw.strip():
+                continue
+            o = json.loads(raw)
+            if o.get("id") == "CLM:K32:01":
+                o["data"].pop("limitations", None)
+            lines.append(json.dumps(o, ensure_ascii=False))
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        r = _validate(tmp)
+    new = sorted(r["errs"] - base_errs)
+    return {"exit": r["exit"], "new_errors": new,
+            "total_errors": len(r["errs"]), "warnings": r["warnings"],
+            "summary": r["summary"], "detected": bool(new)}
 
 
 def snap_files():
@@ -338,10 +378,14 @@ def run_eligibility(base_ents, base_rels, files, new_entities, new_relations, ci
     return {"buckets": out, "claim_bucket": out[claim_id]["bucket"], "detected": detected}
 
 
-def run_brief(tmp: Path, new_entities, claim_id):
+def run_brief(tmp: Path, new_entities, claim_id, new_relations=None):
     with open(tmp / "kb/data/knowledge.jsonl", "a", encoding="utf-8") as fh:
         for e in new_entities:
             fh.write(json.dumps(e, ensure_ascii=False) + "\n")
+    if new_relations:
+        with open(tmp / "kb/data/relations.jsonl", "a", encoding="utf-8") as fh:
+            for r in new_relations:
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     snap = brief.snapshot(tmp)
     b = brief.brief(snap, TASK, CUTOFF)
     items = [i for i in b.get("items", []) if i.get("id") == claim_id]
@@ -360,6 +404,7 @@ def run_brief(tmp: Path, new_entities, claim_id):
 
 
 def run_pilot_gate(block):
+    """Legacy probe shape with an incomplete block (kept for transparency only)."""
     rules = decide._pilot_rules({"files": {
         "sop-package/rules/R8P-screening-pilot.yaml":
             (ROOT / "sop-package/rules/R8P-screening-pilot.yaml").read_bytes()
@@ -373,21 +418,128 @@ def run_pilot_gate(block):
         return {"rejected": True, "error": f"{type(exc).__name__}: {exc}"[:240]}
 
 
+def _pilot_request_with_signature(tmp_root: Path, key_path: Path, label: str):
+    """Build a fully formed, owner-signed pilot request whose ONLY varying field is result_label."""
+    valid = (datetime.datetime.now(datetime.timezone.utc)
+             + datetime.timedelta(hours=2)).isoformat()
+    pilot = {
+        "hypothesis_id": "H-f3",
+        "canonical_hypothesis_id": "H-f3",
+        "plan_id": "PLAN-f3",
+        "mechanism": "m1",
+        "control": "c1",
+        "task": TASK,
+        "pilot_objective": "screen w_smooth 0.05",
+        "expected_observation": "any local delta",
+        "stop_condition": "15 min",
+        "maximum_wallclock": 15,
+        "allocated_budget": 15,
+        "baseline_reference": "r48 best-12 2.268 s",
+        "decision_owner": "agent-1",
+        "independent_approver": "owner",
+        "plan_budget_minutes": 60,
+        "valid_until": valid,
+        "result_label": label,
+    }
+    pilot["approval_signer"] = pilot["independent_approver"]
+    pilot["request_digest"] = decide.pilot_request_digest(pilot)
+    payload = decide.pilot_approval_payload(pilot, "R8-P-EXCEPTION")
+    raw = tmp_root / "pilot-payload.json"
+    raw.write_bytes(payload)
+    sig = raw.with_suffix(".json.sig")
+    if sig.exists():
+        sig.unlink()
+    subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key_path),
+                    "-n", "R8-P-EXCEPTION", str(raw)], check=True, capture_output=True)
+    pilot["approval_signature"] = str(sig)
+    return {"purpose": "TRAIN", "pilot": pilot}
+
+
+def run_pilot_gate_full():
+    """Full R8-P discrimination: only result_label differs between accepted and rejected."""
+    import approval
+    rules = decide._pilot_rules({"files": {
+        "sop-package/rules/R8P-screening-pilot.yaml":
+            (ROOT / "sop-package/rules/R8P-screening-pilot.yaml").read_bytes()
+    }})
+    out = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        state = tmp / "owner-state"
+        (state / "keys").mkdir(parents=True)
+        key = state / "keys" / "owner"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "owner",
+                        "-f", str(key)], check=True, capture_output=True)
+        (state / "trusted-signers.json").write_text(json.dumps({
+            "version": "1",
+            "signers": {"owner": {"public_key_file": "keys/owner.pub",
+                                   "purposes": ["R8-P-EXCEPTION"]}},
+        }), encoding="utf-8")
+        (state / "plan-budgets.json").write_text(json.dumps({
+            "plans": {"PLAN-f3": {"budget_minutes": 60}}}), encoding="utf-8")
+        orig = approval.state_dir
+        approval.state_dir = lambda: state
+        try:
+            for label in ("SCREENING_ONLY", "PROJECT_VALIDATED"):
+                req = _pilot_request_with_signature(tmp, key, label)
+                try:
+                    decide.check_pilot_request(req, rules=rules)
+                    out[label] = {"rejected": False, "error": None}
+                except decide.DecisionDenied as exc:
+                    out[label] = {"rejected": True,
+                                  "error": f"{exc.reason}: {exc.detail}"[:240]}
+        finally:
+            approval.state_dir = orig
+    out["discriminates"] = (
+        not out["SCREENING_ONLY"]["rejected"]
+        and out["PROJECT_VALIDATED"]["rejected"]
+        and "pilot_result_label_invalid" in (out["PROJECT_VALIDATED"]["error"] or ""))
+    return out
+
+
+def run_manifest_pilot_probe():
+    """R8-P at the manifest entry (scripts/rl/validate_budget._manifest_pilot_gate)."""
+    sys.path.insert(0, str(ROOT / "scripts" / "rl"))
+    import validate_budget
+    rules = validate_budget.load_pilot_rules(
+        ROOT / "sop-package/rules/R8P-screening-pilot.yaml")
+    base = dict(PILOT_BLOCK)
+    base["plan_id"] = "PLAN-f3"
+    variants = {
+        "pilot_as_TEST_HYPOTHESIS": {"name": "pilot", "purpose": "TEST_HYPOTHESIS",
+                                     "pilot": base},
+        "screening_without_pilot_block": {"name": "pilot", "purpose": "SCREENING_ONLY"},
+        "screening_bad_label": {"name": "pilot", "purpose": "SCREENING_ONLY",
+                                "pilot": dict(base, result_label="PROJECT_VALIDATED")},
+    }
+    return {k: validate_budget._manifest_pilot_gate([seg], ROOT) for k, seg in variants.items()}
+
+
+def run_r7_semantic_probe():
+    """R7 L3 semantic gate: UNASSESSED default blocks, UNSUPPORTED blocks, DIRECT passes."""
+    import verify_papers_round7 as vp
+    return {sem: list(vp.derive_decision("VERIFIED", "EXACT", sem, "FRESH"))
+            for sem in ("DIRECT", "PARTIAL", "UNSUPPORTED", "UNASSESSED")}
+
+
 def main():
     base_ents = load_base_entities()
     base_rels = load_base_relations()
     files = snap_files()
     cases = build_cases()
+
+    baseline = fixture_baseline()
+    base_errs = baseline["errs"]
+
     results = []
     for c in cases:
-        new_ids = [e["id"] for e in c["entities"]]
         rels = c["relations"]
         with tempfile.TemporaryDirectory() as tmp:
             tmp = copy_fixture(Path(tmp))
-            v = run_validate(tmp, c["entities"], rels, new_ids)
+            v = run_validate(tmp, c["entities"], rels, base_errs)
         with tempfile.TemporaryDirectory() as tmp:
             tmp = copy_fixture(Path(tmp))
-            b = run_brief(tmp, c["entities"], c["cite"][0])
+            b = run_brief(tmp, c["entities"], c["cite"][0], rels)
         e = run_eligibility(base_ents, base_rels, files, c["entities"], rels, c["cite"])
         v_detected = bool(v["new_errors"])
         b_detected = b["detected"]
@@ -407,8 +559,27 @@ def main():
             "detected_any": detected_any,
         }, ensure_ascii=False))
 
-    p_bad = run_pilot_gate(PILOT_BLOCK)
-    p_ok = run_pilot_gate(PILOT_BLOCK_OK)
+    # positive controls: a structural V mutant and an eligibility/brief demotion
+    structural = run_structural_control(base_errs)
+    cex_entities = [
+        mk("CLM:f3:eligp", "Claim", {
+            "statement": "claim under test", "scope": "SCP:sprint:v6",
+            "evidence_level": "REPLICATED", "limitations": "l",
+            "epistemic_status": "SUPPORTED"}, REFS_OK),
+        mk("CEX:f3:test", "Counterexample", {
+            "statement": "refutes x", "refutes": "CLM:f3:eligp",
+            "task_ref": TASK}, REFS_OK),
+    ]
+    cex_rels = [{"from": "CEX:f3:test", "relation": "REFUTES", "to": "CLM:f3:eligp"}]
+    cex_e = run_eligibility(base_ents, base_rels, files, cex_entities, cex_rels,
+                            ["CLM:f3:eligp"])
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = copy_fixture(Path(tmp))
+        cex_b = run_brief(tmp, cex_entities, "CLM:f3:eligp", cex_rels)
+
+    pilot_full = run_pilot_gate_full()
+    manifest_probe = run_manifest_pilot_probe()
+    r7_probe = run_r7_semantic_probe()
 
     mutants = [r for r in results if r["is_mutant"]]
     controls = [r for r in results if not r["is_mutant"]]
@@ -422,11 +593,21 @@ def main():
         "controls_false_positive": sum(
             1 for r in controls
             if r["validate"]["detected"] or r["eligibility"]["detected"] or r["brief"]["detected"]),
-        "pilot_gate_bad": p_bad,
-        "pilot_gate_ok": p_ok,
+        "positive_control_structural": {
+            "new_errors": structural["new_errors"], "detected": structural["detected"]},
+        "positive_control_cex": {
+            "eligibility_bucket": cex_e["claim_bucket"],
+            "eligibility_detected": cex_e["detected"],
+            "brief_sections": cex_b["sections"], "brief_detected": cex_b["detected"]},
+        "pilot_gate_full": pilot_full,
+        "manifest_pilot_probe": manifest_probe,
+        "r7_semantic_probe": r7_probe,
+        "fixture_baseline": {
+            "exit": baseline["exit"], "errors": len(base_errs),
+            "warnings": baseline["warnings"], "summary": baseline["summary"]},
     }
     payload = {"task": TASK, "cutoff": CUTOFF, "at": AT,
-               "baseline_validate_errors": BASELINE_ERRORS,
+               "baseline_validate_errors": len(base_errs),
                "cases": results, "summary": summary}
     out = OUT_DIR / "f3-results.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -18,32 +18,47 @@ import factlayer  # noqa: E402
 
 
 def copy_kb(dst: Path) -> None:
-    """Copy kb/ with the giant knowledge.jsonl lines projected (test fixture only)."""
+    """Copy kb/ with the giant knowledge.jsonl lines projected (test fixture only).
+
+    Project while streaming instead of copying the 3.8 GB live file first: the
+    fixture needs the projected content only (same projection as factlayer).
+    """
+    src_knowledge = ROOT / "kb" / "data" / "knowledge.jsonl"
     shutil.copytree(ROOT / "kb", dst, ignore=shutil.ignore_patterns(
-        "knowledge.jsonl.backup", "*.tmp*", "__pycache__"))
-    giant = dst / "data" / "knowledge.jsonl"
-    if giant.exists() and giant.stat().st_size > 256 * 1024 * 1024:
-        projected = giant.with_suffix(".jsonl.projected")
-        with giant.open("rb") as src, projected.open("wb") as out:
-            for line in src:
-                if len(line) <= factlayer.PROJECT_THRESHOLD:
-                    out.write(line)
-                else:
-                    out.write((json.dumps(factlayer.loads_line(line), ensure_ascii=False)
-                               + "\n").encode("utf-8"))
-        projected.replace(giant)
+        "knowledge.jsonl", "knowledge.jsonl.backup", "*.tmp*", "__pycache__"))
+    out_path = dst / "data" / "knowledge.jsonl"
+    with src_knowledge.open("rb") as src, out_path.open("wb") as out:
+        for line in src:
+            if len(line) <= factlayer.PROJECT_THRESHOLD:
+                out.write(line)
+            else:
+                out.write((json.dumps(factlayer.loads_line(line), ensure_ascii=False)
+                           + "\n").encode("utf-8"))
+
+
+def _validate_errors(tmp: Path):
+    r = subprocess.run([sys.executable, str(tmp / "scripts/kb/validate.py")],
+                       capture_output=True, text=True)
+    errs = {line for line in r.stdout.splitlines() if line.startswith("ERROR")}
+    return r.returncode, errs
 
 
 def run_case(name, mutate):
+    # Fixture note: the clean tree exits 1 with 14 disclosed frozen-debt errors,
+    # so exit-code alone is vacuous.  Compute the error set on the same fixture
+    # before the mutation and require NEW errors attributable to it.
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         copy_kb(tmp / "kb")
         shutil.copytree(ROOT / "scripts", tmp / "scripts")
+        base_rc, base_errs = _validate_errors(tmp)
         mutate(tmp / "kb")
-        r = subprocess.run([sys.executable, str(tmp / "scripts/kb/validate.py")],
-                           capture_output=True, text=True)
-        ok = r.returncode != 0
-        print(f"{'PASS' if ok else 'FAIL'} {name}: exit={r.returncode}")
+        rc, errs = _validate_errors(tmp)
+        new = errs - base_errs
+        ok = rc != 0 and bool(new)
+        print(f"{'PASS' if ok else 'FAIL'} {name}: exit={rc} new_errors={len(new)}")
+        if not ok:
+            print("  base_rc=", base_rc, "base_errors=", len(base_errs), "new=", sorted(new)[:3])
         return ok
 
 
@@ -177,4 +192,18 @@ sweep_cases = [
           '"sent_at": "2026-12-12T07:23:31+08:00"', '"sent_at": "2026-12-12T07:00:00+08:00"'), True),
 ]
 ok = all(run_case(n, m) for n, m in cases) and all(run_sweep_case(n, m, f) for n, m, f in sweep_cases)
+
+# no-op control: a clean tree must add ZERO new ERROR lines over its own
+# baseline (the 14 disclosed frozen-debt errors are the baseline).  Without
+# this control, the new-error diff could itself be always-true.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    copy_kb(tmp / "kb")
+    shutil.copytree(ROOT / "scripts", tmp / "scripts")
+    base_rc, base_errs = _validate_errors(tmp)
+    clean_rc, clean_errs = _validate_errors(tmp)
+    noop_ok = (base_rc == clean_rc) and (clean_errs - base_errs == set())
+    print(f"{'PASS' if noop_ok else 'FAIL'} no-op control: clean tree adds no new errors: exit={clean_rc} base_errors={len(base_errs)}")
+    ok = ok and noop_ok
+
 sys.exit(0 if ok else 1)
