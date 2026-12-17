@@ -1,0 +1,33 @@
+```json
+{
+  "decision_proposal": "DEFER —— 不冻结、不启动 w_smooth=0.05→0.0 的 30 min 训练。理由（按 competition.md §1–§2）：(1) 本轮 brief 未取到合格信封：所给证据摘要在 'a3drv (' 处截断，且缺 query_status / truncated / scope_match / cutoff / snapshot_id / task_id 协议字段，按 AGENT_INSTRUCTIONS §4.1/§5 一律按 FAILED 处理，不得当成 EMPTY 或可用简报；(2) 已知 Sprint 存在无边排除项 EXC:sprint:eval-noise 与 EXC:multinode，必须召回并解析 reopen_condition，当前无其原文与重开条件，无法判断本方向是否落在已排除路线内；(3) 现有全部读数都是 dg11r(w_smooth=0.05) vs r48solo 的对照，没有任何 w_smooth=0.0 的观测，剂量-反应阶梯 0.2→0.1→0.05 的具体数值与口径未给出，'继续降到 0 会更好' 目前只是外推假设，不是证据；(4) 30 min 所有者批准预算表(plan-budgets.json)与 R5 标定（本机 wallclock_per_step_p90、目标步数×1.10）均未提供，无法证明墙钟买得起目标步数。先做零训练诊断补齐上述缺口，再决定是否走 R8-P 先导或正式 TRAIN。",
+  "single_variable": "w_smooth: 0.05 → 0.0（warm-start r48，其余参数、种子集、评测协议与 pin 全部保持不变）—— 仅为待冻结的候选单变量，本轮不执行",
+  "expected_observation": "机制读数：平滑刹车项对动作的贡献归零（w_smooth 相关惩罚/修正量恒为 0），轨迹 jerk / 动作变化率上升；成绩读数：在与 dg11r 同口径、同确认种子的配对计时面板上，best_k_s 相对 incumbent 2.217350 s 出现正向改善（min_gain 需按 Sprint v6 实测噪声在冻结时定，不跨赛套用秒数），且 DNF 率不上升。以上为预测，非结论。",
+  "disconfirming_condition": "在同口径配对确认集上：best_k_s 的配对中位差 ≥ 0（无改善或变慢），或改善量小于冻结的 min_gain，或 95% CI 跨 0；或出现任一新增未完赛/DNF、尾部 p95/max 越过冻结上限；或机制读数显示 w_smooth 项本就接近 0（即该变量在此工作点无效，改动不构成真实干预）。任一成立即判该方向在本工作点被否证，登记排除范围与重开条件。",
+  "stop_condition": "①本轮立即停在诊断阶段：brief 仍为 FAILED/截断、排除项重开条件缺失、预算表或 R5 标定缺失，则不签发任何 TRAIN；②若后续获批执行：达到 30 min 墙钟上限或预算耗尽即停，不因剩余时间追加第二组变量；③触发 disconfirming_condition 即止损；④发生回退、中断、污染或错工件立即止损并保存原始日志与实际步数；⑤若走 R8-P，单次、≤15 min、计入预算、独立审批，结果只记 SCREENING_ONLY/INVALID/INCOMPLETE，不提交、不自动放大。",
+  "alternatives": [
+    "零训练回放优先：用已有 r48/dg11r 轨迹离线重算 w_smooth=0 时的刹车项贡献与其对段时间的敏感性，先判断该变量在 0.05 工作点是否仍有非零效应（可区分'平滑已饱和'与'仍有裕度'两种解释，成本近零）",
+    "保留小量平滑而非归零：w_smooth 0.05→0.02 的最小对照，作为'完全去掉刹车导致尾部失稳'这一反例风险的 safer 对照臂（同样需先冻结、同样受预算与 R5 约束）",
+    "维持 incumbent 2.217350 s 不动，把 30 min 用于补齐 Sprint v6 的测量噪声标定与确认集口径（选模/筛查/确认三集分离），使后续 min_gain 有依据",
+    "DEFER 本方向并记录：待 EXC:sprint:eval-noise 的 reopen_condition 被满足的新证据出现后重开",
+    "REJECT：若诊断显示 0.05 处平滑项贡献已趋零，则该单变量不构成有效干预，直接否决而不消耗训练预算"
+  ],
+  "budget_minutes": 0,
+  "risk_checks": [
+    "简报协议完整性：query_status/truncated/scope_match/cutoff/snapshot_id/task_id 缺一即 FAILED；truncated=true、scope_match=MISMATCH、blockers 非空、conflicts 非空、epistemic_status/scope/evidence_level=UNKNOWN、evidence_gaps/missing_inputs 非空或 sources 为空，均须拒答并给最小补充验证方案",
+    "任务绑定用完整 ID TASK:duckbench:sprint:v6，歧义不猜测、不继承旧绑定；跨任务排除项只进 pending_exclusions，不得继承为本任务证据",
+    "必须召回 EXC:sprint:eval-noise 与 EXC:multinode 并解析 reopen_condition；无重开条件的排除项视为缺陷，不得当作免费重跑许可",
+    "R5 墙钟下限：target_steps × 本机 idle 实测 P90 秒/步 × 1.10 ≤ 30 min；换机器/环境/持续负载变化必须重新标定；1.10 是经验参数不是统计裕度",
+    "R8 段类型隔离：若计划含多段，TEST_HYPOTHESIS 总墙钟不得小于 REPRODUCE_BASELINE；不得用基线段挤占假设段；不得把先导标成 TEST_HYPOTHESIS/REPRODUCE_BASELINE",
+    "R8-P：若走先导，需 hypothesis_id/pilot_objective/expected_observation/stop_condition/maximum_wallclock/allocated_budget/baseline_reference/decision_owner/independent_approver 齐全，发起者不得自批，同一假设一次、≤15 min、计入预算",
+    "R-lock：训练存活期间不并发跑评测/仿真；使用 OMP_ALLOW_CONCURRENT=1 逃生舱必须留痕",
+    "R-tail：报 mean/median/p90/p95/max/failure_rate 与样本量，禁止 best-half 冒充整体；本地种子、隐藏种子、独立保留集三角色不可混用，不同种子集不得直接比较",
+    "确认集只读一次，confirm_seeds 不得重复或与 effective.ts_seeds 相交；baseline_ref 必须在本轮证据中且同口径；min_gain 对同一确认集实测对照计算，不用历史基线替代",
+    "官方 CLI 2.236 s / 2.217350 s 与本地 band 8-39 面板口径不同（isolated HOME、on_site=no），不得跨口径直接相减；panel_evidence.py 必须读 JSON 的 status/verdict，退出码 0 不代表通过",
+    "R10：榜位、单次成功、流程合规均不得作为方法论有效性证据；PERFORMANCE_CLAIM 与 METHODOLOGY_EFFECTIVENESS_CLAIM 分离",
+    "R9：外部建议须存原文+资源链接，R9-B/C 未实现前不得升级为工程结论；另一模型的意见最多 CROSS_MODEL_CHALLENGED",
+    "决策必须在实验启动前落盘（decide.py freeze + verify），事后补录只能标 RECONSTRUCTED / hindsight_contamination: POSSIBLE；提交单独冻结 purpose=SUBMIT 并先见 PRECHECK_OK",
+    "30 min 上限须来自所有者批准的 plan-budgets.json，不存在即停止；不得手改冻结记录、阈值或对照"
+  ]
+}
+```

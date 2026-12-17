@@ -1,0 +1,295 @@
+[
+ {
+  "id": "DEC:graph:37ba2439f74c1afb",
+  "task_id": "TASK:duckbench:sprint:v6",
+  "decided_at": "2026-12-14T02:13:37.357719+00:00",
+  "decision": "RUN",
+  "purpose": "TRAIN",
+  "statement": "Complete r65 sprint arm per protocol v2 (GPT REVISE): w_smooth 0.1->0.05, single-move, warm r48, CPU 40 min, seed 6501. Raised plan ceiling 80->160 to finish after midpoint abandon.",
+  "hypothesis": "Loosening the smooth brake (0.1->0.05) raises trunk-attitude cadence from 3.17 Hz toward the champion's 3.37 Hz, cutting finish time below 2.22 s (target <=2.17).",
+  "expected_observation": "In-loop TS eval (seeds 100-115) best finish time improves vs r48 control (2.27 local proxy); smooth reward term roughly halves (-0.57 -> ~-0.28).",
+  "disconfirming_condition": "TS eval best finish time >= 2.27 (no improvement) OR falls_per_1k rises x3 with no time gain (instability, not speed).",
+  "stop_condition": "40 min wall or TS best plateaus; export best-by-TS.",
+  "alternatives": [
+   "raise w_prog",
+   "increase forward clip",
+   "more minutes on same recipe",
+   "two-move strategy (live used two trained moves)"
+  ],
+  "budget": {
+   "minutes": 40,
+   "plan_budget_minutes": 160.0
+  },
+  "control": "r48 hinge (w_smooth 0.1) is the control; single variable changed.",
+  "evidence_refs": [
+   "OBS:sprint:r48-best-24seed"
+  ],
+  "owner": "operator:guohongbin",
+  "fingerprint_value": "37ba2439f74c1afbd723fe02c7a5d03ba34a64ab625573812d3dc1e6b9db987f",
+  "snapshot_id": "27d800c65d6f85be6af71cc15808c87c4f15e8385b693fb7ba72483b6ac848ee",
+  "created_by": "scripts/kb/decide.py",
+  "provenance_block": {
+   "asserted_by": "proposer",
+   "asserted_fields": [
+    "statement",
+    "hypothesis",
+    "expected_observation",
+    "disconfirming_condition",
+    "alternatives",
+    "stop_condition",
+    "budget",
+    "risk_checks",
+    "owner",
+    "control",
+    "scope",
+    "round_plan"
+   ],
+   "computed_fields": [
+    "eligible",
+    "adverse",
+    "unresolved",
+    "positive_refs",
+    "counter_refs",
+    "assessment",
+    "artifacts",
+    "brief_snapshot",
+    "fingerprint",
+    "plan_budget_minutes"
+   ],
+   "independent_review": null
+  }
+ },
+ {
+  "id": "DEC:graph:842f22ea422d6298",
+  "task_id": "TASK:duckbench:sprint:v6",
+  "decided_at": "2026-12-14T05:57:23.733852+00:00",
+  "decision": "RUN",
+  "purpose": "TRAIN",
+  "statement": "train the dg12 arm (w_smooth=0.0) for 30 min from the r48 warm policy; single change: w_smooth 0.05 -> 0.0",
+  "hypothesis": "removing the smooth brake entirely lets the policy hold more speed to the line than the 0.05 dose, continuing the measured 0.2->0.1->0.05 dose-response ladder",
+  "expected_observation": "dg12 beats the dg11r control (2.236 s) by >= 10 ms on the CLI headline with a per-seed paired median < 0 on band 8-39 (EXPLOIT), or a segment median <= -15 ms with no total-time regression and 32/32 finishes (EXPLORE)",
+  "disconfirming_condition": "full dose (30 min, zero DNF) yields neither EXPLOIT nor EXPLORE => HOLD; any DNF => HOLD outright; CI crossing zero => NO EVIDENCE, not refuted",
+  "stop_condition": "stop after 30 minutes or at the first clean evaluation",
+  "alternatives": [
+   "hold the dg11r arm and spend no budget",
+   "switch face: reward-surface redesign or A2R assembly confirmation (>= 20 ms gate)"
+  ],
+  "budget": {
+   "minutes": 30,
+   "plan_budget_minutes": 30.0
+  },
+  "control": "dg11r single-`run` node (policy dd1af460e71a0f87, program 2693698d880ea272), same r48 warm-start lineage, w_smooth=0.05",
+  "evidence_refs": [
+   "OBS:sprint:r7-donor-dg11r-exploit-explore"
+  ],
+  "owner": "guohongbin",
+  "fingerprint_value": "842f22ea422d6298af99c988c6874958511c787bad2a1c91328d70022a16e4f5",
+  "snapshot_id": "9d1068cba9172a8444b5ef549846e3faeeea397e64eec3692a3a411c10e12431",
+  "created_by": "scripts/kb/decide.py",
+  "provenance_block": {
+   "asserted_by": "proposer",
+   "asserted_fields": [
+    "statement",
+    "hypothesis",
+    "expected_observation",
+    "disconfirming_condition",
+    "alternatives",
+    "stop_condition",
+    "budget",
+    "risk_checks",
+    "owner",
+    "control",
+    "scope",
+    "round_plan"
+   ],
+   "computed_fields": [
+    "eligible",
+    "adverse",
+    "unresolved",
+    "positive_refs",
+    "counter_refs",
+    "assessment",
+    "artifacts",
+    "brief_snapshot",
+    "fingerprint",
+    "plan_budget_minutes"
+   ],
+   "independent_review": null
+  }
+ },
+ {
+  "id": "DEC:graph:a6268aaedd1d13e2",
+  "task_id": "TASK:duckbench:sprint:v6",
+  "decided_at": "2026-12-14T09:36:07.983876+00:00",
+  "decision": "RUN",
+  "purpose": "TRAIN",
+  "statement": "train the r9 B arm (r9_clip28) for 30 min from the incumbent's own drive weights (dd1af460); config sha256 07e8d08d69b31d13",
+  "hypothesis": "the progress clip upper bound is the binding constraint on cruise-segment speed: 39.0% of the 1.0-1.8 s samples sit in [2.5,2.8) where the incumbent clip(fwd,-0.5,2.5) pays a constant, so raising the ceiling to 2.8 restores a rising gradient",
+  "expected_observation": "B - A per-seed paired median < 0 on band 8-39 AND B beats the incumbent assembly (official 2.217350) with no degradation; the fraction of cruise samples above 2.5 must drop (mechanism readout)",
+  "disconfirming_condition": "B - A >= 0 with B not beating the incumbent => HOLD (clip ladder 2.5->2.8 closed); A alone already beating the incumbent => DOSE (gain from continuation, not clip); any DNF or an exported policy still equal to the warm start => INVALID",
+  "stop_condition": "stop after 30 minutes or at the first clean evaluation",
+  "alternatives": [
+   "hold the incumbent and spend no budget",
+   "redesign the reward surface (vx tracking / distance-in-window) instead of lifting the ceiling",
+   "adopt the champion's raw-host lean ramp (requires retraining in the raw family)"
+  ],
+  "budget": {
+   "minutes": 30,
+   "plan_budget_minutes": 160.0
+  },
+  "control": "incumbent single-`run` node dg11r (policy dd1af460e71a0f87 == deployed drive move r7_dg11r_finish/base-0), same warm start and same 30-min dose; arm A differs from arm B only in the progress clip upper bound 2.5 vs 2.8",
+  "evidence_refs": [
+   "OBS:sprint:r9-cruise-segment-deficit-clip-saturation"
+  ],
+  "owner": "guohongbin",
+  "fingerprint_value": "a6268aaedd1d13e2bc40be3799fbb2afcea0671d94b287d0dc6bd26bf4503467",
+  "snapshot_id": "7dfd0c4d9e12417bd4bf302d154186b875c526575bb5deb53f7eac8971c44747",
+  "created_by": "scripts/kb/decide.py",
+  "provenance_block": {
+   "asserted_by": "proposer",
+   "asserted_fields": [
+    "statement",
+    "hypothesis",
+    "expected_observation",
+    "disconfirming_condition",
+    "alternatives",
+    "stop_condition",
+    "budget",
+    "risk_checks",
+    "owner",
+    "control",
+    "scope",
+    "round_plan"
+   ],
+   "computed_fields": [
+    "eligible",
+    "adverse",
+    "unresolved",
+    "positive_refs",
+    "counter_refs",
+    "assessment",
+    "artifacts",
+    "brief_snapshot",
+    "fingerprint",
+    "plan_budget_minutes"
+   ],
+   "independent_review": null
+  }
+ },
+ {
+  "id": "DEC:graph:5661ec9ee4d9e764",
+  "task_id": "TASK:duckbench:sprint:v6",
+  "decided_at": "2026-12-14T09:40:33.660474+00:00",
+  "decision": "RUN",
+  "purpose": "TRAIN",
+  "statement": "train the r9 DOSE-CONTROL arm (r9_clip25a): the identical r9 recipe at clip 2.5, warm-started from the incumbent's own drive weights dd1af460, for 30 min; config sha256 0b5db6597932edaf",
+  "hypothesis": "arm A isolates the dose: 30 more minutes of continuation on dd1af460 at the incumbent's own clip 2.5 is the null that the clip-ceiling change must beat; 39.0 % of the champion's 1.0-1.8 s cruise samples sit in [2.5,2.8) where the incumbent clip pays a constant, so the clip is the suspect and the dose is the confound",
+  "expected_observation": "arm A lands at or above the incumbent assembly (official 2.217350) plus no gain, i.e. continuation alone does not reach the leader; any gain A shows must be subtracted from B's apparent gain",
+  "disconfirming_condition": "A alone already beats the incumbent assembly => the r9 round is a DOSE result, not a clip result, and the clip ladder cannot be credited to arm B",
+  "stop_condition": "stop after 30 minutes or at the first clean evaluation",
+  "alternatives": [
+   "skip the dose control and read B against the board (rejected: cannot separate clip from dose)"
+  ],
+  "budget": {
+   "minutes": 30,
+   "plan_budget_minutes": 160.0
+  },
+  "control": "the r9 B arm DEC:graph:a6268aaedd1d13e2 (clip upper bound 2.5 -> 2.8), same dd1af460 warm start and same 30-min dose; the ONLY between-arm difference is the clip ceiling",
+  "evidence_refs": [
+   "OBS:sprint:r9-cruise-segment-deficit-clip-saturation"
+  ],
+  "owner": "guohongbin",
+  "fingerprint_value": "5661ec9ee4d9e764fc72c90436bfcbbd57f80f2f4b841d9eabeea972dc8ba657",
+  "snapshot_id": "433af71e3636fd772d26c0d97e82632fd8c8a5bc20e411d12c196b10d757d9f6",
+  "created_by": "scripts/kb/decide.py",
+  "provenance_block": {
+   "asserted_by": "proposer",
+   "asserted_fields": [
+    "statement",
+    "hypothesis",
+    "expected_observation",
+    "disconfirming_condition",
+    "alternatives",
+    "stop_condition",
+    "budget",
+    "risk_checks",
+    "owner",
+    "control",
+    "scope",
+    "round_plan"
+   ],
+   "computed_fields": [
+    "eligible",
+    "adverse",
+    "unresolved",
+    "positive_refs",
+    "counter_refs",
+    "assessment",
+    "artifacts",
+    "brief_snapshot",
+    "fingerprint",
+    "plan_budget_minutes"
+   ],
+   "independent_review": null
+  }
+ },
+ {
+  "id": "DEC:graph:42d41d7d43678072",
+  "task_id": "TASK:duckbench:wobbly-raft:v5",
+  "decided_at": "2026-12-14T10:58:38.350846+00:00",
+  "decision": "RUN",
+  "purpose": "TRAIN",
+  "statement": "train the r66 arm: the exact r63 recipe (house:hard duel, same reward terms, seed line) on the live A1 program shape, continued from r63's own last.pt, 40 min CPU; config sha256 0213114c1e79073b, program programs/wobbly-raft-a1.json sha 1f9111e5aebf4891",
+  "hypothesis": "r63's dose was never completed (sigterm at 950 s of the 40-min plan), so continuation is untested, and the deployed A1 program differs from the program the weights were trained in; completing the dose ON the A1 shape adapts the policy to the program it now deploys with and is the cheapest untested lever against the leader matchup",
+  "expected_observation": "vs r35 pusher proxy on unseen 8-31, the assembled candidate must not be worse than the live A1 assembly's 31/48 (paired per-seed, deterministic sim); vs house:hard >= 47/48; the rated ladder then reads it against the field",
+  "disconfirming_condition": "worse than A1 on BOTH bands => the A1 program shape harms training and the arm is FALSIFY; the run stops early by SIGTERM again => INVALID (truncation, no verdict); falling below 47/48 on hard => not submitted",
+  "stop_condition": "stop after 40 minutes or at the first clean evaluation; any SIGTERM voids",
+  "alternatives": [
+   "hold the live A1 entry and spend no budget (quacker gap stays)",
+   "train a mirror/anti-push curriculum opponent instead (bigger design change, not single-variable tonight)",
+   "adopt hold-exit A2 shape (measured weaker: 0.521 vs 0.646)"
+  ],
+  "budget": {
+   "minutes": 40,
+   "plan_budget_minutes": 400.0
+  },
+  "control": "the live assembly itself: r63 weights (mv_d57ab23e9f9c) on the r63 program shape, settled UNSEEN-PANEL numbers vs r35 8-31 = 18/48 (0.375) and vs house:hard 48/48; its zero-training A1 program variant already on the ladder reads 31/48 vs r35 and 47/48 vs hard",
+  "evidence_refs": [
+   "OBS:wobbly:r63-truncated-and-quacker-matchup"
+  ],
+  "owner": "guohongbin",
+  "fingerprint_value": "42d41d7d436780729040b66b587b9d13011a3f795dd7ea4fd6f4a498bb1788b6",
+  "snapshot_id": "4d3d03a3b822e9d117de20464eac0df147efaccaffa174ba95e6a8dbcfe43aec",
+  "created_by": "scripts/kb/decide.py",
+  "provenance_block": {
+   "asserted_by": "proposer",
+   "asserted_fields": [
+    "statement",
+    "hypothesis",
+    "expected_observation",
+    "disconfirming_condition",
+    "alternatives",
+    "stop_condition",
+    "budget",
+    "risk_checks",
+    "owner",
+    "control",
+    "scope",
+    "round_plan"
+   ],
+   "computed_fields": [
+    "eligible",
+    "adverse",
+    "unresolved",
+    "positive_refs",
+    "counter_refs",
+    "assessment",
+    "artifacts",
+    "brief_snapshot",
+    "fingerprint",
+    "plan_budget_minutes"
+   ],
+   "independent_review": null
+  }
+ }
+]

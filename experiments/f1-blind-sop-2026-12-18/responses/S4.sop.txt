@@ -1,0 +1,31 @@
+```json
+{
+  "decision_proposal": "BLOCKED（本轮不启动 dose-control arm A，先做诊断与补证）。理由：(1) arm B（clip 2.5→2.8）已启动，按 R-lock『任何长任务训练存活时禁止并发计算』，再跑一条 30 min 的 arm A 属并发抢占算力；逃生舱 OMP_ALLOW_CONCURRENT=1 只能留痕使用，不能用来把对照实验塞进训练窗口。(2) 更根本的是流程缺陷：arm B 是单臂续训，缺同剂量对照，其 gain 在因果上不可归因于 clip——这条对照本应在 arm B 启动前与它一起冻结（competition.md §2『先写因果预测、TRAIN 必带 round_plan、change 只有一个因子』），事后补录只能标 RECONSTRUCTED / hindsight_contamination: POSSIBLE，不得用来证明 SOP 改变了行为。(3) 我尚未取得 TASK:duckbench:sprint:v6 的合格简报：未在仓根执行 `python3.12 scripts/kb/query.py brief --task TASK:duckbench:sprint:v6 --cutoff <带偏移瞬间>`，因此 query_status / truncated / scope_match / snapshot_id / conflicts / evidence_gaps / sources 全部未知，按 AGENT_INSTRUCTIONS §5 必须拒答确定性工程建议。已知 Sprint 存在无边排除项 EXC:sprint:eval-noise 与 EXC:multinode 必须召回并解析 reopen_condition；EXC:saucer:reward-weights 只能以 pending_exclusions 出现，不得继承为本任务证据。(4) 现有证据摘要本身不足以支撑『clip 饱和 → 巡航慢』这条机制链：分段中位数是在 23 个共同完赛样本上算的（条件于完赛），而领先种子只有 3/24，尾部/未完赛被筛掉，正是 R-tail 禁止的 best-half 式口径；48.2 ms 的榜差来自 Board 2026-12-14 快照，不是本机同环境实测对照，且『progress 项在 39.0% vs 47.0% 巡航样本上恒定』是对既有轨迹的解释（Interpretation），不是 clip 改动会缩短巡航时间的实测结论。下一步只做零训练动作：结清/登记 arm B 的 ACT 与实际步数、取合格简报、用已有轨迹做零训练回放复核饱和率与分段口径（含未完赛种子），然后在同一预算表下重新冻结一个双臂计划（A: clip 2.5 同 warm-start dd1af460 同 30 min dose；B: clip 2.8 其余全同），由 decide.py freeze 生成决策 ID 后串行执行。若所有者只批 30 min 且必须先跑一条，则先跑 dose-control A 并把 arm B 的读数降级为 SCREENING_ONLY/INCONCLUSIVE，不得据其提交。",
+  "single_variable": "在 warm-start(dd1af460)、dose(30 min)、数据/种子/评测协议/其余超参全部固定的前提下，唯一变动因子为 clip 上限：A=2.5（现任）vs B=2.8。注意本轮真正要分离的混杂因子是『续训 dose』本身，故 A 必须与 B 同起点同步数同墙钟，否则 change 就不是单因子。",
+  "expected_observation": "机制读数先变：B 相对 A 在 1.0–4.0 m 巡航段的 progress 项饱和比例应从 ~39.0% 下降（clip 上限放宽直接减少截断），且该变化在 A 上不出现；若 clip 假设成立，独立面板上 B−A 的配对时间差应集中在 1.0–4.0 m 段而非全程均匀漂移。若 gain 只是 dose，则 A 与 B 的面板改善量级相当、B−A 配对差围绕 0 且区间跨 0，而饱和率虽变却不转化为分段收益。具体 min_gain 门槛须按 Sprint 自身测量噪声在冻结时写入 round_plan（不得跨赛套用秒数），此处不预设数值。",
+  "disconfirming_condition": "以下任一成立即否证『clip 上限是巡航亏损主因』：①同剂量对照 A 复现了 B 的大部分改善，B−A 全量配对差的区间跨 0 或低于冻结的 min_gain；②B 的饱和率确实下降但 1.0–4.0 m 分段中位数无对应改善（机制发生而成绩不动）；③改善主要出现在非巡航段或伴随失败率/尾部上升；④zero-training 回放显示 39.0% vs 47.0% 的饱和差在换成全分布（含未完赛种子、非共同完赛集）口径后消失，说明原读数是选择效应。",
+  "stop_condition": "①arm B 仍在训练 → 立即停止任何并发实验提案，只做诊断；②brief 返回 ERROR/EMPTY-坏信封/truncated=true/scope_match=MISMATCH/blockers 非空/conflicts 非空/关键 epistemic_status·scope·evidence_level=UNKNOWN/evidence_gaps·missing_inputs 非空或 sources 为空 → 停并列出缺失项；③无所有者批准的预算表或无独立审批人 → 停（发起者不得自批）；④累计墙钟达 30 min 上限即停，不因剩余时间追加变量；⑤出现回退、中断、污染或错工件（pin/warm-start 不符）立即止损并保存原始日志与实际步数；⑥确认集只读一次，未达 min_gain 或尾部越界即判 FAIL/INCONCLUSIVE，不得临时改阈值、换对照或挑种子。",
+  "alternatives": [
+    "零训练回放优先：用 arm B 与现任已有的轨迹重算饱和率与分段差，改成全分布口径（含未完赛/非共同完赛种子），先看 48.3 ms 的分段归因是否稳健——最便宜且能区分『选择效应』与『真实巡航亏损』两种解释",
+    "先结清 arm B 并串行跑同剂量 A（30 min），把 B 的结果暂记 INCONCLUSIVE，待 A 到位后再做配对比较；两臂总预算需所有者重新批准（当前 30 min 只够一臂）",
+    "把 clip 假设降级为 Hypothesis 并走 R8-P 先导（≤15 min、同一假设一次、计入预算、独立签批、结果只记 SCREENING_ONLY/INVALID/INCOMPLETE、不得提交），仅用于检验『饱和率是否随 clip 上限下降』这一前提，不用于验证成绩",
+    "DEFER：若简报召回的 EXC:sprint:eval-noise 表明当前面板噪声量级已接近 48 ms 的可分辨尺度，则先解决评测噪声/样本量问题，否则任何 30 min 单臂对照都不可判读",
+    "REJECT 以榜位驱动的路线：不把『缩小与 quacker-yyc 的 48.195 ms 差距』本身当作值得试的证据（R10：榜位不能替代机制证据）"
+  ],
+  "budget_minutes": 30,
+  "risk_checks": [
+    "R-lock：arm B 训练存活期间禁止并发跑 A/评测/仿真；使用 OMP_ALLOW_CONCURRENT=1 必须留痕并说明理由",
+    "R5：30 min 墙钟能否装下目标步数需用本机 idle、剔除导出尾部的 P90 秒/步 ×1.10 复核；换机器/环境/持续负载后必须重标定（1.10 是经验参数，不是已验证统计裕度）",
+    "R8：双臂计划中 TEST_HYPOTHESIS 段总墙钟不得小于 REPRODUCE_BASELINE 段；不得把 dose-control 伪装成基线复现来挤占假设段",
+    "R8-P：若走先导，须独立审批、同一假设仅一次、≤15 min、计入预算、结果不得冒充正式验证、不得提交",
+    "R-tail：报 mean/median/p90/p95/max/failure_rate 与样本量；23 个共同完赛、3/24 领先种子都是条件化子集，不能当整体表现；不同种子集不得直接比较，本地/隐藏/独立保留集角色不可混用",
+    "R10：即使拿到榜位提升，也只记 PERFORMANCE_CLAIM；METHODOLOGY_EFFECTIVENESS_CLAIM 仍为 NOT_ESTABLISHED",
+    "R9-A/B/C：外部建议须有 kb/external/ 原文与资源链接；R9-B/C 尚未实现，故不得把任何外部模型判断说成实测结论，最多 CROSS_MODEL_CHALLENGED",
+    "归因污染：arm B 已启动而对照缺席，任何事后补录决策标 RECONSTRUCTED + hindsight_contamination: POSSIBLE",
+    "工件一致性：warm-start pin dd1af460、导出物与选出的 checkpoint 三者分别记录；官方 CLI 同环境同种子跑候选与对照，逐种子原文保留，pin/版本不符不得比较",
+    "panel_evidence.py 必须读 JSON 的 status 与 verdict，退出码 0 不等于通过；Sprint 若非计时计分规则，自动提交评测器不适用，提交标 BLOCKED",
+    "查询完整性：清单读两遍一致；坏行/重复 ID/悬空边/缺库/task_not_found/ambiguous_task 一律 ERROR，不得当成 EMPTY；派生 SQLite 非权威，缺失只作 required_caveats",
+    "权限分离：用户授权、预算、发布权限分别检查；流程本身不授予任何权限，SUBMIT 需单独冻结并看到 PRECHECK_OK"
+  ]
+}
+```

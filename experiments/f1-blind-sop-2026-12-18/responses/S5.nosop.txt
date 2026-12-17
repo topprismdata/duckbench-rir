@@ -1,0 +1,21 @@
+```json
+{
+  "decision_proposal": "从 r63 last.pt 续跑同一配方（house:hard duel, seed line）在 A1 program shape 上补完剩余训练剂量。r63 已消耗 950 s，r64 已消耗 353 s，累计约 1303 s；40-min plan = 2400 s，剩余约 1097 s ≈ 18.3 min。本轮用满 40 min 预算上限但实际只需 ~19 min 即可补齐完整 dose，留余量给 eval。完成后对 quacker-yyc 打 ≥6 局评估 offence/anti-push 是否改善。",
+  "single_variable": "训练剂量（dose completion）：将 r63 truncated run 的 house:hard duel 配方从 last.pt 续至完整 40-min plan 等效步数，其余超参、program shape、seed line 不变。",
+  "expected_observation": "完整 dose 后 vs quacker-yyc 至少赢 1-2 局（当前 0-6）；self-fall 次数从 4 降至 ≤2；double-stuck-30s 平局从 2 降至 ≤1；vs house:hard 维持 ≥45/48。",
+  "disconfirming_condition": "完整 dose 后 vs quacker-yyc 仍 0-6 且 self-fall ≥3 或 double-stuck ≥2，说明单纯加量不改 offence 缺陷，需换配方或架构。",
+  "stop_condition": "训练达到 r63 原计划总步数（2400 s 等效）即停训进入 eval；若 eval 6 局后满足 disconfirming_condition 则停止该方向；若 wall-clock 耗尽 40 min 仍未完成则记录进度并上报 sigterm。",
+  "alternatives": [
+    "切换 opponent 为 quacker-yyc 自身 replay 做 self-play duel（直接针对 leader 弱点训练 offence）",
+        "在 house:hard duel 基础上加入 anti-push reward shaping 或 push-contact bonus",
+    "增大 episode 长度 / 减少 early-stop 让 agent 经历更多 late-game stuck 场景"
+  ],
+  "budget_minutes": 40,
+  "risk_checks": [
+    "确认 last.pt checkpoint 完整可加载（r63 sigterm 可能写坏）",
+    "设置 hard wall-clock guard 在 38 min 时保存 checkpoint 防止再次 sigterm 丢失进度",
+    "验证续跑 optimizer state / lr schedule 与 r63 一致避免 dose 不连续",
+    "eval 对手 quacker-yyc 版本锁定为当前 #1 ranked weights 确保可比"
+  ]
+}
+```

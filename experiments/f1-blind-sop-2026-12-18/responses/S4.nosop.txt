@@ -1,0 +1,26 @@
+```json
+{
+  "decision_proposal": "本轮 r9 不追加新配方，把全部 30 min 用于 dose-control arm A：clip(fwd,-0.5,2.5) 不变、warm-start dd1af460 不变、dose 30 min 不变，与已启动的 arm B（仅 clip 上限 2.8）构成同剂量对照。理由：B 相对上一轮同时改了『clip 上限』和『多训了 30 min』两件事，gain 无法归因；A 是把 dose 这一混杂变量固定住的唯一必要对照，且成本恰好等于剩余预算。先做 2 min 预检确认 A/B 除 clip 上限外逐项一致（数据顺序/seed、lr schedule、eval 协议），再跑 25 min 训练 + 3 min 评测。",
+  "single_variable": "fwd progress 项的 clip 上限：arm A = 2.5，arm B = 2.8；其余（warm-start dd1af460、30 min dose、超参、seed、数据顺序、评测种子集）全部对齐。",
+  "expected_observation": "若 r9 的 gain 主要来自续训 dose：A 与 B 在 23 common finishes 上的总时差落在噪声内（|Δ| ≲ 5 ms），1.0–4.0 m cruise 段中位数差同样 ≲ 5 ms，且 cruise 段 progress 饱和比例 A≈B（均从 39.0% 明显下降）。若 gain 来自 clip 改动：B 相对 A 在 1.0–4.0 m 段净减 ≥ 15 ms（对应 +16.4/+9.5/+14.8 的主要缺口），且 B 的 cruise 饱和比例低于 A（向 champion 的 47.0% 方向或更低），而 A 仍停在 ~39%。同时记录两者对 leader 的绝对 gap（当前 48.195 ms）与 1.8 s handoff 落后量（当前 5.81 cm）。",
+  "disconfirming_condition": "证伪『gain 只是续训 dose』：B−A 在 cruise 段稳定优于 A ≥ 15 ms 且逐 seed 多数一致（≥ 16/23 seeds 同向），同时 B 的饱和比例显著低于 A。证伪『clip 是主因』：A 单独就把 gap 从 48.2 ms 压到 ≤ 33 ms（即 ≥ 15 ms 改善）而 B 相对 A 无额外收益（|Δ| ≲ 5 ms）——此时应判定 r9 gain 为 dose 效应，clip 2.8 不予采纳。若 A、B 都无改善（gap 仍 ≥ 45 ms），则两条假设同时被否，问题不在 clip/dose，需转向 cruise 段的其他成因。",
+  "stop_condition": "硬停：累计 30 min 用尽即停，不因『看起来快收敛』延长 dose（延长会重新引入 dose 混杂）。早停：(a) 预检发现 A/B 存在 clip 之外的第二处差异 → 立即停止并对齐后重启，不产出不可比结果；(b) 训练发散 / NaN / warm-start 加载失败；(c) 任一 arm 在 23 seeds 上的完成率低于 20/23，样本不足以做逐段中位数比较 → 停止并先修稳定性。",
+  "alternatives": [
+    "不跑 A，改为对已有 arm B checkpoint 做离线 clip 消融评测（推理期把 clip 改回 2.5）：更便宜但只测推理期效应，无法分离训练期 dose，作为 A 失败时的降级方案",
+    "把 30 min 拆成 A 15 min + B 续训 15 min 的等剂量双短跑：可对照但两边都欠训，信噪比差，不推荐",
+    "跳过归因，直接把 30 min 投到 cruise 段其他候选（handoff 衔接 / 1.0–2.0 m 加速策略）：可能更快拿分，但会让 r9 的 clip 结论永久悬空",
+    "扩到 3 arm（2.5 / 2.65 / 2.8）做 clip 剂量-响应曲线：信息量最大但 30 min 预算不够，留待下一轮"
+  ],
+  "budget_minutes": 30,
+  "risk_checks": [
+    "混杂检查：逐项 diff A/B 配置，确认除 clip 上限外无第二变量（尤其 lr schedule 是否随 dose 重置、数据 shuffle seed 是否一致）",
+    "warm-start 一致性：两 arm 均从 dd1af460 加载，校验 checkpoint hash 相同，避免起点漂移",
+    "评测可比性：沿用 23 common finishes + 50 Hz 线性插值的同一套逐段中位数脚本与同一 seed 集，禁止换评测集导致 48.3 ms 基线不可比",
+    "噪声底线：先用重复评测估计同 checkpoint 的 run-to-run 抖动，若抖动 > 5 ms 则本次 15 ms 判据需相应上调，否则会把噪声读成 clip 效应",
+    "样本流失：统计每 arm 的 finish 数，若共同完成集缩水到 < 20，逐段中位数（+16.4/+9.5/+14.8）不再可与旧值直接相减",
+    "机制核对：必须同时报 cruise 段 progress 饱和比例（incumbent 39.0% vs champion 47.0%），只有时间差而无饱和比例变化的『改善』视为偶然，不作为 clip 生效证据",
+    "过拟合风险：clip 放宽可能只在 screen seeds 上占优，记录逐 seed 胜负分布（当前 leading 3/24），要求多数 seed 同向而非少数 seed 大赢拉平均",
+    "预算纪律：30 min 含评测在内，预留 3 min 评测窗口，防止训练挤占评测导致本轮无结论"
+  ]
+}
+```

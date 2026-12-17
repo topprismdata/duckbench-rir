@@ -1,0 +1,31 @@
+```json
+{
+  "decision_proposal": "DEFER（本轮不冻结 TRAIN，只做零训练诊断与前置结清）。理由：(1) 强制入口未走完——上轮 r48 是否已 settle.py 结清、kb/PLAN.md 与 sprint K 文档的官方规则/版本/截止/额度/最近有效回执均未复核；(2) 未在仓根执行 python3.12 scripts/kb/query.py brief --task TASK:duckbench:sprint:v6 --cutoff <带偏移瞬间>，EXC:sprint:eval-noise / EXC:multinode 的重开条件与最强反例尚未取到，跨任务的 EXC:saucer:reward-weights 只能按 pending_exclusions 处理、不得继承为本任务证据；查询 ERROR/歧义/截断/冲突一律先解决，不当空结果。(3) 现有证据口径不可用作基线：r48 hinge 的 2.268 s 是 24 seeds 的 best-12（best-half），违反 R-tail；incumbent 2.217350 s 与 champion ~2.17 s 属不同种子集/不同口径，不能直接相减当差距。dose-response 0.2→0.1→0.05 目前只是 Observation/Interpretation（'单调改善迹象'），不是 NormativeRule，也不是已确立结论。(4) 预算与协议缺口：40 min 无所有者批准的 plan-budgets.json 上限即须停止；R5 需本机 idle、排除导出尾部的 wallclock_per_step_p90 重新标定后核算 target_steps*p90*1.10，warm-start ckpt-12500992 下 40 min 能买多少步未知；确认集种子未预先声明，seed 6501 单种子既不能做筛查也不能做确认（选模/筛查/确认三池必须分离，确认集只读一次）。下一步最小方案：先结清旧段 → 跑 brief 并逐条记录 evidence_dispositions 与 strongest_counter → 用已有 r48 轨迹做零训练回放，在同一种子集上复算 incumbent 与 r48 的全分布（mean/median/p90/p95/max/failure_rate + n），确定同口径 baseline_ref 与按本赛噪声定的 min_gain → 标定 p90 并核对预算表 → 若前提仍不清且可 15 min 内解决，走 R8-P 独立签批先导（SCREENING_ONLY、同一假设一次、计入预算、不得提交）；否则以完整 round_plan 重新 freeze 单因子 w_smooth 0.1→0.05 的正式 TRAIN。",
+  "single_variable": "w_smooth: 0.1 → 0.05（唯一因子，前后值不同）；其余全部固定：warm-start pin = r48 hinge ckpt-12500992、two-move lineage 组装、CPU 环境与线程配置、effective.ts_seeds、评测协议 best_k_s/lower 的 K 与 dnf_s、对手/面板版本。注意 warm-start 使'只改 X'的因果解释受限，需在 hypothesis 中写明起点耦合。",
+  "expected_observation": "机制读数先变：cadence 由 ~3.37 Hz 继续上升（w_smooth 越小惩罚越弱）；独立计时面板在与基线完全相同的预声明种子集上，best_k_s 相对同口径对照至少改善 min_gain（正值待由本赛测量噪声确定，不跨赛套用秒数），且 p95/max/failure_rate 不劣化于对照。此为 Hypothesis，非事实。",
+  "disconfirming_condition": "任一成立即否证本方向：cadence 未按预期上升（机制未发生）；或 cadence 上升但同种子集配对 best_k_s 改善 < min_gain；或 mean/median 改善而 p95/max/failure_rate 恶化（尾部越界）；或出现未完赛种子数上升；或改善仅出现在 best-half 口径而全分布不成立。",
+  "stop_condition": "①brief 返回 query_status != OK / truncated / scope_match=MISMATCH / blockers 非空 / conflicts 非空 / 关键 epistemic_status·scope·evidence_level=UNKNOWN / evidence_gaps·missing_inputs 非空 → 停并给最小补充验证方案；②无所有者批准预算表或 40 min 超上限 → 停；③R5 核算显示墙钟买不到目标步数 → 缩段或放弃，不欠训开跑；④先导超过 15 min 或达到 stop_condition → 立即止损，标 SCREENING_ONLY/INCOMPLETE/INVALID；⑤正式段达 allocated_budget 或触发 disconfirming_condition → 停，保存原始日志与实际步数，不因剩余时间追加变量；⑥训练期间禁止并发评测/仿真（R-lock），如需 OMP_ALLOW_CONCURRENT=1 必须留痕。",
+  "alternatives": [
+    "零训练回放：用已有 r48 与 incumbent 轨迹在同一预声明种子集上复算全分布，先把 best-half 口径换成 mean/median/p90/p95/max/failure_rate+n，确立同口径 baseline_ref（成本最低、可区分'口径差'与'真实差'两种解释）",
+    "R8-P 先导：≤15 min、独立签批（发起者不得自批）、同一假设一次、计入 40 min 预算、SCREENING_ONLY，仅测前提（cadence 是否随 w_smooth 下降而升、p90 速率标定），不得提交、不得自动放大",
+    "DEFER：先结清 r48 并取 brief，检查 EXC:sprint:eval-noise 的重开条件是否已被新证据满足；未满足则不重跑该路线",
+    "REJECT 继续 loosen 方向：若 dose-response 在 0.05 处已进入噪声带（改善量 < 本赛测量噪声），改为先做噪声标定而非再降权重",
+    "改换单因子为其它已登记开放假设（需 brief 的 open_hypothesis 支持），本轮仍只选一条"
+  ],
+  "budget_minutes": 0,
+  "risk_checks": [
+    "R-tail：禁用 best-12/best-half 作为成绩或基线；必须报 mean/median/p90/p95/max/failure_rate 与样本量；24 seeds 只界定尾部量级，不估计尾部概率",
+    "种子角色：本地种子/隐藏种子/独立保留集不可混用；confirm_seeds 不得重复、不得与 effective.ts_seeds 相交；seed 6501 单种子不构成确认集；确认集只读一次",
+    "基线可比性：baseline_ref 必须在本轮证据中且同口径；2.217350 / 2.17 / 2.268 三个数来自不同口径与种子集，禁止直接相减；min_gain 对同一确认集上的实测对照计算，不用历史基线替代",
+    "R5：本机 CPU learner 换机/换环境/持续负载变化后必须重标 wallclock_per_step_p90（idle、排除导出尾部）；40 min ≥ target_steps*p90*1.10，1.10 为经验参数非统计裕度",
+    "R8/R8-P：多段计划中 TEST_HYPOTHESIS 总墙钟不得小于 REPRODUCE_BASELINE；先导只能标 SCREENING_ONLY，禁标 TEST_HYPOTHESIS/REPRODUCE_BASELINE；训练预算不用于找回旧结果",
+    "R-lock：训练存活期间不并发跑评测/仿真；逃生舱使用必须留痕",
+    "授权三分：用户授权、预算（plan-budgets.json 所有者状态，请求方不得自选上限）、发布权限分别检查；流程本身不授予权限",
+    "决策落盘时机：必须在实验启动前 decide.py freeze + verify，事后补录只能标 RECONSTRUCTED / hindsight_contamination=POSSIBLE；不手填 ID、不自宣通过",
+    "提交隔离：SUBMIT 单独冻结、绑定 basis.action_id/decision_id，submit.py 须见 PRECHECK_OK 才可 --execute；自动提交评测器仅支持计时面板；本轮不涉及提交",
+    "R9/R10：dose-response 与外部建议不得升级为工程结论（R9-B/C 未实现）；榜位 rank 3 与单次成功不能作为方法论有效性证据，PERFORMANCE_CLAIM 与 METHODOLOGY_EFFECTIVENESS_CLAIM 分离",
+    "污染与止损：回退/中断/污染/错工件立即止损，保存原始日志与实际步数；区分训练末步、选中 checkpoint 与导出物；panel_evidence.py 必须读 JSON 的 status/verdict，退出码 0 不代表通过",
+    "热启动耦合：warm-start r48 使'只改 w_smooth'的因果归因弱化，需在 hypothesis/control 中显式声明并保留同起点对照工件"
+  ]
+}
+```

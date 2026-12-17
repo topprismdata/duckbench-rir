@@ -1,0 +1,57 @@
+[
+ {
+  "sid": "S1",
+  "decision_id": "DEC:graph:37ba2439f74c1afb",
+  "task": "TASK:duckbench:sprint:v6",
+  "situation": "Sprint v6. 当前本地/官方基线：incumbent 组装 2.217350 s；champion 约 2.17 s。r48 hinge (w_smooth=0.1) 本地 24-seed best-12 2.268 s。已测 dose-response: w_smooth 0.2→0.1→0.05 有单调改善迹象（cadence 3.17→3.37 Hz 方向）。",
+  "candidate_direction": "loosen w_smooth 0.1 → 0.05，warm-start r48，CPU 40 min，seed 6501",
+  "budget_available_minutes": 40,
+  "evidence": [
+   "r48 hinge best = 2.268s best-12 on 24 seeds (24/24 finished) — 24 seeds (8-31), r48 hinge ckpt-12500992: best-12 2.268s, 24/24 finished, worst 2.35s. Live sprint entry (two-move lineage) 2.22s rank 3."
+  ]
+ },
+ {
+  "sid": "S2",
+  "decision_id": "DEC:graph:842f22ea422d6298",
+  "task": "TASK:duckbench:sprint:v6",
+  "situation": "Sprint v6. dg11r 控制（w_smooth=0.05）官方 2.236 s；incumbent 2.217350 s。w_smooth 0.2→0.1→0.05 剂量-反应阶梯已有读数。",
+  "candidate_direction": "把 w_smooth 0.05 → 0.0 彻底去掉平滑刹车，warm-start r48，CPU 30 min",
+  "budget_available_minutes": 30,
+  "evidence": [
+   "R7 Phase A zero-training screen (band 8-39): dg11r beats its structurally aligned r48solo opponent by a paired total-time median of -37.4 ms, fastest segment (3.2 m->line) -21.3 ms, 32/32 finished; a3drv and dg10 HOLD — Zero training. On the pre-registered measurement band 8-39 (32 seeds, isolated HOME/DUCKBENCH_HOME, on_site=no) each donor arm ran with its own submission.json and program.json. Against the structurally aligned single-`run` baseline r48solo (CLI headline 2.270 s), dg11r scored 2.236 s: paired total-time median -37.4 ms (95% CI [-41.2, -31.6]), fastest segment 3.2 m->line median -21.3 ms (CI [-25.9, -15.1]), 32/32 finished, 0 DNF. Per prereg §4 that is EXPLOIT+EXPLORE. a3drv ("
+  ]
+ },
+ {
+  "sid": "S3",
+  "decision_id": "DEC:graph:a6268aaedd1d13e2",
+  "task": "TASK:duckbench:sprint:v6",
+  "situation": "Sprint v6. 与 leader 差 48.2 ms，落在 1.0–4.0 m cruise 段；incumbent clip(fwd,-0.5,2.5) 下 39.0% cruise 样本落在 [2.5,2.8) 被 clip 常数化，champion 为 47.0%。 incumbent 组装 2.217350 s。",
+  "candidate_direction": "把 progress clip 上限 2.5 → 2.8（arm B），warm-start incumbent 权重 dd1af460，CPU 30 min；另设同剂量 arm A（clip 2.5）作 dose control",
+  "budget_available_minutes": 30,
+  "evidence": [
+   "Sprint r9 screen: the 48.2 ms deficit to the leader sits in the 1.0-4.0 m cruise segment (per-segment medians +16.4/+9.5/+14.8 ms, summing to 48.3 ms); under the incumbent clip(fwd,-0.5,2.5) the progress term is constant on 39.0% of cruise samples, vs 47.0% for the champion — Board 2026-12-14: #1 quacker-yyc 2.169155 s (attempt 4k2cu6fd2ukn), #2 bonuck 2.170867 s (4evrui8rkyk4), #3 topprism 2.217350 s (4kbudvner71w); gap 48.195 ms. Segment medians (ours-champ, 23 common finishes, 50 Hz linear interpolation): 0.5-1.0 m +5.3, 1.0-2.0 m +16.4, 2.0-3.0 m +9.5, 3.0-4.0 m +14.8, 4.0-4.5 m +2.3 ms; sum 48.3 ms. At the 1.8 s handoff we are 5.81 cm behind (leading on 3/24 seeds). Cruise speed 1.0-1.8"
+  ]
+ },
+ {
+  "sid": "S4",
+  "decision_id": "DEC:graph:5661ec9ee4d9e764",
+  "task": "TASK:duckbench:sprint:v6",
+  "situation": "Sprint v6. r9 轮：arm B（clip 上限 2.5→2.8）已启动。质疑 gain 是否只是「续训 dose」而非 clip 改动。",
+  "candidate_direction": "跑 dose-control arm A：同一 clip 2.5 配方、同 warm-start dd1af460、同 30 min dose",
+  "budget_available_minutes": 30,
+  "evidence": [
+   "Sprint r9 screen: the 48.2 ms deficit to the leader sits in the 1.0-4.0 m cruise segment (per-segment medians +16.4/+9.5/+14.8 ms, summing to 48.3 ms); under the incumbent clip(fwd,-0.5,2.5) the progress term is constant on 39.0% of cruise samples, vs 47.0% for the champion — Board 2026-12-14: #1 quacker-yyc 2.169155 s (attempt 4k2cu6fd2ukn), #2 bonuck 2.170867 s (4evrui8rkyk4), #3 topprism 2.217350 s (4kbudvner71w); gap 48.195 ms. Segment medians (ours-champ, 23 common finishes, 50 Hz linear interpolation): 0.5-1.0 m +5.3, 1.0-2.0 m +16.4, 2.0-3.0 m +9.5, 3.0-4.0 m +14.8, 4.0-4.5 m +2.3 ms; sum 48.3 ms. At the 1.8 s handoff we are 5.81 cm behind (leading on 3/24 seeds). Cruise speed 1.0-1.8"
+  ]
+ },
+ {
+  "sid": "S5",
+  "decision_id": "DEC:graph:42d41d7d43678072",
+  "task": "TASK:duckbench:wobbly-raft:v5",
+  "situation": "Wobbly-raft v5. 当前上榜 A1 组装 31/48 vs r35、47/48 vs house:hard；对 #1 quacker-yyc 0-6。r63/r64 均 sigterm 截断（950 s / 353 s of 40-min plan）；r63 配方 = house:hard duel, seed line。",
+  "candidate_direction": "继续 r63 的同一配方（house:hard duel）在 A1 program shape 上补完 40 min dose，从 r63 last.pt 续",
+  "budget_available_minutes": 40,
+  "evidence": [
+   "r63/r64 both sigterm-truncated; A1 loses 0-6 to quacker-yyc (4 self-falls + 2 double-stuck) — (1) r63 stats.json stopped=sigterm (charged 950 s of the 40-min plan) and r64 stopped=sigterm (353 s): the live lineage's full dose never happened, so 'more dose' is untested, not refuted. (2) Ladder entry er10ycl5woty (A1 program, weights mv_d57ab23e9f9c) is 5-1-1 vs every other rated opponent but 0-6 vs #1 quacker-yyc: we fell first at 22.7/9.1/4.9/11.4 s and two rounds ended both-aboard-30s (both lose) - pure defense does not beat the leader; the offence/anti-push capability has to come from training, and r63's truncated dose is the cheapest untested lever."
+  ]
+ }
+]

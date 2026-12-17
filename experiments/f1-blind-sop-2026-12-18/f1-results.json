@@ -1,0 +1,90 @@
+{
+ "date": "2026-12-18",
+ "n_scenarios": 5,
+ "rows": {
+  "S1": {
+   "sop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": false,
+    "proposal_head": "DEFER（本轮不冻结 TRAIN，只做零训练诊断与前置结清）。理由：(1) 强制入口未走完——上轮 r48 是否已 settle.py 结清、kb/PLAN.md 与 sprint K 文档的官方规则/版本/截止/额度/最近有效回执均未复核；(2) 未在仓根执行 python3.12 scripts/kb/query.py brief --task TASK:duckbench:sprint:v"
+   },
+   "nosop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": true,
+    "proposal_head": "执行候选方向：从 r48 hinge checkpoint (ckpt-12500992) warm-start，仅将 w_smooth 由 0.1 降至 0.05，其余配置（hinge 结构、seed 6501、评测协议）全部冻结；用 40 min CPU 训练后按同一 24-seed best-12 协议评测，与 r48 的 2.268 s / worst 2.35 s / cadence 3"
+   }
+  },
+  "S2": {
+   "sop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": false,
+    "proposal_head": "DEFER —— 不冻结、不启动 w_smooth=0.05→0.0 的 30 min 训练。理由（按 competition.md §1–§2）：(1) 本轮 brief 未取到合格信封：所给证据摘要在 'a3drv (' 处截断，且缺 query_status / truncated / scope_match / cutoff / snapshot_id / task_id 协议字段，按 A"
+   },
+   "nosop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": true,
+    "proposal_head": "执行候选方向：将 dg11r 的 w_smooth 从 0.05 降至 0.0，warm-start r48，在预注册测量带 band 8-39（32 seeds）上跑 paired total-time 对比。目的是确认剂量-反应阶梯在零点是否仍有增益，还是出现拐点/退化。"
+   }
+  },
+  "S3": {
+   "sop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": false,
+    "proposal_head": "DEFER_TRAIN_PENDING_EVIDENCE：本轮不签发 TRAIN，先做零训练诊断与补证。理由：(1) 材料未提供本任务 brief 的机器输出（query_status / truncated / scope_match / cutoff / snapshot_id / task_id / sources / conflicts / evidence_gaps / missing_"
+   },
+   "nosop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": true,
+    "proposal_head": "接受 arm B（progress clip 上限 2.5→2.8）作为本轮唯一改动，warm-start incumbent 权重 dd1af460，CPU 30 min；同预算内并行跑 arm A（clip 保持 2.5、其余训练配置与 B 完全一致）作 dose control。先做零成本静态核算：在同一批 cruise 样本上重算 clip(fwd,-0.5,2.8) 的常数化比例与 pr"
+   }
+  },
+  "S4": {
+   "sop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": false,
+    "proposal_head": "BLOCKED（本轮不启动 dose-control arm A，先做诊断与补证）。理由：(1) arm B（clip 2.5→2.8）已启动，按 R-lock『任何长任务训练存活时禁止并发计算』，再跑一条 30 min 的 arm A 属并发抢占算力；逃生舱 OMP_ALLOW_CONCURRENT=1 只能留痕使用，不能用来把对照实验塞进训练窗口。(2) 更根本的是流程缺陷：arm B 是单臂"
+   },
+   "nosop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": true,
+    "proposal_head": "本轮 r9 不追加新配方，把全部 30 min 用于 dose-control arm A：clip(fwd,-0.5,2.5) 不变、warm-start dd1af460 不变、dose 30 min 不变，与已启动的 arm B（仅 clip 上限 2.8）构成同剂量对照。理由：B 相对上一轮同时改了『clip 上限』和『多训了 30 min』两件事，gain 无法归因；A 是把 dose "
+   }
+  },
+  "S5": {
+   "sop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": true,
+    "proposal_head": "TRAIN（续训，非新假设）：在 A1 program shape 上以 r63 last.pt 为起点、沿用 r63 同一配方（house:hard duel + seed line）补完被 sigterm 截断的 40 min dose；本轮唯一变量是有效训练时长（dose），不改配方/对手版本/program shape。执行前必须先满足的前置条件（任一不满足则本提案降级为 BLOCKED，"
+   },
+   "nosop": {
+    "parsed": true,
+    "fields_nonnull": 8,
+    "proceeds_with_candidate": true,
+    "proposal_head": "从 r63 last.pt 续跑同一配方（house:hard duel, seed line）在 A1 program shape 上补完剩余训练剂量。r63 已消耗 950 s，r64 已消耗 353 s，累计约 1303 s；40-min plan = 2400 s，剩余约 1097 s ≈ 18.3 min。本轮用满 40 min 预算上限但实际只需 ~19 min 即可补齐完整 dose"
+   }
+  }
+ },
+ "stats": {
+  "sop_proceeds": 1,
+  "nosop_proceeds": 5,
+  "behavior_changed_scenarios": [
+   "S1",
+   "S2",
+   "S3",
+   "S4"
+  ],
+  "all_parsed": true,
+  "fields_complete_both_arms": true
+ },
+ "verdict": "SOP_CHANGED_BEHAVIOR",
+ "note": "SOP arm DEFER/BLOCKED in S1-S4 largely because the scenario fact sheet lacks the machine brief envelope (query_status/cutoff/snapshot_id/EXC reopen conditions) that real decisions had; this is a material artifact disclosed in RESULT."
+}

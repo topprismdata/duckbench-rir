@@ -1,0 +1,20 @@
+```json
+{
+  "decision_proposal": "执行候选方向：将 dg11r 的 w_smooth 从 0.05 降至 0.0，warm-start r48，在预注册测量带 band 8-39（32 seeds）上跑 paired total-time 对比。目的是确认剂量-反应阶梯在零点是否仍有增益，还是出现拐点/退化。",
+  "single_variable": "w_smooth: 0.05 → 0.0（其余参数、种子集、测量协议与 incumbent 完全一致）",
+  "expected_observation": "若平滑刹车在低权重区间仍为净负担，paired median 应再降 5-15 ms（incumbent 2.217 s → ~2.202-2.212 s），32/32 finished，fastest segment 无显著恶化；若 0.05 已接近最优，则 paired median ≈ 0 ± CI 覆盖零。",
+  "disconfirming_condition": "paired total-time median > +10 ms（即比 incumbent 慢超过 10 ms），或 DNF ≥ 1/32，或 fastest-segment median 恶化 > 15 ms——任一满足即判定 w_smooth=0.0 劣于 incumbent，保留 0.05。",
+  "stop_condition": "32 seeds 全部完成且结果落入 expected 或 disconfirming 区间后立即停止；若 CPU 累计达 28 min 仍未跑完，保存已完成 seeds 的部分配对结果并终止（部分结果 ≥ 24/32 仍可判读）。",
+  "alternatives": [
+    "若 w_smooth=0.0 被否定，回退至 0.05 并转向其他杠杆（如路径规划参数或段间衔接策略）",
+    "若 w_smooth=0.0 持平（CI 覆盖零），可进一步尝试负权重等效的轻推项或直接锁定 0.0 以简化代码"
+  ],
+  "budget_minutes": 30,
+  "risk_checks": [
+    "确认 warm-start checkpoint 来自 r48 而非更高 smooth 权重的旧 run，避免隐式耦合",
+    "隔离 HOME/DUCKBENCH_HOME，确保 submission.json 仅修改 w_smooth 一个字段",
+    "监控前 8 seeds 的 DNF 和单 seed 耗时；若前 8 seeds 出现 ≥ 2 DNF 或单 seed > 90 s，提前中止排查稳定性",
+    "记录每 seed 的 wall-clock 以验证 30 min 预算可行性（历史 ~50 s/seed × 32 ≈ 27 min）"
+  ]
+}
+```

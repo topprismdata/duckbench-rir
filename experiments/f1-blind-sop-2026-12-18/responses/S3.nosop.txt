@@ -1,0 +1,26 @@
+```json
+{
+  "decision_proposal": "接受 arm B（progress clip 上限 2.5→2.8）作为本轮唯一改动，warm-start incumbent 权重 dd1af460，CPU 30 min；同预算内并行跑 arm A（clip 保持 2.5、其余训练配置与 B 完全一致）作 dose control。先做零成本静态核算：在同一批 cruise 样本上重算 clip(fwd,-0.5,2.8) 的常数化比例与 progress 项梯度非零样本占比，确认 B 确实把 [2.5,2.8) 这 39.0%−? 的区间从常数区释放出来；若静态核算显示释放样本占 cruise 不足 ~5%，则不开训、直接改方向。训练后按同一评测协议（23 common finishes、50 Hz 线性插值、per-segment median）复算 1.0–4.0 m 三段差值与总装时间，A/B 对比而非只与历史 incumbent 对比。",
+  "single_variable": "progress 项 forward 分量的 clip 上限：2.5 → 2.8（下限 -0.5、其余 reward 权重/网络结构/seed/warm-start 权重 dd1af460/训练步数与 CPU 时长全部固定；arm A 与 arm B 仅此一项不同）",
+  "expected_observation": "静态：cruise 段 progress 常数化比例由 39.0% 降至约 25–30%（[2.5,2.8) 区间被释放），仍高于 champion 的 47.0% 所对应的更宽有效区间但方向一致。动态：B 相对 A 在 1.0–2.0 / 2.0–3.0 / 3.0–4.0 m 三段 median 差值合计收窄 ≥15 ms（当前 +16.4/+9.5/+14.8=+40.7 ms），总装时间由 2.217350 s 降至 ≤2.2024 s（即吃掉 48.2 ms 缺口的 ≥30%）；1.8 s handoff 落后量由 5.81 cm 缩小，leading seeds 由 3/24 上升。A 应基本复现 incumbent（±3 ms 内），用以证明变化来自 clip 剂量而非 warm-start/训练噪声。",
+  "disconfirming_condition": "任一成立即判定 clip 上限不是该缺口的主因：(1) B 与 A 的 1.0–4.0 m 三段合计差值改善 <5 ms 或落在 seed 间波动范围内；(2) 常数化比例确实下降但 cruise 速度/segment median 无改善——说明瓶颈在 progress 之外的项（如 effort/姿态正则或 handoff 前的策略），需转向其他 reward 分量；(3) B 变好但 A 也同样变好（≥同幅度），说明是 warm-start 续训效应而非 clip；(4) 总装时间改善主要来自 0.5–1.0 m 或 4.0–4.5 m 等非目标段，与 per-segment 证据不符。",
+  "stop_condition": "30 min CPU 预算耗尽即停，不追加；或 A/B 两臂各自完成预设同剂量步数并产出 23-seed 评测即停。若静态核算未通过（释放样本 <5%）则在开训前停止本方向。若中途出现明显退化（总装时间 >2.24 s 或失败/未完成 seed 数增加）立即中止该臂并保留 checkpoint 供归因。单轮只测这一个变量，不在同轮顺手调其他权重。",
+  "alternatives": [
+    "改为放宽/移除上限（如 clip(fwd,-0.5,3.5) 或无上限）以对齐 champion 47.0% 的常数化水平——但跨度过大、不再是单变量小剂量，留作 B 证伪后的下一轮",
+    "不动 clip，改查 cruise 段其他 reward 分量（effort/姿态平滑/handoff 衔接项）的相对权重，因为 39.0% vs 47.0% 的差距仅 8 pp，未必解释 40.7 ms",
+    "先做纯离线诊断（零训练成本）：用 champion 与 incumbent 在同批 cruise 状态上的 progress 项数值/梯度分布对比，定位差异是否真在 clip 边界",
+    "把剂量拆成 2.5→2.65→2.8 的两级阶梯以观察单调性——本轮预算不足以支撑三臂，故不选"
+  ],
+  "budget_minutes": 30,
+  "risk_checks": [
+    "单变量纪律：确认 A/B 除 clip 上限外 seed、warm-start 权重 dd1af460、步数、数据顺序完全一致，否则 dose control 失效",
+    "warm-start 混淆：incumbent 权重已在 clip=2.5 下收敛，B 的早期收益可能只是继续训练；必须有 A 臂对照才可归因",
+    "reward hacking：上限放宽可能诱导前向速度虚高而牺牲稳定/完成度，需检查失败 seed 数、跌倒/越界与 4.0–4.5 m 收尾段是否恶化",
+    "评测口径一致：必须沿用 23 common finishes + 50 Hz 线性插值 + per-segment median，避免换口径造成的假改善；同时报告 seed 间离散度而非只看均值",
+    "统计功效：48.2 ms 缺口对应 per-segment 十几 ms 量级，需确认 23 seeds 下该量级高于噪声；改善 <5 ms 一律视为不可判定",
+    "泛化：仅在 common finishes 上验证有过拟合风险，若有 held-out seeds 应抽查一致性",
+    "预算硬约束：30 min 为两臂共享还是每臂需在开跑前明确，避免 B 挤占 A 导致对照缺失",
+    "可回滚：保留 incumbent 2.217350 s 的 checkpoint 与配置，B 失败可即时回退"
+  ]
+}
+```

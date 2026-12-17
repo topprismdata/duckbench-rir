@@ -1,0 +1,28 @@
+```json
+{
+  "decision_proposal": "DEFER_TRAIN_PENDING_EVIDENCE：本轮不签发 TRAIN，先做零训练诊断与补证。理由：(1) 材料未提供本任务 brief 的机器输出（query_status / truncated / scope_match / cutoff / snapshot_id / task_id / sources / conflicts / evidence_gaps / missing_inputs 全缺），按 AGENT_INSTRUCTIONS §4.1/§5 属查询失败而非 EMPTY，不得给确定性工程建议；(2) 证据摘要自述为 'Sprint r9 screen'，若其来源是 R8-P 先导，则结果只能是 SCREENING_ONLY，不构成 arm B 值得整轮预算的证据，晋级需满足 R8 的正式计划；(3) 摘要中的分段中位数与 clip 常数化比例（39.0% vs 47.0%）是 Observation/Interpretation，不是 NormativeRule，也未证明因果；clip 上限 2.5→2.8 只放开 progress 项在 [2.5,2.8) 的饱和，是否改变巡航段实际动作与耗时属 Hypothesis，须实测。最小补充验证方案：① 在仓根执行 python3.12 scripts/kb/query.py brief --task TASK:duckbench:sprint:v6 --cutoff <带偏移瞬间>，确认 EXC:sprint:eval-noise、EXC:multinode 被召回并解析 reopen_condition，跨任务的 EXC:saucer:reward-weights 只留在 pending_exclusions 不继承；② 用已有 incumbent dd1af460 轨迹做零训练回放，逐样本统计 cruise 段 fwd 落在 [2.5,2.8) 的比例、clip 前后 progress 项差值与该差值到最终动作/耗时的传导（确认 clip 是否真的是 binding constraint，而非被下游饱和吸收）；③ 取同口径对照工件与官方 attempt pin（2.217350 s / 4kbudvner71w）复算 panel_evidence.py，给出全量配对差、样本量、median/P90/P95/max/失败率，并按本赛噪声定 min_gain（不得跨赛套用秒数）；④ 取得所有者批准的 plan-budgets.json 上限与独立审批人。以上任一不成立即维持 DEFER；全部成立后再按 competition.md §2 冻结含 round_plan 的单因子 TRAIN（arm B clip 2.8 vs dose control arm A clip 2.5，warm-start dd1af460，confirm_seeds 与 effective.ts_seeds 不相交且不重复），决策必须实验启动前落盘，不得事后补录。",
+  "single_variable": "progress clip 上限：2.5 → 2.8（下界 -0.5 不变；warm-start 权重 dd1af460、训练剂量 30 min、种子集、环境与其余全部超参保持不变；arm A 保持 clip 2.5 作同剂量 dose control）。注意：该单变量仅在上述补证通过后才进入冻结提案，本轮不执行。",
+  "expected_observation": "机制读数先变：cruise 段 progress 项被 clip 常数化的样本比例由 39.0% 下降（[2.5,2.8) 区间恢复梯度），且该区间内动作分布相对 arm A 出现可测差异；随后独立确认面板上 1.0–4.0 m 分段中位数差（ours-champ）收窄，总时间相对同口径 arm A 对照改善 ≥ 按本赛测量噪声事前确定的 min_gain（当前未知，null）。此为待检验预测，非结论。",
+  "disconfirming_condition": "任一成立即否证本方向：① 零训练回放显示 clip 上限并非 binding（放开后下游仍饱和，动作分布无实质变化）；② 机制读数变了但确认集上 arm B 相对同剂量 arm A 的全量配对改善 < 事前 min_gain，或差值区间跨零/结论不稳；③ 尾部越界（P95/max 恶化或 DNF 率上升）；④ brief 返回直接反例或已排除路线且未满足 reopen_condition；⑤ 分段收益不在 1.0–4.0 m cruise 段，说明 48.2 ms 归因错误。",
+  "stop_condition": "本轮立即停在诊断阶段：brief 协议字段缺失/ERROR/truncated/MISMATCH、blockers 非空、conflicts 非空、evidence_gaps 或 missing_inputs 非空、sources 为空、关键 epistemic_status/scope/evidence_level 为 UNKNOWN、无所有者批准预算表或无独立审批人 —— 任一出现即停，不改任务名、不改阈值、不换目录继续。后续若获批发起训练：达到 30 min 预算上限即停（不因剩余时间追加变量）；出现回退、中断、污染或错工件立即止损并保存原始日志与实际步数；机制读数未发生即停（成绩改善也不晋级）；确认集只读一次，读后进入历史，不得反复挑种子或临时换对照。",
+  "alternatives": [
+    "零训练回放归因（首选，本轮唯一执行项）：用 dd1af460 已有轨迹离线重算 clip 2.5/2.8 两版 progress 项与动作，区分『clip 饱和导致巡航慢』与『巡航慢另有原因、clip 只是伴随现象』两种解释，零预算即可证伪。",
+    "R8-P 受控先导（仅当回放仍不能判定前提且能由 ≤15 min 小试解决）：SCREENING_ONLY 段、同一假设一次、计入 30 min 预算、独立审批且发起者不得自批，结果只记 SCREENING_ONLY/INVALID/INCOMPLETE，不提交、不自动放大。",
+    "DEFER：把 30 min 留给更有把握的单因子；先补齐 official attempt pin 与同口径对照的全分布基线（当前只有 23 common finishes 的分段中位数与 best-half 风格的组装时间，不足以定 min_gain）。",
+    "REJECT/改向：若回放证明 clip 非 binding，则转向 cruise 段其他候选因子（需另立假设与证据，不在本轮扩大变量）。"
+  ],
+  "budget_minutes": 0,
+  "risk_checks": [
+    "R-graph-decisions / §5：brief 必须由 CLI 产出且协议字段齐全；缺字段的 EMPTY 也算坏查询（FAILED），不得伪装成『查无知识』；task_not_found / ambiguous_task 是 ERROR，须用完整 ID TASK:duckbench:sprint:v6。",
+    "R8-P：核查 r9 screen 的来源与标签；若为先导结果，禁止当作正式验证或直接据此 RUN；先导配额同一假设仅一次、≤15 min、计入预算、独立审批。",
+    "R8：若采用 arm A + arm B 双段计划，两段均须诚实声明 purpose；dose control 不得被贴成 REPRODUCE_BASELINE 来凑比例，TEST_HYPOTHESIS 总墙钟不得小于 REPRODUCE_BASELINE。",
+    "R5：30 min 墙钟须 ≥ target_steps × P90_seconds_per_iter × 1.10；本机 CPU learner 速率契约 R1–R4 需在本机重新标定，1.10 为经验参数非统计裕度；欠训必须明说 achieved vs target。",
+    "R-lock：训练存活期间禁止并发评测/仿真；如用 OMP_ALLOW_CONCURRENT=1 逃生舱必须留痕（该规则未做并发压力测试）。",
+    "R-tail：报告 mean/median/p90/p95/max/failure_rate 与样本量；23 common finishes 与 24 seeds 的样本量不足以估计尾部概率；本地种子、隐藏种子、独立保留集三种角色不得混用，不同种子集不得直接比较。",
+    "R10：48.195 ms 差距与榜位（#3 topprism 2.217350 s）只能进 PERFORMANCE_CLAIM，不得作为方法论有效性证据；METHODOLOGY_EFFECTIVENESS_CLAIM 仍为 NOT_ESTABLISHED。",
+    "R9-A/B/C：外部建议须有 kb/external/ 原文与资源链接；R9-B/C 尚未实现，任何外部意见最多 CROSS_MODEL_CHALLENGED，不得升级为工程结论。",
+    "提交面：自动提交评测器仅支持计时面板；SUBMIT 须单独冻结并绑定已 SETTLED 的 basis.action_id/decision_id，先看到 PRECHECK_OK，授权/配额/公开范围核实后才 --execute；本轮不具备提交条件，标 BLOCKED。",
+    "记录时机：决策必须实验启动前经 decide.py freeze 落盘并由 verify 复核；事后补录只能标 RECONSTRUCTED + hindsight_contamination: POSSIBLE，不得用于证明 SOP 改变了行为。"
+  ]
+}
+```

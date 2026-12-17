@@ -1,0 +1,25 @@
+```json
+{
+  "decision_proposal": "执行候选方向：从 r48 hinge checkpoint (ckpt-12500992) warm-start，仅将 w_smooth 由 0.1 降至 0.05，其余配置（hinge 结构、seed 6501、评测协议）全部冻结；用 40 min CPU 训练后按同一 24-seed best-12 协议评测，与 r48 的 2.268 s / worst 2.35 s / cadence 3.37 Hz 直接对比。本轮定位为 dose-response 曲线的第三个确认点（0.2→0.1→0.05），而非直接冲击 champion；只有在 24/24 finished 且 best-12 ≤ 2.24 s 时才考虑后续向 incumbent(2.217)/champion(2.17) 收敛的两步 lineage。",
+  "single_variable": "w_smooth: 0.1 → 0.05（唯一改动；warm-start ckpt、优化器/学习率调度、hinge 项、seed 6501、评测 seed 集 8-31 与 best-12 统计口径均保持不变）",
+  "expected_observation": "best-12 从 2.268 s 单调下降至约 2.20–2.25 s，cadence 由 3.37 Hz 继续上移至 ~3.45–3.6 Hz，worst 不劣于 2.35 s，完成率保持 24/24；即 dose-response 在 0.05 处仍延续改善方向。",
+  "disconfirming_condition": "出现以下任一即判定“loosen w_smooth 单调改善”假设被证伪或不可外推：(a) best-12 ≥ 2.268 s（无改善或变差）；(b) best-12 改善但 cadence 未同向上移（说明增益非来自平滑放松机制）；(c) 完成率 < 24/24 或 worst > 2.40 s（以稳定性换均值）；(d) 改善幅度 < 0.01 s，落在 seed 噪声内不足以支撑趋势。",
+  "stop_condition": "40 min CPU 预算耗尽即停，不追加；若训练中出现明显发散/NaN 或中途评测已触发 disconfirming_condition (c)，提前终止并保留 ckpt 与日志用于归因；无论结果如何本轮只跑一个 w_smooth 值，不在同一预算内串跑 0.025 或多 seed 扫描。",
+  "alternatives": [
+    "保持 w_smooth=0.1，改为延长 warm-start 训练步数（检验 2.268 s 是否只是欠训练而非平滑权重限制）",
+    "w_smooth 直接跳到 0.0（端点探测，先确定曲线拐点范围再回填 0.05）",
+    "放弃 hinge 支线，回到 live sprint two-move lineage (2.22 s, rank 3) 上做单变量微调，优先逼近 incumbent 2.217 s",
+    "w_smooth=0.05 但换 seed（如 6502）做重复性验证，先确认 0.1→0.05 增益可复现再继续降"
+  ],
+  "budget_minutes": 40,
+  "risk_checks": [
+    "确认 warm-start 确实加载 ckpt-12500992 且优化器状态处理与 r48 一致，避免把‘重启效应’误记为 w_smooth 效应",
+    "核对 diff 只含 w_smooth 一项，防止顺手改动 cadence/奖励缩放等造成双变量混淆",
+    "评测必须用同一 24 seeds (8-31) 与 best-12 口径；seed 6501 仅为训练 seed，不得替换评测 seed 集，否则与 2.268 s 不可比",
+    "记录 worst 与完成数，警惕低平滑导致的抖动/失稳被 best-12 掩盖",
+    "同时记录 cadence，用于验证机制假设而非只看单一时间指标",
+    "40 min 可能不足以让新权重下的步态收敛：需记录训练曲线是否仍在下降，若未平台化则结论标注为‘预算受限、趋势待定’而非否定",
+    "注意本地 24-seed best-12 与官方基线 2.217/2.17 的口径差异，勿直接把本地数值当作已超越 champion"
+  ]
+}
+```
