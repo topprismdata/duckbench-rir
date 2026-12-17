@@ -536,6 +536,31 @@ class DecisionTest(unittest.TestCase):
         self.assertTrue(cited, "the cited observation is missing from the brief")
         self.assertEqual(cited[0]["source_refs"][0]["sha256"], CLEAN_SHA)
 
+    def test_a_future_freeze_strips_a_nested_brief_snapshot(self):
+        """A Decision cited as evidence must not carry its own giant brief snapshot into
+        the new record; identity fields survive, the nested item bodies are omitted."""
+        report = {"snapshot_id": "snap-inner", "task_id": TASK, "cutoff": "2026-12-01T00:00:00+00:00",
+                  "counts": {"entities": 1, "relations": 0},
+                  "items": [{"id": OBS, "type": "Observation", "source_refs": [],
+                             "data": {"statement": "x",
+                                      "brief_snapshot": {"digest": "a" * 64,
+                                                         "snapshot_id": "snap-old",
+                                                         "task_id": TASK,
+                                                         "items": [{"id": "X", "data": {"raw": "body"}}]}}}]}
+        brief = decide._frozen_brief(report)
+        item = brief["items"][0]
+        self.assertTrue(item["data"]["statement"])
+        stub = item["data"]["brief_snapshot"]
+        self.assertEqual(stub["digest"], "a" * 64)
+        self.assertEqual(stub["snapshot_id"], "snap-old")
+        self.assertNotIn("items", stub)
+        self.assertIn("_omitted", stub)
+        self.assertTrue(brief["digest"])
+        # the retained record is independently verifiable: dropping both digest fields
+        # and re-hashing must reproduce digest_retained
+        retained = {k: v for k, v in brief.items() if k not in ("digest", "digest_retained")}
+        self.assertEqual(brief["digest_retained"], decide.canonical_sha256(retained))
+
     # -- the append-only anchor and the legacy registry -------------------
     def test_the_anchor_catches_a_fingerprint_rewritten_with_the_record(self):
         dec_id = self.freeze_ok()

@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import refresh_refs  # noqa: E402  -- the worktree-aware path resolver lives next door
+import factlayer  # noqa: E402  -- streams the 3.8 GB knowledge.jsonl without materializing snapshots
 
 ROOT = Path(__file__).resolve().parents[2]
 KB = ROOT / "kb"
@@ -21,18 +22,14 @@ errors, warnings = [], []
 
 def load(name):
     p = KB / "data" / f"{name}.jsonl"
-    out = []
-    for i, line in enumerate(p.read_text().splitlines(), 1):
-        if line.strip():
-            out.append(json.loads(line))
-    return out
+    return factlayer.load_entities(p)
 
 
 def main():
     ents, rels = [], []
     for name in ("domain", "assets", "experiments", "evaluations", "knowledge", "learning"):
         ents += load(name)
-    rels = [json.loads(l) for l in (KB / "data/relations.jsonl").read_text().splitlines() if l.strip()]
+    rels = factlayer.load_entities(KB / "data/relations.jsonl")
 
     ids = {}
     for e in ents:
@@ -52,7 +49,14 @@ def main():
         for f in TYPES[typ]["required"]:
             if f not in e.get("data", {}):
                 errors.append(f"{eid}: data.{f} missing (required by {typ})")
-        for s in e.get("source_refs", []):
+        refs = e.get("source_refs", [])
+        if not isinstance(refs, list):
+            errors.append(f"{eid}: source_refs is not a list")
+            refs = []
+        for s in refs:
+            if not isinstance(s, dict):
+                errors.append(f"{eid}: source_ref is not an object: {s!r}")
+                continue
             if s.get("kind") == "REPOSITORY_FILE" and s.get("path"):
                 # the artifact may live in a gitignored directory of a sibling worktree
                 # (duck-rl/submissions/, duck-rl/home/); it is present in the repository,

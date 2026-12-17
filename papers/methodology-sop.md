@@ -32,7 +32,7 @@
 | 基线 | 冠军权重 `.mlp.bin` 不在仓库、也不可下载 | 必须从零重建整条链才能得到可续训起点 → 必须有阶段化预算与"这段是复现还是假设"的声明 |
 | 记录 | 仓库有 27+ 篇知识文档（K01–K29），但**没有权重** | "知道配方" ≠ "能跑通" → 知识与能力必须分开记录与验证 |
 | 协作 | 外部模型参与裁决 | 外部建议可能对、可能错、引用可能是幻觉 → 需要来源与原文纪律 |
-| 知识规模 | 收尾时账本 330 实体 / 544 关系（含另一个 agent 的 r29 文献核验语料） | 需要"可审计但可检索"的取舍 → 双层视图与固定查询命令 |
+| 知识规模 | 2026-11-29 收尾时账本 330 实体 / 544 关系（含另一个 agent 的 r29 文献核验语料）；2026-12-17 图决策与 Sprint 收口后为 798 实体 / 716 关系（含 22 个 `DEC:graph:*` 冻结决策与 11 个结算） | 需要"可审计但可检索"的取舍 → 双层视图与固定查询命令 |
 
 这些约束不是障碍清单，而是方法的成因。慢机器逼出"预算＝学习量"的算术；不可再生预算逼出算力契约；知识-能力分离逼出知识账本；幻觉风险逼出反幻觉闸。
 
@@ -62,7 +62,9 @@ Scope / EvaluationProtocol / Decision / Hypothesis / Attestation …
 
 ### 2.3 账本现状
 
-330 实体 / 544 关系 / **0 校验错误**；30+ 条证据链可从结论一路走到被测文件；实时统计见 `kb/generated/GRAPH.md`。
+2026-11-29 收尾时为 330 实体 / 544 关系 / **0 校验错误**；到 2026-12-17 扩展为 **798 实体 / 716 关系**（含 22 个 `DEC:graph:*` 冻结决策、11 个结算、Sprint 收口证据包），30+ 条证据链可从结论一路走到被测文件；实时统计见 `kb/generated/GRAPH.md`。
+
+**冻结记录与校验债务（2026-12-17 实测）**：图决策（`DEC:graph:*`）冻结时把决策内容、合格证据集、来源字节、规则版本、配置和预算绑定进 SHA-256 指纹，并把当时的简报快照嵌入记录；设计规定旧记录不迁改，纠错只追加。因此 2026-12 的若干历史决议后来被纠错（Sprint r65 自比较作废、wobbly r60/r61 结算的字符串 `source_refs`、被改型的证据节点）后，`scripts/kb/validate.py` 仍报 **14 条 schema 错误**，且它们全部落在冻结决策的 `positive_refs` 或已冻结结算上——改这些字节会破坏指纹或结算史，故**不就地改绿门禁**，也不以白名单把错误降为警告；根因修复只向前生效：`decide._frozen_brief` 未来冻结时剥离嵌套 `brief_snapshot`，`settle.py` 拒绝非对象 `source_refs`，`factlayer.py` 以流式读取并投影巨型快照，使账本仍可在 3.8 GB 的 `knowledge.jsonl` 上校验、建图与查询。论文正文按「已修复 / 冻结债」分开报告，不把带残余错误的校验称为「0 错误」。
 
 ## 3. 可执行规范：失败 → 约束 → 反例测试
 
@@ -156,6 +158,17 @@ Paper → (BIB_VERIFIED) → 内容审查 → DERIVED → PILOT_TESTED → PROJE
 
 **这份清单本身就是交付物之一**：没有失败清单的方法论是营销。
 
+### 5.5 收口案例（Sprint，2026-12-17）：证据治理如何以「不制造科学结论」收尾
+
+Sprint 项目的最终收口把本框架的几条纪律同时用上，并留下了可核查的边界：
+
+- **收口是项目决策，不是科学证伪**。所有者决策 c 接受官方成绩 **2.217350 s**（attempt `4kbudvner71w`，榜第 3；本地 8-39 best-16 为 2.2208717，两个口径分开记录）并停止 Sprint；H3 记为 `CLOSED_BY_OWNER_DECISION`，同时显式写 `H3_GLOBAL_FALSIFICATION: NOT_ESTABLISHED`。H1 保持 UNRESOLVED，H2/H4 为 `DEAD_TESTED_SCOPE`，R10 机制保持 `OPEN_UNTESTED`（暴露门未过，`INCONCLUSIVE_AT_DOSE`）。
+- **SOP 的 GPT 总结讨论必须先补欠账再收口**。R9/R10/P0–P4 的总结讨论欠账由真实 relay 交换的 `SPRINTCLOSE-1` 裁决关闭（`CLOSE_WITH_OPEN_HYPOTHESIS`），逐字原文与咨询包按 `sha256` 入册；GPT 只是跨模型挑战，不作为独立实验证据。
+- **不改写历史，只追加**。收口中更正 R9 的「X/Y 胜」为「X 胜 / Y 负（分母 32）」，R10 的 `OWNER_OVERRIDE` 覆盖 `R7 DENY` 如实披露，面板使用登记（8-39 复用、40-71/72-103 被 P3 使用、64-95 不再未用、2002-2385 SEALED）与现任工件哈希全部入档。
+- **门禁不做假绿**。冻结决策与冻结结算上的 14 条 schema 错误保持为 ERROR，`validate.py` 非零退出，并在此文与账本中按「冻结债」披露；`factlayer.py` 的流式投影与 `decide`/`settle` 的向前根因修复只防止未来重复，不迁改旧字节。
+
+这个案例支持的是「收口可审计、可停止且不夸大结论」这一过程主张；它仍不构成对方法论有效性的对照证据（§7 的 F1–F5 仍未跑）。
+
 ## 6. 机器可执行方法论
 
 本框架同时面向人类研究者与自治 Agent，两者不共用一个阅读界面：
@@ -229,7 +242,7 @@ Agent 入口见 [`AGENT_INSTRUCTIONS.md`](../AGENT_INSTRUCTIONS.md)，其第一�
 
 ## 11. 局限
 
-- 方法论在**单机、单 agent、有预算上限**的设定下验证；多 agent 并发写同一账本做过两次 union 合并（合并后 330 实体 / 544 关系 / 0 错误），**语义冲突的裁决尚未有过真实案例**。
+- 方法论在**单机、单 agent、有预算上限**的设定下验证；多 agent 并发写同一账本做过两次 union 合并（当时 330 实体 / 544 关系 / 0 错误；2026-12-17 为 798 实体 / 716 关系，含 14 条冻结债 schema 错误，见 §2.3），**语义冲突的裁决尚未有过真实案例**。
 - 本体与校验器手写，规则之间没有元一致性检查（规则本身会不会错？）。
 - 反幻觉闸只验证"出处存在且标识符可解析"，**不验证原文真的说过那句话**；逐句 grep 原文是下一步。
 - 财务意义上的"净工程价值"（F5）未核算；85 min 的取舍裁决是工程判断，不是优化结果。
@@ -241,7 +254,7 @@ Agent 入口见 [`AGENT_INSTRUCTIONS.md`](../AGENT_INSTRUCTIONS.md)，其第一�
 ```bash
 git clone https://github.com/topprismdata/duckbench-rir && cd duckbench-rir
 PY=duck-rl/.venv/Scripts/python.exe
-$PY scripts/kb/validate.py                 # 账本校验：期望 0 errors
+$PY scripts/kb/validate.py                 # 账本校验：2026-12-17 期望 exit 1 / errors=14（全部是 §2.3 披露的冻结债；若出现其它错误则是新增缺陷）
 $PY scripts/kb/query.py support CLM:K26:03 # 结论 → 证据 → 文件
 $PY scripts/rl/test_budget_gates.py        # 8 个变异体必须全被拦
 $PY scripts/kb/refresh_refs.py --dry       # 引用真伪审计：新克隆里 missing 不为 0 属正常（gitignored 产物不在公开克隆里，.work 临时产物已清理；notes rewritten = 写入模式会补的备注数，属检出属性）；不变式 = 无 VERIFIED 引用指向 git 跟踪的文件（违例非零退出）；gitignored 产物需自取后按 kb/data/*.jsonl 的 sha256 核对

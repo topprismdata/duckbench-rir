@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build kb/generated/graph.sqlite and kb/generated/GRAPH.md from kb/data/*.jsonl."""
-import json, sqlite3
+import json, sqlite3, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -9,14 +9,41 @@ GEN = KB / "generated"
 GEN.mkdir(exist_ok=True)
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factlayer  # noqa: E402
+
+
 def load():
     ents = []
     for name in ("domain", "assets", "experiments", "evaluations", "knowledge", "learning"):
-        for line in (KB / "data" / f"{name}.jsonl").read_text().splitlines():
-            if line.strip():
-                ents.append(json.loads(line))
-    rels = [json.loads(l) for l in (KB / "data/relations.jsonl").read_text().splitlines() if l.strip()]
+        ents.extend(factlayer.load_entities(KB / "data" / f"{name}.jsonl"))
+    rels = factlayer.load_entities(KB / "data" / "relations.jsonl")
     return ents, rels
+
+
+def _sqlite_safe(data: dict) -> dict:
+    """The sqlite graph is a query projection, not the evidence store: frozen Decision records
+    embed ever-growing brief_snapshots (each freeze embeds the whole prior file, so they double
+    every round -- 2026-12-14: 435 MB -> 870 MB -> 1.74 GB lines) and a single one now exceeds
+    SQLite's blob limit, breaking every rebuild. The full bytes stay in kb/data/knowledge.jsonl
+    (untouched); here any field whose serialized form exceeds 256 KB is replaced by an omission
+    marker so the graph stays navigable."""
+    out = {}
+    for k, v in data.items():
+        # brief_snapshot is the known giant (nested, doubling per freeze); never materialize it
+        if k == "brief_snapshot":
+            out[k] = {"_omitted": "frozen snapshot, multi-GB; full bytes in kb/data/knowledge.jsonl"}
+            continue
+        try:
+            s = json.dumps(v, ensure_ascii=False)
+        except (TypeError, ValueError):
+            out[k] = repr(v)[:200]
+            continue
+        if len(s) > 256 * 1024:
+            out[k] = {"_omitted": f"{len(s)} bytes -- frozen snapshot; full bytes in kb/data/knowledge.jsonl"}
+        else:
+            out[k] = v
+    return out
 
 
 def main():
@@ -28,7 +55,7 @@ def main():
     con.execute("CREATE TABLE entities (id TEXT PRIMARY KEY, type TEXT, label TEXT, data TEXT)")
     con.execute("CREATE TABLE relations (src TEXT, rel TEXT, dst TEXT)")
     con.executemany("INSERT INTO entities VALUES (?,?,?,?)",
-                    [(e["id"], e["type"], e["label"], json.dumps(e["data"], ensure_ascii=False)) for e in ents])
+                    [(e["id"], e["type"], e["label"], json.dumps(_sqlite_safe(e["data"]), ensure_ascii=False)) for e in ents])
     con.executemany("INSERT INTO relations VALUES (?,?,?)", [(r["from"], r["relation"], r["to"]) for r in rels])
     con.commit()
 

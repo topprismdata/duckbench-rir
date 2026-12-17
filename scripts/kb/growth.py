@@ -4,7 +4,7 @@
 Outputs kb/generated/GROWTH.md: evidence distribution, hypothesis throughput,
 coverage per task, reuse of evidence in decisions, exclusion ledger.
 """
-import json
+import json, sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -12,13 +12,17 @@ ROOT = Path(__file__).resolve().parents[2]
 KB = ROOT / "kb"
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factlayer  # noqa: E402
+
+
 def load():
     ents = []
     for name in ("domain", "assets", "experiments", "evaluations", "knowledge", "learning"):
         p = KB / "data" / f"{name}.jsonl"
         if p.exists():
-            ents += [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
-    rels = [json.loads(l) for l in (KB / "data/relations.jsonl").read_text().splitlines() if l.strip()]
+            ents += factlayer.load_entities(p)
+    rels = factlayer.load_entities(KB / "data" / "relations.jsonl")
     return ents, rels
 
 

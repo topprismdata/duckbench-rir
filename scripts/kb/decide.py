@@ -1486,8 +1486,22 @@ def _frozen_brief(report: dict) -> dict:
         # them even if a future brief projection drops them
         kept.setdefault("data", {})
         kept.setdefault("source_refs", [])
+        kept_data = kept.get("data")
+        if isinstance(kept_data, dict) and isinstance(kept_data.get("brief_snapshot"), dict):
+            inner = kept_data["brief_snapshot"]
+            stub = {}
+            for field in ("digest", "snapshot_id", "task_id", "cutoff", "counts"):
+                if field in inner:
+                    stub[field] = inner[field]
+            stub["_omitted"] = ("nested frozen snapshot; it was an earlier Decision's brief "
+                                "and remains available in its own record")
+            kept["data"] = {**kept_data, "brief_snapshot": stub}
         items.append(kept)
-    return {
+    # two digests, both recomputable from this record:
+    #   digest          -- the ORIGINAL brief as the decision saw it (design §3);
+    #   digest_retained -- exactly the stripped bytes stored below, so an auditor can
+    #                      verify the retained record without the nested snapshots.
+    out = {
         "digest": canonical_sha256(report),
         "snapshot_id": report.get("snapshot_id"),
         "task_id": report.get("task_id"),
@@ -1507,6 +1521,9 @@ def _frozen_brief(report: dict) -> dict:
         "sources": report.get("sources") or [],
         "missing_inputs": report.get("missing_inputs") or [],
     }
+    retained = {k: v for k, v in out.items() if k not in ("digest",)}
+    out["digest_retained"] = canonical_sha256(retained)
+    return out
 
 
 # ---------------------------------------------------------------------------

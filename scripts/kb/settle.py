@@ -140,9 +140,26 @@ def _reading_contract(root: Path, kind: str) -> tuple[list[str], str]:
     return list(spec["required"]), spec["prefix"]
 
 
+def _check_source_refs_shape(value, where: str) -> None:
+    """source_refs must be a list of citation objects, never bare path strings."""
+    if value is None:
+        return
+    if not isinstance(value, list):
+        raise SettleDenied(
+            "source_ref_invalid",
+            f"{where}: source_refs must be a list of objects, got {type(value).__name__}")
+    for ref in value:
+        if not isinstance(ref, dict):
+            raise SettleDenied(
+                "source_ref_invalid",
+                f"{where}: source_ref must be an object (got {type(ref).__name__}: {ref!r}); "
+                "a bare path string cannot carry kind/sha256/verification")
+
+
 def _check_reading_contract(reading: dict, root: Path) -> None:
     """Refuse a reading that cannot close its own ontology contract."""
     kind = reading["kind"]
+    _check_source_refs_shape(reading.get("source_refs"), str(reading.get("id")))
     required, prefix = _reading_contract(root, kind)
     if not str(reading["id"]).startswith(prefix + ":"):
         raise SettleDenied(
@@ -208,6 +225,7 @@ def _classify(evidence: dict, root: Path) -> tuple[str, list[dict], dict]:
     write_off = evidence.get("write_off") or {}
     if not isinstance(write_off, dict):
         raise SettleDenied("write_off_invalid", "evidence.write_off must be an object")
+    _check_source_refs_shape(write_off.get("source_refs"), "write_off")
 
     if outcome == "SETTLED":
         if not readings:

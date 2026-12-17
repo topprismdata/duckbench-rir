@@ -28,6 +28,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+import factlayer
+
 DATA_FILES = ("knowledge", "domain", "assets", "evaluations", "experiments", "learning")
 RELATION_FILE = "relations"
 
@@ -163,38 +165,59 @@ def _error_snapshot(root, code, detail, extra=None):
     return snap
 
 
+def _sha256_path(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(8 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def snapshot(root, reader=None) -> dict:
     """read the authoritative fact layer twice and require both reads to agree.
 
     ``reader(root, relpath) -> str`` is injectable so that tests can simulate a
-    file being replaced between the two passes.
+    file being replaced between the two passes.  The default path streams each
+    file twice (hash-only), then parses entities with ``factlayer`` so the
+    multi-GB brief_snapshot lines are projected instead of fully materialized.
     """
     root = Path(root)
-    reader = reader or _default_reader
     if not (root / "kb" / "data").is_dir():
         return _error_snapshot(root, "kb_missing", "kb/data is not a directory")
 
-    first, second = {}, {}
-    for rel in _relpaths():
-        try:
-            first[rel] = reader(root, rel)
-        except OSError as exc:
-            return _error_snapshot(root, "unreadable_file", f"{rel}: {exc}")
-    for rel in _relpaths():
-        try:
-            second[rel] = reader(root, rel)
-        except OSError as exc:
-            return _error_snapshot(root, "unreadable_file", f"{rel}: {exc}")
-    for rel in _relpaths():
-        if sha256_text(first[rel]) != sha256_text(second[rel]):
-            return _error_snapshot(root, "changed_during_read",
-                                   "file changed between the two consistency passes",
-                                   {"file": rel})
-
-    entities, relations = {}, []
     fact_files = {}
-    for rel in _relpaths():
-        fact_files[rel] = sha256_text(first[rel])
+    if reader is not None:
+        first, second = {}, {}
+        for rel in _relpaths():
+            try:
+                first[rel] = reader(root, rel)
+            except OSError as exc:
+                return _error_snapshot(root, "unreadable_file", f"{rel}: {exc}")
+        for rel in _relpaths():
+            try:
+                second[rel] = reader(root, rel)
+            except OSError as exc:
+                return _error_snapshot(root, "unreadable_file", f"{rel}: {exc}")
+        for rel in _relpaths():
+            if sha256_text(first[rel]) != sha256_text(second[rel]):
+                return _error_snapshot(root, "changed_during_read",
+                                       "file changed between the two consistency passes",
+                                       {"file": rel})
+        for rel in _relpaths():
+            fact_files[rel] = sha256_text(first[rel])
+    else:
+        for rel in _relpaths():
+            path = root / rel
+            try:
+                h1 = _sha256_path(path)
+                h2 = _sha256_path(path)
+            except OSError as exc:
+                return _error_snapshot(root, "unreadable_file", f"{rel}: {exc}")
+            if h1 != h2:
+                return _error_snapshot(root, "changed_during_read",
+                                       "file changed between the two consistency passes",
+                                       {"file": rel})
+            fact_files[rel] = h1
 
     # the extra inputs (decision policy, R7 tables, normative rule package) belong to
     # the same manifest: read twice, must agree.  A pattern that matches nothing is
@@ -217,43 +240,55 @@ def snapshot(root, reader=None) -> dict:
                                    "file changed between the two consistency passes",
                                    {"file": rel})
 
+    def _parse_lines(rel):
+        if reader is not None:
+            for lineno, line in enumerate(first[rel].splitlines(), 1):
+                if line.strip():
+                    try:
+                        yield lineno, json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(f"{rel}:{lineno}: {exc}") from exc
+        else:
+            with open(root / rel, "rb") as fh:
+                for lineno, raw in enumerate(fh, 1):
+                    if not raw.strip():
+                        continue
+                    try:
+                        yield lineno, factlayer.loads_line(raw)
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(f"{rel}:{lineno}: {exc}") from exc
+
+    entities, relations = {}, []
     for name in DATA_FILES:
         rel = f"kb/data/{name}.jsonl"
-        for lineno, line in enumerate(first[rel].splitlines(), 1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                obj = json.loads(line)
-            except json.JSONDecodeError as exc:
-                return _error_snapshot(root, "bad_line", f"{rel}:{lineno}: {exc}")
-            if not isinstance(obj, dict) or "id" not in obj:
-                return _error_snapshot(root, "invalid_entity",
-                                       f"{rel}:{lineno}: no id field")
-            missing = [f for f in ENTITY_REQUIRED if f not in obj]
-            if missing:
-                return _error_snapshot(root, "invalid_entity",
-                                       f"{rel}:{lineno}: missing {missing}",
-                                       {"id": obj.get("id")})
-            eid = obj["id"]
-            if eid in entities:
-                return _error_snapshot(root, "duplicate_id", f"{eid} appears twice",
-                                       {"id": eid})
-            entities[eid] = obj
-
-    for lineno, line in enumerate(first[f"kb/data/{RELATION_FILE}.jsonl"].splitlines(), 1):
-        line = line.strip()
-        if not line:
-            continue
         try:
-            rel_obj = json.loads(line)
-        except json.JSONDecodeError as exc:
-            return _error_snapshot(root, "bad_line",
-                                   f"kb/data/{RELATION_FILE}.jsonl:{lineno}: {exc}")
-        if not all(k in rel_obj for k in ("from", "relation", "to")):
-            return _error_snapshot(root, "invalid_entity",
-                                   f"kb/data/{RELATION_FILE}.jsonl:{lineno}: incomplete edge")
-        relations.append(rel_obj)
+            obj_iter = _parse_lines(rel)
+            for lineno, obj in obj_iter:
+                if not isinstance(obj, dict) or "id" not in obj:
+                    return _error_snapshot(root, "invalid_entity",
+                                           f"{rel}:{lineno}: no id field")
+                missing = [f for f in ENTITY_REQUIRED if f not in obj]
+                if missing:
+                    return _error_snapshot(root, "invalid_entity",
+                                           f"{rel}:{lineno}: missing {missing}",
+                                           {"id": obj.get("id")})
+                eid = obj["id"]
+                if eid in entities:
+                    return _error_snapshot(root, "duplicate_id", f"{eid} appears twice",
+                                           {"id": eid})
+                entities[eid] = obj
+        except ValueError as exc:
+            return _error_snapshot(root, "bad_line", str(exc))
+
+    rel_rel = f"kb/data/{RELATION_FILE}.jsonl"
+    try:
+        for lineno, rel_obj in _parse_lines(rel_rel):
+            if not isinstance(rel_obj, dict) or not all(k in rel_obj for k in ("from", "relation", "to")):
+                return _error_snapshot(root, "invalid_entity",
+                                       f"{rel_rel}:{lineno}: incomplete edge")
+            relations.append(rel_obj)
+    except ValueError as exc:
+        return _error_snapshot(root, "bad_line", str(exc))
 
     dangling = [r for r in relations
                 if r["from"] not in entities or r["to"] not in entities]

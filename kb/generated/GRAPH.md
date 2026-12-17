@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 694 · relations: 614 · types: 34
+Entities: 798 · relations: 716 · types: 35
 
 ## Claims and their evidence
 
@@ -174,6 +174,8 @@ Entities: 694 · relations: 614 · types: 34
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
+- **CLM:corr:wobbly:night-2026-12-14** — Correction: wobbly night report overclaimed 'no bypass' *(ANECDOTAL)*
+- **CLM:corr:wobbly:night-2026-12-14:c4wheel** — Correction addendum: C4 re-submit semantics + wheel variant discipline *(ANECDOTAL)*
 - **CLM:e09:fall-semantics:env-mismatch** — 两个环境的『跌倒』不是同一类事件：训练环境的 reward 相关跌倒终止，计分环境的跌倒非终止 *(MEASURED)*
   - ← ART:e09:h-r2-fall-stratum (EvidenceArtifact: H-R2 跌倒分层首跑证据包（8 episode，种子 8–15）)
 - **CLM:e09:launch-timing:no-signal** — No schedule in the frozen timing grid met the screen criteria *(MEASURED)*
@@ -221,6 +223,9 @@ Entities: 694 · relations: 614 · types: 34
   - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
   - ← CEX:sprint:archive-fast-late-artifact (Counterexample: refutes CLM:sprint:archive-has-fast-late-policies)
 - **CLM:sprint:archive-late-ceiling** — 全档案 212 种不同表现的末段均速上限 2.608 m/s，无一 ≥2.7；r48 为 2.535–2.582 ⇒ 已探索步态族锁死 *(MEASURED)*
+- **CLM:sprint:closeout-final-verdict** — Sprint final closeout ruling (GPT SPRINTCLOSE-1): CLOSE_WITH_OPEN_HYPOTHESIS; accept 2.217350 s; R9 CONFIRM; R10 INCONCLUSIVE; P0-P4 CONFIRM *(CROSS_MODEL_CHALLENGED)*
+  - ← OBS:sprint:closeout-disposition (Observation: our Sprint closeout disposition: final 2.217350 s, hypotheses ledger, panel usage, stop rules)
+  - ← ART:sprint-closeout-gpt-consult-packet-v1-2026-12-17 (EvidenceArtifact: raw evidence: Sprint closeout GPT consult packet v1 (2026-12-17))
 - **CLM:sprint:cruise-atlim-low-withdrawn** — [已撤回] cruise/finish 的 atlim 低 ⇒ 极速不受扭矩限制 *(INSUFFICIENT)*
   - ← CEX:cruise-atlim-unmeasured (Counterexample: refutes CLM:sprint:cruise-atlim-low-withdrawn)
 - **CLM:sprint:current-standing** — Sprint standing: rank 4/15 at 2.2725 s *(VERIFIED)*
@@ -276,6 +281,8 @@ Entities: 694 · relations: 614 · types: 34
 - **CLM:sprint:r48-official** — Official 2.27 s: hinge 30min improved the standing but not the rank *(OFFICIAL_RECEIPT)*
   - ← ATT:sprint:r48-hinge-30min (CompetitionAttempt: Sprint 2.27 s — hinge 30min, attempt dk3btg8dotam)
   - ← LB:sprint:2026-12-11 (LeaderboardSnapshot: Sprint board at 2026-12-11 receipt)
+- **CLM:sprint:r5-closeout-final-verdict** — R5 round-closeout ruling (GPT): close with an open hypothesis; the 38 ms attribution stays retracted; A2R's pre-registered gate is not confirmed; the new-donor and two-instance lines go with gates *(CROSS_MODEL_CHALLENGED)*
+  - ← OBS:sprint:r5-closeout-disposition (Observation: our settlement of the R5 closeout verdict: what we accept, what we register as failures, and what runs next)
 - **CLM:sprint:round-close-requires-gpt-review** — 每轮实验收口必须完成一轮 GPT 总结讨论并把裁决入册 *(EXPLORATORY)*
   - ← ART:sprint:notebooklm-plan-gpt-verdict-v1-2026-12-12 (EvidenceArtifact: GPT NotebookLM 接入定位与门禁裁决原文（NBPLAN-1，GO_WITH_GATES）)
 - **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
@@ -301,7 +308,18 @@ Entities: 694 · relations: 614 · types: 34
   - ← CEX:sprint:a3-single-cause-overclaim (Counterexample: A3 劣化不能单归因于奖励错配：还有 LR 调度与初始分布两项同时变了)
 - **CLM:sprint:winner-has-no-flight-phase** — @bonuck 末段 1.16s 内 feet_on_ground 恒为 1–2（每脚占空比≈0.65、腾空 0%）⇒ 2.171s 靠走不靠跑 *(MEASURED)*
   - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
+- **CLM:sumo:anchored-phase-no-push-edge** — 锚定相无 push 入边：push 的两条入边都要求 outward，对锚定中心的对手恒假 *(REPLICATED)*
+  - ← OBS:sumo:ba60-camper-loss-decomposition (Observation: ba60 vs camper 26 败的真实分解：摔先 15/26 是最大败桶，不是超时（10/26）)
+  - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
 - **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
+- **CLM:sumo:program-levers-and-init-arms-falsified** — 程序手术 5 连 + 20min --init 臂 3 连全部不优于 ba60（112 轮 points 口径） *(REPLICATED)*
+  - ← OBS:sumo:policy-opponent-blind (Observation: duel 训练策略的 61 维 obs 不含对手：对手信息只经节点路由与 feed→command 槽进入)
+  - ← CLM:sumo:anchored-phase-no-push-edge (Claim: 锚定相无 push 入边：push 的两条入边都要求 outward，对锚定中心的对手恒假)
+  - ← CLM:sumo:race-win-does-not-hold (Claim: 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25)
+  - ← ART:sumo-2026-12-16-RESULTS.md (EvidenceArtifact: raw evidence: the sumo campaign ledger (RESULTS.md) with all panel outputs)
+- **CLM:sumo:race-win-does-not-hold** — 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25 *(SUPPORTED)*
+  - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
+  - ← ART:sumo-traced-camper-run-20261216-100203-34fe4e (EvidenceArtifact: raw evidence: the traced 32-round ba60-vs-camper match run (per-node event timelines))
 - **CLM:wheel:r37:e0-second-leg-report-only** — 双参照第二腿（对 E0 匹配步数参照）方向正确但未达 0.084 s 门槛 ⇒ 只并报 *(EXPLORATORY)*
   - ← EV:wheel:r37:e0-second-leg-s839 (EvaluationRun: wheel r37 dual-reference second leg (E2 vs E0 matched-step reference, seeds 8-39))
   - ← ART:wheel-r37-g3-panels (EvidenceArtifact: raw evidence: the H-pool candidate panel (the full panel set is under r37_wheel_theta/g3-panels/))
@@ -322,6 +340,7 @@ Entities: 694 · relations: 614 · types: 34
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 - **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
+- **OBS:sprint:r48-hinge-best-2.27** — r48 hinge best local 24-seed = 2.27s; live entry 2.22s *(None)*
 
 ## Hypotheses
 
@@ -334,6 +353,7 @@ Entities: 694 · relations: 614 · types: 34
 - HYP:PPO:ADAPTIVE [TESTABLE] 固定 lr 1e-4 + clip_frac 0.325 的持续搅动构成伪平台;DKL=0.01 自适应可释放精修空间(H-P1')
 - HYP:PPO:EXPLORATION [TESTABLE] 当前 std 0.0895 探索过保守;温和恢复至 0.12(保持维度比例)改善局部搜索
 - HYP:RUN2:CEILING [TESTABLE] base-run-forward@2 的优化上限低于 hfw@1 平台(2.376)
+- HYP:S-speed [OPEN] Champion (2.17s) runs 3.37 Hz vs our 3.17 Hz cadence; the smooth action-rate penalty (w_smooth 0.1, ~-0.57/step) is the largest brake. Halving it to 0.05 should raise cadence and cut finish time under 2.22s.
 - HYP:S1 [FALSIFIED] 前 2 s 加速不足是 Sprint 差距主因
 - HYP:S3 [FALSIFIED] Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）
 - HYP:S4 [FALSIFIED] finish 节点在前序状态分布上训练可提升组合
@@ -342,16 +362,20 @@ Entities: 694 · relations: 614 · types: 34
 - HYP:SAUER-ABS:03 [PROPOSED] mass-weighted peak 与官方 top-0.5-s 聚合得分存在策略排序冲突；直接优化官方聚合量可以减少偏差
 - HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
+- HYP:W-SELFPLAY [INCONCLUSIVE] 以当前最强 wobbly 策略为对手做 self-play 训练，能学到 house bot 不展示的抗推姿态，提升对强对手的 points-per-round
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
 - HYP:e09:launch-timing:first-meter-lever [OPEN] The sprint first-metre deficit (86% of the time deficit per the sn3 zone ledger) can be cut by a causal launch-dynamics intervention that does not destroy the gait
 - HYP:e09:launch-timing:timing-shift [FALSIFIED] A single-leg action-phase shift of 20-40 ms applied at launch changes the start-zone timing enough to cut the first-metre time without destroying the gait
 - HYP:e10:first-metre:braking-dominance [PROPOSED] 起步区（0-1 m）的净前向冲量里，制动份额足够大，使减少制动成为一个值得立项的物理侧候选
 - HYP:e10:first-metre:launch-reward-deficit [PROPOSED] 在 sprint 的起步区（0-1 m，占时间赤字 86%），每米进度拿到的奖励显著少于 cruise 区 ⇒ 策略没有足够动机缩短起步
 - HYP:sprint:c-arm-hinge [OPEN] 在固定阈值 hinge 奖励（q=2.35, w_fast=40，工作点付 2.6）下，同配方同种子可把本地 best-8/16 压到 <2.2699
-- HYP:sprint:finish-phase-speed-hold [TESTING] A finish move trained on the handoff state distribution with r48's own hinge recipe can learn to hold speed from 1.8 s to the line, closing part of the ~65 ms line-entry deficit that K70 measured (r48 decelerates 2.501->2.450 m/s over 1.8-2.18 s; the leader holds 2.696->2.784 m/s).
+- HYP:sprint:clip-ceiling-28 [TESTABLE] Two arms, identical in every field except the progress clip upper bound, warm started from the incumbent's own drive weights (dd1af460, byte-identical to the deployed r7_dg11r_finish/base-0 move): A = clip 2.5 (continuation-cost control), B = clip 2.8. Both 30 min, seed 1209, learner cpu, TS 100-115/best. The invocation blocks differ only in config_sha256/config_effective_sha256.
+- HYP:sprint:finish-phase-speed-hold [SUPPORTED_ON_TESTED_PANEL_OPEN] A finish move trained on the handoff state distribution with r48's own hinge recipe can learn to hold speed from 1.8 s to the line, closing part of the ~65 ms line-entry deficit that K70 measured (r48 decelerates 2.501->2.450 m/s over 1.8-2.18 s; the leader holds 2.696->2.784 m/s).
 - HYP:sprint:lr-unlock [INCONCLUSIVE] 在满 20min、MLX 不回退的条件下，LR_FIXED=1e-4 是否优于自适应 lr（baseline 自适应终值 1e-5）
 - HYP:sprint:multiphase-strategy [OPEN — 不是新杠杆，而是 K21 的复测（其失效条件『换更强 base 策略后再组合』已满足：base 2.2633 vs 当时 2.41）与 K06 的失效条件（handoff-bank 训练打通）；K58 §2.3② 要求另立 spec + 另批预算；K59 §6.2 奖励错配已非硬门但 H-R2 仍 UNRESOLVED；待 GPT R3 的 Q2 裁决] 把 Sprint 切成 launch(0–0.3 s)/drive(0.3–1.8 s)/finish(1.8 s+)，每段一条独立训练的策略，训练某段时其余段由当前最好策略驱动（kit 的 node_moves / BASE_STRATEGY），逐段迭代后组合成一个 duck-strategy 提交
 - HYP:sprint:novelty [INCONCLUSIVE] 本轮不可判定（不是『novelty 无效』）：① 对照臂是坏跑（MLX 回退），不构成基线；② 首次 A/B 的 w_nov=10 每回合 bonus≈0.15，仅 finish(5.0) 的 3%，量级太小；③ w_nov=150 的 A/B 在 treatment 臂启动前被停。须在受监管、满 20min、w_nov 足够大下重测
+- HYP:sprint:smooth-brake-zero [TESTABLE] The smooth brake (smooth = -w_smooth * sum((action - prev)^2)) is the largest single penalty term in telemetry (-0.57/step at it2670, 1.6x the sum of the two DG-10 leakage terms). The dose-response ladder is mapped: 0.2 (baseline stock) -> 0.1 (S-N1, paired -0.009 s, CI [-0.0199,-0.0036], 24/32 improved) -> 0.05 (dg11r, current best: 2.236 s on band 8-39, EXPLOIT+EXPLORE vs r48solo 2.270). The untested last point is 0.0.
+- HYP:wobbly:a1-dose-completion [INCONCLUSIVE] r63 (the live wobbly lineage) was killed by SIGTERM at 950 s charged of the 40-min plan (stats.json stopped=sigterm); its full dose never happened. Training the SAME recipe on the A1 program shape (hold entered at hill_dist<0.15 x3 walk nodes, seek command wz 0.05 - the edits already live on ladder entry er10ycl5woty), continued from r63's own last.pt, delivers that dose and adapts the policy to the program it now deploys with.
 
 ## Exclusions (do not repeat without reopening condition)
 
@@ -365,35 +389,36 @@ Entities: 694 · relations: 614 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 123
+- Claim: 131
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 26
 - Counterexample: 18
-- Decision: 30
+- Decision: 54
 - Environment: 2
 - EvaluationProtocol: 9
-- EvaluationRun: 43
-- EvidenceArtifact: 88
+- EvaluationRun: 44
+- EvidenceArtifact: 113
 - Exclusion: 5
-- Experiment: 30
+- Experiment: 31
 - HostContract: 2
-- Hypothesis: 27
+- Hypothesis: 32
 - LeaderboardSnapshot: 17
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
-- LearningResource: 12
+- LearningResource: 14
 - LiteratureSource: 36
 - MetricDefinition: 6
-- MetricResult: 42
-- Observation: 91
+- MetricResult: 49
+- Observation: 109
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
 - Scope: 16
 - SeedSet: 6
+- Settlement: 11
 - Task: 12
-- TrainingRun: 18
+- TrainingRun: 20
 - TransferAssessment: 2

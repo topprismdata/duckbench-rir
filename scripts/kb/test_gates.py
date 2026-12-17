@@ -1,15 +1,43 @@
 #!/usr/bin/env python3
-"""Negative tests: mutate the graph in memory and confirm the validator rejects it."""
+"""Negative tests: mutate the graph in memory and confirm the validator rejects it.
+
+Fixture note (2026-12-17): kb/data/knowledge.jsonl is multi-GB, so the copied fixture
+uses the factlayer projection (giant frozen brief_snapshot bodies replaced by their
+identity stub). Gate semantics (types / required fields / relations / closure) are
+identical under the projection. The clean tree currently exits 1 with 14 DISCLOSED
+frozen-debt errors (see papers/methodology-sop.md §2.3); the mutations below must
+still make the gate fire on top of that baseline -- they are not a license to relax
+the gate, and no error is downgraded to a warning.
+"""
 import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "kb"))
+import factlayer  # noqa: E402
+
+
+def copy_kb(dst: Path) -> None:
+    """Copy kb/ with the giant knowledge.jsonl lines projected (test fixture only)."""
+    shutil.copytree(ROOT / "kb", dst, ignore=shutil.ignore_patterns(
+        "knowledge.jsonl.backup", "*.tmp*", "__pycache__"))
+    giant = dst / "data" / "knowledge.jsonl"
+    if giant.exists() and giant.stat().st_size > 256 * 1024 * 1024:
+        projected = giant.with_suffix(".jsonl.projected")
+        with giant.open("rb") as src, projected.open("wb") as out:
+            for line in src:
+                if len(line) <= factlayer.PROJECT_THRESHOLD:
+                    out.write(line)
+                else:
+                    out.write((json.dumps(factlayer.loads_line(line), ensure_ascii=False)
+                               + "\n").encode("utf-8"))
+        projected.replace(giant)
 
 
 def run_case(name, mutate):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        shutil.copytree(ROOT / "kb", tmp / "kb")
+        copy_kb(tmp / "kb")
         shutil.copytree(ROOT / "scripts", tmp / "scripts")
         mutate(tmp / "kb")
         r = subprocess.run([sys.executable, str(tmp / "scripts/kb/validate.py")],
@@ -114,7 +142,7 @@ cases.append(("disputed competency without contradicting evidence",
 def run_sweep_case(name, mutate, expect_fail=True):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        shutil.copytree(ROOT / "kb", tmp / "kb")
+        copy_kb(tmp / "kb")
         shutil.copytree(ROOT / "scripts", tmp / "scripts")
         mutate(tmp / "kb")
         r = subprocess.run([sys.executable, str(tmp / "scripts/kb/sweep.py")],

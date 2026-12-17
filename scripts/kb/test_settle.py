@@ -296,6 +296,23 @@ class SettleTest(unittest.TestCase):
             self.settle(_evidence(readings=[wrong_prefix]))
         self.assertEqual(caught.exception.reason, "reading_id_prefix")
 
+    def test_string_source_refs_are_refused(self):
+        """The frozen wobbly r60/r61 settlements carry bare path strings in source_refs;
+        future settlements must refuse that shape instead of reproducing the debt."""
+        bad = _reading()
+        bad["source_refs"] = ["r37/res.json"]
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(_evidence(readings=[bad]))
+        self.assertEqual(caught.exception.reason, "source_ref_invalid")
+        self.assertEqual(self.reading_ids(), [], "a refused settlement published a reading")
+
+        write_off = _evidence(outcome="VOID", readings=[],
+                              write_off={"evidence_ref": "run.log", "reason": "crash",
+                                         "source_refs": ["run.log"]})
+        with self.assertRaises(settle.SettleDenied) as caught:
+            self.settle(write_off)
+        self.assertEqual(caught.exception.reason, "source_ref_invalid")
+
     def test_an_unresolved_evaluated_on_target_is_refused(self):
         """A RES naming an EPR the graph does not hold would publish a dangling edge."""
         orphan = _reading(rid="RES:t8:orphan", evaluated_on="EPR:t8:missing")

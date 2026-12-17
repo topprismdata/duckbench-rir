@@ -225,16 +225,29 @@ def _refresh(s: dict, stats: dict, missing: list, drifted: list, eid: str,
 
 def main() -> int:
     stats = {"verified": 0, "unchanged": 0, "missing": 0, "drifted": 0, "divergent": 0,
-             "notes_changed": 0, "missing_verified": 0}
+             "notes_changed": 0, "missing_verified": 0, "malformed_refs": 0}
     missing: list[tuple[str, str]] = []
     drifted: list[tuple[str, str, str, str]] = []
     changed_files: dict[str, list] = {}
 
+    # kb/data/knowledge.jsonl is now multi-GB with frozen snapshot lines: read it as a
+    # stream, and never rewrite a giant file wholesale (write mode is a coordinated act).
     for f in sorted(DATA.glob("*.jsonl")):
-        rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+        giant = f.stat().st_size > 256 * 1024 * 1024
+        if giant and not DRY:
+            print(f"  SKIP write mode for {f.name}: {f.stat().st_size} bytes; "
+                  "run --dry first and coordinate a streaming rewrite")
+            continue
         touched = []
-        for r in rows:
+        for line in f.open(encoding="utf-8"):
+            if not line.strip():
+                continue
+            r = json.loads(line)
             for s in r.get("source_refs") or []:
+                if not isinstance(s, dict):
+                    # known frozen-debt shape (e.g. SETTLE:ACT-53b41…): report, never crash
+                    stats["malformed_refs"] += 1
+                    continue
                 if not s.get("path") or s.get("kind") != "REPOSITORY_FILE":
                     continue
                 _refresh(s, stats, missing, drifted, r.get("id", "?"), "note", "path",
@@ -245,7 +258,7 @@ def main() -> int:
                 _refresh(d, stats, missing, drifted, r.get("id", "?"),
                          "verification_note", "path", MISSING_NOTE_ART)
             touched.append(r)
-        if touched:
+        if touched and not giant:
             changed_files[f.name] = touched
 
     for name, rows in changed_files.items():
@@ -256,7 +269,8 @@ def main() -> int:
 
     print(f"  verified/updated: {stats['verified']}   unchanged: {stats['unchanged']}   "
           f"missing: {stats['missing']}   drifted: {stats['drifted']}   "
-          f"divergent: {stats['divergent']}   notes rewritten: {stats['notes_changed']}")
+          f"divergent: {stats['divergent']}   notes rewritten: {stats['notes_changed']}   "
+          f"malformed refs (reported, not healed): {stats['malformed_refs']}")
     if missing:
         print("  references whose file is not in the repo:")
         for eid, path in missing:
