@@ -4,7 +4,7 @@
 > W1（2026-12-12，r37_wheel_chain + 冻结门 G2 + G3 + 代码代次审计）的 GPT 收口欠账
 > `DEC:wheel:r37:gpt-round-debt` 在本篇销账。
 > 咨询包：`duck-rl/docs/wheel-r37-closeout-gpt-consult-packet-v1-2026-12-17.md`
-> （sha256 `e7771bc7c10b67627afb39bf8c1c23a8c58ba3c0cc6613520375fdcaec40d30b`，9164 B）。
+> （sha256 `e7771bc7c10b67627afb39bf8c1c23a8c58ba3c0cc6613520375fdcaec40d30b`，14,141 字节；2026-12-17 同日更正：初写 9164 B 为编辑器字符计数，非文件字节）。
 > GPT 裁决原文：`duck-rl/docs/wheel-r37-closeout-gpt-verdict-v1-2026-12-17.md`
 > 与 `kb/external/wheel-r37-closeout-gpt-verdict-v1-2026-12-17.raw.md`
 > （同字节，sha256 `9280e377f026257e8c60b4a3596f2d6c70c48b48c991dd3bce88adb442e1e637`，19678 字符，
@@ -37,7 +37,7 @@
 - 选择治理：§6.5「稳健资格门」更名为**开发池完赛资格约束（Development-panel Completion Eligibility Gate）**；它是开发阶段完赛约束，不是泛化保证，不是完整风险优化。本轮 TS 资格门冠军 ckpt-25755648 在 S 池 +0.0281 s / worst 7.96 s 是一个有价值的**选择失效实例**，但不是对 TS 池总体选择能力的否证；旧 select-best ckpt-41500672 同样未经完整 H/F 确认，不得称其更优。
 - 对照有效性：**CONFIRM 对照有效性；REVISE 对照命名**。原始 E0 有效，但应称「经运行路径等价审计与行为复现验证的匹配对照（Behaviorally Equivalent Matched Control）」，不称「同代码对照」；35 个共同步数四项全等属审计快照口径（33 共同点为运行中快照口径），两者并存保留。旧「E0 无效」判断以 errata 更正。
 - 残余与混杂：F 池 40/64 更快但全量均值落后——收益/损失不对称，原因 OPEN（可能来自 DNF、尾部失速、初始状态、运动模式）；DNF 敏感性为单侧诊断不得称中性；训练随机性与评估随机性未分离；课程阶段与训练时间完全耦合；H/F 面板异质性未解释。
-- 最小成本动作（GPU 裁决 §5.2）：P1 用已有 64 种子做 F 池尾部损失分解（零训练/零新评估）；P2 检查现有遥测是否足够做 G1 静态证据审计，不足保持 G1=NOT_RUN；P3 知识库更正、面板生命周期登记、GPT 欠账结算。
+- 最小成本动作（GPT 裁决 §5.2）：P1 用已有 64 种子做 F 池尾部损失分解（零训练/零新评估）；P2 检查现有遥测是否足够做 G1 静态证据审计，不足保持 G1=NOT_RUN；P3 知识库更正、面板生命周期登记、GPT 欠账结算。
 - 重开条件：新授权 + 新预注册（更强基线匹配对照、机制门优先、独立训练重复、冻结候选选择规则、新最终确认池、明确预算与停机条件）；不建议在原 r37 链上追加训练。
 
 ## 2. 我方处置（OBS:wheel:r37:gpt-disposition）
@@ -60,6 +60,7 @@
 | 「剔除 DNF 后仍更差是稳健性证据」 | **单侧剔除参照 DNF** 后均值进一步恶化（+0.3813 s）是诊断，不是 DNF 中性分析（保留候选自身 2 个 DNF） |
 | 「G2 PASS 证明训练方法有效」/「θ-curriculum 机制有效」 | 仅「预注册终点相对历史基线通过 G2 研究门」；机制（G1）未验证，θ-curriculum OPEN |
 | 「N=35 共同步数复现」与 audit JSON 33 不一致 | 两个快照口径并存：审计 JSON 输入为运行中快照（94 行 / 33 共同点，全等）；今日归档完整重建曲线 99 行（`r37_wheel_theta/evidence/ts-curve/e0_rebuild_complete_ts_eval.jsonl`，sha256 `6f8ac362…7c6`）与原始 E0 86 行有 **35** 共同步数，35/35 全等 |
+| 已发出咨询包 §1.3 注「paired_stats.json 只重算六条 legs」 | live `paired_stats.json` 实有 **8 条 legs**（`s-g2-frozen` / `s-g2-repeat` / `s-e0` / `s-e0r` / `h-e0` / `h-e0r` / `f-e0` / `f-e0r`）；咨询包为已送出文本，保持原字节不改（sha256 仍为 `e7771bc7…d30b`），以本行追记更正 |
 
 ## 4. P1：G3-F 尾部损失分解（零训练/零新评估）
 
