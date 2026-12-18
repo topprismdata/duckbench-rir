@@ -537,8 +537,11 @@ class DecisionTest(unittest.TestCase):
                 self.assertEqual(rec["data"]["overhead_minutes"],
                                  {"agent_reasoning": 4.0, "human_review": 2.0,
                                   "verification": 1.5, "waiting": 0.5, "total": 8.0})
+                # self-reported cost is an assertion, never a computed fact
+                self.assertIn("overhead_minutes",
+                              rec["data"]["provenance"]["asserted_fields"])
                 self.assertNotIn("overhead_minutes",
-                                 rec["data"]["provenance"]["asserted_fields"])
+                                 rec["data"]["provenance"]["computed_fields"])
                 self.assertTrue(decide.verify(other_root, annotated,
                                               proposal()["invocation"])["authorized"])
             finally:
@@ -549,10 +552,28 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(self.frozen_record(dec_id)["data"]["overhead_minutes"],
                          {"total": 12.0})
 
+    def test_overhead_minutes_baseline_yields_net_incremental(self):
+        # P2's second half: deduct the overhead that would have happened anyway
+        dec_id = self.freeze_ok(overhead_minutes={
+            "agent_reasoning": 3.0, "human_review": 1.0, "verification": 1.0,
+            "waiting": 1.0, "no_framework_baseline_minutes": 2.0})
+        ov = self.frozen_record(dec_id)["data"]["overhead_minutes"]
+        self.assertEqual(ov["total"], 6.0)
+        self.assertEqual(ov["no_framework_baseline_minutes"], 2.0)
+        self.assertEqual(ov["net_incremental_minutes"], 4.0)
+
+    def test_overhead_minutes_refuses_a_total_contradicting_the_category_sum(self):
+        self.assertDenied("overhead_total_mismatch", self.freeze_ok,
+                          overhead_minutes={"agent_reasoning": 3.0, "waiting": 1.0,
+                                            "total": 9.0})
+
     def test_overhead_minutes_refuses_malformed_values(self):
         for bad in (True, -1, float("nan"), float("inf"), "12", [1],
                     {"unknown": 1}, {"agent_reasoning": -1}, {"verification": "x"},
-                    {"total": -5}, {"waiting": True}):
+                    {"total": -5}, {"waiting": True},
+                    {"no_framework_baseline_minutes": -1},
+                    {"no_framework_baseline_minutes": "x"},
+                    {"no_framework_baseline_minutes": True}):
             with self.subTest(bad=bad):
                 self.assertDenied("overhead_minutes_invalid", self.freeze_ok,
                                   overhead_minutes=bad)

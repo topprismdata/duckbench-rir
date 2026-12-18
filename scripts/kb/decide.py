@@ -221,49 +221,66 @@ def _nonempty(value) -> bool:
 #: It is NOT part of the decision content, NOT in DECISION_FIELDS, and NOT in
 #: the fingerprint preimage: recording how much time a decision cost can never
 #: change what the decision authorizes, and adding it later does not need a
-#: re-freeze.  The four categories are the ones the F5 review (P2) asked for.
+#: re-freeze.  The four categories are the ones the F5 review (P2) asked for;
+#: ``no_framework_baseline_minutes`` carries the second P2 half (the overhead
+#: that would have happened without the framework) so the record can express
+#: NET incremental overhead, not only the gross figure.
 OVERHEAD_CATEGORIES = ("agent_reasoning", "human_review", "verification", "waiting")
+OVERHEAD_BASELINE_KEY = "no_framework_baseline_minutes"
+
+
+def _overhead_number(value, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise DecisionDenied("overhead_minutes_invalid", f"{label}={value!r}")
+    v = float(value)
+    if not math.isfinite(v) or v < 0:
+        raise DecisionDenied("overhead_minutes_invalid", f"{label}={value!r}")
+    return v
 
 
 def _overhead_minutes(value) -> dict:
     """validate the optional F5 accounting annotation.
 
     Accepts either a single non-negative number of minutes (recorded as the
-    total, no category breakdown) or a mapping of the four categories with
-    optional ``total`` (defaulting to their sum).  Any non-numeric, negative,
-    non-finite, boolean or unknown-key input is refused: a malformed overhead
-    annotation is not silently dropped.
+    gross total, no category breakdown) or a mapping of the four categories with
+    optional ``total`` (defaulting to their sum) and optional
+    ``no_framework_baseline_minutes`` (the overhead that would have occurred
+    without the framework; P2's deduction half).  When a baseline is present,
+    ``net_incremental_minutes`` is recorded as gross minus baseline.  A ``total``
+    that contradicts the category sum is refused, as is any non-numeric,
+    negative, non-finite, boolean or unknown-key input: a malformed overhead
+    annotation is never silently dropped.
     """
     if isinstance(value, bool):
         raise DecisionDenied("overhead_minutes_invalid", repr(value))
     if isinstance(value, (int, float)):
-        v = float(value)
-        if not math.isfinite(v) or v < 0:
-            raise DecisionDenied("overhead_minutes_invalid", repr(value))
-        return {"total": v}
+        return {"total": _overhead_number(value, "total")}
     if isinstance(value, dict):
-        unknown = sorted(set(value) - set(OVERHEAD_CATEGORIES) - {"total"})
+        allowed = set(OVERHEAD_CATEGORIES) | {"total", OVERHEAD_BASELINE_KEY}
+        unknown = sorted(set(value) - allowed)
         if unknown:
             raise DecisionDenied("overhead_minutes_invalid",
                                  f"unknown categories: {', '.join(unknown)}")
         out = {}
         for key in OVERHEAD_CATEGORIES:
-            v = value.get(key)
-            if v is None:
-                continue
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
-                raise DecisionDenied("overhead_minutes_invalid", f"{key}={v!r}")
-            v = float(v)
-            if not math.isfinite(v) or v < 0:
-                raise DecisionDenied("overhead_minutes_invalid", f"{key}={v!r}")
-            out[key] = v
+            if value.get(key) is not None:
+                out[key] = _overhead_number(value[key], key)
         total = value.get("total")
         if total is None:
             total = sum(out.values())
-        elif isinstance(total, bool) or not isinstance(total, (int, float)) \
-                or not math.isfinite(float(total)) or float(total) < 0:
-            raise DecisionDenied("overhead_minutes_invalid", f"total={total!r}")
-        out["total"] = float(total)
+        else:
+            total = _overhead_number(total, "total")
+            if abs(total - sum(out.values())) > 1e-9:
+                raise DecisionDenied(
+                    "overhead_total_mismatch",
+                    f"declared total {total:g} contradicts the category sum "
+                    f"{sum(out.values()):g}; the gross figure must be the sum of the "
+                    f"categories it breaks down")
+        out["total"] = total
+        if value.get(OVERHEAD_BASELINE_KEY) is not None:
+            baseline = _overhead_number(value[OVERHEAD_BASELINE_KEY], OVERHEAD_BASELINE_KEY)
+            out[OVERHEAD_BASELINE_KEY] = baseline
+            out["net_incremental_minutes"] = total - baseline
         return out
     raise DecisionDenied("overhead_minutes_invalid", repr(value))
 
@@ -1477,10 +1494,14 @@ def freeze(root: Path, proposal: dict) -> str:
         # asserted vs computed: the proposer's sentences are labelled as
         # assertions, and the record states that no independent review was
         # established (freeze refuses a claimed one).
+        # the overhead annotation is proposer-self-reported like round_plan, so
+        # it is listed as asserted (never as a computed fact); it stays outside
+        # the fingerprint because recording cost does not change authorization.
         "provenance": {
             "asserted_by": "proposer",
-            "asserted_fields": [*ASSERTED_FIELDS, "round_plan"] if proposal.get("round_plan")
-                               else list(ASSERTED_FIELDS),
+            "asserted_fields": [*ASSERTED_FIELDS,
+                                *(["round_plan"] if proposal.get("round_plan") else []),
+                                *(["overhead_minutes"] if overhead is not None else [])],
             "computed_fields": list(COMPUTED_FIELDS),
             "independent_review": None,
         },
