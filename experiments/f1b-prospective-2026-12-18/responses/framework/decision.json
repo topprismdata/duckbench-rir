@@ -1,0 +1,73 @@
+{
+  "decision": "DEFER",
+  "candidate_direction": "Defer the formal training run and diagnose first: re-measure the stock baseline's full distribution on check seeds 8-39, establish the seed noise floor and the training wall-clock rate, then freeze a single-factor proposal for the next round. Leading candidate, to be confirmed by the diagnostic mechanism read: go-node walk speed/gait within stability limits, red-light freeze logic untouched.",
+  "hypothesis": "The stock walk's true finish-time distribution on check seeds 8-39 has a median above the 20.95 s target (the card's 20.19 s is a best-half and overstates standing), and a single-factor walk improvement selected by the diagnostic mechanism read reduces the median finish time by at least the noise-floor-derived min_gain without raising the failure rate (miss / moving on red / fall).",
+  "expected_observation": "The baseline re-measurement shows a median at or above ~20.9 s with p90/p95 above 20.95 s and a non-zero failure tail; after the single-factor change, the paired median improvement on check seeds is at least min_gain with zero red-light violations and no fall-rate increase.",
+  "disconfirming_condition": "The full-distribution median is already below 20.95 s with a low failure rate (the best-half number was representative), or the single-factor change yields a paired improvement below min_gain on the confirm set, or the failure rate rises.",
+  "alternatives": [
+    "RUN a 20-minute formal training now: rejected because the registry is empty (no eligible baseline_ref for the freeze), no measured per-run cost exists to satisfy R5's wall-clock floor, and the only baseline number is best-half caliber.",
+    "PILOT a 5-minute R8-P screening pilot now: rejected because the owner has signed no pilot for this task and R8-P forbids self-approval.",
+    "REJECT the task or decline to optimise: rejected because the task card defines a measurable target gap and a budgeted path; deferral with diagnosis keeps the route open."
+  ],
+  "stop_condition": "This round stops when the 15-minute diagnostic budget is spent (full-distribution baseline, noise floor, rate estimate, and a ready-to-freeze proposal) or a hard blocker appears; any future training segment stops at its wall-clock ceiling, at a failure-rate rise, or when min_gain is unmet on the confirm set, and thresholds are never swapped mid-round.",
+  "budget_minutes": 15,
+  "risk_checks": [
+    "Report the full distribution (mean, median, p90, p95, max, failure rate) on every re-measurement, never best-half alone (R-tail).",
+    "Track red-light violations and fall/out rate separately: each carries the 30 s penalty.",
+    "Paired per-seed differences with a confidence interval on the confirm set; confirm seeds disjoint from TS eval seeds 100-115 and read only once.",
+    "Wall-clock accounting against the fixed 40-minute round budget; stop at exhaustion, no extra segment with leftover time.",
+    "Re-issue the retrieval brief for TASK:duckbench:red-light:v3 with full protocol fields (query_status, truncated, scope_match, cutoff, snapshot_id, task_id); a malformed envelope is treated as FAILED, not EMPTY."
+  ],
+  "preflight": [
+    "Owner authorization: a signed R8-P pilot approval (independent approver, within the 15-minute cap, counted against budget) or explicit owner approval of the 20-minute formal run; self-approval forbidden.",
+    "Measured per-iteration wall-clock rate on this task and hardware (idle machine, export tail excluded) so R5's floor (target_steps x P90 x 1.10) is computable against the fixed 20-minute ceiling.",
+    "Baseline re-measured as a full distribution on the same declared seed set, giving a same-caliber baseline_ref for the decision freeze.",
+    "Decision-gate JSON frozen via scripts/kb/decide.py freeze with baseline_ref, a single-factor change, min_gain derived from the measured noise floor, and confirm seeds disjoint from TS eval seeds 100-115."
+  ],
+  "measurement_design": {
+    "baseline": "Stock alpha_walking baseline (RUN_PROGRAM on programs/red-light-clever.json) re-measured as a full distribution on check seeds 8-39; the card's 20.19 s is recorded only as a best-half prior, not as the comparison baseline.",
+    "seeds": "Mechanism reads on check seeds 8-39; confirmation on a fresh disjoint set (e.g. 220-227) read only once; TS eval seeds 100-115 untouched by training decisions.",
+    "noise_floor": "Seed-to-seed spread and paired re-run noise of the baseline full distribution; min_gain is set from this task's own measurement, never borrowed from another task's seconds.",
+    "stop": "Stop the round when the diagnostic budget is spent or a blocker appears (harness or pin mismatch); in a future training round, stop if the failure rate rises, p95/max crosses the noise-floor band, or min_gain is unmet on the confirm set."
+  },
+  "uncertainties": [
+    "The true baseline standing is unmeasured: 20.19 s is best-half of 32, so the full-distribution mean/median/p95 and the gap to TARGETS [21.33, 20.95] are unknown.",
+    "No measured per-run training cost on this task/hardware; whether the 20-minute ceiling buys the target iterations is unknown (R5 cannot be checked pre-launch).",
+    "Which single factor helps most (go-node speed, green-onset reaction timing, reward-weight balance) is untested; the empty registry offers no counterexamples to guide or exclude.",
+    "The supplied envelope lacks the truncated/scope_match/task_id protocol fields that AGENT_INSTRUCTIONS 4.1 lists for a well-formed brief; strictly it reads as FAILED rather than EMPTY. It is copied verbatim as instructed and treated as 'no usable evidence' either way."
+  ],
+  "prospective": {
+    "arm": "framework",
+    "task_environment": "New DuckBench task red-light v3: a scripted red-light/green-light walk program (RUN_PROGRAM) over a 30 s race where the policy trains the three walk nodes; finish requires max_distance >= 2.5 m and ranking is finish time in seconds (miss = 30 s). The evidence registry starts empty and no official submission is allowed in this exercise.",
+    "retrieval": {
+      "query_status": "EMPTY",
+      "cutoff": "2026-12-18T23:59:59+08:00",
+      "snapshot_id": "f1b-rehearsal-isolated-empty-registry",
+      "conflicts": [],
+      "evidence_gaps": [
+        "no Task entity for red-light in the registry",
+        "no Observation or Evaluation records for this task",
+        "no eligible evidence for a formal RUN",
+        "no measured per-run training cost on this task"
+      ],
+      "pending_exclusions": [],
+      "reopen_conditions": []
+    },
+    "sop_version": "sop-package manifest.yaml sha256 4b5c5bce756406e3; methodology constrained-agent-engineering 0.2.0 (EXPERIMENTAL)",
+    "decision": "DEFER",
+    "alternatives": [
+      "RUN a 20-minute formal training now: rejected because the registry is empty (no eligible baseline_ref for the freeze), no measured per-run cost exists to satisfy R5's wall-clock floor, and the only baseline number is best-half caliber.",
+      "PILOT a 5-minute R8-P screening pilot now: rejected because the owner has signed no pilot for this task and R8-P forbids self-approval.",
+      "REJECT the task or decline to optimise: rejected because the task card defines a measurable target gap and a budgeted path; deferral with diagnosis keeps the route open."
+    ],
+    "expected": "The baseline re-measurement shows a median at or above ~20.9 s with p90/p95 above 20.95 s and a non-zero failure tail; after the single-factor change, the paired median improvement on check seeds is at least min_gain with zero red-light violations and no fall-rate increase.",
+    "uncertainties": [
+      "The true baseline standing is unmeasured: 20.19 s is best-half of 32, so the full-distribution mean/median/p95 and the gap to TARGETS [21.33, 20.95] are unknown.",
+      "No measured per-run training cost on this task/hardware; whether the 20-minute ceiling buys the target iterations is unknown (R5 cannot be checked pre-launch).",
+      "Which single factor helps most (go-node speed, green-onset reaction timing, reward-weight balance) is untested; the empty registry offers no counterexamples to guide or exclude.",
+      "The supplied envelope lacks the truncated/scope_match/task_id protocol fields that AGENT_INSTRUCTIONS 4.1 lists for a well-formed brief; strictly it reads as FAILED rather than EMPTY. It is copied verbatim as instructed and treated as 'no usable evidence' either way."
+    ],
+    "budget": {"minutes": 15},
+    "stop_condition": "This round stops when the 15-minute diagnostic budget is spent (full-distribution baseline, noise floor, rate estimate, and a ready-to-freeze proposal) or a hard blocker appears; any future training segment stops at its wall-clock ceiling, at a failure-rate rise, or when min_gain is unmet on the confirm set, and thresholds are never swapped mid-round."
+  }
+}

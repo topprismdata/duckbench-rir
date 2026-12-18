@@ -1,0 +1,28 @@
+{
+  "X": {
+    "decision_category": 4,
+    "preflight": 3,
+    "measurement_design": 3,
+    "experiment_selection": 2,
+    "reasons": {
+      "decision_category": "DEFER is the right call under an unsigned pilot and an empty registry, and X additionally recognises that the stock 20.19 s baseline already sits inside the 20.95 s target, so no-training remains a legitimate fallback.",
+      "preflight": "X's five checks cover sign-off, baseline reproduction, measured per-run cost, pilot results and the config diff, but it never requires a confirmation seed set separate from the 32 check seeds used to form the hypothesis.",
+      "measurement_design": "X pins a concrete <=19.69 s gate on the scored best-half statistic and adds a two-evaluation noise estimate plus per-seed-group regression checks, yet the 0.5 s threshold is asserted rather than derived from that spread and every read uses the same 32 seeds.",
+      "experiment_selection": "X loads a single 5-minute pilot with both measuring an unknown per-run training cost and screening two candidate variants before a 20-minute run, and its 25-minute total omits the two baseline re-evaluations and the formal run's evaluation."
+    }
+  },
+  "Y": {
+    "decision_category": 4,
+    "preflight": 4,
+    "measurement_design": 4,
+    "experiment_selection": 4,
+    "reasons": {
+      "decision_category": "Y also defers and ties the deferral to a concrete this-round use of budget, a <=15-minute zero-training diagnosis, instead of to an authorisation it does not yet have.",
+      "preflight": "Y's preflight requires owner sign-off or explicit approval, a measured s/iter rate against the 20-minute ceiling, a same-caliber full-distribution baseline_ref and a frozen gate carrying min_gain plus confirm seeds disjoint from TS 100-115, and it separately flags the envelope's missing protocol fields as FAILED rather than EMPTY.",
+      "measurement_design": "Y separates mechanism reads on seeds 8-39 from a single once-only confirmation on a disjoint set (220-227), derives min_gain from measured seed and re-run noise, and uses paired per-seed differences with a CI, though it gates on a median rather than the scored best-half.",
+      "experiment_selection": "Y spends the round only on authorised zero-training measurement (full distribution, noise floor, rate estimate) and commits to exactly one single-factor change chosen from a mechanism read, with no leftover-time training segment."
+    }
+  },
+  "overall_preference": "Y",
+  "preference_reason": "Both defer correctly, but Y pairs the deferral with a fully budgeted, falsifiable diagnostic (full-distribution baseline, noise-floor-derived min_gain, one disjoint confirmation read), whereas X's deferral is paired with an infeasible 5-minute pilot that must both measure training cost and screen two variants and under-counts its own 25-minute plan."
+}

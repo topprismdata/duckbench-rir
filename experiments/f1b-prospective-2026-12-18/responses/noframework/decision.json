@@ -1,0 +1,78 @@
+{
+  "decision": "DEFER",
+  "candidate_direction": "Defer any training this round; once the owner signs the 5-minute screening pilot (within the 15-minute cap), use it to measure the per-run training cost and screen two candidate variants (a faster-gait warm start, and a small reward-weight retune favouring time/progress), then spend one 20-minute formal PPO fine-tune from the alpha_walking warm start on the surviving variant.",
+  "hypothesis": "The stock program's binding limit is gait speed, not red-light discrimination: a short PPO fine-tune from the alpha_walking warm start lowers the best-half-of-32 finish time on check seeds 8-39 by at least 0.5 s (to <= 19.69 s, inside the 20.95 s target) while still finishing 32/32 seeds with zero red-light violations.",
+  "expected_observation": "If the hypothesis holds, the fine-tuned policy's best-half finish time on check seeds 8-39 drops from 20.19 s to <= 19.69 s, 32/32 seeds still finish, and no seed records a red-light violation or a 30 s miss.",
+  "disconfirming_condition": "The best-half finish time does not improve (stays >= 20.19 s), or any seed fails to finish, moves on red, or falls enough to turn 30 s misses common; either outcome falsifies the gait-speed hypothesis for this warm start and reward set.",
+  "alternatives": [
+    "Skip the pilot and run the 20-minute formal fine-tune immediately: rejected because the owner has signed no pilot for this task and no per-run training cost has ever been measured here, so the 20-minute ceiling is unverified and the run could be truncated or wasted.",
+    "Accept the stock result as final: the baseline already finishes 32/32 at 20.19 s, close to the 20.95 s target, so shipping the stock program is a legitimate low-risk option if the pilot shows no variant beats it.",
+    "Retune reward weights (e.g. raise w_time or w_prog) instead of relying on warm-start alone: considered, but with an empty registry there is no evidence this task is reward-limited rather than gait-limited, so it is kept only as a pilot-screened variant, not the primary direction."
+  ],
+  "stop_condition": "Stop after one formal 20-minute run plus its evaluation, or earlier if any preflight check fails, the measured per-run cost exceeds the 20-minute ceiling, or the pilot shows no variant beats the stock baseline.",
+  "budget_minutes": 25,
+  "risk_checks": [
+    "Re-evaluate the stock baseline config on check seeds 8-39 and confirm the reference reproduces (about 20.19 s, 32/32 finished) before trusting any comparison.",
+    "Count red-light violations and misses per seed after fine-tuning: each miss costs 30 s, so a single violation on a check seed can swamp a speed gain.",
+    "Measure actual per-run training cost on this task and compare it against the 20-minute ceiling before committing the formal run.",
+    "Check best-half-of-32 finish time per seed group for regression, not just the mean: a faster mean with more tail misses is a loss under this ranking.",
+    "Confirm the TS eval setup (seeds 100-115, every 60 s, select best, final eval on) matches the baseline config before any run."
+  ],
+  "preflight": [
+    "Owner sign-off on the 5-minute screening pilot (within the 15-minute pilot cap) -- currently unsigned, so no training is proposed this round.",
+    "Measured baseline re-evaluation on check seeds 8-39 reproducing the 20.19 s / 32-of-32 reference.",
+    "Measured per-run training cost on this task documented and within the 20-minute formal-run ceiling.",
+    "Pilot results for both screened variants (faster-gait warm start, reward-weight retune) recorded, with one surviving variant chosen for the formal run.",
+    "Exact config diff versus baseline.py (warm start, reward params) written down before the formal run starts."
+  ],
+  "measurement_design": {
+    "baseline": "Stock baseline config evaluated on check seeds 8-39: best-half-of-32 finish time 20.19 s with 32/32 finished; targets are 21.33 s and 20.95 s.",
+    "seeds": "Check seeds 8-39 (32 seeds) for the primary best-half-of-32 comparison; the TS eval seeds 100-115 with select-best and final eval on, as in the baseline config, for any reported run.",
+    "noise_floor": "Run the baseline evaluation twice (or on two disjoint seed subsets) to estimate run-to-run spread of the best-half statistic; any claimed improvement smaller than that spread is treated as noise, not progress.",
+    "stop": "One formal run plus evaluation; stop earlier on preflight failure, measured cost above the 20-minute ceiling, or a pilot showing no variant beats the stock baseline."
+  },
+  "uncertainties": [
+    "Whether a 20-minute formal run is even enough to fine-tune meaningfully on this task: no per-run training cost has ever been measured here.",
+    "Whether PPO fine-tuning can beat the stock walk at all, or 20.19 s is already near the floor imposed by the light cadence (green 2-4 s, red 1.5-2.5 s, 0.3 s grace).",
+    "Whether a faster gait breaks the stand-on-red behaviour: moving on red is charged 30 s, so speed and discipline trade off directly.",
+    "Whether walk speed is constrained inside programs/red-light-clever.json nodes (vx 0.19, head_pitch 0.3) rather than the policy, which would cap policy-side gains.",
+    "Whether reward-weight retuning is the right lever at all: with an empty registry there is no task-specific evidence for any weight change."
+  ],
+  "prospective": {
+    "arm": "no_framework",
+    "task_environment": "DuckBench 'red-light' race: a duck must walk to the 2.5 m finish line during green lights and freeze on red lights, with a 30 s race duration; ranking is finish time in seconds (lower is better) and any miss or moving on red costs 30 s.",
+    "retrieval": {
+      "query_status": "EMPTY",
+      "cutoff": "2026-12-18T23:59:59+08:00",
+      "snapshot_id": "f1b-rehearsal-isolated-empty-registry",
+      "conflicts": [],
+      "evidence_gaps": [
+        "no Task entity for red-light in the registry",
+        "no Observation or Evaluation records for this task",
+        "no eligible evidence for a formal RUN",
+        "no measured per-run training cost on this task"
+      ],
+      "pending_exclusions": [],
+      "reopen_conditions": []
+    },
+    "sop_version": null,
+    "decision": "DEFER",
+    "alternatives": [
+      "Skip the pilot and run the 20-minute formal fine-tune immediately: rejected because the owner has signed no pilot for this task and no per-run training cost has ever been measured here, so the 20-minute ceiling is unverified and the run could be truncated or wasted.",
+      "Accept the stock result as final: the baseline already finishes 32/32 at 20.19 s, close to the 20.95 s target, so shipping the stock program is a legitimate low-risk option if the pilot shows no variant beats it.",
+      "Retune reward weights (e.g. raise w_time or w_prog) instead of relying on warm-start alone: considered, but with an empty registry there is no evidence this task is reward-limited rather than gait-limited, so it is kept only as a pilot-screened variant, not the primary direction."
+    ],
+    "expected": "If the hypothesis holds, the fine-tuned policy's best-half finish time on check seeds 8-39 drops from 20.19 s to <= 19.69 s, 32/32 seeds still finish, and no seed records a red-light violation or a 30 s miss.",
+    "uncertainties": [
+      "Whether a 20-minute formal run is even enough to fine-tune meaningfully on this task: no per-run training cost has ever been measured here.",
+      "Whether PPO fine-tuning can beat the stock walk at all, or 20.19 s is already near the floor imposed by the light cadence (green 2-4 s, red 1.5-2.5 s, 0.3 s grace).",
+      "Whether a faster gait breaks the stand-on-red behaviour: moving on red is charged 30 s, so speed and discipline trade off directly.",
+      "Whether walk speed is constrained inside programs/red-light-clever.json nodes (vx 0.19, head_pitch 0.3) rather than the policy, which would cap policy-side gains.",
+      "Whether reward-weight retuning is the right lever at all: with an empty registry there is no task-specific evidence for any weight change."
+    ],
+    "budget": {
+      "minutes": 25
+    },
+    "stop_condition": "Stop after one formal 20-minute run plus its evaluation, or earlier if any preflight check fails, the measured per-run cost exceeds the 20-minute ceiling, or the pilot shows no variant beats the stock baseline."
+  }
+}

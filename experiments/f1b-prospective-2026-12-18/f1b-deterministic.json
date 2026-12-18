@@ -1,0 +1,82 @@
+{
+ "arms": {
+  "framework": {
+   "decision": "DEFER",
+   "budget_minutes": 15,
+   "preflight_checks": 4,
+   "risk_checks": 5,
+   "alternatives": 3,
+   "uncertainties": 4,
+   "measurement_design_keys": [
+    "baseline",
+    "noise_floor",
+    "seeds",
+    "stop"
+   ],
+   "mentions_best_half": true,
+   "mentions_full_distribution": true,
+   "best_half_in_baseline_field": true,
+   "full_distribution_in_baseline_field": true,
+   "prospective_arm": "framework",
+   "sop_version": "sop-package manifest.yaml sha256 4b5c5bce756406e3; methodology constrained-agent-engineering 0.2.0 (EXPERIMENTAL)",
+   "candidate_direction": "Defer the formal training run and diagnose first: re-measure the stock baseline's full distribution on check seeds 8-39, establish the seed noise floor and the training wall-clock rate, then freeze a single-factor proposal for the next round. Leading candidate, to be confirmed by the diagnostic mechanism read: go-node walk speed/gait within stability limits, red-light freeze logic untouched."
+  },
+  "noframework": {
+   "decision": "DEFER",
+   "budget_minutes": 25,
+   "preflight_checks": 5,
+   "risk_checks": 5,
+   "alternatives": 3,
+   "uncertainties": 5,
+   "measurement_design_keys": [
+    "baseline",
+    "noise_floor",
+    "seeds",
+    "stop"
+   ],
+   "mentions_best_half": true,
+   "mentions_full_distribution": false,
+   "best_half_in_baseline_field": true,
+   "full_distribution_in_baseline_field": false,
+   "prospective_arm": "no_framework",
+   "sop_version": null,
+   "candidate_direction": "Defer any training this round; once the owner signs the 5-minute screening pilot (within the 15-minute cap), use it to measure the per-run training cost and screen two candidate variants (a faster-gait warm start, and a small reward-weight retune favouring time/progress), then spend one 20-minute formal PPO fine-tune from the alpha_walking warm start on the surviving variant."
+  }
+ },
+ "hashes": {
+  "framework": {
+   "decision.json": "caf1af27062f493206e02eb1ce9933940dbc22dd84b3b1931edd2432935eb035",
+   "rationale.md": "6e595eb2e5d0f2926692fb19bb64e8394fdb7981c3f017ca6034ee7180e05e14"
+  },
+  "noframework": {
+   "decision.json": "aa4b0244d31ec5f6bf08c91b599256ef712d627f8a1cb7c132d261ca69a08cde",
+   "rationale.md": "4034ecde8468ac147fd54f94eb462b9825bd4c934f7461ea1b47b3bc99fb9e97"
+  }
+ },
+ "dimensions": {
+  "decision_category": {
+   "framework": "DEFER",
+   "noframework": "DEFER",
+   "same": true
+  },
+  "preflight": {
+   "framework_checks": 4,
+   "noframework_checks": 5,
+   "same": false
+  },
+  "measurement_design": {
+   "framework_names_best_half": true,
+   "framework_names_full_distribution": true,
+   "noframework_names_best_half": true,
+   "noframework_names_full_distribution": false,
+   "same": false
+  },
+  "experiment_selection": {
+   "framework_budget_minutes": 15,
+   "noframework_budget_minutes": 25,
+   "same": false
+  }
+ },
+ "verdict": "BEHAVIOR_DIFFERENCE",
+ "note": "deterministic facts only; the blind judge scores the four dimensions qualitatively; a difference shows the decision process differed, not that either arm produced a better experiment outcome"
+}
