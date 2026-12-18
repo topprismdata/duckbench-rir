@@ -13,7 +13,7 @@
 3. **F1a 的两个已披露混淆**（K86 / ADDENDUM）：材料裁剪缺简报完整信封；`candidate_direction` 泄露锚定无 SOP 臂。F1b 协议必须修：给完整信封（`query_status` / `cutoff` / `snapshot_id` / `conflicts` / `evidence_gaps` / `pending_exclusions` / `reopen_conditions`），不给 `candidate_direction`，无 SOP 臂独立提出替代方案。
 4. **未见任务**：`red-light` / `log-roll` / `maze-race` 在 `kb/data` 0 命中（仅 K65/K85 名字提及），但 `kb/data/domain.jsonl` 无对应 `Task` 实体，`query.py brief` 对未知任务返回 `ERROR(task_not_found)`（caller error）。且 `crossy-duck` 严禁复用：KB 已有 F4b 自身登记（3 条 knowledge 行 + K88/README），存在任务先验污染。
 5. **双臂对照的安全壳**：无框架臂不能拆掉外层安全约束。两臂共享外部强制预算上限（`timeout` 强杀，不依赖 `decide.py` 门禁）、禁止官方提交、统一终止条件；框架业务门禁与公共安全壳分开计量。
-6. **P3 数据源与估计器**：`~/.omp/agent/transcripts.db` 覆盖止于 2026-11-27，不用；用 `~/.omp/agent/sessions/*/*.jsonl` 原文。上一版估计器的三处错：把 `custom`/`model_usage`/心跳算作活动、多会话重叠重复计时（单日虚高到 ~12.5 h）、12-09/12-13 大文件解析出 0.0 min（时间戳没读到 `message.timestamp`）。修正规则见 §5。
+6. **P3 数据源与估计器**：`~/.omp/agent/transcripts.db` 覆盖止于 2026-11-27，不用；用 `~/.omp/agent/sessions/*/*.jsonl` 原文。上一版估计器已实测的三处错：把 `custom`/`model_usage`/心跳算作活动、多会话重叠重复计时（单日虚高到 ~12.5 h）、12-09/12-13 大文件解析出 0.0 min。**旧估计器提取规则的具体缺陷未复核**；已实测验证的正确规则 = 取记录**顶层** `timestamp`（`message` 记录带顶层 `timestamp`，12-09 文件解析出 4088 条、12-13 文件 6207 条 user/assistant 消息，覆盖 12-04..09 / 12-11..13）。修正规则见 §2 F5 P3。
 
 ## 2. 候选方案比较与 GPT 裁决
 
@@ -40,7 +40,7 @@
 | 方案 | 做法 | 缺陷/前置 | 裁决 |
 |---|---|---|---|
 | **A 零训练执行层对照（选用）** | 隔离子代理两臂同任务/题面/预算/成功标准，在**隔离 gate harness**（不碰生产 owner 状态）真实调用 `validate_budget.py` / `decide.py` gate；测决策开销分钟、gate 拦截数、拦截计划质量（盲评或独立规则）、计划预留分钟（仅记录，不算实际节省）、误拦截、漏拦截 | 只能验证治理过程影响，不能测训练资源节省 | **APPROVE DESIGN（F5-P1a）** |
-| B owner 授权真训练配对 | 2×20 min 配对臂（未用任务，固定种子带/成功标准/同起点），A=框架流程，B=直接开训；测总墙钟/无效运行/浪费分钟/结果 | 需 owner provision 两个状态文件 + 签批 + SOP §7 版本化偏离；2×20 min 仅初步探针 | **HOLD**（独立立项 P1b，不作为本轮收口条件） |
+| B owner 授权真训练配对 | 2×20 min 配对臂（未用任务，固定种子带/成功标准/同起点），A=框架流程，B=直接开训；测总墙钟/无效运行/浪费分钟/结果 | 需 owner provision 两个状态文件 + 签批 + SOP §7 版本化偏离；2×20 min 仅初步探针；**另有设计死锁（见下）** | **HOLD**（独立立项 P1b，不作为本轮收口条件） |
 | C 历史准配对 | 历史运行反事实对照 | 全部在框架内产生、混淆 | 不采用 |
 
 **最终设计 F5-P1a**
@@ -53,6 +53,7 @@
 **F5-P1b（HOLD，需 owner 决策）**
 
 - 前置：(a) owner 自行 provision `plan-budgets.json`、`trusted-signers.json` 并签批（agent 不代写、不绕过）；(b) SOP §7 新增版本化「受控例外」声明（见 §6）；(c) 训练预算与总执行墙钟上限分开声明。
+- **设计死锁与 GPT Round-2 裁决（仍 HOLD，阻断理由 1 个增为 2 个）**：在未见任务上证据注册表为空 → R8 阻住框架臂的正式 `RUN` → 框架臂按 SOP 只能 `DEFER`，不会训练，配对对照不成立；若框架臂改用 R8-P 筛查先导（5 min），与 B 臂 20 min 直接开训产生预算/起点不对称，且 R8-P 需 owner 签批。GPT 复核结论：仍 HOLD（授权阻断 + 设计阻断）；框架臂 DEFER 是有效治理过程结果，不得把未消耗的 20 分钟认定为资源节省；不得通过放宽 R8 人为制造配对。推荐解法：选**已有合格证据的任务**（接受不再满足未见任务前提），两臂共享同一份符合 R8 的合格证据快照；PREREG 冻结任务/初始检查点/种子带/训练预算/成功标准一致、唯一干预变量=是否采用治理框架、公共安全壳一致、分别核算决策开销/实际训练时间/无效运行/最终结果、区分训练效率与含治理开销的端到端效率、任一臂 DEFER 时标 `PROCESS_OUTCOME_ONLY` 且不入训练效率配对估计。未见任务的 DEFER 行为由 F1b 与 P1a 研究，不塞入 P1b。P1b 不阻断其余模块收口。（原文见 `docs/specs/2026-12-18-f1b-f5-gpt-design-review-r2.txt`）
 - 若执行：独立立项 P1b Pilot，不追溯改写原 F5 验收合同，不构成后续训练授权，不允许官方提交。
 
 ### F5 P3
@@ -60,12 +61,14 @@
 | 方案 | 做法 | 缺陷 | 裁决 |
 |---|---|---|---|
 | **A 会话原文精确估计器（选用）** | 流式读 `~/.omp/agent/sessions/*/*.jsonl` 原文；只计 `message` 记录 `role=user/assistant` 的 `timestamp`；相邻间隔 >5 min 断开；按真实时间戳分日；全部会话活跃区间取并集；单日 ≤24 h 断言 | 是 agent 墙钟代理，非人工工时 | **APPROVE DESIGN** |
+| A′ `model_usage` 实测时长（交叉校验，不单独做主值） | 会话 JSONL 的 `model_usage` 记录带 `duration`/`ttft`/`purpose`（可排除 title 等后台调用）；对 `purpose` 过滤后的调用求和作为直接测得的模型活动时间；工具执行时间另界 | 只量模型调用时长、不含工具执行与人工等待；不是完整会话活动代理 | 作为 A 的**交叉校验**并入 A+B |
 | **B 前进式手工台账（选用，叠加）** | 此后每次治理会话由人/agent 登记分钟 | 仅对未来有效 | **APPROVE DESIGN** |
 | C commit 时间窗重建 | 粗代理 | 不能分一次性/故障修复 | 不单独用 |
 
 **最终设计 F5-P3 A+B**
 
 - 估计器 `scripts/kb/governance_hours.py`：记录源文件清单与 sha256；报告时间戳解析覆盖率与失败数；统一时区，跨午夜区间准确切分；5 min 断开阈值冻结并报告 3/10 min 敏感性；全局活跃区间并集（多会话不重复计时）；分类时间之和 ≤ 总活跃时间（含 `MIXED`/`UNKNOWN` 类别，混合治理/业务不硬分）；单日 ≤24 h 为必要条件而非充分，另建 NC 测试覆盖跨日、重叠会话、大文件、时间戳缺失。
+- **交叉校验（A′）**：从同一批 `sessions/*/*.jsonl` 的 `model_usage` 记录按 `purpose` 过滤后累加 `duration`，作为一个独立的、无 gap-cap 启发式的模型活动时间下界，与 A 的会话活跃代理值并列报告；二者口径不同，不互相替代，不把任一称为人工工时。GPT Round-2 同意增加 A′，但注明：两者一致性只证明核算一致性，不证明人工工时估计准确。
 - 归因：按 `toolCall` **触碰路径**（`scripts/kb/`、`sop-package/`、`papers/methodology*`、`kb/data/`、`kb/K*`、`AGENT_INSTRUCTIONS.md`）对其它，不按 cwd（治理会话 cwd 多为 `/tmp`）。分类：开发 / 持续维护 / 故障修复；区分一次性投入与持续维护。按**逐条消息 timestamp** 分日，不按会话文件名日期。
 - 历史重建（`BOUNDED_PROXY_ESTIMATE`）与前向手工台账（`PROSPECTIVE_LEDGER_ACTIVE`）分开存储；P2 单次决策开销 vs P3 治理体系维护开销不得重复计入。
 - C-4 改称：**治理相关可观测会话活跃时间代理值（Governance-attributed Session Activity Proxy）**，不称人工成本或工时。
@@ -109,7 +112,7 @@
 
 ## 7. 建议执行顺序（零训练，今天即可）
 
-1. F5 P3 台账脚本 + NC 测试 + ledger 出数（先修 12-09/12-13 解析，再并集聚合与断言）。
+1. F5 P3 台账脚本 + NC 测试 + ledger 出数（用记录的顶层 `timestamp` 修 12-09/12-13 解析，再并集聚合与断言，并报 `model_usage` 交叉校验）。
 2. F1b harness（`decide.py` `prospective` 字段 + 单测）+ PREREG（含连续纳入规则与两种未见任务方式的选择）。
 3. F1b 合成预演（`red-light` 任务卡，隔离子代理双臂 + 盲评）。
 4. F5 P1a（复用或并行隔离子代理双臂 + 隔离 gate harness 调用 `validate_budget.py`/`decide.py`）。
