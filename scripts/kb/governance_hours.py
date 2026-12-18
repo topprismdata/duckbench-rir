@@ -1,35 +1,65 @@
 #!/usr/bin/env python3.12
 """F5 P3 governance-attributed session activity proxy (BOUNDED_PROXY_ESTIMATE).
 
-Reads omp session JSONL transcripts (``sessions/*/*.jsonl``) and computes a
-bounded proxy of observable *agent session activity* attributed to governance
-work.  It is NOT human labor time and NOT a precise cost estimate.
+Reads omp session JSONL transcripts (``sessions/**/*.jsonl``, including nested
+subagent session files) and computes a bounded proxy of observable *agent
+session activity* attributed to governance work.  It is NOT human labor time
+and NOT a precise cost estimate.  Metric name: Governance-attributed Session
+Activity Proxy.
 
-Method (frozen by docs/specs/2026-12-18-f1b-f5-final-design.md):
+Method (frozen by experiments/f5-cost-accounting-2026-12-18/p3/PREREG.md):
 
-* only ``type=="message"`` records with ``role`` in {user, assistant} count as
-  activity; each message's timestamp is the record's **top-level** ``timestamp``
-  (ISO-8601 UTC); records without a parseable timestamp are excluded and
-  disclosed in ``coverage``;
-* consecutive messages within a session are connected when the gap is <= 5 min
-  (frozen; 3 and 10 min reported as sensitivity); connected span = active;
-* intervals across all sessions are unioned per elementary sub-interval, split
-  at local-day boundaries in the chosen timezone, so overlapping sessions are
-  never double counted and category sums equal the total;
-* attribution is by toolCall argument text touching governance paths (not cwd):
-  ``scripts/kb/``, ``scripts/rl/``, ``sop-package/``, ``papers/methodology*``,
-  ``kb/data/``, ``kb/K*``, ``AGENT_INSTRUCTIONS.md``;
-* classification: repair keywords -> GOV_FAULT_REPAIR; write/edit of scripts/kb
-  or scripts/rl -> GOV_DEVELOPMENT; other governance touch -> GOV_MAINTENANCE;
-  a message with both governance and non-governance tool calls -> MIXED; a
-  segment whose overlapping intervals carry different classes -> MIXED; no
-  governance touch -> BUSINESS_OR_UNKNOWN;
-* ``model_usage`` records provide an independent cross-check (A'): sum
-  ``duration`` for non-background ``purpose`` values, including the list of
-  excluded background purposes.
+A. activity proxy
+   * only ``type=="message"`` records with ``role`` in {user, assistant} count;
+     the timestamp is the record's **top-level** ``timestamp``; records without
+     a parseable timestamp are excluded and disclosed in ``coverage``;
+   * consecutive messages of one session are connected when the gap is <= 5 min
+     (frozen; 3 and 10 min reported as sensitivity); every connected pair
+     [t_i, t_{i+1}] is one attributed interval labelled by message i (a user
+     message inherits the class of the assistant message that answers it);
+   * intervals are unioned with a sweep line, split at local-day boundaries in
+     the chosen timezone, so overlapping sessions are never double counted;
+   * an atomic span covered by several distinct classes is MIXED (governance
+     plus business); overlapping governance sub-types are assigned by priority
+     repair > development > maintenance; categories therefore partition the
+     unioned time exactly (sum == total, each day <= 24 h).
 
-Output is JSON; exit 1 if any single local day exceeds 24h or the category
-sum exceeds the total (both are necessary conditions, not sufficiency proof).
+B. attribution -- by what a toolCall *targets*, never by what it writes
+   * target fields per tool: read/write/lsp -> ``path``; edit -> ``path``, the
+     ``[path#TAG]`` / ``@@:open`` / ``*** Update File:`` header of ``input``,
+     or the ``file`` of a JSON ``edit`` argument; a continuation edit without a
+     header inherits the file of the previous edit in the session;
+     grep/glob -> ``path``/``paths``; bash -> ``command``; eval -> ``code``;
+   * content payloads (``content``, ``old_string``, ``new_string``, ``text``,
+     ``memory``, ``context``, ``html``) never take part: a /tmp report quoting
+     a ``kb/K87`` link is not governance work;
+   * session bookkeeping tools with no touched path (todo, context_notes, ask,
+     wait, learn, retain, ...) are neutral: they are neither governance nor
+     business, so "edit scripts/kb + todo" is one governance action;
+   * governance markers: ``scripts/kb/``, ``scripts/rl/``, ``sop-package/``,
+     ``papers/methodology*``, ``kb/data/``, ``kb/K*``, ``AGENT_INSTRUCTIONS.md``;
+   * classes: a turn with both governance and business targets -> MIXED; only
+     business targets -> BUSINESS; no target-bearing call -> UNKNOWN;
+     governance turn whose intent (``i``/``intent``) matches a repair word
+     (word-boundary for English) -> GOV_FAULT_REPAIR; write/edit of a
+     governance code or rule surface, or a bash redirect/tee/sed -i onto one
+     -> GOV_DEVELOPMENT; any other governance touch -> GOV_MAINTENANCE.
+
+C. cross-checks (none of them is a lower bound of A and none is asserted
+   relative to A)
+   * ``model_busy_union``: union of [timestamp - message.duration, timestamp]
+     over assistant messages -- model wall-clock with no gap cap; concurrent
+     calls are unioned, not summed; a long call before a session's first
+     counted message is invisible to A but visible here;
+   * ``model_usage`` breakdown by ``purpose`` with background purposes named:
+     main-turn coverage of ``model_usage`` varies with the omp runtime version
+     (older runtimes record the main turn only in ``message.duration``);
+   * ``session_attributed_minutes``: per-class interval minutes before the
+     union (concurrent sessions double counted) -- the upper side of the band
+     each class can occupy.
+
+Exit 1 if any local day exceeds 24 h or the category sum exceeds the total
+(both are necessary conditions, not a proof of correctness).
 """
 from __future__ import annotations
 
@@ -52,27 +82,57 @@ GOV_MARKERS = (
     "kb/K",
     "AGENT_INSTRUCTIONS.md",
 )
-REPAIR_WORDS = (
-    "修复", "故障", "报错", "错误", "bug", "Bug", "BUG", "fix", "Fix",
-    "debug", "broken", "regression", "回归",
+#: governance code and rule surfaces: writing one is development.  Writing a
+#: knowledge record (kb/K*, kb/data/*) is maintenance.
+DEV_MARKERS = (
+    "scripts/kb/",
+    "scripts/rl/",
+    "sop-package/",
+    "papers/methodology",
+    "AGENT_INSTRUCTIONS.md",
 )
-BG_PURPOSES = frozenset({
-    "title", "title-fork", "memory", "job-widget", "job-caption",
-    "composer-prediction", "recap", "image-question", "skill-description",
-    "web-search", "auto-graph", "auto-thinking", "compaction:handoff",
-    "compaction:soft", "compaction:remote", "compaction:advisor",
-    "discarded-turn", "find",
-})
 CATEGORIES = (
     "GOV_DEVELOPMENT",
     "GOV_MAINTENANCE",
     "GOV_FAULT_REPAIR",
     "MIXED",
-    "BUSINESS_OR_UNKNOWN",
+    "BUSINESS",
+    "UNKNOWN",
 )
+GOV_PRIORITY = ("GOV_FAULT_REPAIR", "GOV_DEVELOPMENT", "GOV_MAINTENANCE")
+#: tools whose arguments name no touched path: session bookkeeping.  Neutral
+#: for attribution (neither governance nor business).
+NEUTRAL_TOOLS = frozenset({
+    "todo", "context_notes", "ask", "wait", "learn", "retain", "recall", "reflect",
+    "memory_edit", "manage_skill", "web_search", "task", "new_context", "checkpoint",
+    "rewind", "debug", "tool",
+})
+#: argument keys that name what the call touches (content payloads excluded).
+PATH_TOOLS = ("read", "write", "lsp")
+SEARCH_TOOLS = ("grep", "glob", "ast_grep")
+DEV_TOOLS = ("write", "edit", "ast_edit")
+BG_PURPOSES = frozenset({
+    "title", "title-fork", "memory", "job-widget", "job-caption",
+    "composer-prediction", "recap", "image-question", "skill-description",
+    "web-search", "auto-graph", "auto-thinking", "compaction:handoff",
+    "compaction:soft", "compaction:remote", "compaction:advisor",
+    "discarded-turn", "find", "task-completion-probe",
+})
+#: repair words, matched against the toolCall intent only.  English words use
+#: word boundaries so "prefix" and "fixture" never fire.
+_REPAIR_RE = re.compile(
+    r"(修复|故障|报错|勘误|回归|排障|"
+    r"\b(fix|fixes|fixed|fixing|bug|bugs|debug|debugging|broken|repair|repairs|"
+    r"repaired|regression|regressions)\b)", re.IGNORECASE)
+#: a bash write whose target is a governance code surface: redirect, tee or
+#: in-place sed onto the path (cannot cross a newline or a command separator).
+_BASH_WRITE_RE = re.compile(
+    r"(?:>{1,2}|(?<![\w-])tee\s|sed\s+-i\S*\s+)[^\n|;&>]*?"
+    r"(scripts/kb/|scripts/rl/|sop-package/|papers/methodology|AGENT_INSTRUCTIONS\.md)")
+_TAG_RE = re.compile(r"#[0-9A-Fa-f]{3,8}\]?$")
 
 
-def _parse_ts(value: str) -> datetime | None:
+def _parse_ts(value) -> datetime | None:
     if not isinstance(value, str) or not value:
         return None
     try:
@@ -81,99 +141,130 @@ def _parse_ts(value: str) -> datetime | None:
         return None
 
 
-def _tool_calls(message: dict) -> list[tuple[str, str]]:
+def _tool_calls(message: dict) -> list[tuple[str, object]]:
     out = []
     content = message.get("content")
     if not isinstance(content, list):
         return out
     for item in content:
         if isinstance(item, dict) and item.get("type") == "toolCall":
-            args = item.get("arguments")
-            if isinstance(args, str):
-                text = args
-            else:
-                text = json.dumps(args, ensure_ascii=False, sort_keys=True)
-            out.append((str(item.get("name", "")), args))
+            out.append((str(item.get("name", "")), item.get("arguments")))
     return out
 
 
-_REPAIR_RE = re.compile(
-    r"(修复|故障|报错|错误|勘误|回归|\b(fix|fixes|fixed|fixing|bug|bugs|debug|"
-    r"debugging|broken|regression|regressions)\b)", re.IGNORECASE)
-#: keys whose values are *searched* for repair markers.  Content/code/memory/
-#: text/html payloads are what the agent writes, not the activity label, so a
-#: "bug" inside a document body must never turn a dev write into FAULT_REPAIR.
-_REPAIR_SEARCH_KEYS = ("i", "intent", "command", "path", "input", "file", "files")
-_DEV_TOOLS = ("write", "edit", "ast_edit")
-
-
-def _call_search_text(args) -> str:
-    if isinstance(args, str):
+def _text(args, key) -> str:
+    if isinstance(args, dict):
+        value = args.get(key)
+        if isinstance(value, str):
+            return value
+        if isinstance(value, (list, tuple)):
+            return " ".join(str(v) for v in value)
+    if isinstance(args, str) and key == "command":
         return args
-    if isinstance(args, dict):
-        parts = []
-        for key in _REPAIR_SEARCH_KEYS:
-            v = args.get(key)
-            if isinstance(v, str):
-                parts.append(v)
-            elif isinstance(v, (list, tuple)):
-                parts.extend(str(x) for x in v)
-        return " ".join(parts)
-    return str(args)
+    return ""
 
 
-def _call_paths(args) -> list[str]:
-    if isinstance(args, dict):
-        return [str(v) for key in ("path", "input", "command", "file", "files")
-                if isinstance((v := args.get(key)), str)]
+def _intent(args) -> str:
+    return f"{_text(args, 'i')} {_text(args, 'intent')}".strip()
+
+
+def _strip_tag(value: str) -> str:
+    value = value.strip().strip("[").strip("]")
+    return _TAG_RE.sub("", value).strip()
+
+
+def _edit_path(args, last_path: str | None) -> str | None:
+    """the file an edit touches, from whichever shape the argument takes."""
     if isinstance(args, str):
-        return [args]
-    return [json.dumps(args, ensure_ascii=False)]
+        return _strip_tag(args.split("\n", 1)[0]) if args.lstrip().startswith(("[", "@@:open")) else last_path
+    if not isinstance(args, dict):
+        return None
+    direct = args.get("path")
+    if isinstance(direct, str) and direct.strip():
+        return _strip_tag(direct) if direct.strip().startswith("[") else direct.strip()
+    body = args.get("input")
+    if isinstance(body, str) and body.strip():
+        head = body.strip().split("\n", 1)[0].strip()
+        if head.startswith(("[/", "[~", "[.")):
+            return _strip_tag(head)
+        if head.startswith("@@:open "):
+            return head[len("@@:open "):].strip()
+        m = re.match(r"\*{3}\s*(?:Update|Add|Delete)\s+File:\s*(.+)$", head)
+        if m:
+            return m.group(1).strip()
+        return last_path  # continuation edit: no header of its own
+    nested = args.get("edit")
+    if isinstance(nested, str):
+        try:
+            obj = json.loads(nested)
+        except Exception:
+            return None
+        if isinstance(obj, dict) and isinstance(obj.get("file"), str):
+            return obj["file"].strip()
+    return last_path
 
 
-def _classify_message(message: dict) -> str:
+def _target(name: str, args, last_edit: list) -> tuple[str | None, str | None]:
+    """(target text, resolved path).  ``(None, None)`` = neutral call."""
+    if name in PATH_TOOLS:
+        path = _text(args, "path").strip()
+        return (path or None), (path or None)
+    if name in ("edit", "ast_edit"):
+        path = _edit_path(args, last_edit[0])
+        if path is not None:
+            last_edit[0] = path
+        return (path, path)
+    if name in SEARCH_TOOLS:
+        text = " ".join(filter(None, (_text(args, "path"), _text(args, "paths"))))
+        return (text or None), None
+    if name == "bash":
+        command = _text(args, "command").strip()
+        return (command or None), None
+    if name == "eval":
+        code = _text(args, "code").strip()
+        return (code or None), None
+    return None, None
+
+
+def _classify_message(message: dict, last_edit: list) -> str:
     role = message.get("role")
     if role != "assistant":
         return "USER"
     calls = _tool_calls(message)
     if not calls:
-        return "BUSINESS_OR_UNKNOWN"
-    gov_hits = 0
-    non_gov = 0
-    repair = False
-    dev_write = False
+        return "UNKNOWN"
+    gov = business = 0
+    repair = dev = False
     for name, args in calls:
-        text = json.dumps(args, ensure_ascii=False, sort_keys=True)
-        touched = any(m in text for m in GOV_MARKERS)
-        if touched:
-            gov_hits += 1
-            if _REPAIR_RE.search(_call_search_text(args)):
+        target, path = _target(name, args, last_edit)
+        if target is None:
+            continue  # bookkeeping or an edit with no known file: no evidence
+        if any(m in target for m in GOV_MARKERS):
+            gov += 1
+            if _REPAIR_RE.search(_intent(args)):
                 repair = True
-            if name in _DEV_TOOLS and any(
-                    "scripts/kb/" in p or "scripts/rl/" in p for p in _call_paths(args)):
-                dev_write = True
+            if name in DEV_TOOLS and path is not None and any(m in path for m in DEV_MARKERS):
+                dev = True
+            elif name == "bash" and _BASH_WRITE_RE.search(target):
+                dev = True
         else:
-            non_gov += 1
-    if gov_hits and non_gov:
+            business += 1
+    if gov and business:
         return "MIXED"
-    if not gov_hits:
-        return "BUSINESS_OR_UNKNOWN"
+    if not gov:
+        return "BUSINESS" if business else "UNKNOWN"
     if repair:
         return "GOV_FAULT_REPAIR"
-    if dev_write:
+    if dev:
         return "GOV_DEVELOPMENT"
     return "GOV_MAINTENANCE"
 
 
-def scan_file(path: Path, tz: ZoneInfo, gap_minutes: float, since_utc: datetime | None):
-    """Return per-file messages, intervals, usage and coverage stats."""
-    msgs = []  # (ts_utc, class or USER)
-    usage = []
-    assistant_duration_ms = 0.0
-    assistant_with_duration = 0
-    failed = 0
-    missing_ts = 0
-    bad_ts = 0
+def scan_file(path: Path, since_utc: datetime | None) -> dict:
+    """stream one session file: attributed messages, model-busy spans, usage."""
+    msgs, busy, usage = [], [], []
+    failed = missing_ts = bad_ts = with_duration = 0
+    last_edit = [None]
     h = hashlib.sha256()
     with path.open("rb") as raw:
         for line in raw:
@@ -189,130 +280,153 @@ def scan_file(path: Path, tz: ZoneInfo, gap_minutes: float, since_utc: datetime 
             rtype = rec.get("type")
             if rtype == "model_usage":
                 dur = rec.get("duration")
-                ts = _parse_ts(rec.get("timestamp", ""))
-                if isinstance(dur, (int, float)) and ts is not None:
+                ts = _parse_ts(rec.get("timestamp"))
+                if isinstance(dur, (int, float)) and not isinstance(dur, bool) and ts is not None:
                     usage.append((ts, str(rec.get("purpose") or "unknown"), float(dur)))
                 continue
             if rtype != "message":
                 continue
-            m = rec.get("message")
-            if not isinstance(m, dict) or m.get("role") not in ("user", "assistant"):
+            message = rec.get("message")
+            if not isinstance(message, dict) or message.get("role") not in ("user", "assistant"):
                 continue
-            ts = _parse_ts(rec.get("timestamp", ""))
+            ts = _parse_ts(rec.get("timestamp"))
             if ts is None:
                 if rec.get("timestamp") is None:
                     missing_ts += 1
                 else:
                     bad_ts += 1
                 continue
+            if message.get("role") == "assistant":
+                dur = message.get("duration")
+                if isinstance(dur, (int, float)) and not isinstance(dur, bool) and dur >= 0:
+                    busy.append((ts - timedelta(milliseconds=float(dur)), ts))
+                    with_duration += 1
             if since_utc is not None and ts < since_utc:
                 continue
-            msgs.append((ts, _classify_message(m)))
-            if m.get("role") == "assistant" and isinstance(m.get("duration"), (int, float)):
-                assistant_duration_ms += float(m["duration"])
-                assistant_with_duration += 1
+            msgs.append((ts, _classify_message(message, last_edit)))
     msgs.sort(key=lambda x: x[0])
-    return {
-        "msgs": msgs,
-        "usage": usage,
-        "assistant_duration_ms": assistant_duration_ms,
-        "assistant_with_duration": assistant_with_duration,
-        "failed": failed,
-        "missing_ts": missing_ts,
-        "bad_ts": bad_ts,
-        "sha256": h.hexdigest(),
-    }
+    busy.sort()
+    return {"msgs": msgs, "busy": busy, "usage": usage, "failed": failed,
+            "missing_ts": missing_ts, "bad_ts": bad_ts, "with_duration": with_duration,
+            "sha256": h.hexdigest()}
 
 
-def _intervals(msgs, gap_minutes: float):
-    """Connect consecutive messages within ``gap_minutes``.
-
-    A user message inherits the class of the following assistant message in the
-    same connected span, so a user request is not mislabeled as business.
-    """
-    intervals = []  # (start, end, class)
+def _intervals(msgs, gap_minutes: float) -> list[tuple[datetime, datetime, str]]:
+    """connect consecutive messages within ``gap_minutes``; label by message i."""
     gap = timedelta(minutes=gap_minutes)
+    out = []
     for i in range(len(msgs) - 1):
         t0, c0 = msgs[i]
         t1, c1 = msgs[i + 1]
-        if t1 - t0 > gap:
+        if t1 - t0 > gap or t1 <= t0:
             continue
         cls = c1 if c0 == "USER" else c0
-        if cls == "USER":
-            cls = "BUSINESS_OR_UNKNOWN"
-        intervals.append((t0, t1, cls))
-    return intervals
+        out.append((t0, t1, "UNKNOWN" if cls == "USER" else cls))
+    return out
 
 
-def _union_spans(intervals, tz: ZoneInfo):
-    """Split intervals into elementary spans at local-day boundaries and union.
-
-    Sweep line over interval endpoints: O(n log n), never double counts
-    overlapping sessions.  Returns list of (start, end, day_iso, classes).
-    """
-    if not intervals:
-        return []
-    pieces = []
-    for s, e, cls in intervals:
+def _split_days(intervals, tz: ZoneInfo):
+    """cut every interval at local midnight; returns (start, end, label)."""
+    out = []
+    for s, e, label in intervals:
         cur = s
         while cur < e:
             local = cur.astimezone(tz)
-            next_mid = (local.replace(hour=0, minute=0, second=0, microsecond=0)
-                        + timedelta(days=1))
+            next_mid = local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
             cut = min(e, next_mid.astimezone(cur.tzinfo))
-            pieces.append((cur, cut, cls))
+            out.append((cur, cut, label))
             cur = cut
+    return out
+
+
+def _union_spans(intervals, tz: ZoneInfo):
+    """sweep line over interval endpoints: O(n log n), no double counting.
+
+    Returns elementary spans (start, end, day, classes) covered by >= 1
+    interval.  A span is cut at every endpoint, so a class is never absorbed
+    by a long merged block.
+    """
+    pieces = _split_days(intervals, tz)
+    if not pieces:
+        return []
     events = []
-    for s, e, cls in pieces:
-        events.append((s, 1, cls))
-        events.append((e, -1, cls))
+    for s, e, label in pieces:
+        events.append((s, 1, label))
+        events.append((e, -1, label))
+    # at equal times an end (-1) sorts before a start (+1); the span ending at
+    # t is emitted before either is applied, so it keeps its class
     events.sort(key=lambda x: (x[0], x[1]))
-    out = []
     active = Counter()
+    out = []
     prev = None
-    for t, delta, cls in events:
+    for t, delta, label in events:
         if prev is not None and t > prev and active:
             classes = {c for c, n in active.items() if n > 0}
             if classes:
                 out.append((prev, t, prev.astimezone(tz).date().isoformat(), classes))
-        active[cls] += delta
-        if active[cls] == 0:
-            del active[cls]
+        active[label] += delta
+        if active[label] <= 0:
+            del active[label]
         prev = t
     return out
 
 
+def _span_class(classes: set) -> str:
+    """the class of an atomic span from the set of classes covering it.
+
+    UNKNOWN carries no path evidence, so it never outvotes a class that has
+    some: governance over an unknown-only concurrent session stays governance.
+    MIXED means governance and *business* evidence share the wall clock (or one
+    turn targeted both).  Overlapping governance sub-types take the priority
+    repair > development > maintenance.
+    """
+    if len(classes) == 1:
+        return next(iter(classes))
+    gov = {c for c in classes if c.startswith("GOV_")}
+    if "MIXED" in classes:
+        return "MIXED"
+    if gov:
+        if "BUSINESS" in classes:
+            return "MIXED"
+        return next(c for c in GOV_PRIORITY if c in gov)
+    return "BUSINESS" if "BUSINESS" in classes else "UNKNOWN"
+
+
 def aggregate(intervals, tz: ZoneInfo):
-    spans = _union_spans(intervals, tz)
     total = 0.0
     by_cat = Counter()
     by_day = defaultdict(lambda: {"active": 0.0, "cats": Counter()})
-    for a, b, day, classes in spans:
+    for a, b, _day, classes in _union_spans(intervals, tz):
+        mins = (b - a).total_seconds() / 60.0
+        cat = _span_class(classes)
+        total += mins
+        by_cat[cat] += mins
+        by_day[a.astimezone(tz).date().isoformat()]["active"] += mins
+        by_day[a.astimezone(tz).date().isoformat()]["cats"][cat] += mins
+    daily = [{"date": day,
+              "active_minutes": round(d["active"], 3),
+              "by_category": {k: round(v, 3) for k, v in sorted(d["cats"].items())},
+              "assertion_le_24h": d["active"] <= 1440.0 + 1e-6}
+             for day, d in sorted(by_day.items())]
+    return {"active_minutes": round(total, 3),
+            "by_category": {k: round(by_cat.get(k, 0.0), 3) for k in CATEGORIES},
+            "_raw_active": total, "_raw_by_category": dict(by_cat)}, daily
+
+
+def _union_minutes(spans, tz: ZoneInfo):
+    """union minutes of unlabelled (start, end) spans, split by local day."""
+    total = 0.0
+    by_day = Counter()
+    for a, b, day, _classes in _union_spans([(s, e, "X") for s, e in spans], tz):
         mins = (b - a).total_seconds() / 60.0
         total += mins
-        cat = next(iter(classes)) if len(classes) == 1 else "MIXED"
-        by_cat[cat] += mins
-        by_day[day]["active"] += mins
-        by_day[day]["cats"][cat] += mins
-    daily = []
-    for day in sorted(by_day):
-        d = by_day[day]
-        daily.append({
-            "date": day,
-            "active_minutes": round(d["active"], 3),
-            "by_category": {k: round(v, 3) for k, v in sorted(d["cats"].items())},
-            "assertion_le_24h": d["active"] <= 1440.0 + 1e-6,
-        })
-    return {
-        "active_minutes": round(total, 3),
-        "by_category": {k: round(by_cat.get(k, 0.0), 3) for k in CATEGORIES},
-        "_raw_active": total,
-        "_raw_by_category": dict(by_cat),
-    }, daily
+        by_day[day] += mins
+    return total, by_day
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sessions", default=str(Path.home() / ".omp" / "agent" / "sessions"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--tz", default="Asia/Shanghai")
@@ -324,132 +438,125 @@ def main(argv=None) -> int:
     tz = ZoneInfo(args.tz)
     since_utc = None
     if args.since:
-        since_utc = datetime.fromisoformat(args.since).replace(tzinfo=tz).astimezone(
-            ZoneInfo("UTC"))
+        since_utc = datetime.fromisoformat(args.since).replace(tzinfo=tz).astimezone(ZoneInfo("UTC"))
     root = Path(args.sessions).expanduser()
     files = sorted(root.rglob("*.jsonl"))
 
     manifest = []
     cov = Counter()
+    per_file = []       # messages per file, kept for the 3/10 min re-cuts
     all_intervals = []
+    all_busy = []
     all_usage = []
-    per_file_msgs = []  # (msgs, count) for sensitivity re-cuts without rescanning
+    attributed = Counter()
     for path in files:
-        res = scan_file(path, tz, args.gap, since_utc)
+        res = scan_file(path, since_utc)
         cov["files_scanned"] += 1
         cov["user_assistant_messages"] += len(res["msgs"])
         cov["lines_parse_failed"] += res["failed"]
         cov["missing_timestamp"] += res["missing_ts"]
         cov["invalid_timestamp"] += res["bad_ts"]
-        if res["msgs"] or res["usage"]:
-            manifest.append({
-                "path": str(path),
-                "project": path.parent.name,
-                "sha256": res["sha256"],
-                "user_assistant_messages": len(res["msgs"]),
-            })
-        cov["assistant_with_duration"] += res["assistant_with_duration"]
-        cov["assistant_duration_ms"] += res["assistant_duration_ms"]
-        if len(res["msgs"]) >= args.min_messages:
-            all_intervals.extend(_intervals(res["msgs"], args.gap))
-            per_file_msgs.append(res["msgs"])
+        if res["msgs"] or res["usage"] or res["busy"]:
+            manifest.append({"path": str(path), "project": path.parent.name,
+                             "sha256": res["sha256"],
+                             "user_assistant_messages": len(res["msgs"])})
+        if len(res["msgs"]) < args.min_messages:
+            continue
+        per_file.append(res["msgs"])
+        all_busy.extend(res["busy"])
         all_usage.extend(res["usage"])
+        for a, b, cls in _intervals(res["msgs"], args.gap):
+            all_intervals.append((a, b, cls))
+            attributed[cls] += (b - a).total_seconds() / 60.0
 
     totals, daily = aggregate(all_intervals, tz)
+    busy_total, busy_by_day = _union_minutes(all_busy, tz)
+    for d in daily:
+        d["model_busy_minutes"] = round(busy_by_day.get(d["date"], 0.0), 3)
+
     sensitivity = {}
     for cap in (3.0, 5.0, 10.0):
-        intervals = []
-        for msgs in per_file_msgs:
-            intervals.extend(_intervals(msgs, cap))
-        totals_cap, _ = aggregate(intervals, tz)
-        sensitivity[str(int(cap))] = {k: v for k, v in totals_cap.items()
-                                      if not k.startswith("_")}
+        intervals = [iv for msgs in per_file for iv in _intervals(msgs, cap)]
+        t_cap, _ = aggregate(intervals, tz)
+        sensitivity[str(int(cap))] = {k: v for k, v in t_cap.items() if not k.startswith("_")}
 
-    # A' model_usage cross-check
     purposes = defaultdict(lambda: {"count": 0, "minutes": 0.0})
     included = 0.0
-    for ts, purpose, ms in all_usage:
+    for _ts, purpose, ms in all_usage:
         purposes[purpose]["count"] += 1
         purposes[purpose]["minutes"] += ms / 60000.0
         if purpose not in BG_PURPOSES:
             included += ms / 60000.0
 
+    cats = totals["by_category"]
+    pure = round(cats["GOV_DEVELOPMENT"] + cats["GOV_MAINTENANCE"] + cats["GOV_FAULT_REPAIR"], 3)
+    violations = [f"day {d['date']} active {d['active_minutes']} > 1440"
+                  for d in daily if not d["assertion_le_24h"]]
+    raw_sum = sum(totals["_raw_by_category"].values())
+    if raw_sum > totals["_raw_active"] + 1e-6:
+        violations.append(f"category sum {raw_sum} > total {totals['_raw_active']}")
+
     result = {
         "kind": "Governance-attributed Session Activity Proxy",
         "label": "BOUNDED_PROXY_ESTIMATE",
-        "method_version": "p3-v1",
+        "method_version": "p3-v2",
         "params": {
-            "sessions": str(root),
-            "tz": args.tz,
-            "since": args.since,
-            "gap_minutes": args.gap,
-            "gov_markers": list(GOV_MARKERS),
-            "background_purposes": sorted(BG_PURPOSES),
+            "sessions": str(root), "tz": args.tz, "since": args.since, "gap_minutes": args.gap,
+            "gov_markers": list(GOV_MARKERS), "dev_markers": list(DEV_MARKERS),
+            "neutral_tools": sorted(NEUTRAL_TOOLS), "background_purposes": sorted(BG_PURPOSES),
         },
         "coverage": {
-            "files_scanned": cov["files_scanned"],
-            "files_reported": len(manifest),
+            "files_scanned": cov["files_scanned"], "files_reported": len(manifest),
             "user_assistant_messages": cov["user_assistant_messages"],
             "lines_parse_failed": cov["lines_parse_failed"],
             "missing_timestamp": cov["missing_timestamp"],
             "invalid_timestamp": cov["invalid_timestamp"],
+            "assistant_messages_with_duration": sum(1 for _ in all_busy),
         },
-        "totals": totals,
+        "totals": {k: v for k, v in totals.items() if not k.startswith("_")},
         "daily": daily,
         "sensitivity": sensitivity,
         "governance_attributed": {
-            "pure_lower_minutes": round(
-                totals["by_category"]["GOV_DEVELOPMENT"]
-                + totals["by_category"]["GOV_MAINTENANCE"]
-                + totals["by_category"]["GOV_FAULT_REPAIR"], 3),
-            "mixed_minutes": totals["by_category"]["MIXED"],
-            "upper_minutes": round(
-                totals["by_category"]["GOV_DEVELOPMENT"]
-                + totals["by_category"]["GOV_MAINTENANCE"]
-                + totals["by_category"]["GOV_FAULT_REPAIR"]
-                + totals["by_category"]["MIXED"], 3),
+            "pure_lower_minutes": pure,
+            "mixed_minutes": cats["MIXED"],
+            "upper_minutes": round(pure + cats["MIXED"], 3),
         },
-        "assistant_model_duration_diagnostic": {
-            "note": "sum of message.duration across assistant messages (per-call wall ms, NOT unioned; overlapping sessions double count); model_usage records in this corpus cover only utility/background calls",
-            "calls": cov["assistant_with_duration"],
-            "sum_minutes": round(cov["assistant_duration_ms"] / 60000.0, 3),
-        },
+        "session_attributed_minutes": {k: round(attributed.get(k, 0.0), 3) for k in CATEGORIES},
+        "session_attributed_note": (
+            "per-class interval minutes BEFORE the union: concurrent sessions are "
+            "counted once each, so these sum above the unioned total and bound each "
+            "class from above; the unioned by_category bounds it from below"),
+        "model_busy_union_minutes": round(busy_total, 3),
+        "model_busy_note": (
+            "union of [timestamp - message.duration, timestamp] over assistant "
+            "messages: model wall-clock with no gap cap; not a lower bound of, and "
+            "not asserted against, the gap-capped activity proxy"),
         "model_usage_crosscheck": {
-            "note": "model_usage records in this corpus are utility/background calls (title/memory/compaction/completion); non-background purposes are not a full activity bound",
+            "note": ("model_usage breakdown by purpose; main-turn coverage varies "
+                     "with the omp runtime version (older runtimes record the main "
+                     "turn only in message.duration); not a lower bound of A"),
             "included_minutes": round(included, 3),
             "background_purposes": sorted(BG_PURPOSES),
             "purposes": {k: {"count": v["count"], "minutes": round(v["minutes"], 3)}
                          for k, v in sorted(purposes.items(), key=lambda x: -x[1]["minutes"])},
         },
+        "assertions": {
+            "single_day_le_24h": not any(d["date"] in v for d in daily for v in violations if v.startswith("day")),
+            "category_sum_le_total": raw_sum <= totals["_raw_active"] + 1e-6,
+            "violations": violations,
+        },
         "files": manifest,
     }
+    result["assertions"]["single_day_le_24h"] = all(d["assertion_le_24h"] for d in daily)
 
-    # necessary-condition assertions
-    violations = []
-    for d in daily:
-        if not d["assertion_le_24h"]:
-            violations.append(f"day {d['date']} active {d['active_minutes']} > 1440")
-    catsum = sum(totals["_raw_by_category"].values())
-    if catsum > totals["_raw_active"] + 1e-6:
-        violations.append(f"category sum {catsum} > total {totals['_raw_active']}")
-    result["assertions"] = {
-        "single_day_le_24h": all(d["assertion_le_24h"] for d in daily),
-        "category_sum_le_total": catsum <= totals["_raw_active"] + 1e-6,
-        "violations": violations,
-    }
-
-    totals_out = {k: v for k, v in totals.items() if not k.startswith("_")}
-    result["totals"] = totals_out
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps({
-        "out": str(out),
-        "active_minutes": totals["active_minutes"],
-        "by_category": totals["by_category"],
-        "coverage": result["coverage"],
-        "violations": violations,
-    }, ensure_ascii=False))
+    print(json.dumps({"out": str(out), "active_minutes": totals["active_minutes"],
+                      "by_category": cats, "governance": result["governance_attributed"],
+                      "model_busy_union_minutes": result["model_busy_union_minutes"],
+                      "coverage": result["coverage"], "violations": violations},
+                     ensure_ascii=False))
     return 1 if violations else 0
 
 
