@@ -285,6 +285,122 @@ def _overhead_minutes(value) -> dict:
     raise DecisionDenied("overhead_minutes_invalid", repr(value))
 
 
+#: optional F1b prospective audit block carried on a frozen decision (F1b-C).
+#: Like ``overhead_minutes`` it is proposer-asserted, listed in
+#: ``provenance.asserted_fields`` and kept out of the fingerprint preimage: the
+#: decision-time record of what the deciding arm saw and chose can never change
+#: what the decision authorizes.  It is the machine half of the F1b harness -- a
+#: later audit reads the decision-time view, never a reconstruction.
+PROSPECTIVE_ARMS = ("framework", "no_framework")
+#: the complete brief envelope an arm must have seen (F1a's disclosed confound
+#: was a trimmed envelope; the block refuses an incomplete one).
+PROSPECTIVE_RETRIEVAL_KEYS = (
+    "query_status", "cutoff", "snapshot_id", "conflicts", "evidence_gaps",
+    "pending_exclusions", "reopen_conditions",
+)
+PROSPECTIVE_FIELDS = (
+    "arm", "task_environment", "retrieval", "sop_version", "decision",
+    "alternatives", "expected", "uncertainties", "budget", "stop_condition",
+)
+
+
+def _prospective_text(value, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise DecisionDenied("prospective_invalid", f"{label}={value!r}")
+    return value
+
+
+def _prospective_budget(value) -> object:
+    if isinstance(value, bool):
+        raise DecisionDenied("prospective_invalid", repr(value))
+    if isinstance(value, (int, float)):
+        v = float(value)
+        if not math.isfinite(v) or v < 0:
+            raise DecisionDenied("prospective_invalid", repr(value))
+        return value
+    if isinstance(value, dict) and value:
+        for key, item in value.items():
+            if isinstance(item, bool) or not isinstance(item, (int, float)) \
+                    or not math.isfinite(float(item)) or float(item) < 0:
+                raise DecisionDenied("prospective_invalid", f"budget[{key!r}]={item!r}")
+        return dict(value)
+    raise DecisionDenied("prospective_invalid", repr(value))
+
+
+def _prospective(value, decision: str) -> dict:
+    """validate the optional F1b prospective audit block.
+
+    The block is complete or refused: every field present, no unknown key, the
+    full seven-key retrieval envelope, a non-empty statement for every sentence
+    field, and a budget that is a finite non-negative number or mapping.  Two
+    contradictions are refused rather than recorded: the block's ``decision``
+    must equal the decision being frozen, and the arm must agree with its SOP
+    version (a framework arm names the SOP it followed; a no-framework arm
+    claims none).  Nothing here is verified against the graph: the block is an
+    assertion and is labelled as one.
+    """
+    if not isinstance(value, dict):
+        raise DecisionDenied("prospective_invalid", type(value).__name__)
+    unknown = sorted(set(value) - set(PROSPECTIVE_FIELDS))
+    missing = [key for key in PROSPECTIVE_FIELDS if key not in value]
+    if unknown or missing:
+        raise DecisionDenied(
+            "prospective_invalid",
+            f"unknown keys: {unknown or 'none'}; missing keys: {missing or 'none'}")
+    arm = value["arm"]
+    if arm not in PROSPECTIVE_ARMS:
+        raise DecisionDenied("prospective_invalid", f"arm={arm!r}")
+    for key in ("task_environment", "expected", "stop_condition"):
+        _prospective_text(value[key], key)
+    sop = value["sop_version"]
+    if arm == "framework":
+        if not isinstance(sop, str) or not sop.strip():
+            raise DecisionDenied(
+                "prospective_arm_contradiction",
+                "a framework-arm record must name the SOP version it followed")
+    elif sop is not None:
+        raise DecisionDenied(
+            "prospective_arm_contradiction",
+            "a no-framework arm must not claim an SOP version")
+    retrieval = value["retrieval"]
+    if not isinstance(retrieval, dict):
+        raise DecisionDenied("prospective_invalid", f"retrieval={retrieval!r}")
+    extra = sorted(set(retrieval) - set(PROSPECTIVE_RETRIEVAL_KEYS))
+    absent = [key for key in PROSPECTIVE_RETRIEVAL_KEYS if key not in retrieval]
+    if extra or absent:
+        raise DecisionDenied(
+            "prospective_invalid",
+            f"retrieval envelope: unknown keys {extra or 'none'}, "
+            f"missing keys {absent or 'none'}")
+    _prospective_text(retrieval["query_status"], "retrieval.query_status")
+    _prospective_text(retrieval["cutoff"], "retrieval.cutoff")
+    snapshot_id = retrieval["snapshot_id"]
+    if snapshot_id is not None and (not isinstance(snapshot_id, str) or not snapshot_id.strip()):
+        raise DecisionDenied("prospective_invalid", f"retrieval.snapshot_id={snapshot_id!r}")
+    for key in PROSPECTIVE_RETRIEVAL_KEYS[3:]:
+        if not isinstance(retrieval[key], list):
+            raise DecisionDenied("prospective_invalid", f"retrieval.{key} must be a list")
+    if value["decision"] != decision:
+        raise DecisionDenied(
+            "prospective_decision_mismatch",
+            f"the block records {value['decision']!r} but the decision being "
+            f"frozen is {decision!r}")
+    alternatives = value["alternatives"]
+    if not isinstance(alternatives, list) or not alternatives:
+        raise DecisionDenied("prospective_invalid", "alternatives must be a non-empty list")
+    for alt in alternatives:
+        _prospective_text(alt, "alternatives[]")
+    uncertainties = value["uncertainties"]
+    if not isinstance(uncertainties, list) or \
+            not all(isinstance(item, str) for item in uncertainties):
+        raise DecisionDenied("prospective_invalid",
+                             "uncertainties must be a list of strings")
+    return {key: value[key] for key in PROSPECTIVE_FIELDS} | {
+        "retrieval": dict(retrieval),
+        "budget": _prospective_budget(value["budget"]),
+    }
+
+
 def _canonical_invocation(invocation) -> str:
     return canonical_json(invocation)
 
@@ -1442,6 +1558,8 @@ def freeze(root: Path, proposal: dict) -> str:
     artifacts = _artifacts(root, proposal)
     overhead = (_overhead_minutes(proposal["overhead_minutes"])
                 if "overhead_minutes" in proposal else None)
+    prospective = (_prospective(proposal["prospective"], proposal["decision"])
+                   if "prospective" in proposal else None)
     fingerprint = _fingerprint(root=root, snap=snap, proposal=proposal, report=report,
                                assessment=assessment, dispositions=dispositions,
                                artifacts=artifacts)
@@ -1491,6 +1609,9 @@ def freeze(root: Path, proposal: dict) -> str:
         # preimage and from ASSERTED_FIELDS, so recording cost never changes
         # what the decision authorizes.
         **({"overhead_minutes": overhead} if overhead is not None else {}),
+        # optional F1b decision-time audit block; asserted and outside the
+        # fingerprint for the same reason as the overhead annotation.
+        **({"prospective": prospective} if prospective is not None else {}),
         # asserted vs computed: the proposer's sentences are labelled as
         # assertions, and the record states that no independent review was
         # established (freeze refuses a claimed one).
@@ -1501,7 +1622,8 @@ def freeze(root: Path, proposal: dict) -> str:
             "asserted_by": "proposer",
             "asserted_fields": [*ASSERTED_FIELDS,
                                 *(["round_plan"] if proposal.get("round_plan") else []),
-                                *(["overhead_minutes"] if overhead is not None else [])],
+                                *(["overhead_minutes"] if overhead is not None else []),
+                                *(["prospective"] if prospective is not None else [])],
             "computed_fields": list(COMPUTED_FIELDS),
             "independent_review": None,
         },

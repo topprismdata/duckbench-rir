@@ -190,6 +190,26 @@ def proposal(**over):
     return base
 
 
+def prospective(decision: str = "RUN", arm: str = "framework", **over) -> dict:
+    """a well-formed F1b prospective audit block (decision-time record)."""
+    base = {
+        "arm": arm,
+        "task_environment": "sprint / duck-rl kit, seeds 8-39, TS gate v2.1",
+        "retrieval": {"query_status": "OK", "cutoff": "2026-12-18T00:00:00+08:00",
+                      "snapshot_id": "sha256:abc", "conflicts": [], "evidence_gaps": [],
+                      "pending_exclusions": [], "reopen_conditions": []},
+        "sop_version": "methodology-sop 2026-12-18" if arm == "framework" else None,
+        "decision": decision,
+        "alternatives": ["hold the current recipe and spend no budget"],
+        "expected": "the p90 improves by more than the noise floor",
+        "uncertainties": ["the noise floor rests on 16 seeds"],
+        "budget": {"minutes": 30},
+        "stop_condition": "stop after 30 minutes or at the first clean evaluation",
+    }
+    base.update(over)
+    return base
+
+
 class DecisionTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -577,6 +597,89 @@ class DecisionTest(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertDenied("overhead_minutes_invalid", self.freeze_ok,
                                   overhead_minutes=bad)
+                self.assertFalse(any(e["type"] == "Decision" for e in self.fx.read("knowledge")))
+
+    def test_prospective_is_optional_asserted_and_excluded_from_fingerprint(self):
+        # F1b harness: the decision-time record is optional, lands in
+        # data.prospective, is labelled as an assertion, and never changes the
+        # decision id (the audit trail cannot alter what is authorized).
+        plain = self.freeze_ok()
+        self.assertNotIn("prospective", self.frozen_record(plain)["data"])
+        with tempfile.TemporaryDirectory() as other_tmp:
+            other_root = Path(other_tmp)
+            fx = Fixture(other_root)
+            state = owner_plan_state(other_root, {PLAN: {"budget_minutes": 120}})
+            approval.state_dir = lambda: state
+            try:
+                annotated = decide.freeze(other_root, proposal(prospective=prospective()))
+                self.assertEqual(annotated, plain)
+                rec = [e for e in fx.read("knowledge") if e["id"] == annotated][0]
+                self.assertEqual(rec["data"]["prospective"], prospective())
+                self.assertIn("prospective", rec["data"]["provenance"]["asserted_fields"])
+                self.assertNotIn("prospective", rec["data"]["provenance"]["computed_fields"])
+                self.assertTrue(decide.verify(other_root, annotated,
+                                              proposal()["invocation"])["authorized"])
+            finally:
+                approval.state_dir = lambda: self.state
+
+    def test_prospective_no_framework_arm_carries_no_sop_version(self):
+        dec_id = self.freeze_ok(prospective=prospective(arm="no_framework"))
+        rec = self.frozen_record(dec_id)["data"]["prospective"]
+        self.assertEqual(rec["arm"], "no_framework")
+        self.assertIsNone(rec["sop_version"])
+
+    def test_prospective_refuses_arm_contradictions(self):
+        # a framework-arm record must name the SOP it followed; a no-framework
+        # arm must not claim one.  Either way the block contradicts its arm.
+        self.assertDenied("prospective_arm_contradiction", self.freeze_ok,
+                          prospective=prospective(sop_version=None))
+        self.assertDenied("prospective_arm_contradiction", self.freeze_ok,
+                          prospective=prospective(arm="no_framework",
+                                                  sop_version="methodology-sop 2026-12-18"))
+        self.assertFalse(any(e["type"] == "Decision" for e in self.fx.read("knowledge")))
+
+    def test_prospective_refuses_a_decision_that_contradicts_the_record(self):
+        self.assertDenied("prospective_decision_mismatch", self.freeze_ok,
+                          prospective=prospective(decision="DEFER"))
+        self.assertFalse(any(e["type"] == "Decision" for e in self.fx.read("knowledge")))
+
+    def test_prospective_refuses_malformed_values(self):
+        good = prospective()
+        retrieval = good["retrieval"]
+        no_query = dict(retrieval)
+        del no_query["query_status"]
+        bad_blocks = [
+            None, True, "x", [], {},
+            {k: v for k, v in good.items() if k != "arm"},
+            dict(good, extra=1),
+            dict(good, arm="shadow"),
+            dict(good, task_environment=" "),
+            dict(good, retrieval="x"),
+            dict(good, retrieval=no_query),
+            dict(good, retrieval=dict(retrieval, extra=1)),
+            dict(good, retrieval=dict(retrieval, conflicts="none")),
+            dict(good, retrieval=dict(retrieval, query_status="")),
+            dict(good, retrieval=dict(retrieval, cutoff=None)),
+            dict(good, retrieval=dict(retrieval, snapshot_id=5)),
+            dict(good, alternatives=[]),
+            dict(good, alternatives="hold"),
+            dict(good, alternatives=[" "]),
+            dict(good, expected=""),
+            dict(good, uncertainties="none"),
+            dict(good, uncertainties=[1]),
+            dict(good, stop_condition=" "),
+            dict(good, budget=-1),
+            dict(good, budget="30"),
+            dict(good, budget=True),
+            dict(good, budget=float("nan")),
+            dict(good, budget={}),
+            dict(good, budget={"minutes": -1}),
+            dict(good, budget={"minutes": "x"}),
+            dict(good, budget={"minutes": True}),
+        ]
+        for bad in bad_blocks:
+            with self.subTest(bad=bad):
+                self.assertDenied("prospective_invalid", self.freeze_ok, prospective=bad)
                 self.assertFalse(any(e["type"] == "Decision" for e in self.fx.read("knowledge")))
 
     def test_verify_refuses_a_record_that_claims_an_independent_review(self):
