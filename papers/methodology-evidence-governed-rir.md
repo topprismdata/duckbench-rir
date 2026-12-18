@@ -2525,5 +2525,6 @@ Medium
 ## 编辑补记（2026-12-17，仓库实测；本节为仓库编辑者追加，非上方 GPT 原文/草稿的一部分）
 
 - 账本实测（`python3 scripts/kb/validate.py`）：**925 实体 / 859 关系**；`DEC:graph:*` 冻结决策 **22** 个、结算 **11** 个；Sprint 收口证据包已入册（`ART:sprint-closeout-*`、`CLM:sprint:closeout-final-verdict`、`OBS:sprint:closeout-disposition`）。上文「87 轮 / 444 / 365」保留为 2026-11-29 简报口径，不在本文件内改写。
+- 2026-12-18 追记：上条实测数已前移为 **938 实体 / 869 关系**（+13 实体、+10 关系：K89、K90、K91 登记后，`python3 scripts/kb/validate.py` 实测；14 条冻结债 ERROR 与登记前逐条相同；`DEC:graph:*` 冻结决策 22 个、结算 11 个不变）。上条的 Sprint 收口内容与「87 轮 / 444 / 365 保留为简报口径」不变。
 - Sprint 已按所有者决策收口：官方成绩 **2.217350 s**（attempt `4kbudvner71w`，榜第 3），`SPRINTCLOSE-1` 裁决 **CLOSE_WITH_OPEN_HYPOTHESIS**；H3 记为 `CLOSED_BY_OWNER_DECISION` 且 `H3_GLOBAL_FALSIFICATION: NOT_ESTABLISHED`（项目收口不是科学证伪）。假设台账终态：H1 `UNRESOLVED`、H2/H4 `DEAD_TESTED_SCOPE`、H3(a) `NO_ALIVE_IN_TESTED_CANDIDATES`、H3(b) `NOT_EVALUABLE_INSTRUMENT_CANNOT_RECOVER`、R10 机制 `OPEN_UNTESTED`（`INCONCLUSIVE_AT_DOSE`）、R9 配方 `CLOSED_TESTED_SCOPE`。
 - `validate.py` 仍有 **14 条 ERROR**，全部落在冻结决策引用的证据节点或已冻结结算上；按「不改写历史、不假绿门禁」保留为 ERROR 并披露（见 `papers/methodology-sop.md` §2.3）。`factlayer.py` 流式投影与 `decide`/`settle` 的向前修复只防止未来重复，不迁改旧字节。

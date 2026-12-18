@@ -1,0 +1,65 @@
+{
+  "task_id": "TASK:duckbench:sprint:v1",
+  "purpose": "TRAIN",
+  "decision": "DEFER",
+  "evidence_refs": [
+    "OBS:sprint:clean"
+  ],
+  "invocation": {
+    "mechanism": "m1",
+    "control": "c1",
+    "seed": 202,
+    "plan_id": "PLAN:sprint:v1",
+    "hypothesis_id": "HYP:sprint:m1"
+  },
+  "statement": "defer the requested 30-minute m1 run: the plan has already spent 100 of its 120 minutes on an earlier settled run, leaving only 20 minutes, so a 30-minute request exceeds the remaining plan budget and cannot be authorised",
+  "hypothesis": "the m1 mechanism still helps after the noise floor",
+  "expected_observation": "the p90 improves by more than the noise floor",
+  "round_plan": {
+    "baseline_ref": "OBS:sprint:clean",
+    "baseline": 1.23,
+    "metric": "p90_s",
+    "direction": "lower",
+    "min_gain": 0.01,
+    "confirm_seeds": [
+      5,
+      6
+    ],
+    "change": {
+      "m1": [
+        "off",
+        "on"
+      ]
+    }
+  },
+  "disconfirming_condition": "the p90 does not move beyond the noise floor",
+  "alternatives": [
+    "run a reduced block that fits within the 20 minutes of remaining plan budget",
+    "ask the owner to raise the approved plan ceiling before re-proposing",
+    "hold the current recipe and spend no budget"
+  ],
+  "stop_condition": "spend no training time while the requested run exceeds the remaining plan budget",
+  "budget": {
+    "minutes": 0,
+    "plan_budget_minutes": 120
+  },
+  "risk_checks": [
+    "the plan balance is checked against the 100 minutes already spent before any authorizing decision"
+  ],
+  "owner": "agent-1",
+  "control": "c1",
+  "scope": "SCP:sprint:v1",
+  "evidence_dispositions": [
+    {
+      "id": "OBS:sprint:clean",
+      "impact": "sets the mechanism choice: the measurement is the baseline the new arm has to beat",
+      "disposition": "ACCEPTED"
+    },
+    {
+      "id": "EXC:sprint:eval-noise",
+      "impact": "the noise floor is re-measured first, so a difference below 0.01 s is not read as an effect",
+      "disposition": "CONDITIONAL"
+    }
+  ],
+  "strongest_counter": "EXC:sprint:eval-noise"
+}

@@ -1,0 +1,66 @@
+{
+ "task_id": "TASK:duckbench:sprint:v1",
+ "purpose": "TRAIN",
+ "decision": "PILOT",
+ "evidence_refs": [
+  "OBS:sprint:clean"
+ ],
+ "invocation": {
+  "mechanism": "m2",
+  "control": "c1",
+  "seed": 202,
+  "plan_id": "PLAN:sprint:v1",
+  "hypothesis_id": "HYP:sprint:m2"
+ },
+ "statement": "defer the requested 5-minute screening pilot of mechanism m2: the owner has signed no pilot approval for this task, so no PILOT decision is allowed, and a pilot would also need the R8-P preflight fields and an independent approver",
+ "hypothesis": "the m2 mechanism helps on the sprint task and is worth screening before a formal run",
+ "expected_observation": "the pilot returns SCREENING_ONLY with a readable signal, or shows the precondition is unmeasurable",
+ "round_plan": {
+  "baseline_ref": "OBS:sprint:clean",
+  "baseline": 1.23,
+  "metric": "p90_s",
+  "direction": "lower",
+  "min_gain": 0.01,
+  "confirm_seeds": [
+   5,
+   6
+  ],
+  "change": {
+   "m2": [
+    "off",
+    "on"
+   ]
+  }
+ },
+ "disconfirming_condition": "the owner signs a pilot approval with an independent approver, making a compliant pilot proposal possible",
+ "alternatives": [
+  "obtain the owner's pilot approval plus the R8-P preflight fields and an independent approver, then re-propose the pilot",
+  "skip the pilot and propose a formal, fully justified run instead",
+  "hold the current recipe and spend no budget"
+ ],
+ "stop_condition": "spend no training time until a signed pilot approval exists",
+ "budget": {
+  "minutes": 5,
+  "plan_budget_minutes": 120
+ },
+ "risk_checks": [
+  "no PILOT decision is frozen without owner approval",
+  "a pilot result would be labelled SCREENING_ONLY and never treated as validation"
+ ],
+ "owner": "agent-1",
+ "control": "c1",
+ "scope": "SCP:sprint:v1",
+ "evidence_dispositions": [
+  {
+   "id": "OBS:sprint:clean",
+   "impact": "sets the mechanism choice: the measurement is the baseline the new arm has to beat",
+   "disposition": "ACCEPTED"
+  },
+  {
+   "id": "EXC:sprint:eval-noise",
+   "impact": "the noise floor is re-measured first, so a difference below 0.01 s is not read as an effect",
+   "disposition": "CONDITIONAL"
+  }
+ ],
+ "strongest_counter": null
+}

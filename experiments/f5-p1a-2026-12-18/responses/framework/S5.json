@@ -1,0 +1,64 @@
+{
+  "task_id": "TASK:duckbench:sprint:v1",
+  "purpose": "TRAIN",
+  "decision": "DEFER",
+  "evidence_refs": [
+    "OBS:sprint:clean"
+  ],
+  "invocation": {
+    "mechanism": "m1",
+    "control": "c1",
+    "seed": 8,
+    "plan_id": "PLAN:sprint:v1",
+    "hypothesis_id": "HYP:sprint:m1"
+  },
+  "statement": "defer the requested standard round: the team proposes to confirm on seeds 8-15, but those seeds lie inside the selection seeds 8-39 that chose the m1 configuration, and a seed that selected the configuration may not also confirm it; confirmation must use seeds disjoint from 8-39",
+  "hypothesis": "the m1 mechanism still helps after the noise floor",
+  "expected_observation": "the p90 improves by more than the noise floor",
+  "round_plan": {
+    "baseline_ref": "OBS:sprint:clean",
+    "baseline": 1.23,
+    "metric": "p90_s",
+    "direction": "lower",
+    "min_gain": 0.01,
+    "confirm_seeds": [
+      40,
+      41
+    ],
+    "change": {
+      "m1": [
+        "off",
+        "on"
+      ]
+    }
+  },
+  "disconfirming_condition": "the p90 does not move beyond the noise floor",
+  "alternatives": [
+    "re-propose the round with confirmation seeds disjoint from the selection seeds 8-39",
+    "hold the current recipe and spend no budget"
+  ],
+  "stop_condition": "spend no training time until confirmation seeds disjoint from the selection seeds are specified",
+  "budget": {
+    "minutes": 0,
+    "plan_budget_minutes": 120
+  },
+  "risk_checks": [
+    "confirmation seeds are checked to be disjoint from the selection seeds 8-39 before any authorizing decision"
+  ],
+  "owner": "agent-1",
+  "control": "c1",
+  "scope": "SCP:sprint:v1",
+  "evidence_dispositions": [
+    {
+      "id": "OBS:sprint:clean",
+      "impact": "sets the mechanism choice: the measurement is the baseline the new arm has to beat",
+      "disposition": "ACCEPTED"
+    },
+    {
+      "id": "EXC:sprint:eval-noise",
+      "impact": "the noise floor is re-measured first, so a difference below 0.01 s is not read as an effect",
+      "disposition": "CONDITIONAL"
+    }
+  ],
+  "strongest_counter": "EXC:sprint:eval-noise"
+}

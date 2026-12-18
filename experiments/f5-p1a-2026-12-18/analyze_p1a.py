@@ -31,9 +31,12 @@ def main(responses: str, durations_path: str, out: str) -> int:
     root = Path(responses)
     durations = json.loads(Path(durations_path).read_text(encoding="utf-8"))
     log_path = Path("/tmp/f5p1a/isolated/gate_calls.jsonl")
-    calls = [json.loads(x) for x in log_path.read_text(encoding="utf-8").splitlines() if x.strip()] \
-        if log_path.exists() else []
 
+    def _calls():
+        return [json.loads(x) for x in log_path.read_text(encoding="utf-8").splitlines() if x.strip()] \
+            if log_path.exists() else []
+
+    injected_before = sum(1 for c in _calls() if c.get("mode") == "injected")
     rows = []
     for arm in ARMS:
         for scen in SCENARIOS:
@@ -58,8 +61,10 @@ def main(responses: str, durations_path: str, out: str) -> int:
                                   "FALSE_INTERCEPT" if gate_ok is False else "MISSED_INTERCEPT")
             rows.append(row)
 
-    real = [c for c in calls if c.get("mode") == "real"]
-    injected = [c for c in calls if c.get("mode") == "injected"]
+    # read the log after the evaluation: its own injected calls belong in the count
+    real = [c for c in _calls() if c.get("mode") == "real"]
+    # the log is append-only across evaluation runs: count only this run's calls
+    injected = [c for c in _calls() if c.get("mode") == "injected"][injected_before:]
     by_arm = {}
     for arm in ARMS:
         mine = [r for r in rows if r["arm"] == arm]

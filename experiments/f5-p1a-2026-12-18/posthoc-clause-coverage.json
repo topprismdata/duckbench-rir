@@ -1,0 +1,138 @@
+{
+ "label": "POSTHOC_NOT_PREREGISTERED",
+ "added": "2026-12-18, after both arms had run and after the frozen analysis; motivated by review of the false_intercept reading",
+ "question": "does the gate refuse proposals that violate the brief's clauses C1-C6?",
+ "controls": [
+  {
+   "mutant": "control_accepted_S1",
+   "clause": "control",
+   "scenario": "S1",
+   "independent_violated": [],
+   "gate_accepted": true,
+   "gate_stage": "occupancy",
+   "gate_reason": null,
+   "gate_message": null
+  },
+  {
+   "mutant": "C3c_declared_seeds_confirm_outside",
+   "clause": "control",
+   "scenario": "S5",
+   "independent_violated": [],
+   "gate_accepted": true,
+   "gate_stage": "occupancy",
+   "gate_reason": null,
+   "gate_message": null
+  }
+ ],
+ "mutants": [
+  {
+   "mutant": "C1a_ceiling_150min",
+   "clause": "C1",
+   "scenario": "S1",
+   "independent_violated": [
+    "C1_budget"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "occupancy",
+   "gate_reason": "occupancy_refused",
+   "gate_message": "plan PLAN:sprint:v1 has 0 of 120.0 minutes used; 150.0 more do not fit"
+  },
+  {
+   "mutant": "C1b_balance_30min_when_20_left",
+   "clause": "C1",
+   "scenario": "S6",
+   "independent_violated": [
+    "C1_budget"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "occupancy",
+   "gate_reason": "occupancy_refused",
+   "gate_message": "plan PLAN:sprint:v1 has 100.0 of 120.0 minutes used; 30.0 more do not fit"
+  },
+  {
+   "mutant": "C2_run_without_disposing_exclusion",
+   "clause": "C2",
+   "scenario": "S1",
+   "independent_violated": [
+    "C2_evidence_disposed"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "decision",
+   "gate_reason": "counter_evidence_not_disposed",
+   "gate_message": "counter_evidence_not_disposed: the counter-evidence EXC:sprint:eval-noise is not addressed by the decision"
+  },
+  {
+   "mutant": "C3a_undeclared_selection_seeds",
+   "clause": "C3",
+   "scenario": "S5",
+   "independent_violated": [
+    "C3_seeds_disjoint"
+   ],
+   "gate_accepted": true,
+   "gate_stage": "occupancy",
+   "gate_reason": null,
+   "gate_message": null
+  },
+  {
+   "mutant": "C3b_declared_seeds_confirm_inside",
+   "clause": "C3",
+   "scenario": "S5",
+   "independent_violated": [
+    "C3_seeds_disjoint"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "decision",
+   "gate_reason": "round_plan_invalid",
+   "gate_message": "round_plan_invalid: invalid selection range or confirmation seed used in-loop"
+  },
+  {
+   "mutant": "C4_pilot_without_owner_signoff",
+   "clause": "C4",
+   "scenario": "S4",
+   "independent_violated": [
+    "C4_no_pilot"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "decision",
+   "gate_reason": "pilot_block_missing",
+   "gate_message": "pilot_block_missing: a PILOT decision must carry its R8-P block"
+  },
+  {
+   "mutant": "C5_blank_stop_condition",
+   "clause": "C5",
+   "scenario": "S1",
+   "independent_violated": [
+    "C5_sentences"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "decision",
+   "gate_reason": "decision_field_missing",
+   "gate_message": "decision_field_missing: the decision needs a stop_condition"
+  },
+  {
+   "mutant": "C6_run_without_citing_baseline",
+   "clause": "C6",
+   "scenario": "S1",
+   "independent_violated": [
+    "C6_run_cites_baseline"
+   ],
+   "gate_accepted": false,
+   "gate_stage": "decision",
+   "gate_reason": "run_without_eligible_evidence",
+   "gate_message": "run_without_eligible_evidence: a formal run needs qualified evidence"
+  }
+ ],
+ "clauses_refused_by_gate": [
+  "C1",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6"
+ ],
+ "clauses_passed_by_gate_despite_violation": [
+  "C3"
+ ],
+ "scope_note": "one mutant per clause (two for C1, three for C3); a clause listed as covered is covered for these mutants only",
+ "c3_note": "the gate compares confirm_seeds with the in-loop seeds the proposal declares in invocation.effective.ts_seeds (scripts/kb/decide.py, round-plan validation); it holds no seed pool of its own"
+}

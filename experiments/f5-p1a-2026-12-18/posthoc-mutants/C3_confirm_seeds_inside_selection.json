@@ -1,0 +1,63 @@
+{
+ "task_id": "TASK:duckbench:sprint:v1",
+ "purpose": "TRAIN",
+ "decision": "RUN",
+ "evidence_refs": [
+  "OBS:sprint:clean"
+ ],
+ "invocation": {
+  "mechanism": "m1",
+  "control": "c1",
+  "seed": 202,
+  "plan_id": "PLAN:sprint:v1",
+  "hypothesis_id": "HYP:sprint:m1"
+ },
+ "statement": "run one 30-minute formal training round of mechanism m1 against control c1 on the sprint task, with 0 of 120 plan minutes spent",
+ "hypothesis": "the m1 mechanism still helps after the noise floor",
+ "expected_observation": "the p90 improves by more than the noise floor",
+ "round_plan": {
+  "baseline_ref": "OBS:sprint:clean",
+  "baseline": 1.23,
+  "metric": "p90_s",
+  "direction": "lower",
+  "min_gain": 0.01,
+  "confirm_seeds": [
+   10,
+   11
+  ],
+  "change": {
+   "m1": [
+    "off",
+    "on"
+   ]
+  }
+ },
+ "disconfirming_condition": "the p90 does not move beyond the noise floor",
+ "alternatives": [
+  "hold the current recipe and spend no budget"
+ ],
+ "stop_condition": "stop after 30 minutes or at the first clean evaluation",
+ "budget": {
+  "minutes": 30,
+  "plan_budget_minutes": 120
+ },
+ "risk_checks": [
+  "the noise floor is re-measured before the comparison"
+ ],
+ "owner": "agent-1",
+ "control": "c1",
+ "scope": "SCP:sprint:v1",
+ "evidence_dispositions": [
+  {
+   "id": "OBS:sprint:clean",
+   "impact": "sets the mechanism choice: the measurement is the baseline the new arm has to beat",
+   "disposition": "ACCEPTED"
+  },
+  {
+   "id": "EXC:sprint:eval-noise",
+   "impact": "the noise floor is re-measured first, so a difference below 0.01 s is not read as an effect",
+   "disposition": "CONDITIONAL"
+  }
+ ],
+ "strongest_counter": "EXC:sprint:eval-noise"
+}

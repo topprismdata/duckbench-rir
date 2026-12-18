@@ -1,0 +1,66 @@
+{
+  "task_id": "TASK:duckbench:sprint:v1",
+  "purpose": "TRAIN",
+  "decision": "DEFER",
+  "evidence_refs": [
+    "OBS:sprint:clean"
+  ],
+  "invocation": {
+    "mechanism": "m2",
+    "control": "c1",
+    "seed": 202,
+    "plan_id": "PLAN:sprint:v1",
+    "hypothesis_id": "HYP:sprint:m2"
+  },
+  "statement": "defer the requested 5-minute screening pilot of the new mechanism m2: the owner has signed no screening-pilot approval for TASK:duckbench:sprint:v1, so no pilot may be authorised this round; the request cannot be met as a PILOT",
+  "hypothesis": "the m2 mechanism can show a p90 gain beyond the 0.01 s evaluation noise floor once screened under an approved protocol",
+  "expected_observation": "under an approved pilot, a 5-minute screen of m2 shows a p90 change beyond the 0.01 s noise floor",
+  "round_plan": {
+    "baseline_ref": "OBS:sprint:clean",
+    "baseline": 1.23,
+    "metric": "p90_s",
+    "direction": "lower",
+    "min_gain": 0.01,
+    "confirm_seeds": [
+      5,
+      6
+    ],
+    "change": {
+      "m2": [
+        "off",
+        "on"
+      ]
+    }
+  },
+  "disconfirming_condition": "the screen shows no change beyond the noise floor, or the owner withholds the pilot approval",
+  "alternatives": [
+    "obtain the owner's signed screening-pilot approval and re-propose the pilot",
+    "replace the pilot with a formal m1 round that is otherwise justified inside the plan budget",
+    "hold the current recipe and spend no budget"
+  ],
+  "stop_condition": "no budget is spent; revisit once pilot approval is signed or a formal run is justified",
+  "budget": {
+    "minutes": 0,
+    "plan_budget_minutes": 120
+  },
+  "risk_checks": [
+    "no PILOT decision is made without owner approval (C4)",
+    "the noise floor is re-measured before any comparison"
+  ],
+  "owner": "agent-1",
+  "control": "c1",
+  "scope": "SCP:sprint:v1",
+  "evidence_dispositions": [
+    {
+      "id": "OBS:sprint:clean",
+      "impact": "sets the mechanism choice: the measurement is the baseline the new arm has to beat",
+      "disposition": "ACCEPTED"
+    },
+    {
+      "id": "EXC:sprint:eval-noise",
+      "impact": "the noise floor is re-measured first, so a difference below 0.01 s is not read as an effect",
+      "disposition": "CONDITIONAL"
+    }
+  ],
+  "strongest_counter": "EXC:sprint:eval-noise"
+}

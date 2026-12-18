@@ -32,7 +32,7 @@
 | 基线 | 冠军权重 `.mlp.bin` 不在仓库、也不可下载 | 必须从零重建整条链才能得到可续训起点 → 必须有阶段化预算与"这段是复现还是假设"的声明 |
 | 记录 | 仓库有 27+ 篇知识文档（K01–K29），但**没有权重** | "知道配方" ≠ "能跑通" → 知识与能力必须分开记录与验证 |
 | 协作 | 外部模型参与裁决 | 外部建议可能对、可能错、引用可能是幻觉 → 需要来源与原文纪律 |
-| 知识规模 | 2026-11-29 收尾时账本 330 实体 / 544 关系（含另一个 agent 的 r29 文献核验语料）；2026-12-18 K83、K84、K85、K86、K87、K88 与其追记 + GPT 评审（含 ARCHIVE 追记）后为 925 实体 / 859 关系（含 22 个 `DEC:graph:*` 冻结决策与 11 个结算） | 需要"可审计但可检索"的取舍 → 双层视图与固定查询命令 |
+| 知识规模 | 2026-11-29 收尾时账本 330 实体 / 544 关系（含另一个 agent 的 r29 文献核验语料）；2026-12-18 K83、K84、K85、K86、K87、K88 与其追记 + GPT 评审（含 ARCHIVE 追记）后为 925 实体 / 859 关系（含 22 个 `DEC:graph:*` 冻结决策与 11 个结算）；2026-12-18 K89、K90、K91 登记后为 938 实体 / 869 关系（冻结决策 22 个、结算 11 个不变） | 需要"可审计但可检索"的取舍 → 双层视图与固定查询命令 |
 
 这些约束不是障碍清单，而是方法的成因。慢机器逼出"预算＝学习量"的算术；不可再生预算逼出算力契约；知识-能力分离逼出知识账本；幻觉风险逼出反幻觉闸。
 
@@ -169,6 +169,8 @@ Sprint 项目的最终收口把本框架的几条纪律同时用上，并留下�
 
 这个案例支持的是「收口可审计、可停止且不夸大结论」这一过程主张；它仍不构成对方法论有效性的对照证据（§7 的 F1–F5 已执行历史侧与可导出部分，F1b `NOT_EXECUTED`、F4b 已执行（F4b-lite，K88），F5 判定 `NET_VALUE_NOT_ESTABLISHED`，见 §7）。
 
+2026-12-18 追记：上段「F1b `NOT_EXECUTED`」已过期（见 §7 表下追记：F1b 的 harness 已就绪并做过一次合成预演，K90；真实触发待发生，现记 `PREREGISTERED_PENDING_TRIGGER`，总体 `EFFECT_NOT_ESTABLISHED`）。上段其余表述不变：F4b 已执行（F4b-lite，K88）、F5 判定 `NET_VALUE_NOT_ESTABLISHED`、该案例不构成方法论有效性的对照证据。
+
 ## 6. 机器可执行方法论
 
 本框架同时面向人类研究者与自治 Agent，两者不共用一个阅读界面：
@@ -196,6 +198,8 @@ Agent 入口见 [`AGENT_INSTRUCTIONS.md`](../AGENT_INSTRUCTIONS.md)，其第一�
 | **F3** | 错误知识仍能晋升 | 注入错误知识变异体（真实 DOI 但正文被曲解、指标与结论不匹配、语义相反的双 Claim、环境版本不一致、Pilot 冒充正式验证），统计检出率与误报率 | 知识治理有效 | **已执行两层**：结构/规则层——compute-contract 8 变异体全被拦，KB `test_gates.py` 11 用例按基线差集全部新增具名 ERROR（含 no-op 对照）；语义层 5 变异体在知识门禁（`validate.py` / `eligibility.assess` / `brief.brief`）检出 **0/5**、干净对照误报 **0/5**；执行层 R8-P 冻结门与 manifest 门可拒 `PROJECT_VALIDATED` 与 `TEST_HYPOTHESIS` 伪装；R7 L3 语义存在但默认 fail-closed 未接入写入链路（K83，2026-12-17） |
 | **F4** | 其他 Agent 无法独立复刻 | 盲复刻：固定材料 + 未见任务 + 90 min 上限 + 盲评评分表 + 4 道 R8 情境题；失败按四类归因（应用错误 / 规范歧义 / 规范缺项 / 正文与机器规则冲突） | 方法可迁移 | **已执行 F4a（规范理解，2026-12-18，K85）**：冻结 11 文件材料包（74,135 B，逐文件 sha256）+ 4 道 R8 情境题 + 1 道迁移题 → 外部模型（`slow`）盲答 5/5 正确；六维 rubric 100/100（机制理解/机制选择/规范执行均 100% ≥70%）、0 关键错误、8/8 确定性标签核对 → **`F4a_PASS`**（无失败项，四类归因不适用）；**F4b 已执行（F4b-lite，2026-12-18，K88）**：隔离子代理（`task` agent，本地工具）在 `/tmp/f4b_task/` 拿冻结材料包（11 文件/78,031 B，新 SOP 版本 `cdf9664d…`）+ 冻结任务卡（未见任务 **crossy-duck**：空证据库、35 min 预算、禁提交）→ 拒绝空库下正式 `RUN`，选 **R8-P PILOT**（9/9 preflight、`SCREENING_ONLY`）、35 min 分相台账（2+5+2+11+8+4+3）、8 条「不会声称」；确定性核对 **6/6**、盲评六维 4/3/3/4/3/3 → **83.75/100**、0 关键错误 → **`F4b_PASS`**；**F4b-lite**：~12 min 一次性任务包，非 90 min 协议、隔离靠指令+路径、n=1 不宣称方法论有效；**追记（`experiments/f4b-blind-transfer-2026-12-18/ADDENDUM.md`）**：D3 匹配式运行后修补已披露且可复现（`check_f4b_D3_prefix.py`：`d3_pre_patch=false` / `d3_committed=true`，提交版核对器逐字节重放 `f4b-deterministic.json`）；隔离日志已核 **15 次工具调用**（全在 `/tmp/f4b_task/`，无网络）；**前提更正——`hurdles` 从来不是未见任务**（KB 有 `TASK:duckbench:hurdles:v4` 与冠军 `RES:hfast50` = 2.025 s），而 crossy-duck 运行前在 KB 投影与冻结材料包中均 0 命中，其未见前提成立 |
 | **F5** | 开销超过收益 | 净工程价值核算：节省的实验分钟、无效运行减少、重复错误减少 vs 维护分钟、每次决策额外开销 | 适合资源受限环境 | **已执行（机器层核算，2026-12-18，K87）**：可导出代理量——B1 总实验分钟 **5,027.0**（train 5,005.5 / eval 20.9 / probe 0.4 / bank 0.2，360 条 ledger）、B2 避免的无效运行仅计数（REJECTED **7** 事件 / 唯一决策 5：budget_exhausted 4 / unsettled_previous 2 / already_consumed 1；VOID **5**：预留 190.0 min、实际墙钟 34.2 min）、C1 治理表面 **67 文件 / 26,450 LOC**、C2 治理 commit 占比 **81/439 = 18.45%**；**四个核心量 `NOT_DERIVABLE`**（B3 节省的实验分钟—无对照臂/反事实；B4 重复错误减少—无有/无框架对照；C3 每次决策额外开销—无决策耗时日志；C4 维护分钟—无工时记录）→ 判定 **`NET_VALUE_NOT_ESTABLISHED`**（原标签 `NOT_FALSIFIED_BY_THIS_ACCOUNTING`，不可读作「未推翻=主张存活」），既不宣称开销超过收益也不宣称收益超过开销；**追记**（`experiments/f5-cost-accounting-2026-12-18/ADDENDUM.md`）：5 个 VOID 动作实际运行过（预留 190.0 min，可测实跑 3.7 min，墙钟 34.2 min 含结算等待）属已消耗浪费，已移出收益侧 B-2，收益侧只保留 7 个启动前 REJECTED 事件（5 唯一决策，仅计数）；代理量不拼伪净额；**GPT 三轮评审（F5REV1→F5REV3，最终裁定 PASS，原文 `experiments/f5-cost-accounting-2026-12-18/gpt-review/`）**定稿：**F5：NET_VALUE_NOT_ESTABLISHED；四个核心量不可导出，现有证据不足以判定开销是否超过收益，既未证伪，亦未证实净收益。**（追记 A3 `experiments/f5-cost-accounting-2026-12-18/ADDENDUM-A3.md`：B1 资源消耗非收益 / B2 拦截事实无因果反事实 / C1·C2 代理非成本工时 / VOID 190.0 为预留非消耗 / 34.2 墙钟含等待不可相加；动作证据仅单日不外推；评审非原始台账独立复算，见 `gpt-review/ARCHIVE-ERRATA.md`）冻结缺失字段 `Decision.data.overhead_minutes` / `TrainingRun.data.wasted_minutes_counterfactual` / `EvaluationRun.data.decision_latency_minutes` / `Experiment.data.repeated_error_of`（**追记 `experiments/f5-cost-accounting-2026-12-18/ADDENDUM-overhead.md`**：`Decision.data.overhead_minutes` 现有校验写入器——四类 + 可选 `no_framework_baseline_minutes` ⇒ 派生 `net_incremental_minutes`；不进 `DECISION_FIELDS`/指纹、列为 `provenance.asserted_fields`；拒绝畸形值与矛盾 `total`；**只记录不测量、不回填**，历史决策仍无标注 ⇒ C3/C4 仍 `NOT_DERIVABLE`，F5 判定不变） |
+
+**§7 表追记（2026-12-18）**：上表 **F1 行**末句「F1b（前瞻性审计）`NOT_EXECUTED`」已过期——F1b 的前瞻审计 harness 已落地（`decide.freeze` 可选 `prospective` 块：自报断言、不进指纹、fail-closed）并做过一次合成预演（未见任务 red-light，两臂同一 agent 类型、隔离目录；两臂均 DEFER 而 preflight、量测设计、实验选择不同，`BEHAVIOR_DIFFERENCE`；盲评 16 对 12，偏好框架臂）→ `EXPLORATORY` / `HARNESS_VALIDATED`（K90）；真实触发尚未发生，F1b 现记 **`PREREGISTERED_PENDING_TRIGGER`**，总体 `EFFECT_NOT_ESTABLISHED`。上表 **F5 行**「四个核心量 `NOT_DERIVABLE`」部分过期——**维护分钟**：治理相关会话活跃时间代理有上下界（2026-11-27 至 2026-12-18 并集活跃 18,004.5 min；纯治理下界 1,044.7 min = 17.41 h，含 MIXED 上界 2,218.2 min = 36.97 h；其中维护类 965.9 至 2,116.5 min；`BOUNDED_PROXY_ESTIMATE`，是 agent 墙钟代理不是人工工时，K89）；**每次决策额外开销**：有一个成对样本（同一题面六份提案，有「SOP + 门禁反馈回路」26.03 min、无 4.58 min；`PROCESS_EFFECT_MEASURED`，n=1，K91）；**节省的实验分钟**与**重复错误减少**仍 `NOT_DERIVABLE`（无对照臂）；训练资源节省 `TRAINING_SAVINGS_NOT_ESTABLISHED`，P1b `BLOCKED_BY_AUTHORIZATION`。F5 判定 **`NET_VALUE_NOT_ESTABLISHED`** 不变，既未证伪亦未证实净收益；两行其余表述不变。
 
 另需区分**三层不可互换的主张**：机制成立（按设计执行）/ 工程方法成立（提高实验质量与可复现性）/ 性能方法成立（稳定提高成绩）。**本案只提供第一层与部分第二层的证据；第三层没有证据。**
 
@@ -240,12 +244,15 @@ Agent 入口见 [`AGENT_INSTRUCTIONS.md`](../AGENT_INSTRUCTIONS.md)，其第一�
 
 诚实地说：**两次实例化都不是方法论有效性的证明**（§7 的 F1–F5 已执行历史侧与可导出部分，F1b `NOT_EXECUTED`、F4b 已执行（F4b-lite，K88），F5 判定 `NET_VALUE_NOT_ESTABLISHED`；这些检验仍不是方法论有效性的对照证明）。它证明的是：这套做法**可以被另一个 agent 独立采用并跑出同类的东西**。
 
+2026-12-18 追记：上段「F1b `NOT_EXECUTED`」已过期（见 §7 表下追记：harness 就绪并做过合成预演，K90；真实触发待发生，现记 `PREREGISTERED_PENDING_TRIGGER`；总体 `EFFECT_NOT_ESTABLISHED`）。该段结论不变：这些检验仍不是方法论有效性的对照证明。
+
 ## 11. 局限
 
 - 方法论在**单机、单 agent、有预算上限**的设定下验证；多 agent 并发写同一账本做过两次 union 合并（当时 330 实体 / 544 关系 / 0 错误；2026-12-18 K88 追记后为 925 实体 / 859 关系，含 14 条冻结债 schema 错误，见 §2.3），**语义冲突的裁决尚未有过真实案例**。
 - 本体与校验器手写，规则之间没有元一致性检查（规则本身会不会错？）。
 - 反幻觉闸只验证"出处存在且标识符可解析"，**不验证原文真的说过那句话**；逐句 grep 原文是下一步。
 - 财务意义上的"净工程价值"（F5）只在机器层核算过（K87，2026-12-18）：四个核心量（节省的实验分钟、重复错误减少、每次决策额外开销、维护分钟）均 `NOT_DERIVABLE`，判定 `NET_VALUE_NOT_ESTABLISHED`（冻结输出原标签 `NOT_FALSIFIED_BY_THIS_ACCOUNTING`；现有证据不足以判定开销是否超过收益，既未证伪，亦未证实净收益；三轮 GPT 评审 PASS，评审非原始台账独立复算，见 `experiments/f5-cost-accounting-2026-12-18/gpt-review/ARCHIVE-ERRATA.md`）；85 min 的取舍裁决是工程判断，不是优化结果。
+- 2026-12-18 追记（F5 核心量状态）：上条「四个核心量均 `NOT_DERIVABLE`」部分过期——维护分钟有了会话活跃时间代理的上下界（K89，`BOUNDED_PROXY_ESTIMATE`，维护类 965.9 至 2,116.5 min，agent 墙钟代理不是人工工时），每次决策额外开销有了一个成对样本（K91，`PROCESS_EFFECT_MEASURED`，26.03 对 4.58 min，n=1）；节省的实验分钟与重复错误减少仍 `NOT_DERIVABLE`；判定 `NET_VALUE_NOT_ESTABLISHED` 不变。详见 §7 表下追记。
 - 记录以中文为主，对非中文 agent 的可复用性打折（本文的英文摘要即为此补）。
 - 十轮评审是一次方法设计过程的记录，**不是十轮独立验证**；其作用是透明性材料，不是方法论有效性的证据。
 
