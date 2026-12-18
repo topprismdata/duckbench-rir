@@ -1,6 +1,6 @@
 # F1b 与 F5 P1/P3 可行方案与最终设计（2026-12-18）
 
-状态：设计定稿，待执行。外部评审：ChatGPT（GPT-6.3 Astra，会话 `6b250ca2-6b74-83ea-be08-ca8a1662c486`，原文见 `docs/specs/2026-12-18-f1b-f5-gpt-design-review.txt`）。裁决 **F1b-C / F5-P1a / F5-P3 A+B 均 APPROVE DESIGN，F5-P1b 真训练配对 HOLD**。本轮不消耗训练预算、不提交、不改冻结字节。
+状态：设计定稿，待执行。外部评审：ChatGPT web（会话 `6b250ca2-6b74-83ea-be08-ca8a1662c486`；UI 先后显示 GPT-6.2 / GPT-6.3 Astra，实际模型版本未核验；原文见 `docs/specs/2026-12-18-f1b-f5-gpt-design-review.txt` 与 `-r2.txt`）。裁决 **F1b-C / F5-P1a / F5-P3 A+B 均 APPROVE DESIGN，F5-P1b 真训练配对 HOLD**。本轮不消耗训练预算、不提交、不改冻结字节。
 
 ## 1. 范围与硬约束
 
