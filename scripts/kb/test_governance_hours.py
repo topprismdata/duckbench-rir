@@ -72,6 +72,12 @@ def _gov(ts: datetime, name: str = "read", path: str = "/r/scripts/kb/decide.py"
     return _msg(ts, "assistant", [(name, path)])
 
 
+def _raw_msg(ts: datetime, name: str, args: dict) -> dict:
+    return {"type": "message", "timestamp": _iso(ts), "message": {
+        "role": "assistant",
+        "content": [{"type": "toolCall", "name": name, "arguments": args}]}}
+
+
 def _biz(ts: datetime) -> dict:
     return _msg(ts, "assistant", [("read", "/tmp/unrelated_file.py")])
 
@@ -170,6 +176,38 @@ class GovernanceHoursTests(unittest.TestCase):
             cats = led["totals"]["by_category"]
             self.assertAlmostEqual(cats.get("GOV_FAULT_REPAIR", 0), 3.0, places=3)
             self.assertAlmostEqual(cats.get("GOV_DEVELOPMENT", 0), 3.0, places=3)
+
+    def test_dev_write_with_bug_word_in_content_is_not_fault_repair(self) -> None:
+        # regression: the pre-fix matcher scanned the whole serialized toolCall
+        # (including document content) for repair words, so a governance script
+        # write whose body mentions "bug" was mislabeled FAULT_REPAIR and
+        # GOV_DEVELOPMENT collapsed to minutes.  Content is not the label.
+        base = datetime(2026, 12, 2, 10, 0, tzinfo=TZ)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _write_session(root, "proj", "s.jsonl", [
+                _raw_msg(base, "write", {"path": "/r/scripts/kb/governance_hours.py",
+                                         "i": "Add the P3 ledger estimator",
+                                         "content": "this gate finds a bug and fixes it"}),
+                _raw_msg(base + timedelta(minutes=4), "read", {"path": "/r/scripts/kb/x.py"}),
+            ])
+            led = _run(root)
+            cats = led["totals"]["by_category"]
+            self.assertAlmostEqual(cats.get("GOV_DEVELOPMENT", 0), 4.0, places=3)
+            self.assertAlmostEqual(cats.get("GOV_FAULT_REPAIR", 0), 0.0, places=3)
+
+    def test_repair_intent_on_dev_path_is_fault_repair(self) -> None:
+        base = datetime(2026, 12, 2, 10, 0, tzinfo=TZ)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _write_session(root, "proj", "s.jsonl", [
+                _raw_msg(base, "edit", {"i": "fix the broken gate in scripts/kb",
+                                        "path": "/r/scripts/kb/decide.py"}),
+                _raw_msg(base + timedelta(minutes=4), "read", {"path": "/r/scripts/kb/x.py"}),
+            ])
+            led = _run(root)
+            cats = led["totals"]["by_category"]
+            self.assertAlmostEqual(cats.get("GOV_FAULT_REPAIR", 0), 4.0, places=3)
 
     def test_large_file_streams_all_messages(self) -> None:
         base = datetime(2026, 12, 2, 10, 0, tzinfo=TZ)

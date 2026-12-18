@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
@@ -92,21 +93,42 @@ def _tool_calls(message: dict) -> list[tuple[str, str]]:
                 text = args
             else:
                 text = json.dumps(args, ensure_ascii=False, sort_keys=True)
-            out.append((str(item.get("name", "")), text))
+            out.append((str(item.get("name", "")), args))
     return out
 
 
-def _arg_paths(text: str) -> list[str]:
-    """Best-effort recover the touched path-ish prefixes from a toolCall."""
-    try:
-        obj = json.loads(text)
-    except Exception:
-        return [text]
-    if isinstance(obj, dict):
-        vals = [str(v) for k, v in obj.items() if k in ("path", "input", "command", "file", "files")]
-        if vals:
-            return vals
-    return [text]
+_REPAIR_RE = re.compile(
+    r"(修复|故障|报错|错误|勘误|回归|\b(fix|fixes|fixed|fixing|bug|bugs|debug|"
+    r"debugging|broken|regression|regressions)\b)", re.IGNORECASE)
+#: keys whose values are *searched* for repair markers.  Content/code/memory/
+#: text/html payloads are what the agent writes, not the activity label, so a
+#: "bug" inside a document body must never turn a dev write into FAULT_REPAIR.
+_REPAIR_SEARCH_KEYS = ("i", "intent", "command", "path", "input", "file", "files")
+_DEV_TOOLS = ("write", "edit", "ast_edit")
+
+
+def _call_search_text(args) -> str:
+    if isinstance(args, str):
+        return args
+    if isinstance(args, dict):
+        parts = []
+        for key in _REPAIR_SEARCH_KEYS:
+            v = args.get(key)
+            if isinstance(v, str):
+                parts.append(v)
+            elif isinstance(v, (list, tuple)):
+                parts.extend(str(x) for x in v)
+        return " ".join(parts)
+    return str(args)
+
+
+def _call_paths(args) -> list[str]:
+    if isinstance(args, dict):
+        return [str(v) for key in ("path", "input", "command", "file", "files")
+                if isinstance((v := args.get(key)), str)]
+    if isinstance(args, str):
+        return [args]
+    return [json.dumps(args, ensure_ascii=False)]
 
 
 def _classify_message(message: dict) -> str:
@@ -120,17 +142,16 @@ def _classify_message(message: dict) -> str:
     non_gov = 0
     repair = False
     dev_write = False
-    for name, text in calls:
+    for name, args in calls:
+        text = json.dumps(args, ensure_ascii=False, sort_keys=True)
         touched = any(m in text for m in GOV_MARKERS)
         if touched:
             gov_hits += 1
-            if any(w in text for w in REPAIR_WORDS):
+            if _REPAIR_RE.search(_call_search_text(args)):
                 repair = True
-            if name in ("write", "edit") or name == "ast_edit":
-                for p in _arg_paths(text):
-                    if "scripts/kb/" in p or "scripts/rl/" in p:
-                        dev_write = True
-                        break
+            if name in _DEV_TOOLS and any(
+                    "scripts/kb/" in p or "scripts/rl/" in p for p in _call_paths(args)):
+                dev_write = True
         else:
             non_gov += 1
     if gov_hits and non_gov:
@@ -285,6 +306,8 @@ def aggregate(intervals, tz: ZoneInfo):
     return {
         "active_minutes": round(total, 3),
         "by_category": {k: round(by_cat.get(k, 0.0), 3) for k in CATEGORIES},
+        "_raw_active": total,
+        "_raw_by_category": dict(by_cat),
     }, daily
 
 
@@ -304,7 +327,7 @@ def main(argv=None) -> int:
         since_utc = datetime.fromisoformat(args.since).replace(tzinfo=tz).astimezone(
             ZoneInfo("UTC"))
     root = Path(args.sessions).expanduser()
-    files = sorted(root.glob("*/*.jsonl"))
+    files = sorted(root.rglob("*.jsonl"))
 
     manifest = []
     cov = Counter()
@@ -339,7 +362,8 @@ def main(argv=None) -> int:
         for msgs in per_file_msgs:
             intervals.extend(_intervals(msgs, cap))
         totals_cap, _ = aggregate(intervals, tz)
-        sensitivity[str(int(cap))] = totals_cap
+        sensitivity[str(int(cap))] = {k: v for k, v in totals_cap.items()
+                                      if not k.startswith("_")}
 
     # A' model_usage cross-check
     purposes = defaultdict(lambda: {"count": 0, "minutes": 0.0})
@@ -405,15 +429,17 @@ def main(argv=None) -> int:
     for d in daily:
         if not d["assertion_le_24h"]:
             violations.append(f"day {d['date']} active {d['active_minutes']} > 1440")
-    catsum = sum(totals["by_category"].values())
-    if catsum > totals["active_minutes"] + 1e-4:
-        violations.append(f"category sum {catsum} > total {totals['active_minutes']}")
+    catsum = sum(totals["_raw_by_category"].values())
+    if catsum > totals["_raw_active"] + 1e-6:
+        violations.append(f"category sum {catsum} > total {totals['_raw_active']}")
     result["assertions"] = {
         "single_day_le_24h": all(d["assertion_le_24h"] for d in daily),
-        "category_sum_le_total": catsum <= totals["active_minutes"] + 1e-4,
+        "category_sum_le_total": catsum <= totals["_raw_active"] + 1e-6,
         "violations": violations,
     }
 
+    totals_out = {k: v for k, v in totals.items() if not k.startswith("_")}
+    result["totals"] = totals_out
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
