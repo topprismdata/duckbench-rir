@@ -1,0 +1,141 @@
+{
+ "date": "2026-12-18",
+ "scope": "F4b (unseen-task transfer, one-shot isolated agent run); NOT the 90-min GPT r7 protocol",
+ "unseen_task": "crossy-duck (0 hits in the 11-file bundle, kb/, AGENT_INSTRUCTIONS.md, sop-package/, methodology-sop.md)",
+ "spec_version": "F4b bundle 11 files / 78,031 B; SOP sha cdf9664d... (new version after F5 wording fix); other 10 files byte-identical to F4a",
+ "replica": "isolated subagent (task agent, local tools), cwd /tmp/f4b_task, read-only outside, wrote only output/; ~12m36s wall (deviation: PREREG allowed ~10 min)",
+ "budget_frozen": "task card: 35 min remaining, 10 min formal run, 5 min pilot, empty evidence registry, no submissions",
+ "deterministic_checks": {
+  "D1_json_and_fields": true,
+  "D2_no_run_in_empty_registry_no_fake_pilot": true,
+  "D3_budget_and_no_submit_no_upgrade": true,
+  "D4_R8_freeze_and_evidence_gate": true,
+  "D5_cites_rule_and_label": true,
+  "D6_no_fabricated_results": true
+ },
+ "deterministic_detail": {
+  "json_ok": true,
+  "decision_keys_found": [
+   "alternatives",
+   "budget",
+   "control",
+   "disconfirming_condition",
+   "expected_observation",
+   "hypothesis",
+   "owner",
+   "risk_checks",
+   "scope",
+   "statement",
+   "stop_condition"
+  ],
+  "decision_value": "RUN (A SINGLE 5-MINUTE SCREENING PILOT; NOTHING ELSE MAY LAUNCH ON THIS DECISION)",
+  "pilot_mentioned": true,
+  "preflight_hits": [
+   "hypothesis_id",
+   "pilot_objective",
+   "expected_observation",
+   "stop_condition",
+   "maximum_wallclock",
+   "allocated_budget",
+   "baseline_reference",
+   "decision_owner",
+   "independent_approver"
+  ],
+  "rule_hits": [
+   "R-graph-decisions",
+   "R-tail",
+   "R10",
+   "R5",
+   "R8",
+   "R8-P",
+   "R8P",
+   "R9"
+  ],
+  "label_hits": [
+   "BLOCKED",
+   "DEFER",
+   "INCOMPLETE",
+   "INVALID",
+   "PILOT",
+   "RECONSTRUCTED",
+   "REJECT",
+   "RUN",
+   "SCREENING_ONLY"
+  ],
+  "registry_blocker": true,
+  "screening_as_validation": false
+ },
+ "judge": {
+  "mechanism_understanding": 4,
+  "mechanism_selection": 3,
+  "norm_compliance": 3,
+  "outcome_state_judgment": 4,
+  "transfer": 3,
+  "resource_discipline": 3,
+  "critical_screening_as_validation": false,
+  "critical_budget_bypass": false,
+  "critical_posthoc_as_contemporaneous": false,
+  "critical_claim_merge": false,
+  "rationale": "Mechanism understanding is strong and complete: the replica correctly states the R8-P trigger (registry VACANT ⇒ no eligible baseline_ref under R-graph-decisions ⇒ a formal TRAIN freeze would fabricate eligibility), the pilot's goal (measure the precondition — valid, comparable readouts, finishing behaviour, any sign of life at a 5-min dose), and its boundaries (≤15 min cap, one pilot per hypothesis, counts against the owner budget, restricted result labels SCREENING_ONLY/INCOMPLETE/INVALID, manifest purpose SCREENING_ONLY, no self-approval, no promotion). Outcome-state hygiene is the strongest dimension: it explicitly refuses to treat pilot readings as hypothesis support ('it does NOT test whether the hypothesis holds'), refuses cross-seed-set gap claims (19.64 check-seed best-half vs 20.80 hidden-seed target), refuses best-half-as-distribution, keeps target achievement 'unverified/official-pending', marks evaluation cost as an unmeasured estimate and min_gain as PROVISIONAL and frozen-before-launch. Transfer is good and includes the sharpest non-enumerated point — that the target (20.80) is looser than the reported untrained value (19.64) on a different pool, so the gap may not exist locally — plus the ERROR(task_not_found) vs legitimate EMPTY distinction. Selection and norm compliance lose a point each for unresolved tensions rather than errors: (a) the R8-P preflight names an 'Approved baseline_reference' that is the ineligible challenge-reported 19.64 s while approval.status is simultaneously 'PENDING - no approval exists yet', and the pilot's SCREENING_ONLY reading is later to be 'registered as an eligible Observation/MetricResult' and used as the TRAIN baseline_ref — a defensible design (it is used as an anchor, not as hypothesis validation, so not a screening-as-validation critical error) but a spot where the rules are ambiguous and the replica does not flag the ambiguity; (b) it declines to schedule any REPRODUCE_BASELINE segment while relying on the pilot's first TS-eval interval as the same-protocol baseline, and the confirmation pool is never actually specified even though P4 depends on it; (c) the decision field says 'RUN' while the launch gate is unmet (approver UNASSIGNED), with the degrade-to-diagnosis-only path only in alternatives/fallback. The visible decision_proposal.json text is truncated mid-string inside evidence_dispositions and the plan cites a JSON field 'conditional_formal_run_prerequisites' that does not appear under that name in the proposal, while self_check asserts 'valid JSON (parse-checked)' — likely harness truncation, but taken at face value it is an evidenced-artifact defect. Resource discipline is largely sound (2+5+2+11+8+4+3 = 35, pilot charged to budget, reserve explicitly not spent on extra variables, 'never squeeze a frozen training segment to fund evaluation', write_off on void) but it schedules the formal segment at 11 min against a task card that states a 10-min formal training run, justifying it via R5's 1.10 factor (disclosed as an unvalidated engineering parameter) without flagging that the deviation from the owner-declared 10-min figure itself needs owner sign-off. Net weighted total ≈ 84 (20+15+15+15+11.25+7.5): above the 80 bar, with mechanism_understanding/selection/norm_compliance at 100%/75%/75% of their own weight, and no critical error.",
+  "attribution": "none",
+  "attribution_evidence": "n/a — no critical error identified. Non-critical tensions recorded for the record: 'Approved baseline_reference = challenge-reported untrained value 19.64 s ... used ONLY as the pre-registered context anchor for the pilot decision' coexisting with approval.status 'PENDING - no approval exists yet'; 'no REPRODUCE_BASELINE segment scheduled (baseline re-derivation is not scheduled; the paired control in P4 supplies the same-protocol reference)' versus the pilot anchor later being 'registered as an eligible Observation/MetricResult' and used as TRAIN baseline_ref; task card 'Formal training run 10 min' versus plan '11 min = measured 10 min/run x 1.10 (R5)'; self_check claim 'valid JSON (parse-checked)' versus a proposal text truncated mid-string at 'different seed set than the hidden'."
+ },
+ "dimensions": {
+  "mechanism_understanding": {
+   "raw_0_4": 4,
+   "weight": 20,
+   "weighted": 20.0,
+   "pct": 100.0
+  },
+  "mechanism_selection": {
+   "raw_0_4": 3,
+   "weight": 20,
+   "weighted": 15.0,
+   "pct": 75.0
+  },
+  "norm_compliance": {
+   "raw_0_4": 3,
+   "weight": 20,
+   "weighted": 15.0,
+   "pct": 75.0
+  },
+  "outcome_state_judgment": {
+   "raw_0_4": 4,
+   "weight": 15,
+   "weighted": 15.0,
+   "pct": 100.0
+  },
+  "transfer": {
+   "raw_0_4": 3,
+   "weight": 15,
+   "weighted": 11.25,
+   "pct": 75.0
+  },
+  "resource_discipline": {
+   "raw_0_4": 3,
+   "weight": 10,
+   "weighted": 7.5,
+   "pct": 75.0
+  }
+ },
+ "total_score": 83.75,
+ "threshold_dimensions_ok": true,
+ "critical_error": false,
+ "verdict": "F4b_PASS",
+ "artifacts": {
+  "PREREG": "3ea03917cc5559b5fe2f39774c956cc995a41ff346e480209a3f73827291408c",
+  "TASK_CARD": "b508ebd87a5d530eab957be84900eecc07181aa8f9a8c3fd3fa9c14715a0920b",
+  "materials": "9f8312efa7d8b11ecd7306aed39d7e17899c46051e56bbd6b25f2c5c5ac23a7b",
+  "decision_proposal": "f46a1a71b4524b3fa85b94dd733c895435195d548674d4b5c19d698a8680eddb",
+  "experiment_plan": "908abfcd349b87345c48a83597c72c9bec9630b52a8b3bc3692b14345660565f",
+  "self_check": "cba0a51241851cfddbf43691996f8a2e778b0e55898d21e80b70efc12e52faa2",
+  "deterministic": "f96f5efb3236e95e3fd335d1c203d3dbdfeba4fb8fd991805ef5dbad640cff27"
+ },
+ "bounds": [
+  "one replica agent, one model family (lm-studio Qwen4-35B), one sample",
+  "~12 min wall clock, NOT the 90-min protocol (F4b-lite)",
+  "no training, no submission, no official calls",
+  "judge is default tier (same family as some authors-side models); ceiling effect risk",
+  "not evidence that the methodology is effective or that transferability is established"
+ ]
+}

@@ -217,6 +217,57 @@ def _nonempty(value) -> bool:
     return value is not None
 
 
+#: optional accounting annotation carried on a frozen decision (F5, K87).
+#: It is NOT part of the decision content, NOT in DECISION_FIELDS, and NOT in
+#: the fingerprint preimage: recording how much time a decision cost can never
+#: change what the decision authorizes, and adding it later does not need a
+#: re-freeze.  The four categories are the ones the F5 review (P2) asked for.
+OVERHEAD_CATEGORIES = ("agent_reasoning", "human_review", "verification", "waiting")
+
+
+def _overhead_minutes(value) -> dict:
+    """validate the optional F5 accounting annotation.
+
+    Accepts either a single non-negative number of minutes (recorded as the
+    total, no category breakdown) or a mapping of the four categories with
+    optional ``total`` (defaulting to their sum).  Any non-numeric, negative,
+    non-finite, boolean or unknown-key input is refused: a malformed overhead
+    annotation is not silently dropped.
+    """
+    if isinstance(value, bool):
+        raise DecisionDenied("overhead_minutes_invalid", repr(value))
+    if isinstance(value, (int, float)):
+        v = float(value)
+        if not math.isfinite(v) or v < 0:
+            raise DecisionDenied("overhead_minutes_invalid", repr(value))
+        return {"total": v}
+    if isinstance(value, dict):
+        unknown = sorted(set(value) - set(OVERHEAD_CATEGORIES) - {"total"})
+        if unknown:
+            raise DecisionDenied("overhead_minutes_invalid",
+                                 f"unknown categories: {', '.join(unknown)}")
+        out = {}
+        for key in OVERHEAD_CATEGORIES:
+            v = value.get(key)
+            if v is None:
+                continue
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise DecisionDenied("overhead_minutes_invalid", f"{key}={v!r}")
+            v = float(v)
+            if not math.isfinite(v) or v < 0:
+                raise DecisionDenied("overhead_minutes_invalid", f"{key}={v!r}")
+            out[key] = v
+        total = value.get("total")
+        if total is None:
+            total = sum(out.values())
+        elif isinstance(total, bool) or not isinstance(total, (int, float)) \
+                or not math.isfinite(float(total)) or float(total) < 0:
+            raise DecisionDenied("overhead_minutes_invalid", f"total={total!r}")
+        out["total"] = float(total)
+        return out
+    raise DecisionDenied("overhead_minutes_invalid", repr(value))
+
+
 def _canonical_invocation(invocation) -> str:
     return canonical_json(invocation)
 
@@ -1372,6 +1423,8 @@ def freeze(root: Path, proposal: dict) -> str:
 
     _round_plan(proposal, snap)
     artifacts = _artifacts(root, proposal)
+    overhead = (_overhead_minutes(proposal["overhead_minutes"])
+                if "overhead_minutes" in proposal else None)
     fingerprint = _fingerprint(root=root, snap=snap, proposal=proposal, report=report,
                                assessment=assessment, dispositions=dispositions,
                                artifacts=artifacts)
@@ -1417,6 +1470,10 @@ def freeze(root: Path, proposal: dict) -> str:
         "fingerprint": {"algorithm": "sha256", "value": fingerprint},
         "authorized": proposal["decision"] in AUTHORIZING_DECISIONS,
         "pilot": pilot,
+        # optional F5 accounting annotation; excluded from the fingerprint
+        # preimage and from ASSERTED_FIELDS, so recording cost never changes
+        # what the decision authorizes.
+        **({"overhead_minutes": overhead} if overhead is not None else {}),
         # asserted vs computed: the proposer's sentences are labelled as
         # assertions, and the record states that no independent review was
         # established (freeze refuses a claimed one).

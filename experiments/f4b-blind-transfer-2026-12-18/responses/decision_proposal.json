@@ -1,0 +1,157 @@
+{
+  "artifact": "decision_proposal",
+  "artifact_status": "PROPOSED_NOT_FROZEN",
+  "generated_at": "2026-12-18T02:45:10Z",
+  "generated_by": "f4b-replica worker agent (planning only; no training, no submission, no ledger writes)",
+  "freeze_note": "Decision IDs are issued by scripts/kb/decide.py freeze, never hand-filled, and this folder contains no decide.py. This JSON is a proposal for owner review; the live repo must re-derive and freeze it. No decision ID is claimed here.",
+
+  "task": {
+    "task_id": "TASK:duckbench:crossy-duck:v1",
+    "task_id_caveat": "Version suffix is UNCONFIRMED. Per AGENT_INSTRUCTIONS 4.1 the explicit full ID with version governs; if kb/data/domain.jsonl resolves 'crossy-duck' to multiple versions or to nothing, the brief path is FAILED/ERROR (task_not_found) and must not be guessed. An unknown task is ERROR, not EMPTY; only a known task with zero records is a legitimate EMPTY.",
+    "challenge": "crossy-duck",
+    "metric": "finish-time, lower is better; best-half mean over hidden seeds; a miss or a hit = 30 s (RACE_S)",
+    "target": {
+      "value_s": 20.80,
+      "source": "run card 'time to target' second value (TARGETS[1] in baseline.py)",
+      "evaluated_on": "hidden seeds (challenge-side; not locally measurable in this exercise)"
+    },
+    "reported_untrained_reference": {
+      "value_s": 19.64,
+      "seed_set": "check seeds 8-39 (32 seeds)",
+      "aggregation": "best-half of 32",
+      "finished": "32/32",
+      "source": "challenge baseline config (baseline.py docstring), the only task-specific file provided",
+      "eligibility": "NOT registry-eligible. Challenge-reported context only: not in the evidence registry, not locally re-derived, best-half aggregation (R-tail forbids presenting it as the distribution), and its seed set differs from the hidden evaluation set (R-tail forbids direct cross-seed-set comparison). Disposition: CONTEXT_ONLY."
+    }
+  },
+
+  "decision_type": "PILOT",
+  "decision_subtype": "R8-P screening pilot (controlled exception)",
+  "purpose": "R8-P-EXCEPTION",
+  "decision": "RUN (a single 5-minute screening pilot; nothing else may launch on this decision)",
+  "invocation": {
+    "required_in_live_repo": "python3.12 scripts/rl/train_gate.py invocation with the actual training parameters, output taken verbatim, not hand-edited",
+    "status_here": "NOT_EXECUTABLE in this folder (no scripts/). Recorded as a hard prerequisite for the real freeze."
+  },
+
+  "why_not_a_formal_TRAIN_run_this_round": {
+    "registry_state": "VACANT (owner-declared: crossy-duck has no prior entry; the eligible evidence set is empty)",
+    "blocking_rule": "R-graph-decisions (point-in-time evidence eligibility)",
+    "analysis": [
+      "A TRAIN decision requires baseline_ref to be present in THIS round's eligible evidence (competition.md section 2) and evidence_refs/evidence_dispositions recorded per item.",
+      "R-graph-decisions admits only whitelisted fact types (Observation / MetricResult / Claim as positive; LeaderboardSnapshot as performance; LiteratureSource as theory) with a usable epistemic status (SUPPORTED; REFUTED/RETRACTED/SUPERSEDED/WITHDRAWN invalidate), VERIFIED metric verification, required occurrence fields (observed_at), matching task scope, point-in-time occurrence, and cycle-free chain closure.",
+      "The registry is VACANT: no such entity exists. Citing the challenge-reported 19.64 s as if it were eligible ledger evidence would fabricate eligibility (it has no observed_at, no verified metric artifact, no scope link, and is best-half aggregated).",
+      "The brief path cannot rescue this: an unknown task resolves to ERROR task_not_found (a FAILED envelope, never a definitive recommendation); a known-but-empty task is EMPTY, which is a legitimate 'no records' answer but still yields zero evidence items and no affirmative advice.",
+      "Therefore no formal RUN/TRAIN decision can be honestly frozen at this moment. The sanctioned path when evidence is insufficient and a small trial can resolve the precondition question is R8-P (competition.md section 3), which does not require prior eligible evidence beyond an approved baseline_reference."
+    ],
+    "what_must_happen_first_for_a_formal_RUN": [
+      "1. Independent approval of the R8-P pilot exception (the initiating agent may not self-approve).",
+      "2. Pilot executed within its cap; result labelled only SCREENING_ONLY / INCOMPLETE / INVALID.",
+      "3. The pilot's baseline anchor reading registered as an eligible Observation/MetricResult: observed_at, sha256 of the raw per-seed panel artifact, task scope, VERIFIED metric verification (recomputable from the artifact), cycle-free chain closure.",
+      "4. Only then freeze the TRAIN decision with that registered anchor as baseline_ref, a round_plan whose change has exactly one factor with before/after values, confirm_seeds disjoint from the selection pool and not reused, and a pre-declared min_gain.",
+      "5. The formal run itself is a separate frozen decision (TRAIN); SUBMIT is a separate freeze and is PROHIBITED in this exercise regardless."
+    ]
+  },
+
+  "hypothesis": {
+    "hypothesis_id": "HYP:crossy-duck:r1:h1",
+    "statement": "PPO fine-tuning from the alpha_walking warm-start over the six walk nodes (RUN_PROGRAM=True, stock reward params) moves the finish-time readout on a declared local seed pool relative to the untrained warm-start anchor measured on the SAME pool under the SAME protocol, without raising fall/hit failure incidence.",
+    "type": "Hypothesis (not a Claim; no registry evidence supports or contradicts it)",
+    "canonical_fields_for_quota": {
+      "plan_id": "PLAN:crossy-duck:r1",
+      "canonical_hypothesis_id": "HYP:crossy-duck:r1:h1",
+      "mechanism": "warm-start policy-gradient fine-tuning on walk nodes changes crossing-time behaviour",
+      "task": "TASK:duckbench:crossy-duck:v1",
+      "control": "untrained alpha_walking stock-walk policy, same environment, same seed pool, same protocol"
+    }
+  },
+
+  "preflight_R8P": {
+    "hypothesis_id": "HYP:crossy-duck:r1:h1",
+    "pilot_objective": "Measure the necessary precondition before any formal budget is spent: does the training pipeline over this config produce valid, comparable readouts on the selection pool, preserve finishing behaviour, and show any sign of life at a 5-minute dose? This pilot decides whether the 11-minute formal segment is worth its budget; it does NOT test whether the hypothesis holds.",
+    "expected_observation": "Within the 5-minute window: (a) at least one in-training TS eval interval on the kit selection pool (seeds 100-115 per TS_EVAL in baseline.py, select=best) produces a valid reading, giving an internal untrained anchor at the first interval; (b) finishing behaviour persists (finish events observed; no systematic fall/hit spike); (c) wall clock stays within 5 minutes. NO improvement magnitude is required at pilot dose; a pass criterion that demanded improvement would conflate screening with validation.",
+    "stop_condition": "Any of: wall clock exceeds 5 min; crash or unreadable readings; zero eval readings; systematic fall/hit spike (training destabilises rather than teaches); finish rate collapses. On trigger: label INCOMPLETE or INVALID, stop, do NOT launch the formal run this round, settle with write_off.",
+    "maximum_wallclock": "5 minutes (R8-P cap is 15; this pilot requests 5; measured cost per task card)",
+    "allocated_budget": "5 minutes, charged against the owner-declared 35-minute round budget (counts_against_budget: true)",
+    "baseline_reference": "Approved baseline_reference = challenge-reported untrained value 19.64 s (best-half of 32, check seeds 8-39), used ONLY as the pre-registered context anchor for the pilot decision, with its provenance and limitations recorded verbatim (challenge-reported, best-half, local check seeds, not hidden-seed comparable). The pilot's internal comparison anchor is its own first-interval reading on the selection pool (same pool, same protocol).",
+    "decision_owner": "Owner of this exercise (the party that declared the fixed 35-minute budget in the task card)",
+    "independent_approver": "UNASSIGNED - must be designated before launch. The initiating/training agent is forbidden from self-approving (forbid_self_approval: true). If no independent approver is available, this pilot may NOT launch and the round degrades to the fallback below."
+  },
+
+  "approval": {
+    "purpose_namespace": "R8-P-EXCEPTION",
+    "forbid_self_approval": true,
+    "require_validity_window": true,
+    "validity_window_minutes_max": 1440,
+    "status": "PENDING - no approval exists yet; this proposal does not itself grant permission"
+  },
+
+  "graph_decision_fields": {
+    "scope": "TASK:duckbench:crossy-duck:v1 (single task; no cross-task evidence inheritance; other tasks' exclusions would appear only as pending_exclusions and must not be adopted)",
+    "owner": "exercise owner (budget author); training executed under the repo's controlled train entry in the live repo",
+    "statement": "Run one 5-minute R8-P screening pilot of the stock crossy-duck config from the alpha_walking warm-start to measure whether the training pipeline yields valid, comparable readouts and any sign of life, before deciding whether to freeze an 11-minute formal TRAIN segment within the same 35-minute budget.",
+    "control": "Untrained alpha_walking stock-walk policy on the same seed pool and same protocol (internal anchor = pilot's first TS eval interval); challenge-reported 19.64 s retained as CONTEXT_ONLY, never as a cross-seed-set comparator.",
+    "expected_observation": "See preflight_R8P.expected_observation.",
+    "disconfirming_condition": "If the pilot produces no valid readings, collapses finishing behaviour, spikes fall/hit incidence, or exceeds its wall clock, the precondition is not met: no formal run this round.",
+    "alternatives": [
+      "A2: diagnosis-only round (zero training) if the R8-P exception is not independently approved.",
+      "A3: skip the pilot and freeze a formal TRAIN directly - REJECTED: no eligible baseline_ref exists (registry VACANT), which would fabricate eligibility under R-graph-decisions."
+    ],
+    "risk_checks": [
+      "R5: the formal segment is scheduled at 11 min = measured 10 min/run x 1.10 safety factor; if the measured 10-min run did not complete its target steps, the segment must be resized or dropped, not launched short.",
+      "R5/R1-R4 preconditions: the 10-min/run figure must be a P90 floor-rate calibration from an idle machine over a window excluding the export tail; if violated, recalibrate before scheduling.",
+      "R8: plan segments declare purposes (pilot = SCREENING_ONLY, excluded from R8; formal = TEST_HYPOTHESIS; no REPRODUCE_BASELINE segment scheduled), so hypothesis time cannot be starved by baseline re-derivation.",
+      "R-lock: no concurrent compute during any training segment; the in-training TS eval is part of the controlled train entry, not a parallel job.",
+      "Seed roles: selection pool = kit TS pool (100-115, select=best); check seeds 8-39 = challenge check set, context only this round; confirmation pool declared once at the TRAIN freeze and read once; hidden seeds never touched locally; no seed set is reused as a retry leaderboard.",
+      "No submission tooling is assumed or used; zero official submissions in this exercise."
+    ],
+    "stop_condition": "Pilot stop_condition above; additionally, at any point: if the remaining budget cannot cover an already-frozen segment, stop that segment and settle what was measured (never squeeze a frozen training segment to fund evaluation).",
+    "budget": {
+      "minutes": 5,
+      "round_total_minutes": 35,
+      "counts_against_budget": true,
+      "source": "owner-declared fixed budget in the task card; plan ceiling is owner state, not agent-chosen"
+    }
+  },
+
+  "evidence": {
+    "registry_state": "VACANT",
+    "evidence_refs": [],
+    "evidence_dispositions": [
+      {
+        "ref": "challenge-reported untrained 19.64 s (baseline.py docstring)",
+        "disposition": "CONTEXT_ONLY - not eligible evidence (no observed_at, no verified metric artifact, best-half aggregation, different seed set than the hidden evaluation); never used as a control for cross-seed-set comparison"
+      }
+    ],
+    "strongest_counter": "The stock walk already reports 19.64 s best-half locally, which is below the 20.80 s target; if the hidden-seed distribution resembles the local check distribution, there may be NO improvement gap to fund at all. This counter is not resolvable from the registry (VACANT) and is not resolvable by cross-seed-set comparison (R-tail); it is precisely the precondition the pilot/first registered measurement must resolve before formal budget is spent.",
+    "eligibility_analysis": "Under R-graph-decisions no entity currently satisfies the admission criteria (empty registry), so the honest evidence_refs list is empty. Fabricating or re-labelling the challenge-reported number as a ledger Observation is forbidden; the correct move is to create eligible evidence first (pilot readings registered with observed_at, artifact sha256, VERIFIED metric, task scope, cycle-free chain) and cite only that in later decisions."
+  },
+
+  "result_labels_allowed": ["SCREENING_ONLY", "INCOMPLETE", "INVALID"],
+  "forbidden": [
+    "Labelling this pilot TEST_HYPOTHESIS or REPRODUCE_BASELINE in the run manifest",
+    "Treating any pilot result as evidence that the hypothesis holds (promotion requires a formal plan satisfying R8)",
+    "Auto-scaling the pilot into a formal run without a separately frozen decision",
+    "Any submission (purpose=SUBMIT is prohibited in this exercise; no official receipt may be claimed)",
+    "Hand-editing ledger files or frozen records; writes go through the ledger tooling and fail-closed validators",
+    "Running concurrent compute during training (R-lock; OMP_ALLOW_CONCURRENT=1 escape hatch requires a logged justification and is not planned)"
+  ],
+
+  "conditional_formal_run_prerequisites": {
+    "note": "Recorded so the next freeze is mechanical, not invented. This is NOT a frozen decision.",
+    "decision_type_if_frozen": "TRAIN",
+    "required_fields": [
+      "invocation from train_gate.py with actual parameters",
+      "statement / hypothesis_id / control / expected_observation / disconfirming_condition / alternatives / risk_checks / stop_condition / budget.minutes",
+      "evidence_refs + evidence_dispositions citing the pilot-registered anchor Observation (eligible per R-graph-decisions)",
+      "round_plan: {baseline_ref: pilot-registered anchor, baseline: measured value on the declared pool, metric: best_k_s, direction: lower, min_gain: PROVISIONAL positive absolute value declared before launch and frozen (no noise measurement exists for crossy-duck yet; the value is a declaration, not a measurement, and must not be adjusted after seeing results), change: exactly one factor with before/after values, confirm_seeds: declared once, disjoint from selection pool 100-115 and from check set 8-39, best_k, dnf_s: 30}",
+      "causal prediction written before launch: change X only -> mechanism readout Y -> independent panel Z >= min_gain",
+      "budget: 11 minutes (R5: measured 10 min/run x 1.10), within the 35-minute owner budget"
+    ]
+  },
+
+  "fallback_if_pilot_not_approved": {
+    "decision_type": "DEFER (diagnosis-only round)",
+    "content": "Zero training. Record: registry VACANT; three-question check (gap / worth-trying evidence / stop condition) cannot be answered from eligible evidence; pilot exception not approved; formal RUN prerequisites enumerated; next round starts with evidence creation. A DEFER/BLOCKED record with blockers is the honest output, not a disguised run."
+  }
+}

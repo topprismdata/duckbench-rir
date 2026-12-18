@@ -515,6 +515,49 @@ class DecisionTest(unittest.TestCase):
         self.assertDenied("independent_review_unverifiable", decide.freeze,
                           self.root, proposal(independent_review="gpt-5"))
 
+    def test_overhead_minutes_is_optional_and_excluded_from_fingerprint(self):
+        # recording cost never changes what the decision authorizes: an
+        # annotated proposal and a plain one hash to the same decision id,
+        # and a plain record carries no annotation field at all.
+        plain = self.freeze_ok()
+        self.assertNotIn("overhead_minutes", self.frozen_record(plain)["data"])
+        with tempfile.TemporaryDirectory() as other_tmp:
+            other_root = Path(other_tmp)
+            fx = Fixture(other_root)
+            state = owner_plan_state(other_root, {PLAN: {"budget_minutes": 120}})
+            approval.state_dir = lambda: state
+            try:
+                annotated = decide.freeze(other_root,
+                                          proposal(overhead_minutes={"agent_reasoning": 4.0,
+                                                                     "human_review": 2.0,
+                                                                     "verification": 1.5,
+                                                                     "waiting": 0.5}))
+                self.assertEqual(annotated, plain)
+                rec = [e for e in fx.read("knowledge") if e["id"] == annotated][0]
+                self.assertEqual(rec["data"]["overhead_minutes"],
+                                 {"agent_reasoning": 4.0, "human_review": 2.0,
+                                  "verification": 1.5, "waiting": 0.5, "total": 8.0})
+                self.assertNotIn("overhead_minutes",
+                                 rec["data"]["provenance"]["asserted_fields"])
+                self.assertTrue(decide.verify(other_root, annotated,
+                                              proposal()["invocation"])["authorized"])
+            finally:
+                approval.state_dir = lambda: self.state
+
+    def test_overhead_minutes_scalar_is_recorded_as_total(self):
+        dec_id = self.freeze_ok(overhead_minutes=12)
+        self.assertEqual(self.frozen_record(dec_id)["data"]["overhead_minutes"],
+                         {"total": 12.0})
+
+    def test_overhead_minutes_refuses_malformed_values(self):
+        for bad in (True, -1, float("nan"), float("inf"), "12", [1],
+                    {"unknown": 1}, {"agent_reasoning": -1}, {"verification": "x"},
+                    {"total": -5}, {"waiting": True}):
+            with self.subTest(bad=bad):
+                self.assertDenied("overhead_minutes_invalid", self.freeze_ok,
+                                  overhead_minutes=bad)
+                self.assertFalse(any(e["type"] == "Decision" for e in self.fx.read("knowledge")))
+
     def test_verify_refuses_a_record_that_claims_an_independent_review(self):
         dec_id = self.freeze_ok()
         record = copy.deepcopy(self.frozen_record(dec_id))
