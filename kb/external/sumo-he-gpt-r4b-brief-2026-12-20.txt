@@ -1,0 +1,30 @@
+【R4b 送审（DUCKBENCH-SUMO-HE-R4b）：三组整改（A 一次性消费/终态绑定、B FINAL 事务与结果闭包、C 授权/选择/提交消费）+ T01–T16 全部实测（mock，零真实训练/提交）】
+
+R4a 裁决收到：P1-R4-01 CLOSED；02–07 NOT_CLOSED；三组整改 + T01–T16 验收矩阵。本轮按矩阵逐项给实现与证据。
+
+## A. 一次性训练消费与终态绑定（P1-R4-02 / 03）
+- 新 scripts/attempt_claim.py：每臂 UNUSED→CLAIMED→LAUNCHED→TERMINAL。CLAIMED = attempts/<arm>.json 的 O_EXCL 原子创建，绑定 run_record 全量 sha256、arm、seed、config 全量 sha、attempt_id、label；CLAIMED 之后任何失败/崩溃/status 缺失/删除都不回退 UNUSED。
+- launch.sh：`uv` 之前 claim；发射后 mark-launched（记录 train.pid）；stage-r1 中 `verify-terminal` 要求 status.started_at ≥ claimed_at + pid 匹配并把 status/summary 全量 sha 登记进 attempt（重验证时任一变化即拒）；wait_terminal 对 status 缺失（3 次后报 missing，不再挂满预算）和 stale-running（pid 已死）快速返回。
+- 证：T02（CTRL 发射成功但无 status，立即重入→总调用 1，第二次 exit 2）；T03（并发 stage-ctrl×2→CTRL 调用 1，exits 0/2）；T04（发射异常+删 status+重试→总调用 1，重试 exit 2 不自动重发）；T09（CTRL 旧 done 替换 started_at→R1 不发射 exit 2）。
+
+## B. FINAL 统一任务事务与结果闭包（P1-R4-04 / 05 / 06）
+- final_task_guard.py 统一状态机 + 事务：每次状态更新 flock 排他 + 读旧状态校验合法转换 + 同目录 tmp + fsync + os.replace（禁止直接覆写；并发完成不丢更新；截断/非对象文件干净拒绝 exit 2「unreadable/corrupt」）。
+- complete-entry 强校验：--key 必须 ∈ 冻结 320 键（规范形 panel|role|opponent|seed:side）；--result 必须指向真实终局记录且该记录含此 key；登记 result 全量 sha256。
+- terminal PASS 严格推导：仅当恰为冻结 320 键全集（无重复、无外来键）+ 执行实例绑定（run_dir 存在）才允许；0/319/重复/非法键均拒。LOCK 绑定 baseline_path + final_inputs_sha256；submit_allowed 对称重算候选/基线/全部 FINAL 输入，并逐 key 重算 result 文件 sha256。
+- 证：T05（RUNNING 0 项 PASS 拒）；T06（319/320 PASS 拒）；T07（重复 complete-entry 拒；非法键拒）；T08（320 项完整 → PASS 推导通过）；T10（完成后的 result 文件替换→submit 拒；baseline 替换→拒）；T11（截断任务状态→干净拒绝 exit 2）；T11b（os.replace 抛出模拟写中断→已提交状态完整不变、无 tmp 残留）；T12（并发 complete-entry 两个不同键→两项均保留）。
+
+## C. 授权、入选资格与提交消费绑定（P1-R4-07）
+- submit_executor.py：R5 授权必须绑定（r5_bound：run_record sha256 + experiment_contract sha256 + gate_contract sha256 + round + approved_arm==locked arm），缺一拒绝；SELECTION 资格从冻结 selection_result 独立重算（select_arm(arms) 导出 selected 必须==admission.selected_arm 且该臂 eligible==True），不依赖 admission 自述；selected_arm==task.arm 强制等值。
+- 真实提交前 O_EXCL 一次性 submission_claim.json（绑定 export sha、final state、terminal_at、selection sha、r5 sha）；异常/回执前崩溃→UNKNOWN_MANUAL_VERIFY，不自动重试。
+- 证：T13（R5 未绑定→拒；R5 字符串类型→严格 bool 拒）；T14（selected_arm != locked arm→拒）；T15（伪造 SELECTION 全绿自述→重算不一致拒；缺冻结 selection 记录→拒）；T16 真实全绿→非 dry 执行器：fake duckbench 被调用 1 次、claim=EXECUTED、删除回执（ledger）后二次调用仍被 claim 拒（calls 仍=1，无 EXECUTING）。
+
+## 控制套件
+final_task_guard / submit_executor（+x5b/x5c R5 binding）/ admission_deltad / score_panel / feed_expressions 全绿；live check_identity = identity_ok；live 无 attempts/claim/selection_result（未污染正式目录）。
+
+## 证据入口
+evidence/r4b_t01_t16_results.json（T01–T16，22 例全 PASS；T16-precheck 为 do-nothing 守卫，完整非 dry T16 见下）；evidence/r4b_t16_real_evidence.txt；evidence/r4b_t11b_atomic_evidence.txt；evidence/r4b_suites_evidence.txt；脚本 evidence/r4b_t01_t16_battery.py.txt、r4b_t16_real_test.py.txt、r4b_t11b_atomic_test.py.txt。
+
+请给 R4b 裁决：P1-R4-02..07 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R5 授权）。
+
+## ZIP
+SUMO-HE-R4b.zip（65 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=6dd27e576f24a197df08f2eba5904a43954ccc66a0045b9e1a7becb21bec1907）。
