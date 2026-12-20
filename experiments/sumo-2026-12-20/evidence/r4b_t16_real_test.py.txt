@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""T16 REAL: full-green FINAL state -> non-dry executor -> fake duckbench counted;
+delete receipt (ledger) -> rerun -> refused BY THE SUBMISSION CLAIM; external count stays 1."""
+import hashlib, json, os, shutil, subprocess, sys, tempfile, time
+M = '/tmp/r4b_mock/experiments/sumo-2026-12-20'
+SCRIPTS = os.path.join(M, 'scripts')
+FROZEN = json.load(open(os.path.join(M, 'contracts', 'final_tasks.json')))
+KEYS = FROZEN['keys']
+hh = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
+
+def mk_ep(seed, swapped, winner, reason, lb=None, t=5.0):
+    return dict(seed=seed, swapped=swapped, ordinal=0, winner=winner,
+                end=dict(reason=reason, t=t), fell_count={'a': 0, 'b': 0},
+                invalid=False, lost_by=lb or {})
+
+def mk_panel(path, wins, rzl, tn, tw):
+    eps=[]; w=0; to=0; tow=0; rz=0
+    for seed in range(232, 264):
+        for swapped in (False, True):
+            if to < tn:
+                reason='timeout'; tt=20.0; to+=1
+                if tow < tw: winner='a'; tow+=1
+                else: winner='b'
+            else:
+                reason='down'; tt=5.0
+                if w < wins: winner='a'; w+=1
+                else: winner='b'
+            lb={}
+            if winner=='b' and rz < rzl: lb={'a':'red_zone'}; rz+=1
+            eps.append(mk_ep(seed, swapped, winner, reason, lb, tt))
+    # remove `_rz`? none added
+    json.dump(dict(own=dict(side='a'), episodes=eps), open(path, 'w'))
+
+def main():
+    tmp = tempfile.mkdtemp(prefix='t16_')
+    sb = os.path.join(tmp, 'sb')
+    os.makedirs(os.path.join(sb, 'scripts')); os.makedirs(os.path.join(sb, 'contracts'))
+    for f in ('final_task_guard.py', 'arm_admission.py', 'score_panel.py', 'submit_executor.py'):
+        src = open(os.path.join(SCRIPTS, f)).read()
+        if f in ('final_task_guard.py', 'submit_executor.py'):
+            src = src.replace("HERE = os.path.dirname(os.path.abspath(__file__))", f"HERE = {os.path.join(sb, 'scripts')!r}")
+            src = src.replace("ROOT = os.path.dirname(HERE)", f"ROOT = {sb!r}")
+        open(os.path.join(sb, 'scripts', f), 'w').write(src)
+    shutil.copy(os.path.join(M, 'contracts', 'final_tasks.json'), os.path.join(sb, 'contracts'))
+    shutil.copy(os.path.join(M, 'contracts', 'experiment_contract.json'), os.path.join(sb, 'contracts'))
+    shutil.copy(os.path.join(M, 'contracts', 'gate_contract.json'), os.path.join(sb, 'contracts'))
+    # records
+    rdir = os.path.join(sb, 'records'); os.makedirs(rdir)
+    mk_panel(os.path.join(rdir, 'c_camp.json'), 48, 4, 20, 12)
+    mk_panel(os.path.join(rdir, 'c_hard.json'), 52, 3, 20, 13)
+    mk_panel(os.path.join(rdir, 'b_camp.json'), 44, 6, 20, 10)
+    mk_panel(os.path.join(rdir, 'b_hard.json'), 46, 5, 20, 10)
+    mk_panel(os.path.join(rdir, 'h2h.json'), 40, 0, 0, 0)
+    open(os.path.join(sb, 'export_A'), 'wb').write(b'cand-bytes')
+    open(os.path.join(sb, 'baseline_B'), 'wb').write(b'base-bytes')
+    # per-key result files (each contains that key's seed:side)
+    kdir = os.path.join(sb, 'keyres'); os.makedirs(kdir)
+    kfiles = {}
+    for k in KEYS:
+        ss = k.rsplit('|', 1)[-1]
+        seed = int(ss.split(':')[0]); sw = ss.endswith(':b')
+        p = os.path.join(kdir, f"{k.replace('|','_').replace(':','_')}.json")
+        if not os.path.exists(p):
+            json.dump(dict(episodes=[dict(seed=seed, swapped=sw)]), open(p, 'w'))
+        kfiles[k] = p
+    manifest = dict(arm='R1', export=os.path.join(sb, 'export_A'),
+                    baseline_export=os.path.join(sb, 'baseline_B'),
+                    seed_range='232-263', rounds_per_panel=64, panels=['camper', 'hard', 'h2h'],
+                    final_run_dir=sb,
+                    final_runs=dict(**{'camper.cand': os.path.join(rdir, 'c_camp.json'),
+                                       'camper.base': os.path.join(rdir, 'b_camp.json'),
+                                       'hard.cand': os.path.join(rdir, 'c_hard.json'),
+                                       'hard.base': os.path.join(rdir, 'b_hard.json'),
+                                       'h2h.cand': os.path.join(rdir, 'h2h.json')}))
+    mpath = os.path.join(sb, 'manifest.json'); json.dump(manifest, open(mpath, 'w'))
+    guard = os.path.join(sb, 'scripts', 'final_task_guard.py')
+    def g(*a):
+        return subprocess.run([sys.executable, guard] + list(a), capture_output=True, text=True)
+    r = g('lock', '--manifest', mpath); assert r.returncode == 0, r.stdout + r.stderr
+    r = g('begin', '--now', '2026-12-20T10:00:00Z'); assert r.returncode == 0, r.stdout + r.stderr
+    t0 = time.time()
+    # complete all 320 keys via CLI (same subprocess path as production)
+    for i, k in enumerate(KEYS):
+        r = g('complete-entry', '--key', k, '--result', kfiles[k])
+        assert r.returncode == 0, f'complete-entry failed: {r.stdout} {r.stderr}'
+    r = g('terminal', '--terminal', 'PASS', '--now', '2026-12-20T10:30:00Z')
+    assert r.returncode == 0, r.stdout + r.stderr
+    task = json.load(open(os.path.join(sb, 'contracts', 'final_task.json')))
+    print(f'guard prep: 320 complete-entry + PASS in {time.time()-t0:.1f}s, state={task["state"]}')
+    # R5 bound record
+    json.dump(dict(S1=1201), open(os.path.join(sb, 'run_record.json'), 'w'))
+    r5 = dict(authorized=True, owner_auto_submit=True, round='sumo-he-2026-12-20',
+              run_record_sha256=hh(os.path.join(sb, 'run_record.json')),
+              experiment_contract_sha256=hh(os.path.join(sb, 'contracts', 'experiment_contract.json')),
+              gate_contract_sha256=hh(os.path.join(sb, 'contracts', 'gate_contract.json')),
+              approved_arm='R1')
+    json.dump(r5, open(os.path.join(sb, 'contracts', 'r5_authorization.json'), 'w'))
+    # selection result (R1 better than CTRL)
+    json.dump(dict(arms={'R1': dict(eligible=True, camper_hp=112, hard_hp=114, falls_per_round=0.0),
+                         'CTRL': dict(eligible=True, camper_hp=100, hard_hp=100, falls_per_round=0.05)}),
+              open(os.path.join(sb, 'contracts', 'selection_result.json'), 'w'))
+    # admission: gates all pass (12 gates), rest filled by executor
+    gates = ['camper.fixed_bar','camper.non_degradation_pts','camper.non_degradation_falls','camper.G5','camper.parse_integrity',
+             'hard.fixed_bar','hard.non_degradation_pts','hard.non_degradation_falls','hard.G5','hard.parse_integrity',
+             'h2h.fixed_bar','h2h.parse_integrity']
+    gv = {n: (dict(pass_=True, verdict='PASS') if n.endswith('.G5') else dict(pass_=True)) for n in gates}
+    adm = dict(selected_arm='R1', arm_eligible=True,
+               selected_export_sha256=hh(os.path.join(sb, 'export_A')),
+               final_state='PASS', integrity_ok=True, gate_verdicts=gv)
+    json.dump(adm, open(os.path.join(sb, 'contracts', 'submission_admission.json'), 'w'))
+    # fake duckbench (counting)
+    fbin = os.path.join(tmp, 'bin'); os.makedirs(fbin)
+    counter = os.path.join(tmp, 'duckbench_calls.log')
+    fake = os.path.join(fbin, 'duckbench')
+    open(fake, 'w').write('#!/bin/bash\necho "$@" >> ' + counter + '\nexit 0\n')
+    os.chmod(fake, 0o755)
+    env = dict(os.environ, PATH=fbin + ':' + os.environ['PATH'])
+    ex = os.path.join(sb, 'scripts', 'submit_executor.py')
+    # first invocation (non-dry): executes once
+    r1 = subprocess.run([sys.executable, ex], capture_output=True, text=True, env=env)
+    n1 = len(open(counter).read().splitlines()) if os.path.exists(counter) else 0
+    claim_path = os.path.join(sb, 'contracts', 'submission_claim.json')
+    claim1 = json.load(open(claim_path)) if os.path.exists(claim_path) else {}
+    # delete the receipt (ledger) to simulate the crash-before-receipt scenario
+    ledger = os.path.join(sb, 'contracts', 'submitters.txt')
+    if os.path.exists(ledger): os.remove(ledger)
+    # second invocation: must refuse BY THE CLAIM, count stays 1
+    r2 = subprocess.run([sys.executable, ex], capture_output=True, text=True, env=env)
+    n2 = len(open(counter).read().splitlines()) if os.path.exists(counter) else 0
+    ok = (r1.returncode == 0 and n1 == 1 and claim1.get('state') == 'EXECUTED'
+          and r2.returncode != 0 and 'already claimed' in r2.stdout and n2 == 1
+          and 'EXECUTING' not in r2.stdout)
+    print('first:', r1.returncode, '| calls after 1st:', n1, '| claim state:', claim1.get('state'))
+    print('second (receipt deleted):', r2.returncode, '| calls after 2nd:', n2)
+    print('second stdout:', r2.stdout.strip().splitlines()[0][:160] if r2.stdout.strip() else '')
+    print('T16:', 'PASS' if ok else 'FAIL')
+    return 0 if ok else 1
+
+if __name__ == '__main__':
+    sys.exit(main())

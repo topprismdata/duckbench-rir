@@ -54,6 +54,14 @@ r, _ = run_with(dict(authorized=True, owner_auto_submit=False),
 check('x4: admission override beaten by authoritative R5 false -> refuse', r.returncode != 0)
 r, _ = run_with(dict(authorized=True, owner_auto_submit=True), have_r5=False)
 check('x5: missing R5 file -> refuse', r.returncode != 0)
+# R4-07: two loose true booleans without execution binding must refuse
+r, _ = run_with(dict(authorized=True, owner_auto_submit=True, round='sumo-he-2026-12-20'))
+check('x5b: R5 not bound to run_record/contracts/approved_arm -> refuse',
+      r.returncode != 0 and '"submit_calls": 0' in r.stdout and 'submit_allowed": false' in r.stdout)
+r, _ = run_with(dict(authorized=True, owner_auto_submit=True, round='wrong-round',
+                     run_record_sha256='x', experiment_contract_sha256='x',
+                     gate_contract_sha256='x', approved_arm='R1'))
+check('x5c: R5 bound to wrong execution -> refuse', r.returncode != 0)
 # authorized-all case still refuses at FINAL gate (task file in the sandbox lacks the
 # full PASS pipeline) — proving the gate stays authoritative even for a "green" R5
 r, _ = run_with(dict(authorized=True, owner_auto_submit=True))

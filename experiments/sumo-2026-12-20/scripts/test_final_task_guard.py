@@ -24,6 +24,28 @@ def run(args, env):
     return subprocess.run([sys.executable, GUARD] + args, capture_output=True, text=True, env=env)
 
 
+FROZEN = json.load(open(os.path.join(HERE, '..', 'contracts', 'final_tasks.json')))
+FROZEN_KEYS = FROZEN['keys']
+
+
+def mk_result_file(tmp, name, seed_side):
+    """A minimal FINAL result record carrying one seed:side key (R4-04 identity)."""
+    p = os.path.join(tmp, name)
+    json.dump(dict(episodes=[dict(seed=int(seed_side.split(':')[0]),
+                                  swapped=seed_side.endswith(':b'))]), open(p, 'w'))
+    return p
+
+
+def complete_all(g, tmp, task_file, panel_files):
+    done = set(json.load(open(task_file)).get('completed', []))
+    for k in FROZEN_KEYS:
+        if k in done:
+            continue
+        ss = k.rsplit('|', 1)[-1]
+        a = type('A', (), dict(key=k, result=panel_files[ss]))()
+        g.cmd_complete_entry(a)
+
+
 def main():
     tmp = tempfile.mkdtemp()
     task_file = os.path.join(tmp, 'final_task.json')
@@ -37,7 +59,8 @@ def main():
 
     # 1. lock on UNOPENED works
     manifest = dict(arm='R1', export='/tmp/export-A', baseline_export='/tmp/export-B',
-                    seed_range='232-263', rounds_per_panel=64, panels=['camper', 'hard', 'h2h'])
+                    seed_range='232-263', rounds_per_panel=64, panels=['camper', 'hard', 'h2h'],
+                    final_run_dir=tmp)
     open('/tmp/export-A', 'wb').write(b'candidate-bytes')
     open('/tmp/export-B', 'wb').write(b'baseline-bytes')
     class A: pass
@@ -61,24 +84,29 @@ def main():
     check('g3: begin -> RUNNING', t['state'] == 'RUNNING')
     # 4. resume-check: recomputing a completed entry refused; different export refused
     a3 = A(); a3.request = '/tmp/req.json'
-    json.dump(dict(seed=232, swapped=False, side='b', panel='camper', opponent_identity='house:medium',
+    json.dump(dict(seed=232, swapped=False, side='b', panel='camper', opponent_identity='camper',
                    arm='R1', export='/tmp/export-A'), open(a3.request, 'w'))
-    g.cmd_resume_check(a3)  # first time ok
-    from final_task_guard import sha16
-    g.cmd_complete_entry(type('A', (), dict(key=f'camper|house:medium|232:b|{sha16("/tmp/export-A")}'))())
+    g.cmd_resume_check(a3)  # first time ok (key camper|candidate|house:medium|232:b is frozen)
+    # canonical frozen key + result file (R4-05 canonical key: panel|role|opponent|seed:side)
+    res_b = mk_result_file(tmp, 'res_232_b.json', '232:b')
+    g.cmd_complete_entry(type('A', (), dict(key='camper|candidate|camper|232:b', result=res_b))())
     try:
         g.cmd_resume_check(a3); refused = False
     except SystemExit as e:
         refused = e.code == 2
     check('g4: completed entry recompute refused', refused)
-    json.dump(dict(seed=233, swapped=True, side='b', panel='camper', opponent_identity='house:medium',
+    json.dump(dict(seed=233, swapped=True, side='b', panel='camper', opponent_identity='camper',
                    arm='R1', export='/tmp/export-B'), open(a3.request, 'w'))
     try:
         g.cmd_resume_check(a3); refused = False
     except SystemExit as e:
         refused = e.code == 2
     check('g5: foreign export resume refused (frozen identity)', refused)
-    # 5. terminal transitions only from RUNNING
+    # 5. terminal transitions only from RUNNING; R4-05: PASS needs the full frozen
+    # 320-key set + bound execution instance + per-key result identities.
+    panel_files = {ss: mk_result_file(tmp, f'panel_{ss.replace(":", "_")}.json', ss)
+                   for ss in {k.rsplit('|', 1)[-1] for k in FROZEN_KEYS}}
+    complete_all(g, tmp, task_file, panel_files)
     a4 = A(); a4.terminal = 'PASS'; a4.now = '2026-12-20T09:00:00Z'
     g.cmd_set_terminal(a4)
     t = json.load(open(task_file))
@@ -108,10 +136,14 @@ def main():
     fp = dict(camper=mkpan(100), hard=mkpan(108), h2h=mkpan(64))
     bp = dict(camper=mkpan(100), hard=mkpan(108))
     gf_rows = gf_verdicts(fp, bp)
+    sel_ok = dict(arms={
+        'R1': dict(eligible=True, camper_hp=120, hard_hp=120, falls_per_round=0.2),
+        'CTRL': dict(eligible=True, camper_hp=110, hard_hp=110, falls_per_round=0.3)})
     full = dict(owner_auto_submit=True, r5_authorized=True, selected_arm='R1',
                 arm_eligible=True, selected_export_sha256=t['export_sha256'],
                 final_state='PASS', integrity_ok=True, gate_verdicts=gv_full,
-                gf_source='rebuilt_from_locked_records', gf_rows=gf_rows)
+                gf_source='rebuilt_from_locked_records', gf_rows=gf_rows,
+                r5_bound=True, selection_result=sel_ok)
     ok, why = g.submit_allowed(t, dict(full))
     check('s1: all-positive -> allowed', ok)
     # s12: strict bools - a truthy non-bool must NOT authorize

@@ -11,6 +11,7 @@ set -euo pipefail
 KIT="/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl"
 EXP="/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sumo-2026-12-20"
 IDENTITY="$EXP/scripts/check_identity.py"
+CLAIM="$EXP/scripts/attempt_claim.py"
 STAGE="${1:-}"
 LOCK="$EXP/.launch.lock"
 cd "$KIT"   # the kit's relative paths (home/runs, configs) resolve from here
@@ -64,10 +65,22 @@ verify_identity() {
 }
 
 wait_terminal() {
-  local label="$1" tries=0
+  local label="$1" tries=0 missing=0
   while [ "$tries" -lt 400 ]; do
     st=$(.venv/bin/python -c "import json;print(json.load(open('home/runs/$label/status.json'))['state'])" 2>/dev/null || echo missing)
     if [ "$st" != "running" ] && [ "$st" != "missing" ]; then echo "$st"; return 0; fi
+    if [ "$st" = "missing" ]; then
+      missing=$((missing+1))
+      # R4-03: the attempt was already claimed+launched; a vanished status is NOT
+      # "still starting" - give a short grace, then report missing (never hang).
+      [ "$missing" -ge 3 ] && { echo missing; return 0; }
+    else
+      # stale-running: state=running but the launched pid is gone (crash leaving
+      # "running" behind) -> report it instead of waiting the full budget.
+      local pid=""
+      pid=$(cat "home/runs/$label/train.pid" 2>/dev/null || true)
+      if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then echo "stale-running"; return 0; fi
+    fi
     tries=$((tries+1)); sleep 15
   done
   echo "timeout"
@@ -75,6 +88,27 @@ wait_terminal() {
 
 check_backend() {
   .venv/bin/python "$EXP/scripts/check_backend.py" "$1"
+}
+
+claim_arm() {  # claim_arm <ctrl|r1> <label> <config> — atomic O_EXCL, before uv
+  local arm="$1" label="$2" config="$3"
+  .venv/bin/python "$CLAIM" claim --arm "$arm" --record "$FORMAL_RECORD" --seed "$S1" \
+    --config "$config" --label "$label"
+}
+
+mark_launched() {  # mark_launched <ctrl|r1> <label> — record the launch pid when present
+  local arm="$1" label="$2" pid=""
+  pid=$(cat "home/runs/$label/train.pid" 2>/dev/null || true)
+  if [ -n "$pid" ]; then
+    .venv/bin/python "$CLAIM" mark-launched --arm "$arm" --pid "$pid"
+  else
+    .venv/bin/python "$CLAIM" mark-launched --arm "$arm"
+  fi
+}
+
+verify_terminal() {  # verify_terminal <ctrl|r1> <label> — bind terminal to THIS attempt
+  local arm="$1" label="$2"
+  .venv/bin/python "$CLAIM" verify-terminal --arm "$arm" --run-dir "home/runs/$label"
 }
 
 launch_arm() {  # launch_arm <label> <config> — --seed comes from the frozen contract path
@@ -109,8 +143,11 @@ case "$STAGE" in
       .venv/bin/python "$IDENTITY" --create "$S1" || exit 2
       .venv/bin/python "$IDENTITY" || exit 2
     fi
+    # R4-02: durable atomic claim BEFORE any uv call (CLAIMED never reverts)
+    claim_arm ctrl sumo-ctrl configs/sumo/board_aligned.py || { echo "refuse: ctrl attempt claim failed (R4-02)" >&2; exit 2; }
     LAUNCH_STARTED=1
     launch_arm sumo-ctrl configs/sumo/board_aligned.py
+    mark_launched ctrl sumo-ctrl || { echo "refuse: ctrl mark-launched failed" >&2; exit 2; }
     echo "[stage-ctrl] launched; poll home/runs/sumo-ctrl/status.json, then: launch.sh stage-r1"
     exit 0 ;;
 
@@ -118,6 +155,8 @@ case "$STAGE" in
     [ -f "$FORMAL_RECORD" ] || { echo "refuse: no frozen run_record - run stage-ctrl first" >&2; exit 2; }
     .venv/bin/python "$IDENTITY" || { echo "refuse: identity check failed" >&2; exit 2; }
     st=$(wait_terminal sumo-ctrl)
+    # R4-03: the terminal must belong to THIS attempt (started_at >= claim time, pid)
+    verify_terminal ctrl sumo-ctrl || { echo "refuse: CTRL terminal not bound to this attempt - R1 not launched" >&2; exit 2; }
     [ "$st" = "done" ] || { echo "refuse: CTRL terminal state '$st' - R1 not launched" >&2; exit 2; }
     check_backend home/runs/sumo-ctrl || { echo "refuse: CTRL backend drift - R1 not launched (INVALID_BACKEND_DRIFT)" >&2; exit 2; }
     .venv/bin/python "$IDENTITY" || { echo "refuse: identity drift after CTRL - R1 not launched (F08)" >&2; exit 2; }
@@ -127,9 +166,13 @@ case "$STAGE" in
       echo "refuse: home/runs/sumo-r1/status.json exists (R1 attempt already consumed; no relaunch)" >&2
       exit 2
     fi
+    # R4-02: durable atomic claim BEFORE any uv call
+    claim_arm r1 sumo-r1 configs/sumo/raw_host.py || { echo "refuse: r1 attempt claim failed (R4-02)" >&2; exit 2; }
     LAUNCH_STARTED=1
     launch_arm sumo-r1 configs/sumo/raw_host.py
+    mark_launched r1 sumo-r1 || { echo "refuse: r1 mark-launched failed" >&2; exit 2; }
     st1=$(wait_terminal sumo-r1)
+    verify_terminal r1 sumo-r1 || { echo "refuse: R1 terminal not bound to this attempt" >&2; exit 2; }
     [ "$st1" = "done" ] || { echo "refuse: R1 terminal state '$st1'" >&2; exit 3; }
     check_backend home/runs/sumo-r1
     .venv/bin/python "$IDENTITY" || { echo "refuse: identity drift after R1" >&2; exit 2; }

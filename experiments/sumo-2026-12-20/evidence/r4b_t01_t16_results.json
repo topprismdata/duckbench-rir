@@ -1,0 +1,117 @@
+{
+ "total": 22,
+ "passed": 22,
+ "failed": [],
+ "cases": [
+  {
+   "case": "T01: formal record path substitution -> refuse, 0 launches",
+   "ok": true,
+   "detail": "exit=2"
+  },
+  {
+   "case": "T02: CTRL launched without status, immediate re-entry -> total calls 1",
+   "ok": true,
+   "detail": "r1=0 r2=2 ctrl_calls=1"
+  },
+  {
+   "case": "T03: concurrent stage-ctrl x2 -> CTRL calls <= 1",
+   "ok": true,
+   "detail": "calls=1 exits=0,2"
+  },
+  {
+   "case": "T04: launch abnormal + delete status + retry -> no automatic re-launch",
+   "ok": true,
+   "detail": "calls before=1 after=1 retry_exit=2"
+  },
+  {
+   "case": "T09a: stage-ctrl launched (mock done)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "case": "T09: CTRL stale done replaced -> R1 not launched",
+   "ok": true,
+   "detail": "exit=2 r1_calls=0"
+  },
+  {
+   "case": "T05: RUNNING with 0 completed -> PASS refused",
+   "ok": true,
+   "detail": "refuse: PASS needs exactly the 320 frozen keys complete (got 0 unique)"
+  },
+  {
+   "case": "T06: 319/320 completed -> PASS refused",
+   "ok": true,
+   "detail": "refuse: PASS needs exactly the 320 frozen keys complete (got 319 unique)"
+  },
+  {
+   "case": "T07: duplicate complete-entry refused",
+   "ok": true,
+   "detail": "refuse: key camper|candidate|camper|232:a already completed (duplicate complete-"
+  },
+  {
+   "case": "T07: illegal key refused",
+   "ok": true,
+   "detail": "refuse: key 'camper|candidate|camper|999:z' is not a frozen FINAL task key -> IN"
+  },
+  {
+   "case": "T08: 320/320 completed -> PASS derived and accepted",
+   "ok": true,
+   "detail": "terminal PASS"
+  },
+  {
+   "case": "T12: concurrent complete-entry of two keys -> both preserved",
+   "ok": true,
+   "detail": "completed=2"
+  },
+  {
+   "case": "T10: replaced result file refused (sha256 recompute)",
+   "ok": true,
+   "detail": "result file for hard|candidate|house:hard|232:a changed after completion (sha256 differs)"
+  },
+  {
+   "case": "T10: replaced baseline export refused",
+   "ok": true,
+   "detail": "recomputed baseline export FULL sha256 differs from the frozen LOCKED manifest (file changed after l"
+  },
+  {
+   "case": "T11: truncated task state -> clean refusal (no traceback, exit 2)",
+   "ok": true,
+   "detail": "refuse: final_task state unreadable/corrupt (R4-06): JSONDecodeError"
+  },
+  {
+   "case": "T13\u201315 base: valid admission with re-derived selection -> allowed",
+   "ok": true,
+   "detail": "all positive conditions hold"
+  },
+  {
+   "case": "T13: R5 unbound -> refused",
+   "ok": true,
+   "detail": "R5 authorization not bound to this execution (r5_bound)"
+  },
+  {
+   "case": "T13: R5 forged string type -> refused (strict bool)",
+   "ok": true,
+   "detail": "strict-type violations: r5_authorized is str, want bool (strict)"
+  },
+  {
+   "case": "T14: selected_arm != locked arm -> refused",
+   "ok": true,
+   "detail": "selected_arm 'CTRL' != locked arm 'R1'"
+  },
+  {
+   "case": "T15: forged SELECTION self-description -> refused (re-derivation disagrees)",
+   "ok": true,
+   "detail": "selection_result re-derivation picked 'CTRL', admission claims 'R1'"
+  },
+  {
+   "case": "T15: missing frozen selection record -> refused",
+   "ok": true,
+   "detail": "missing admission fields: ['selection_result']"
+  },
+  {
+   "case": "T16-precheck: pre-existing submission claim -> no submit call (do-nothing guard; the full non-dry T16 is r4b_t16_real_evidence.txt)",
+   "ok": true,
+   "detail": "{\"submit_allowed\": false, \"reason\": \"missing admission fields: ['selected_arm', 'arm_eligible', 'selected_export_sha256'"
+  }
+ ]
+}

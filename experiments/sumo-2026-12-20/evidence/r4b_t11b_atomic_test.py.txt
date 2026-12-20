@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""T11b: a failed/interrupted state write never corrupts the committed state.
+We monkeypatch os.replace to raise (simulating crash before rename) and confirm the
+on-disk task file still parses and equals the old valid state (no partial write)."""
+import json, os, shutil, sys, tempfile
+M = '/tmp/r4b_mock/experiments/sumo-2026-12-20'
+SCRIPTS = os.path.join(M, 'scripts')
+tmp = tempfile.mkdtemp(prefix='t11b_')
+sb = os.path.join(tmp, 'sb')
+os.makedirs(os.path.join(sb, 'scripts')); os.makedirs(os.path.join(sb, 'contracts'))
+shutil.copy(os.path.join(M, 'contracts', 'final_tasks.json'), os.path.join(sb, 'contracts'))
+shutil.copy(os.path.join(SCRIPTS, 'arm_admission.py'), os.path.join(sb, 'scripts'))
+src = open(os.path.join(SCRIPTS, 'final_task_guard.py')).read()
+src = src.replace("HERE = os.path.dirname(os.path.abspath(__file__))", f"HERE = {os.path.join(sb, 'scripts')!r}")
+src = src.replace("ROOT = os.path.dirname(HERE)", f"ROOT = {sb!r}")
+open(os.path.join(sb, 'scripts', 'final_task_guard.py'), 'w').write(src)
+sys.path.insert(0, os.path.join(sb, 'scripts'))
+import importlib
+g = importlib.import_module('final_task_guard')
+g.TASK = os.path.join(sb, 'contracts', 'final_task.json')
+g.TASKS_FROZEN = os.path.join(sb, 'contracts', 'final_tasks.json')
+open(os.path.join(sb, 'export_A'), 'wb').write(b'cand')
+open(os.path.join(sb, 'baseline_B'), 'wb').write(b'base')
+m = dict(arm='R1', export=os.path.join(sb, 'export_A'), baseline_export=os.path.join(sb, 'baseline_B'),
+         seed_range='232-263', rounds_per_panel=64, panels=['camper', 'hard', 'h2h'], final_run_dir=sb)
+mp = os.path.join(sb, 'manifest.json'); json.dump(m, open(mp, 'w'))
+class A: pass
+a = A(); a.manifest = mp
+g.cmd_lock(a)
+state_before = json.load(open(g.TASK))
+# simulate crash during the begin write (os.replace fails)
+real_replace = os.replace
+def boom(*args, **kw):
+    raise OSError('simulated crash before rename')
+g.os.replace = boom
+a2 = A(); a2.now = '2026-12-20T10:00:00Z'
+rc = None
+try:
+    g.cmd_begin(a2)
+except OSError as e:
+    rc = e
+g.os.replace = real_replace
+state_after = json.load(open(g.TASK))
+ok = (rc is not None and state_after == state_before and state_after['state'] == 'LOCKED')
+print('T11b: interrupt during state write -> committed state intact:',
+      'PASS' if ok else 'FAIL', '| state after =', state_after['state'])
+# also confirm no temp leftovers
+left = [f for f in os.listdir(os.path.dirname(g.TASK)) if f.startswith('.final_task.')]
+print('temp leftovers:', len(left))
+sys.exit(0 if ok and not left else 1)
