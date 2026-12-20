@@ -56,3 +56,20 @@ dry-run 正常（override 生效于 preview）；stage-ctrl 带 override → exi
   `selected_arm == task.arm` 强制等值。真实提交前 O_EXCL 一次性 `submission_claim.json`（绑定 export sha、final state、terminal_at、
   selection sha、r5 sha）；状态不确定（异常/回执前崩溃）→ UNKNOWN_MANUAL_VERIFY，不自动重试。
 - 验收矩阵 T01-T16 全绿（evidence/r4b_t01_t16_results.json，22 例；脚本 evidence/r4b_t01_t16_battery.py.txt；全部 mock 沙箱，零真实训练/提交）。
+
+## R4c 附录（2026-12-20）：三组整改（A/B/C 收口）
+
+- **A 终态证据完整性（P1-R4-03）**：`attempt_claim.verify_terminal` 重验证对 status.json 与 summary.json 两者都要求 expected sha 非 None 且实际非 None 且相等（缺失 = 拒，T17）；终态登记要求 summary.json 必须存在；登记了 launch pid（status.json 实测必带 pid，见 duck_rl/status.py 与 sumo-ba120/status.json）时 status.pid 必须存在且相等（T18/T18b）。
+- **B FINAL 结果身份与终态评分统一验证（P1-R4-04/05）**：新增共享入口 `validate_final_evidence(task, require_complete, recompute_gf)`，terminal PASS 与 submit_allowed 共用。
+  - 冻结名册身份：final_tasks.json 的 pinned 全量 sha256（fc2db3ff…）+ 规范成员集合（panel|role|opponent|seed:side 精确 320 键）——不只数数量；
+  - 结果内容身份：complete-entry 要求 --result 为真实终局记录：task_identity 侧车（panel/role/opponent/export_sha256/baseline_sha256/opponent_sha256）+ 每 episode 必须有 winner/end/reason/t/fell_count/ordinal/seed/swapped + seed:side 集合==该组冻结 64 键（空壳 64 行拒 T19；跨面板/跨角色复用拒 T22）；
+  - 结果字节复核 + 闭包：completed==result_files==冻结 320 键、逐文件重算 sha（T23/T25）；
+  - 执行实例：execution_instance 需 id + 存在 run_dir + export_sha 一致，且结果文件必须位于该 run_dir 内；
+  - 独立重算 G-F：从 manifest.final_runs（必须 == 已登记结果文件）经 score_run/gf_verdicts/gf_green 重算，非全绿 → PASS 拒（T24）；terminal_based_on 记录 completed_unique 与 gf_green。
+- **C SELECTION 与授权来源闭包（P1-R4-07）**：
+  - executor 先 pop admission 自带 selection_result/selection_result_error/selection_result_sha256；从磁盘权威文件读取，缺失/损坏/非对象 → 立即拒（T20/T21，不回退自述）；
+  - LOCK 时锁定选择产物身份：selection_result_path/sha256、selected_arm（= select_arm 推导结果，必须==manifest.arm）、selected_final_export_sha256、selection_scoring_inputs_sha256；submit_allowed 校验 admission 的 selection sha == LOCK 记录（LOCK 后替换拒 T26）；
+  - R5 = 执行授权（approved_candidate_set，不预测 selected arm）；post-selection derived authorization：derived_selected_arm==selected_arm、derived_selected_export_sha256==export_sha、selected arm ∈ approved_candidate_set（T14/T15 语义）；
+  - 授权来源证明（T27）：R5 记录须带 receipt_sha256，且 contracts/authorization_anchor.json 的 approvals 中有 round==R5 且 receipt 匹配且 authorized is True 的登记；缺锚/不匹配 → 拒（自制布尔+正确 SHA 无获批来源拒 T27/T27b）；
+  - 提交前 O_EXCL submission_claim.json 一次性消费；回执删除后重复调用被 claim 拒（T28c/T16：calls=1）。
+- 验收：T17–T28 全绿（evidence/r4c_t17_t28_results.json，24 例）+ T01–T04 回归 + 全套件（guard 55 例/submit_executor 9/admission_deltad 48/score_panel/feed_expressions）；全部 mock 沙箱，零真实训练/提交。

@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""R4c T17-T28 acceptance battery (reviewer matrix) + T01-T16 regression (mock only)."""
+import hashlib, json, os, shutil, subprocess, sys, tempfile, time
+M = '/tmp/r4c_mock/experiments/sumo-2026-12-20'
+KIT = '/tmp/r4c_mock/duck-rl'
+LAUNCH = '/tmp/r4c_mock/launch.sh'
+SCRIPTS = os.path.join(M, 'scripts')
+ENV = dict(os.environ, PATH='/tmp/r4c_mock/duck-rl:' + os.environ['PATH'])
+GUARD = os.path.join(SCRIPTS, 'final_task_guard.py')
+EXEC = os.path.join(SCRIPTS, 'submit_executor.py')
+sys.path.insert(0, SCRIPTS)
+from r4c_fixture import write_group_set, write_selection_result, write_group_record, CANON_OPPONENT, GROUPS, key_to_group  # noqa
+
+FROZEN = json.load(open(os.path.join(M, 'contracts', 'final_tasks.json')))
+FROZEN_KEYS = FROZEN['keys']
+RESULTS = []
+FAILS = []
+hh = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
+
+
+def check(name, cond, detail=''):
+    print(('PASS ' if cond else 'FAIL ') + name + (('  | ' + detail) if detail else ''))
+    RESULTS.append(dict(case=name, ok=bool(cond), detail=detail[:200]))
+    if not cond:
+        FAILS.append(name)
+
+
+def sh(args, env=None, cwd='/tmp/r4c_mock'):
+    return subprocess.run(args, capture_output=True, text=True, env=env or ENV, cwd=cwd)
+
+
+def reset_sandbox():
+    rd = os.path.join(KIT, 'home/runs')
+    if os.path.isdir(rd):
+        for e in os.listdir(rd):
+            shutil.rmtree(os.path.join(rd, e), ignore_errors=True)
+    for f in ('run_record.json', 'run_record.preview.json', '.launch.lock.done'):
+        p = os.path.join(M, f)
+        if os.path.exists(p):
+            os.remove(p)
+    for e in os.listdir(os.path.join(M, 'attempts')):
+        os.remove(os.path.join(M, 'attempts', e))
+    for p in ('/tmp/r4c_mock/mock_uv.log',):
+        if os.path.exists(p):
+            os.remove(p)
+    for f in ('final_task.json', 'submission_claim.json', 'selection_result.json',
+              'r5_authorization.json', 'submission_admission.json', 'submitters.txt',
+              'authorization_anchor.json'):
+        p = os.path.join(M, 'contracts', f)
+        if os.path.exists(p):
+            os.remove(p)
+    for cfg in ('board_aligned.py', 'raw_host.py'):
+        open(os.path.join(KIT, 'configs/sumo', cfg), 'w').close()
+
+
+def uv_log():
+    p = '/tmp/r4c_mock/mock_uv.log'
+    return open(p).read() if os.path.exists(p) else ''
+
+
+def env_mode(mode):
+    return dict(ENV, MOCK_MODE=mode)
+
+
+# ---------- fresh FINAL sandbox for guard tests (separate from launcher math) ----------
+
+def final_sandbox(tmp, bad_gf=False, opp_override=None):
+    """Create a complete FINAL sandbox (records + manifest + selection), return ctx."""
+    sb = os.path.join(tmp, 'sb')
+    os.makedirs(os.path.join(sb, 'scripts')); os.makedirs(os.path.join(sb, 'contracts'))
+    # copy the production scripts with path patches
+    for f in ('final_task_guard.py', 'arm_admission.py', 'score_panel.py', 'r4c_fixture.py'):
+        src = open(os.path.join(SCRIPTS, f)).read()
+        if f == 'final_task_guard.py':
+            src = src.replace("HERE = os.path.dirname(os.path.abspath(__file__))", f"HERE = {os.path.join(sb, 'scripts')!r}")
+            src = src.replace("ROOT = os.path.dirname(HERE)", f"ROOT = {sb!r}")
+        open(os.path.join(sb, 'scripts', f), 'w').write(src)
+    shutil.copy(os.path.join(M, 'contracts', 'final_tasks.json'), os.path.join(sb, 'contracts'))
+    exp = os.path.join(sb, 'export_A'); base = os.path.join(sb, 'baseline_B')
+    open(exp, 'wb').write(b'cand-bytes'); open(base, 'wb').write(b'base-bytes')
+    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard', 'h2h')}
+    for p, path in opp.items():
+        open(path, 'wb').write(b'opp-' + p.encode())
+    exp_sha, base_sha = hh(exp), hh(base)
+    opp_sha = {p: hh(path) for p, path in opp.items()}
+    specs = {('camper', 'candidate'): (48, 4, 20, 12), ('camper', 'baseline'): (44, 6, 20, 10),
+             ('hard', 'candidate'): (52, 3, 20, 13), ('hard', 'baseline'): (46, 5, 20, 10),
+             ('h2h', 'candidate'): (40, 0, 0, 0)}
+    if bad_gf:
+        specs[('camper', 'candidate')] = (40, 5, 20, 8)
+    gpaths = {}
+    os.makedirs(os.path.join(sb, 'records'))
+    for (panel, role) in GROUPS:
+        p = os.path.join(sb, 'records', f'{panel}_{role}.json')
+        write_group_record(p, panel, role, opp_override if opp_override else CANON_OPPONENT[panel],
+                           exp_sha, base_sha, opp_sha[panel], spec=specs[(panel, role)])
+        gpaths[(panel, role)] = p
+    sel = write_selection_result(os.path.join(sb, 'selection_result.json'), arm='R1')
+    runs = {'camper.cand': gpaths[('camper', 'candidate')], 'camper.base': gpaths[('camper', 'baseline')],
+            'hard.cand': gpaths[('hard', 'candidate')], 'hard.base': gpaths[('hard', 'baseline')],
+            'h2h.cand': gpaths[('h2h', 'candidate')]}
+    manifest = dict(arm='R1', export=exp, baseline_export=base, seed_range='232-263',
+                    rounds_per_panel=64, panels=['camper', 'hard', 'h2h'], final_run_dir=sb,
+                    opponent_sha256=opp_sha, final_runs=runs, selection_result=sel,
+                    selection_scoring_inputs_sha256=hashlib.sha256(b'selection_inputs').hexdigest())
+    mp = os.path.join(sb, 'manifest.json')
+    json.dump(manifest, open(mp, 'w'))
+    guard = os.path.join(sb, 'scripts', 'final_task_guard.py')
+
+    def g(*a):
+        return sh([sys.executable, guard] + list(a), cwd=sb)
+
+    r = g('lock', '--manifest', mp); assert r.returncode == 0, r.stdout + r.stderr
+    r = g('begin', '--now', '2026-12-20T10:00:00Z'); assert r.returncode == 0, r.stdout + r.stderr
+    return dict(sb=sb, g=g, guard=guard, task=os.path.join(sb, 'contracts', 'final_task.json'),
+                gpaths=gpaths, manifest=manifest, mp=mp, sel=sel, exp=exp, base=base,
+                exp_sha=exp_sha, base_sha=base_sha, opp_sha=opp_sha)
+
+
+def complete_all(ctx, keys=None):
+    keys = keys if keys is not None else FROZEN_KEYS
+    for k in keys:
+        r = ctx['g']('complete-entry', '--key', k, '--result', ctx['gpaths'][key_to_group(k)])
+        if r.returncode != 0:
+            return r
+    return None
+
+
+# ---------------- T17 / T18 (attempt_claim) ----------------
+
+def case_t17_t18():
+    reset_sandbox()
+    claim = os.path.join(M, 'scripts', 'attempt_claim.py')
+    rec_file = os.path.join(M, 'run_record.json')
+    open(rec_file, 'w').write('{"S1": 1201}')
+    init_cfg = os.path.join(KIT, 'configs/sumo/board_aligned.py')
+    open(init_cfg, 'w').write('x')
+    runs = os.path.join(KIT, 'home/runs/sumo-ctrl'); os.makedirs(runs, exist_ok=True)
+    # claim + mark-launched + status/summary -> verify ok
+    r = sh([sys.executable, claim, 'claim', '--arm', 'ctrl', '--record', rec_file, '--seed', '1201',
+            '--config', init_cfg, '--label', 'sumo-ctrl'], env=ENV)
+    assert r.returncode == 0, r.stdout
+    r = sh([sys.executable, claim, 'mark-launched', '--arm', 'ctrl', '--pid', '123'], env=ENV)
+    assert r.returncode == 0, r.stdout
+    st = dict(format='duck-rl-status/1', state='done', label='sumo-ctrl', pid=123,
+              started_at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 2)))
+    json.dump(st, open(os.path.join(runs, 'status.json'), 'w'))
+    json.dump(dict(learner='mlx', mlx_fallback=None, stopped_by='minutes', steps=1),
+              open(os.path.join(runs, 'summary.json'), 'w'))
+    r = sh([sys.executable, claim, 'verify-terminal', '--arm', 'ctrl', '--run-dir', runs], env=ENV)
+    check('T17-first: terminal registration succeeds with status+summary', r.returncode == 0, r.stdout.strip()[:80])
+    # T17: delete the summary after registration -> re-verify must refuse
+    os.remove(os.path.join(runs, 'summary.json'))
+    r = sh([sys.executable, claim, 'verify-terminal', '--arm', 'ctrl', '--run-dir', runs], env=ENV)
+    check('T17: summary deleted after TERMINAL -> re-verify refused', r.returncode == 2, r.stdout.strip()[:100])
+    # restore summary; delete status -> re-verify must refuse
+    json.dump(dict(learner='mlx', mlx_fallback=None, stopped_by='minutes', steps=1),
+              open(os.path.join(runs, 'summary.json'), 'w'))
+    os.remove(os.path.join(runs, 'status.json'))
+    r = sh([sys.executable, claim, 'verify-terminal', '--arm', 'ctrl', '--run-dir', runs], env=ENV)
+    check('T17b: status deleted after TERMINAL -> re-verify refused', r.returncode == 2, r.stdout.strip()[:100])
+
+    # T18: fresh arm (r1): registered pid 123, status WITHOUT pid -> registration must refuse
+    open(os.path.join(M, 'attempts', 'ctrl.json'), 'w').write('{}')  # unused
+    r = sh([sys.executable, claim, 'claim', '--arm', 'r1', '--record', rec_file, '--seed', '1201',
+            '--config', init_cfg, '--label', 'sumo-r1'], env=ENV)
+    assert r.returncode == 0, r.stdout
+    r = sh([sys.executable, claim, 'mark-launched', '--arm', 'r1', '--pid', '123'], env=ENV)
+    assert r.returncode == 0, r.stdout
+    runs1 = os.path.join(KIT, 'home/runs/sumo-r1'); os.makedirs(runs1, exist_ok=True)
+    json.dump(dict(format='duck-rl-status/1', state='done', label='sumo-r1',
+                   started_at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 2))),
+              open(os.path.join(runs1, 'status.json'), 'w'))   # NO pid field
+    json.dump(dict(learner='mlx', mlx_fallback=None, stopped_by='minutes', steps=1),
+              open(os.path.join(runs1, 'summary.json'), 'w'))
+    r = sh([sys.executable, claim, 'verify-terminal', '--arm', 'r1', '--run-dir', runs1], env=ENV)
+    check('T18: registered pid but status.pid absent -> refused', r.returncode == 2,
+          r.stdout.strip()[:100])
+    # wrong pid -> refused
+    st['pid'] = 999
+    json.dump(st, open(os.path.join(runs1, 'status.json'), 'w'))
+    r = sh([sys.executable, claim, 'verify-terminal', '--arm', 'r1', '--run-dir', runs1], env=ENV)
+    check('T18b: status.pid != registered pid -> refused', r.returncode == 2, r.stdout.strip()[:80])
+    # correct pid -> ok
+    st['pid'] = 123
+    json.dump(st, open(os.path.join(runs1, 'status.json'), 'w'))
+    r = sh([sys.executable, claim, 'verify-terminal', '--arm', 'r1', '--run-dir', runs1], env=ENV)
+    check('T18c: correct pid + both evidence files -> accepted', r.returncode == 0, r.stdout.strip()[:80])
+
+
+# ---------------- T19 / T22 / T23 / T24 / T25 / T26 / T27 / T28 ----------------
+
+def case_final_matrix():
+    tmp = tempfile.mkdtemp(prefix='r4c_')
+    ctx = final_sandbox(tmp)
+    # T19: skeleton record (seed/swapped only) -> complete-entry refused
+    skel = os.path.join(tmp, 'skeleton.json')
+    json.dump(dict(episodes=[dict(seed=s, swapped=b) for s in range(232, 264) for b in (False, True)]),
+              open(skel, 'w'))
+    r = ctx['g']('complete-entry', '--key', 'camper|candidate|camper|232:a', '--result', skel)
+    check('T19: skeleton record refused', r.returncode == 2, r.stdout.strip()[:90])
+    # T22: camper candidate record used for hard baseline -> refused
+    camper_rec = ctx['gpaths'][('camper', 'candidate')]
+    r = ctx['g']('complete-entry', '--key', 'hard|baseline|house:hard|232:a', '--result', camper_rec)
+    check('T22: camper candidate record for hard baseline refused', r.returncode == 2, r.stdout.strip()[:90])
+    # complete all 320 with valid group records
+    err = complete_all(ctx)
+    check('prep: all 320 keys completed', err is None, (err.stdout[:80] if err is not None else ''))
+    # T23: modify one result file -> PASS refused
+    gp = ctx['gpaths'][('camper', 'candidate')]
+    orig = open(gp, 'rb').read()
+    open(gp, 'wb').write(orig + b' ')
+    r = ctx['g']('terminal', '--terminal', 'PASS', '--now', 'x')
+    check('T23: result file modified after completion -> PASS refused', r.returncode == 2, r.stdout.strip()[:100])
+    open(gp, 'wb').write(orig)
+    # T25: completed 320 but result_files missing one -> PASS refused (surgically drop one from task file)
+    t = json.load(open(ctx['task']))
+    t_saved = json.loads(json.dumps(t))
+    k0 = FROZEN_KEYS[0]
+    t2 = json.loads(json.dumps(t)); t2['result_files'].pop(k0)
+    json.dump(t2, open(ctx['task'], 'w'))
+    r = ctx['g']('terminal', '--terminal', 'PASS', '--now', 'x')
+    check('T25: result_files missing one key -> PASS refused', r.returncode == 2, r.stdout.strip()[:100])
+    json.dump(t_saved, open(ctx['task'], 'w'))
+    # T28 positive: 320 complete + full identity + G-F pass -> PASS
+    r = ctx['g']('terminal', '--terminal', 'PASS', '--now', '2026-12-20T10:30:00Z')
+    check('T28a: full evidence + G-F green -> PASS derived', r.returncode == 0, r.stdout.strip()[:60])
+
+    # T24: G-F FAIL -> PASS refused (separate sandbox with weaker candidate)
+    tmp2 = tempfile.mkdtemp(prefix='r4c_badgf_')
+    ctx2 = final_sandbox(tmp2, bad_gf=True)
+    complete_all(ctx2)
+    r = ctx2['g']('terminal', '--terminal', 'PASS', '--now', 'x')
+    check('T24: 320 complete but G-F FAIL -> PASS refused', r.returncode == 2, r.stdout.strip()[:110])
+
+    # T27: self-made booleans + correct SHAs but no approval anchor -> executor refuses
+    return ctx, tmp
+
+
+def build_executor_env(ctx, tmp, anchor=True, r5_ok=True):
+    """Prepare an executor sandbox from the completed context (T28a done)."""
+    sb = ctx['sb']
+    shutil.copy(os.path.join(M, 'contracts', 'experiment_contract.json'), os.path.join(sb, 'contracts'))
+    shutil.copy(os.path.join(M, 'contracts', 'gate_contract.json'), os.path.join(sb, 'contracts'))
+    shutil.copy(ctx['sel'], os.path.join(sb, 'contracts', 'selection_result.json'))
+    json.dump(dict(S1=1201), open(os.path.join(sb, 'run_record.json'), 'w'))
+    r5 = dict(authorized=True, owner_auto_submit=True, round='sumo-he-2026-12-20',
+              run_record_sha256=hh(os.path.join(sb, 'run_record.json')),
+              experiment_contract_sha256=hh(os.path.join(sb, 'contracts', 'experiment_contract.json')),
+              gate_contract_sha256=hh(os.path.join(sb, 'contracts', 'gate_contract.json')),
+              approved_candidate_set=['R1', 'CTRL'],
+              receipt_sha256='rcpt-r4c-001')
+    json.dump(r5, open(os.path.join(sb, 'contracts', 'r5_authorization.json'), 'w'))
+    if anchor:
+        json.dump(dict(approvals=[dict(round='R5', receipt_sha256='rcpt-r4c-001',
+                                       authorized=True, approval_id='own-1')]),
+                  open(os.path.join(sb, 'contracts', 'authorization_anchor.json'), 'w'))
+    gates = ['camper.fixed_bar', 'camper.non_degradation_pts', 'camper.non_degradation_falls',
+             'camper.G5', 'camper.parse_integrity',
+             'hard.fixed_bar', 'hard.non_degradation_pts', 'hard.non_degradation_falls',
+             'hard.G5', 'hard.parse_integrity',
+             'h2h.fixed_bar', 'h2h.parse_integrity']
+    gv = {n: (dict(pass_=True, verdict='PASS') if n.endswith('.G5') else dict(pass_=True)) for n in gates}
+    adm = dict(selected_arm='R1', arm_eligible=True, selected_export_sha256=ctx['exp_sha'],
+               final_state='PASS', integrity_ok=True, gate_verdicts=gv)
+    json.dump(adm, open(os.path.join(sb, 'contracts', 'submission_admission.json'), 'w'))
+    # copy scripts so the executor uses the sandbox guard/arm_admission/score_panel
+    ex = os.path.join(sb, 'scripts', 'submit_executor.py')
+    src = open(os.path.join(SCRIPTS, 'submit_executor.py')).read()
+    src = src.replace("HERE = os.path.dirname(os.path.abspath(__file__))", f"HERE = {os.path.join(sb, 'scripts')!r}")
+    src = src.replace("ROOT = os.path.dirname(HERE)", f"ROOT = {sb!r}")
+    open(ex, 'w').write(src)
+    return ex, sb
+
+
+def case_t20_t21_t26_t27_t28(ctx, tmp):
+    ex, sb = build_executor_env(ctx, tmp, anchor=True)
+    # T20: selection file missing, admission pre-seeds selection_result -> refuse
+    selp = os.path.join(sb, 'contracts', 'selection_result.json')
+    sel_bak = open(selp, 'rb').read()
+    os.remove(selp)
+    adm_path = os.path.join(sb, 'contracts', 'submission_admission.json')
+    adm = json.load(open(adm_path))
+    adm['selection_result'] = dict(arms={'R1': dict(eligible=True, camper_hp=120, hard_hp=120, falls_per_round=0.0),
+                                         'CTRL': dict(eligible=True, camper_hp=100, hard_hp=100, falls_per_round=0.1)})
+    adm['selection_result_sha256'] = hashlib.sha256(b'seed').hexdigest()
+    json.dump(adm, open(adm_path, 'w'))
+    r = sh([sys.executable, ex, '--dry-run'], cwd=sb)
+    check('T20: selection file missing + admission-seeded selection_result -> refused',
+          r.returncode != 0 and 'authoritative selection unavailable' in r.stdout, r.stdout.strip()[:120])
+    # T21: selection file corrupt + admission pre-seeds valid -> refused
+    open(selp, 'w').write('{not json')
+    r = sh([sys.executable, ex, '--dry-run'], cwd=sb)
+    check('T21: selection file corrupt + admission-seeded valid -> refused',
+          r.returncode != 0 and 'authoritative selection unavailable' in r.stdout, r.stdout.strip()[:120])
+    open(selp, 'wb').write(sel_bak)
+    # restore admission (without pre-seeded selection fields)
+    adm.pop('selection_result', None); adm.pop('selection_result_sha256', None)
+    json.dump(adm, open(adm_path, 'w'))
+
+    # T26: selection_result replaced after LOCK -> refused
+    new_sel = dict(arms={'R1': dict(eligible=True, camper_hp=130, hard_hp=130, falls_per_round=0.0),
+                         'CTRL': dict(eligible=True, camper_hp=100, hard_hp=100, falls_per_round=0.1)})
+    json.dump(new_sel, open(selp, 'w'))
+    r = sh([sys.executable, ex, '--dry-run'], cwd=sb)
+    check('T26: selection_result replaced after FINAL LOCK -> refused',
+          r.returncode != 0 and ('selection' in r.stdout.lower() or 'derived' in r.stdout.lower()),
+          r.stdout.strip()[:140])
+    open(selp, 'wb').write(sel_bak)
+
+    # T28b: positive --dry-run allowed with valid authorization
+    r = sh([sys.executable, ex, '--dry-run'], cwd=sb)
+    check('T28b: full-green + bound R5 + anchor + selection -> allowed (dry-run)',
+          r.returncode == 0 and '"submit_allowed": true' in r.stdout, r.stdout.strip()[:140])
+
+    # T27: remove the anchor (self-made booleans + correct SHAs, no approved source) -> refused
+    anchor_p = os.path.join(sb, 'contracts', 'authorization_anchor.json')
+    os.remove(anchor_p)
+    r = sh([sys.executable, ex, '--dry-run'], cwd=sb)
+    check('T27: self-made booleans + correct SHAs without anchor -> refused',
+          r.returncode != 0 and 'provenance' in r.stdout, r.stdout.strip()[:140])
+    json.dump(dict(approvals=[dict(round='R5', receipt_sha256='other', authorized=True, approval_id='x')]),
+              open(anchor_p, 'w'))
+    r = sh([sys.executable, ex, '--dry-run'], cwd=sb)
+    check('T27b: anchor receipt mismatch -> refused', r.returncode != 0, r.stdout.strip()[:100])
+    json.dump(dict(approvals=[dict(round='R5', receipt_sha256='rcpt-r4c-001', authorized=True, approval_id='own-1')]),
+              open(anchor_p, 'w'))
+
+    # T28c/T16-real: non-dry with fake duckbench -> counts 1; claim refused on repeat
+    fbin = os.path.join(tmp, 'bin'); os.makedirs(fbin, exist_ok=True)
+    counter = os.path.join(tmp, 'duckbench_calls.log')
+    fake = os.path.join(fbin, 'duckbench')
+    open(fake, 'w').write('#!/bin/bash\necho "$@" >> ' + counter + '\nexit 0\n')
+    os.chmod(fake, 0o755)
+    env2 = dict(ENV, PATH=fbin + ':' + ENV['PATH'])
+    r1 = sh([sys.executable, ex], env=env2, cwd=sb)
+    n1 = len(open(counter).read().splitlines()) if os.path.exists(counter) else 0
+    claim_path = os.path.join(sb, 'contracts', 'submission_claim.json')
+    claim1 = json.load(open(claim_path)) if os.path.exists(claim_path) else {}
+    ledger = os.path.join(sb, 'contracts', 'submitters.txt')
+    if os.path.exists(ledger):
+        os.remove(ledger)
+    r2 = sh([sys.executable, ex], env=env2, cwd=sb)
+    n2 = len(open(counter).read().splitlines()) if os.path.exists(counter) else 0
+    check('T28c/T16: first non-dry submits 1; receipt deleted; second refused by claim, calls=1',
+          r1.returncode == 0 and n1 == 1 and claim1.get('state') == 'EXECUTED'
+          and r2.returncode != 0 and 'already claimed' in r2.stdout and n2 == 1,
+          f'r1={r1.returncode} n1={n1} claim={claim1.get("state")} r2={r2.returncode} n2={n2}')
+
+
+# ---------------- T01-T16 regression (launcher side) ----------------
+
+def case_launcher_regression():
+    reset_sandbox()
+    r = sh(['bash', LAUNCH, 'stage-ctrl'], dict(ENV, SUMO_RUN_RECORD='/tmp/evil.json'))
+    check('T01: formal record path substitution -> refuse, 0 launches',
+          r.returncode == 2 and uv_log() == '', f'exit={r.returncode}')
+    reset_sandbox()
+    r1 = sh(['bash', LAUNCH, 'stage-ctrl'], env_mode('norun'))
+    r2 = sh(['bash', LAUNCH, 'stage-ctrl'], env_mode('norun'))
+    n = uv_log().count('label sumo-ctrl')
+    check('T02: CTRL launched without status, immediate re-entry -> calls 1',
+          r1.returncode == 0 and r2.returncode == 2 and n == 1, f'exits {r1.returncode}/{r2.returncode} n={n}')
+    reset_sandbox()
+    p1 = subprocess.Popen(['bash', LAUNCH, 'stage-ctrl'], cwd='/tmp/r4c_mock', env=env_mode('normal'),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.3)
+    p2 = subprocess.Popen(['bash', LAUNCH, 'stage-ctrl'], cwd='/tmp/r4c_mock', env=env_mode('normal'),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    p1.communicate(timeout=60); p2.communicate(timeout=60)
+    n = uv_log().count('label sumo-ctrl')
+    check('T03: concurrent stage-ctrl x2 -> CTRL calls 1', n == 1 and sorted([p1.returncode, p2.returncode]) == [0, 2],
+          f'calls={n} exits={p1.returncode},{p2.returncode}')
+    reset_sandbox()
+    r1 = sh(['bash', LAUNCH, 'stage-ctrl'], env_mode('crash'))
+    r2 = sh(['bash', LAUNCH, 'stage-ctrl'], env_mode('normal'))
+    n = uv_log().count('label sumo-ctrl')
+    check('T04: launch abnormal + retry -> no automatic re-launch', n == 1 and r2.returncode == 2,
+          f'calls={n} retry={r2.returncode}')
+
+
+def main():
+    case_launcher_regression()
+    case_t17_t18()
+    ctx, tmp = case_final_matrix()
+    case_t20_t21_t26_t27_t28(ctx, tmp)
+    print()
+    out = os.path.join(M, 'evidence', 'r4c_t17_t28_results.json')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    json.dump(dict(total=len(RESULTS), passed=sum(r['ok'] for r in RESULTS), failed=FAILS, cases=RESULTS),
+              open(out, 'w'), indent=1)
+    print(f'total={len(RESULTS)} passed={sum(r["ok"] for r in RESULTS)} failed={len(FAILS)} -> {out}')
+    sys.exit(1 if FAILS else 0)
+
+
+if __name__ == '__main__':
+    main()

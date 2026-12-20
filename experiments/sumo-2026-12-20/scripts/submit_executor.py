@@ -49,8 +49,9 @@ def main():
             r5_refusals.append('r5.experiment_contract_sha256 != live experiment_contract.json sha256')
         if r5.get('gate_contract_sha256') != gate_sha:
             r5_refusals.append('r5.gate_contract_sha256 != live gate_contract.json sha256')
-        if r5.get('approved_arm') != task.get('arm'):
-            r5_refusals.append(f'r5.approved_arm {r5.get("approved_arm")!r} != locked arm {task.get("arm")!r}')
+        cand_set = r5.get('approved_candidate_set')
+        if not isinstance(cand_set, list) or task.get('arm') not in cand_set:
+            r5_refusals.append(f'r5.approved_candidate_set {cand_set!r} does not include locked arm {task.get("arm")!r}')
         if r5.get('round') != 'sumo-he-2026-12-20':
             r5_refusals.append('r5.round is not this round')
     except OSError as e:
@@ -60,15 +61,62 @@ def main():
         admission['r5_binding_refusals'] = r5_refusals
     else:
         admission['r5_bound'] = True
-    # R4-07: the SELECTION record (frozen scoring artifact) is passed through to
-    # submit_allowed, which RE-DERIVES eligibility + selected arm from it; the
-    # admission cannot self-describe eligibility.
-    sel_path = os.path.join(ROOT, 'contracts', 'selection_result.json')
-    if os.path.exists(sel_path):
+    # R4c-C (T27): authorization PROVENANCE. The R5 record must carry a receipt
+    # registered in the trusted anchor; locally-forged booleans + correct SHAs are
+    # not an authorization source. The anchor is the owner's approval log for round R5.
+    anchor_path = os.path.join(ROOT, 'contracts', 'authorization_anchor.json')
+    r5_receipt = r5.get('receipt_sha256')
+    admission['r5_receipt_sha256'] = r5_receipt
+    admission['authorization_anchor'] = dict(verified=False)
+    if os.path.exists(anchor_path):
         try:
-            admission['selection_result'] = json.load(open(sel_path))
-        except Exception as e:
-            admission['selection_result_error'] = type(e).__name__
+            anchor = json.load(open(anchor_path))
+            entries = anchor.get('approvals') or []
+            hit = next((a for a in entries if isinstance(a, dict) and a.get('round') == 'R5'
+                        and isinstance(r5_receipt, str) and a.get('receipt_sha256') == r5_receipt), None)
+            if hit is not None and hit.get('authorized') is True:
+                admission['authorization_anchor'] = dict(verified=True, round='R5',
+                                                         receipt_sha256=r5_receipt,
+                                                         approval_id=hit.get('approval_id'))
+        except Exception:
+            admission['authorization_anchor'] = dict(verified=False)
+    admission['approved_candidate_set'] = r5.get('approved_candidate_set')
+    # R4c-C (T20/T21): the SELECTION record is AUTHORITATIVE from disk only. Purge
+    # any admission-supplied selection_result first; a missing/corrupt/non-object
+    # file refuses outright - never falls back to self-description.
+    admission.pop('selection_result', None)
+    admission.pop('selection_result_error', None)
+    admission.pop('selection_result_sha256', None)
+    sel_path = os.path.join(ROOT, 'contracts', 'selection_result.json')
+    try:
+        with open(sel_path, 'rb') as f:
+            sel_raw = f.read()
+        sel = json.loads(sel_raw.decode('utf-8'))
+        if not isinstance(sel, dict) or not isinstance(sel.get('arms'), dict):
+            raise ValueError('selection_result is not an object with arms')
+    except Exception as e:
+        print(json.dumps(dict(submit_allowed=False,
+                              reason=f'authoritative selection unavailable: {type(e).__name__}',
+                              dry_run=dry, submit_calls=0)))
+        sys.exit(1)
+    admission['selection_result'] = sel
+    admission['selection_result_sha256'] = __import__('hashlib').sha256(sel_raw).hexdigest()
+    # R4c-C: post-selection DERIVED authorization (deterministic from the frozen
+    # SELECTION rule + locked export + locked selection identity). R5 authorizes the
+    # experiment and candidate set; the derived authorization binds the chosen arm.
+    try:
+        from arm_admission import select_arm
+        derived_sel, _cands, _why = select_arm(sel['arms'])
+    except Exception:
+        derived_sel = None
+    ok_derived = (derived_sel is not None
+                  and derived_sel == task.get('arm')
+                  and task.get('selected_arm') == derived_sel
+                  and admission['selection_result_sha256'] == task.get('selection_result_sha256')
+                  and task.get('selected_final_export_sha256') == task.get('export_sha256'))
+    admission['derived_authorization_ok'] = bool(ok_derived)
+    admission['derived_selected_arm'] = derived_sel
+    admission['derived_selected_export_sha256'] = task.get('export_sha256')
     if admission.get('r5_bound') is not True:
         # force the gate to refuse with the binding reasons
         admission['r5_authorized'] = False
@@ -109,8 +157,7 @@ def main():
                  claimed_at=__import__('time').strftime('%Y-%m-%dT%H:%M:%SZ', __import__('time').gmtime()),
                  export_sha256=task['export_sha256'],
                  final_state=task.get('state'), terminal_at=task.get('terminal_at'),
-                 selection_sha256=(__import__('hashlib').sha256(open(sel_path, 'rb').read()).hexdigest()
-                                   if os.path.exists(sel_path) else None),
+                 selection_sha256=admission.get('selection_result_sha256'),
                  r5_sha256=__import__('hashlib').sha256(open(R5, 'rb').read()).hexdigest(),
                  state='INTENT')
     try:

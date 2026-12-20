@@ -60,8 +60,14 @@ check('x5b: R5 not bound to run_record/contracts/approved_arm -> refuse',
       r.returncode != 0 and '"submit_calls": 0' in r.stdout and 'submit_allowed": false' in r.stdout)
 r, _ = run_with(dict(authorized=True, owner_auto_submit=True, round='wrong-round',
                      run_record_sha256='x', experiment_contract_sha256='x',
-                     gate_contract_sha256='x', approved_arm='R1'))
+                     gate_contract_sha256='x', approved_candidate_set=['R1']))
 check('x5c: R5 bound to wrong execution -> refuse', r.returncode != 0)
+# R4c-C: R5 is execution authorization (approved candidate set), no approved_arm
+r, _ = run_with(dict(authorized=True, owner_auto_submit=True, round='sumo-he-2026-12-20',
+                     approved_candidate_set=['R1'],
+                     run_record_sha256='x', experiment_contract_sha256='x',
+                     gate_contract_sha256='x'))
+check('x5d: R5 bound but no provenance anchor -> refuse', r.returncode != 0)
 # authorized-all case still refuses at FINAL gate (task file in the sandbox lacks the
 # full PASS pipeline) — proving the gate stays authoritative even for a "green" R5
 r, _ = run_with(dict(authorized=True, owner_auto_submit=True))

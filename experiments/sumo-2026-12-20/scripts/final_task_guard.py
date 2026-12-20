@@ -69,15 +69,222 @@ def _write_task_atomic(t):
             except OSError: pass
 
 
-def _frozen_keys():
+FROZEN_ROSTER_SHA256 = 'fc2db3ffb387fadee4d5515b762ebd1026f01fbd33801d6c6ebd8f901f1e3ab1'
+CANON_OPPONENT = {'camper': 'camper', 'hard': 'house:hard', 'h2h': 'ba60'}
+VALID_REASONS = {'timeout', 'fell_off', 'down', 'red_zone'}
+
+
+def _canonical_roster():
+    """The canonical 320-key FINAL roster (panel|role|opponent|seed:side)."""
+    out = set()
+    for seed in range(232, 264):
+        for side in ('a', 'b'):
+            for panel in ('camper', 'hard', 'h2h'):
+                for role in ('candidate', 'baseline'):
+                    if panel == 'h2h' and role == 'baseline':
+                        continue
+                    out.add(f'{panel}|{role}|{CANON_OPPONENT[panel]}|{seed}:{side}')
+    return out
+
+
+def _frozen_roster():
+    """R4c-B: frozen roster IDENTITY - the file hash, the exact canonical member
+    set, 320 unique keys. Not mere counts (the R4b guard only checked counts)."""
     try:
-        d = json.load(open(TASKS_FROZEN))
+        raw = open(TASKS_FROZEN, 'rb').read()
+        if hashlib.sha256(raw).hexdigest() != FROZEN_ROSTER_SHA256:
+            return None, 'frozen roster sha256 differs from the pinned identity'
+        d = json.loads(raw.decode('utf-8'))
         ks = d.get('keys')
-        if isinstance(ks, list) and len(ks) == d.get('total') == 320 and len(set(ks)) == 320:
-            return set(ks)
-    except Exception:
-        pass
-    return None
+        if not isinstance(ks, list) or len(ks) != d.get('total') or d.get('total') != 320:
+            return None, 'frozen roster total/keys malformed'
+        if len(set(ks)) != 320:
+            return None, 'frozen roster has duplicates'
+        if set(ks) != _canonical_roster():
+            return None, 'frozen roster member set != canonical 320-key set'
+        return set(ks), None
+    except Exception as e:
+        return None, f'frozen roster unavailable/corrupt ({type(e).__name__})'
+
+
+def _frozen_keys():
+    ks, why = _frozen_roster()
+    return ks
+
+
+def _key_parts(key):
+    parts = key.split('|')
+    if len(parts) != 4:
+        return None
+    panel, role, opponent, ss = parts
+    if panel not in ('camper', 'hard', 'h2h') or role not in ('candidate', 'baseline'):
+        return None
+    if opponent != CANON_OPPONENT[panel]:
+        return None
+    if ':' not in ss:
+        return None
+    seed_s, side = ss.split(':', 1)
+    if not seed_s.isdigit() or side not in ('a', 'b'):
+        return None
+    if not (232 <= int(seed_s) <= 263):
+        return None
+    return panel, role, opponent, ss
+
+
+def _group_keys(fk, panel, role, opponent):
+    return {k for k in fk if k.startswith(f'{panel}|{role}|{opponent}|')}
+
+
+def validate_result_content(path, panel, role, opponent, export_sha, baseline_sha, opp_sha, group_ss):
+    """R4c-B (T19/T22): the actual result record must carry genuine match content
+    and its identity must match the frozen task key (panel/role/opponent + exports).
+    A skeleton record (seed/swapped only) or a cross-panel record refuses."""
+    try:
+        rec = json.load(open(path))
+    except Exception as e:
+        return False, f'result record unreadable/corrupt ({type(e).__name__})'
+    if not isinstance(rec, dict):
+        return False, 'result record is not a JSON object'
+    ti = rec.get('task_identity')
+    if not isinstance(ti, dict):
+        return False, 'result record has no task_identity sidecar (identity not bound)'
+    for fld, want in (('panel', panel), ('role', role), ('opponent', opponent),
+                      ('export_sha256', export_sha), ('baseline_sha256', baseline_sha),
+                      ('opponent_sha256', opp_sha)):
+        if ti.get(fld) != want:
+            return False, f'result task_identity {fld}={ti.get(fld)!r} != expected {want!r}'
+    eps = rec.get('episodes')
+    if not isinstance(eps, list) or not eps:
+        return False, 'result record has no episodes'
+    keys_in = set()
+    for i, e in enumerate(eps):
+        if not isinstance(e, dict):
+            return False, f'episode {i} is not an object'
+        for need in ('winner', 'end', 'fell_count', 'ordinal', 'seed', 'swapped'):
+            if need not in e:
+                return False, f'episode {i} missing {need} (not a real match record)'
+        end = e.get('end') or {}
+        if end.get('reason') not in VALID_REASONS:
+            return False, f'episode {i} end.reason {end.get("reason")!r} invalid'
+        t = end.get('t')
+        if not isinstance(t, (int, float)) or isinstance(t, bool):
+            return False, f'episode {i} end.t invalid'
+        if e.get('winner') not in ('a', 'b', None):
+            return False, f'episode {i} winner invalid'
+        fc = e.get('fell_count')
+        if not isinstance(fc, dict) or not all(isinstance(fc.get(s), int) for s in ('a', 'b')):
+            return False, f'episode {i} fell_count invalid'
+        if 'swapped' not in e or not isinstance(e.get('swapped'), bool):
+            return False, f'episode {i} swapped invalid'
+        seed = e.get('seed')
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            return False, f'episode {i} seed invalid'
+        keys_in.add(f"{seed}:{'b' if e['swapped'] else 'a'}")
+    if keys_in != group_ss:
+        return False, (f'result record seed:side set != frozen group set '
+                       f'(got {len(keys_in)}, want {len(group_ss)})')
+    return True, None
+
+
+def validate_final_evidence(task, require_complete=True, recompute_gf=True):
+    """R4c-B: ONE shared FINAL evidence validator used by terminal PASS and the
+    submit gate alike (reviewer's validate_final_evidence). Returns (ok, reason, details)."""
+    reasons = []
+    fk, why = _frozen_roster()
+    if fk is None:
+        return False, why, {}
+    done = task.get('completed', [])
+    rf = task.get('result_files') or {}
+    if len(done) != len(set(done)):
+        reasons.append('duplicate completed keys')
+    if require_complete and set(done) != fk:
+        reasons.append(f'completion set != frozen 320 keys (got {len(set(done))} unique)')
+    if set(rf) != set(done):
+        reasons.append(f'result_files keys != completed keys (missing={len(set(done) - set(rf))}, extra={len(set(rf) - set(done))})')
+    for k in sorted(set(done) & set(rf)):
+        ent = rf.get(k)
+        if not isinstance(ent, dict) or not ent.get('path') or not ent.get('sha256'):
+            reasons.append(f'completed key {k} has no registered result file identity'); continue
+        if sha256_full(ent['path']) != ent['sha256']:
+            reasons.append(f'result file for {k} changed after completion (sha256 differs)')
+    inst = task.get('execution_instance') or {}
+    run_dir = inst.get('run_dir')
+    if not isinstance(inst, dict) or not inst.get('id') or not isinstance(run_dir, str) or not os.path.isdir(run_dir):
+        reasons.append('execution instance not bound (id + existing run_dir required)')
+    else:
+        if inst.get('export_sha256') != task.get('export_sha256'):
+            reasons.append('execution instance export_sha256 != task export_sha256')
+        # result files must live inside the bound execution run dir
+        rd = os.path.realpath(run_dir)
+        for k in list(set(done) & set(rf)):
+            p = (rf.get(k) or {}).get('path')
+            if p and not os.path.realpath(p).startswith(rd + os.sep):
+                reasons.append(f'result file for {k} is outside the bound execution run_dir'); break
+    # identity + content of each group record (5 groups)
+    manifest = task.get('manifest') or {}
+    opp_map = manifest.get('opponent_sha256') or {}
+    base_sha = task.get('baseline_sha256')
+    exp_sha = task.get('export_sha256')
+    groups = {}
+    for k in set(done) & set(rf):
+        p = _key_parts(k)
+        if not p:
+            reasons.append(f'key {k} is not a canonical task key'); continue
+        panel, role, opponent, ss = p
+        groups.setdefault((panel, role, opponent), []).append((k, ss, rf[k].get('path')))
+    if require_complete and len(groups) != 5:
+        reasons.append(f'expected 5 task groups, got {len(groups)}')
+    for g, items in groups.items():
+        panel, role, opponent = g
+        gss = {ss for _, ss, _ in items}
+        paths = {p for _, _, p in items}
+        if len(paths) != 1:
+            reasons.append(f'group {g} references {len(paths)} different result files (expected 1)'); continue
+        path = next(iter(paths))
+        want_ss = {k.rsplit('|', 1)[-1] for k in _group_keys(fk, panel, role, opponent)}
+        if gss != want_ss:
+            reasons.append(f'group {g} seed:side set != frozen group set'); continue
+        okc, whc = validate_result_content(path, panel, role, opponent, exp_sha, base_sha,
+                                           opp_map.get(panel), want_ss)
+        if not okc:
+            reasons.append(f'group {g}: {whc}')
+    # G-F recompute from the registered group records
+    gf_details = {}
+    if recompute_gf and not reasons:
+        runs = manifest.get('final_runs') or {}
+        need = ('camper.cand', 'camper.base', 'hard.cand', 'hard.base', 'h2h.cand')
+        if not all(k in runs for k in need):
+            reasons.append('manifest.final_runs missing one of the 5 FINAL panel records')
+        else:
+            # the panel records used for G-F must be the same files registered per key
+            for g, items in groups.items():
+                panel, role, _ = g
+                if panel == 'h2h':
+                    rk = 'h2h.cand'
+                else:
+                    rk = f'{panel}.{"cand" if role == "candidate" else "base"}'
+                rp = runs.get(rk)
+                if rp not in {p for _, _, p in items}:
+                    reasons.append(f'G-F record {rk} != registered result file for group {g}')
+            if not reasons:
+                try:
+                    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                    from score_panel import score_run
+                    from arm_admission import gf_verdicts, gf_green
+                    fp = {p: score_run(runs[f'{p}.cand']) for p in ('camper', 'hard', 'h2h')}
+                    bp = {p: score_run(runs[f'{p}.base']) for p in ('camper', 'hard')}
+                    frozen_keys = {p: sorted(k.split('|', 3)[3] for k in fk if k.startswith(f'{p}|candidate|'))
+                                   for p in ('camper', 'hard', 'h2h')}
+                    rows = gf_verdicts(fp, bp, frozen_keys=frozen_keys)
+                    okg, refusal = gf_green(rows)
+                    gf_details = dict(gf_green=bool(okg), refusal=refusal[:5])
+                    if not okg:
+                        reasons.append(f'G-F recompute not green: {refusal[:3]}')
+                except Exception as e:
+                    reasons.append(f'G-F recompute failed: {type(e).__name__}: {e}')
+    if reasons:
+        return False, '; '.join(reasons[:6]), dict(gf=gf_details)
+    return True, None, dict(gf=gf_details, completed=len(set(done)))
 
 
 def _execution_instance_alive(t):
@@ -115,10 +322,29 @@ def cmd_lock(args):
     if t['state'] != 'UNOPENED':
         print(f'refuse: state is {t["state"]}, LOCK needs UNOPENED'); sys.exit(2)
     manifest = json.load(open(args.manifest))
-    need = ['arm', 'export', 'baseline_export', 'seed_range', 'rounds_per_panel', 'panels']
+    need = ['arm', 'export', 'baseline_export', 'seed_range', 'rounds_per_panel', 'panels',
+            'selection_result', 'selection_scoring_inputs_sha256']
     missing = [k for k in need if k not in manifest]
     if missing:
         print(f'refuse: manifest missing {missing}'); sys.exit(2)
+    # R4c-C (T26): the SELECTION artifact identity is LOCKED here, before FINAL runs
+    # (not first hashed at submission time). selection_result_sha256 / selected_arm /
+    # selected_final_export_sha256 / selection_scoring_inputs_sha256.
+    sel_path = manifest['selection_result']
+    try:
+        sel_raw = open(sel_path, 'rb').read()
+        sel = json.loads(sel_raw.decode('utf-8'))
+        if not isinstance(sel, dict) or not isinstance(sel.get('arms'), dict):
+            raise ValueError('selection_result is not an object with arms')
+    except Exception as e:
+        print(f'refuse: selection_result unreadable/invalid at LOCK ({type(e).__name__})'); sys.exit(2)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from arm_admission import select_arm
+    derived_sel, cands, why = select_arm(sel['arms'])
+    if derived_sel != manifest['arm']:
+        print(f'refuse: manifest arm {manifest["arm"]!r} != SELECTION-derived selected arm {derived_sel!r} ({why})'); sys.exit(2)
+    if sel['arms'].get(derived_sel, {}).get('eligible') is not True:
+        print('refuse: SELECTION-derived selected arm is not eligible'); sys.exit(2)
     t['state'] = 'LOCKED'
     t['locked_at'] = manifest.get('locked_at')
     t['arm'] = manifest['arm']
@@ -132,8 +358,15 @@ def cmd_lock(args):
     t['baseline_path'] = manifest['baseline_export']
     final_runs = manifest.get('final_runs') or {}
     t['final_inputs_sha256'] = {k: sha256_full(v) for k, v in final_runs.items()}
+    # R4c-C selection identity lock
+    t['selection_result_path'] = sel_path
+    t['selection_result_sha256'] = hashlib.sha256(sel_raw).hexdigest()
+    t['selected_arm'] = derived_sel
+    t['selected_final_export_sha256'] = t['export_sha256']
+    t['selection_scoring_inputs_sha256'] = manifest['selection_scoring_inputs_sha256']
     _write_task_atomic(t)
-    print('LOCKED', t['arm'], t['export_sha256'][:16], t['baseline_sha256'][:16])
+    print('LOCKED', t['arm'], t['export_sha256'][:16], t['baseline_sha256'][:16],
+          'sel', t['selection_result_sha256'][:16])
 
 
 def cmd_begin(args):
@@ -190,35 +423,33 @@ def cmd_complete_entry(args):
     if t['state'] != 'RUNNING':
         print('refuse: not RUNNING'); sys.exit(2)
     key = args.key
-    # R4-05: a complete-entry key MUST be one of the 320 frozen task keys (the
-    # R4-T05 false-accept was arbitrary unpinned keys / a zero-task PASS).
-    fk = _frozen_keys()
+    # R4c-B: a complete-entry key MUST be one of the canonical frozen keys.
+    fk, why = _frozen_roster()
     if fk is None:
-        print('refuse: frozen task roster unavailable/corrupt'); sys.exit(2)
-    if key not in fk:
+        print(f'refuse: {why}'); sys.exit(2)
+    parts = _key_parts(key)
+    if key not in fk or parts is None:
         print(f'refuse: key {key!r} is not a frozen FINAL task key -> INVALID'); sys.exit(2)
+    panel, role, opponent, ss = parts
     if key in t.get('completed', []):
         print(f'refuse: key {key} already completed (duplicate complete-entry)'); sys.exit(2)
-    # R4-04: register the actual result file identity (full sha256) for this key;
-    # the submit gate recomputes it from disk - a replaced result file refuses.
     res = getattr(args, 'result', None)
     if not res:
         print('refuse: complete-entry needs --result <actual final run record path>'); sys.exit(2)
     rsha = sha256_full(res)
     if rsha.startswith('FILE_MISSING_'):
         print(f'refuse: result file missing/unreadable: {res}'); sys.exit(2)
-    # the result record must carry this task key (proves the file contains the task)
-    try:
-        rec = json.load(open(res))
-        eps = rec['match']['episodes'] if 'match' in rec else rec['episodes']
-        keys_in = {f"{e.get('seed')}:{'b' if e.get('swapped') else 'a'}" for e in eps}
-        want_seed_side = key.rsplit('|', 1)[-1]
-        if want_seed_side not in keys_in:
-            print(f'refuse: result record {res} does not contain task {key}'); sys.exit(2)
-    except SystemExit:
-        raise
-    except Exception as e:
-        print(f'refuse: result record unreadable/corrupt ({type(e).__name__}): {res}'); sys.exit(2)
+    # R4c-B (T19/T22): the record must be a REAL match record whose identity matches
+    # THIS task key (panel/role/opponent + locked exports) and whose seed:side set
+    # equals the frozen group set. A skeleton (seed/swapped only) or a cross-panel
+    # record (e.g. camper candidate file for hard baseline) refuses.
+    manifest = t.get('manifest') or {}
+    want_ss = {k.rsplit('|', 1)[-1] for k in _group_keys(fk, panel, role, opponent)}
+    okc, whc = validate_result_content(
+        res, panel, role, opponent, t.get('export_sha256'), t.get('baseline_sha256'),
+        (manifest.get('opponent_sha256') or {}).get(panel), want_ss)
+    if not okc:
+        print(f'refuse: result record rejected for {key}: {whc}'); sys.exit(2)
     t.setdefault('completed', []).append(key)
     t.setdefault('result_files', {})[key] = dict(path=os.path.abspath(res), sha256=rsha)
     _write_task_atomic(t)
@@ -231,24 +462,19 @@ def cmd_set_terminal(args):
         print(f'refuse: terminal transition needs RUNNING, got {t["state"]}'); sys.exit(2)
     if args.terminal not in ('PASS', 'FAIL', 'INVALID'):
         print('refuse: terminal must be PASS|FAIL|INVALID'); sys.exit(2)
+    based_on = dict(completed_unique=len(set(t.get('completed', []))))
     if args.terminal == 'PASS':
-        # R4-05: PASS is DERIVED from evidence, not declared: exactly the frozen
-        # 320 task keys must be complete, all unique, and the execution instance
-        # must be bound. RUNNING/0, 319/320 or any foreign key -> refuse.
-        fk = _frozen_keys()
-        if fk is None:
-            print('refuse: frozen task roster unavailable/corrupt'); sys.exit(2)
-        got = t.get('completed', [])
-        if len(got) != len(set(got)):
-            print('refuse: duplicate completed keys -> PASS refused'); sys.exit(2)
-        if set(got) != fk:
-            print(f'refuse: PASS needs exactly the {len(fk)} frozen keys complete '
-                  f'(got {len(set(got))} unique)'); sys.exit(2)
-        if not _execution_instance_alive(t):
-            print('refuse: PASS needs a bound execution instance (R4-03)'); sys.exit(2)
+        # R4c-B: PASS is DERIVED from complete evidence through the shared validator:
+        # roster identity + 320-key closure + result file identities + result content
+        # identity + G-F recompute green. Never a caller-declared string.
+        ok, why, det = validate_final_evidence(t, require_complete=True, recompute_gf=True)
+        if not ok:
+            print(f'refuse: PASS not derived from evidence: {why}'); sys.exit(2)
+        based_on.update(dict(completed_unique=det.get('completed'),
+                             gf_green=det.get('gf', {}).get('gf_green')))
     t['state'] = args.terminal
     t['terminal_at'] = args.now
-    t['terminal_based_on'] = dict(completed_unique=len(set(t.get('completed', []))))
+    t['terminal_based_on'] = based_on
     _write_task_atomic(t)
     print('terminal', args.terminal)
 
@@ -291,8 +517,30 @@ def submit_allowed(task, admission):
         return False, 'owner auto-submit authorization not verified'
     if not r5_ok:
         return False, 'R5 execution authorization pending'
+    # R4c-C (T27): authorization PROVENANCE - two loose booleans + correct local SHAs
+    # are not an authorization source. The R5 record must carry an approval receipt
+    # registered in the trusted anchor (contracts/authorization_anchor.json: the
+    # owner's approval lines by round, recorded when the review grants it).
+    anchor = admission.get('authorization_anchor')
+    if not isinstance(anchor, dict) or anchor.get('verified') is not True:
+        return False, 'R5 authorization provenance not verified (approval receipt not in trusted anchor)'
+    if anchor.get('round') != 'R5' or anchor.get('receipt_sha256') != admission.get('r5_receipt_sha256'):
+        return False, 'R5 approval receipt not bound to this round/grant'
     if not r5_bound_ok:
         return False, 'R5 authorization not bound to this execution (r5_bound)'
+    # R4c-C: R5 = EXECUTION authorization (approved frozen experiment + candidate set,
+    # does not predict the selected arm). Post-selection, the frozen SELECTION rule
+    # derives the unique arm; the derived authorization must bind the selected export
+    # and the locked selection identity.
+    if admission.get('derived_authorization_ok') is not True:
+        return False, 'post-selection derived authorization missing (R4c-C)'
+    if admission.get('derived_selected_arm') != admission['selected_arm']:
+        return False, 'derived_selected_arm != selected_arm'
+    if admission.get('derived_selected_export_sha256') != task.get('export_sha256'):
+        return False, 'derived_selected_export_sha256 != locked export_sha256'
+    cand_set = admission.get('approved_candidate_set')
+    if not isinstance(cand_set, list) or admission['selected_arm'] not in cand_set:
+        return False, 'selected arm not in the R5-approved candidate set'
     if not admission['selected_arm']:
         return False, 'no arm selected (frozen lexicographic rule produced none)'
     if not elig:
@@ -324,29 +572,29 @@ def submit_allowed(task, admission):
     for k, pth in fin.items():
         if locked_in.get(k) != sha256_full(pth):
             return False, f'FINAL input {k} changed after LOCK (recomputed sha256 differs)'
-    # R4-05: every frozen 320 key must have a completed entry with a result file whose
-    # identity still matches what was registered at complete-entry time.
-    fk = _frozen_keys()
-    if fk is None:
-        return False, 'frozen task roster unavailable/corrupt'
-    done_list = task.get('completed', [])
-    if len(done_list) != len(set(done_list)) or set(done_list) != fk:
-        return False, (f'FINAL completion set != frozen 320 keys '
-                       f'(got {len(set(done_list))} unique, need {len(fk)}; '
-                       f'missing={len(fk - set(done_list))}, extra={len(set(done_list) - fk)})')
-    rf = task.get('result_files') or {}
-    for k in done_list:
-        ent = rf.get(k)
-        if not isinstance(ent, dict) or not ent.get('path') or not ent.get('sha256'):
-            return False, f'completed key {k} has no registered result file identity'
-        if sha256_full(ent['path']) != ent['sha256']:
-            return False, f'result file for {k} changed after completion (sha256 differs)'
-    # R4-05: PASS/cert terminal must have been derived on the full set
-    if task.get('terminal_based_on', {}).get('completed_unique') != len(fk):
+    # R4c-B: ONE shared validator (roster identity + 320-key closure + result file
+    # identities + result content identity + G-F recompute) - the same entry terminal
+    # PASS uses. Both must agree; no second, weaker check.
+    vok, vwhy, vdet = validate_final_evidence(task, require_complete=True, recompute_gf=True)
+    if not vok:
+        return False, f'final evidence validation failed: {vwhy}'
+    if task.get('terminal_based_on', {}).get('completed_unique') != 320:
         return False, 'terminal was not derived on the complete 320-key set'
     # R4-07: selected arm must equal the frozen LOCKED arm
     if admission.get('selected_arm') != task.get('arm'):
         return False, f'selected_arm {admission.get("selected_arm")!r} != locked arm {task.get("arm")!r}'
+    # R4c-C (T26): the selection artifact bytes must match the identity LOCKED at
+    # FINAL lock time (a post-LOCK replacement refuses), and the derived selected arm
+    # must equal the locked selected arm.
+    sel_locked = task.get('selection_result_sha256')
+    if not sel_locked:
+        return False, 'task has no locked selection_result_sha256 (LOCK did not bind SELECTION)'
+    if admission.get('selection_result_sha256') != sel_locked:
+        return False, 'selection_result bytes changed since FINAL LOCK (sha256 differs)'
+    if task.get('selected_arm') != task.get('arm'):
+        return False, f'locked selected_arm {task.get("selected_arm")!r} != locked arm {task.get("arm")!r}'
+    if task.get('selected_final_export_sha256') != task.get('export_sha256'):
+        return False, 'locked selected_final_export_sha256 != locked export_sha256'
     # R4-07: SELECTION eligibility must be independently re-derived, not self-described:
     # admission carries the frozen selection record {arms: {...}} and the helper
     # recomputes eligibility + the frozen lexicographic choice from it.

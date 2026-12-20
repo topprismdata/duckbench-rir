@@ -119,15 +119,17 @@ def cmd_verify_terminal(args):
         print('refuse: no attempt claim - cannot verify a terminal'); sys.exit(2)
     rec = json.load(open(p))
     if rec.get('state') == 'TERMINAL':
-        # R4-03/R4-T09: re-verification - evidence registered at terminal time must
-        # still match on disk (a replaced status/summary refuses).
+        # R4c-A (T17): re-verification — EVERY registered terminal evidence file must
+        # still exist and byte-match. A missing file is a refusal (never skipped).
         term = rec.get('terminal') or {}
-        sp0 = os.path.join(args.run_dir, 'status.json')
-        mp0 = os.path.join(args.run_dir, 'summary.json')
-        if _sha256(sp0) != term.get('status_sha256'):
-            print('refuse: status.json changed since TERMINAL verification (replaced evidence)'); sys.exit(2)
-        if os.path.exists(mp0) and _sha256(mp0) != term.get('summary_sha256'):
-            print('refuse: summary.json changed since TERMINAL verification (replaced evidence)'); sys.exit(2)
+        for filename, field in (('status.json', 'status_sha256'),
+                                ('summary.json', 'summary_sha256')):
+            expected = term.get(field)
+            actual = _sha256(os.path.join(args.run_dir, filename))
+            if expected is None or actual is None:
+                print(f'refuse: terminal evidence missing: {filename} (expected={expected is not None}, actual={actual is not None})'); sys.exit(2)
+            if actual != expected:
+                print(f'refuse: terminal evidence changed: {filename}'); sys.exit(2)
         print(json.dumps(dict(terminal=True, arm=args.arm, state=term.get('state'), reverified=True)))
         return 0
     if rec.get('state') != 'LAUNCHED':
@@ -146,21 +148,31 @@ def cmd_verify_terminal(args):
     if started < rec['claimed_at']:
         print(f'refuse: status.started_at {st.get("started_at")} predates this attempt claim '
               f'{rec["claimed_at_iso"]} (stale terminal from an older run)'); sys.exit(2)
-    if rec.get('pid') and st.get('pid') not in (None, rec['pid']):
-        print(f'refuse: status.pid {st.get("pid")} != launch pid {rec["pid"]}'); sys.exit(2)
-    # register the terminal evidence identities
+    # R4c-A (T18): when a launch pid is registered, status.pid MUST be present AND
+    # equal. The kit's status.json always writes pid (duck_rl/status.py), so a
+    # status without pid is not a legitimate terminal record for a detached run.
+    if rec.get('pid') is not None:
+        if st.get('pid') is None:
+            print(f'refuse: attempt registered pid {rec["pid"]} but status.json has no pid '
+                  f'(identity not bound - see duck_rl/status.py, status always carries pid)'); sys.exit(2)
+        if st.get('pid') != rec['pid']:
+            print(f'refuse: status.pid {st.get("pid")} != launch pid {rec["pid"]}'); sys.exit(2)
+    # R4c-A: summary.json is part of the terminal evidence: its absence refuses
+    # (a terminal without a backend summary cannot be verified).
     sump = os.path.join(rundir, 'summary.json')
+    if not os.path.exists(sump):
+        print(f'refuse: summary.json missing in {rundir} (terminal evidence incomplete)'); sys.exit(2)
     rec['state'] = 'TERMINAL'
     rec['terminal'] = dict(
         state=st.get('state'), status_path=os.path.abspath(sp),
-        status_sha256=_sha256(sp), started_at=st.get('started_at'),
-        summary_path=os.path.abspath(sump) if os.path.exists(sump) else None,
-        summary_sha256=_sha256(sump) if os.path.exists(sump) else None,
+        status_sha256=_sha256(sp), started_at=st.get('started_at'), pid=st.get('pid'),
+        summary_path=os.path.abspath(sump),
+        summary_sha256=_sha256(sump),
         verified_at=_iso(int(time.time())))
     _atomic_write(p, rec)
     print(json.dumps(dict(terminal=True, arm=args.arm, state=st.get('state'),
                           status_sha256=rec['terminal']['status_sha256'][:16],
-                          summary_sha256=(rec['terminal']['summary_sha256'] or 'none')[:16])))
+                          summary_sha256=rec['terminal']['summary_sha256'][:16])))
     return 0
 
 

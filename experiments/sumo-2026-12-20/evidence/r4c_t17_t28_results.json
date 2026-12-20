@@ -1,0 +1,127 @@
+{
+ "total": 24,
+ "passed": 24,
+ "failed": [],
+ "cases": [
+  {
+   "case": "T01: formal record path substitution -> refuse, 0 launches",
+   "ok": true,
+   "detail": "exit=2"
+  },
+  {
+   "case": "T02: CTRL launched without status, immediate re-entry -> calls 1",
+   "ok": true,
+   "detail": "exits 0/2 n=1"
+  },
+  {
+   "case": "T03: concurrent stage-ctrl x2 -> CTRL calls 1",
+   "ok": true,
+   "detail": "calls=1 exits=0,2"
+  },
+  {
+   "case": "T04: launch abnormal + retry -> no automatic re-launch",
+   "ok": true,
+   "detail": "calls=1 retry=2"
+  },
+  {
+   "case": "T17-first: terminal registration succeeds with status+summary",
+   "ok": true,
+   "detail": "{\"terminal\": true, \"arm\": \"ctrl\", \"state\": \"done\", \"status_sha256\": \"9d4667961b5"
+  },
+  {
+   "case": "T17: summary deleted after TERMINAL -> re-verify refused",
+   "ok": true,
+   "detail": "refuse: terminal evidence missing: summary.json (expected=True, actual=False)"
+  },
+  {
+   "case": "T17b: status deleted after TERMINAL -> re-verify refused",
+   "ok": true,
+   "detail": "refuse: terminal evidence missing: status.json (expected=True, actual=False)"
+  },
+  {
+   "case": "T18: registered pid but status.pid absent -> refused",
+   "ok": true,
+   "detail": "refuse: attempt registered pid 123 but status.json has no pid (identity not bound - see duck_rl/stat"
+  },
+  {
+   "case": "T18b: status.pid != registered pid -> refused",
+   "ok": true,
+   "detail": "refuse: status.pid 999 != launch pid 123"
+  },
+  {
+   "case": "T18c: correct pid + both evidence files -> accepted",
+   "ok": true,
+   "detail": "{\"terminal\": true, \"arm\": \"r1\", \"state\": \"done\", \"status_sha256\": \"9d4667961b5b4"
+  },
+  {
+   "case": "T19: skeleton record refused",
+   "ok": true,
+   "detail": "refuse: result record rejected for camper|candidate|camper|232:a: result record has no tas"
+  },
+  {
+   "case": "T22: camper candidate record for hard baseline refused",
+   "ok": true,
+   "detail": "refuse: result record rejected for hard|baseline|house:hard|232:a: result task_identity pa"
+  },
+  {
+   "case": "prep: all 320 keys completed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "case": "T23: result file modified after completion -> PASS refused",
+   "ok": true,
+   "detail": "refuse: PASS not derived from evidence: result file for camper|candidate|camper|232:a changed after "
+  },
+  {
+   "case": "T25: result_files missing one key -> PASS refused",
+   "ok": true,
+   "detail": "refuse: PASS not derived from evidence: result_files keys != completed keys (missing=1, extra=0); gr"
+  },
+  {
+   "case": "T28a: full evidence + G-F green -> PASS derived",
+   "ok": true,
+   "detail": "terminal PASS"
+  },
+  {
+   "case": "T24: 320 complete but G-F FAIL -> PASS refused",
+   "ok": true,
+   "detail": "refuse: PASS not derived from evidence: G-F recompute not green: ['G_F.camper.hp_noninferior', 'G_F.camper.G5_"
+  },
+  {
+   "case": "T20: selection file missing + admission-seeded selection_result -> refused",
+   "ok": true,
+   "detail": "{\"submit_allowed\": false, \"reason\": \"authoritative selection unavailable: FileNotFoundError\", \"dry_run\": true, \"submit_c"
+  },
+  {
+   "case": "T21: selection file corrupt + admission-seeded valid -> refused",
+   "ok": true,
+   "detail": "{\"submit_allowed\": false, \"reason\": \"authoritative selection unavailable: JSONDecodeError\", \"dry_run\": true, \"submit_cal"
+  },
+  {
+   "case": "T26: selection_result replaced after FINAL LOCK -> refused",
+   "ok": true,
+   "detail": "{\"submit_allowed\": false, \"reason\": \"post-selection derived authorization missing (R4c-C)\", \"dry_run\": true, \"submit_calls\": 0}\nsubmit calls"
+  },
+  {
+   "case": "T28b: full-green + bound R5 + anchor + selection -> allowed (dry-run)",
+   "ok": true,
+   "detail": "{\"submit_allowed\": true, \"reason\": \"all positive conditions hold\", \"dry_run\": true, \"submit_calls\": 0}\ndry-run: submit calls executed: 0 (ga"
+  },
+  {
+   "case": "T27: self-made booleans + correct SHAs without anchor -> refused",
+   "ok": true,
+   "detail": "{\"submit_allowed\": false, \"reason\": \"R5 authorization provenance not verified (approval receipt not in trusted anchor)\", \"dry_run\": true, \"s"
+  },
+  {
+   "case": "T27b: anchor receipt mismatch -> refused",
+   "ok": true,
+   "detail": "{\"submit_allowed\": false, \"reason\": \"R5 authorization provenance not verified (approval receipt not "
+  },
+  {
+   "case": "T28c/T16: first non-dry submits 1; receipt deleted; second refused by claim, calls=1",
+   "ok": true,
+   "detail": "r1=0 n1=1 claim=EXECUTED r2=1 n2=1"
+  }
+ ]
+}
