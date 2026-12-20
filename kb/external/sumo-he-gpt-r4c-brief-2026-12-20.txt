@@ -1,0 +1,33 @@
+【R4c 送审（DUCKBENCH-SUMO-HE-R4c）：三组整改 A（终态证据完整性）/B（FINAL 结果身份+终态 G-F 推导）/C（SELECTION 闭包+授权来源），T17–T28 全绿 + T01–T04 回归（全 mock，零真实训练/提交）】
+
+R4b 裁决收到：01/02/06 CLOSED；03/04/05/07 NOT_CLOSED；T17–T28 新矩阵。本轮按 §九 三组整改逐项实装并实测。
+
+## A. 终态证据完整性（P1-R4-03）
+- attempt_claim.verify_terminal 重验证：status.json 与 summary.json 两者都要求 expected sha 非 None、实际非 None 且相等——缺失即拒（不再有 exists-and 短路）。
+- 终态登记要求 summary.json 必须存在；登记了 launch pid 时 status.pid 必须存在且相等（kit 的 status.json 实测必带 pid：duck_rl/status.py 与 sumo-ba120/status.json 带 pid=25520 为证）。
+- 证：T17（TERMINAL 后删 summary → 重验证拒「terminal evidence missing: summary.json」）；T17b（删 status → 拒）；T18（已登记 pid=123、status 无 pid → 登记拒）；T18b（pid 999≠123 → 拒）；T18c（正确 pid + 两件证据 → 接受）。
+
+## B. FINAL 结果身份及终态评分统一验证（P1-R4-04/05）
+- 共享入口 validate_final_evidence(task, require_complete, recompute_gf)，terminal PASS 与 submit_allowed 共用（不再两套强度）。
+- ① 冻结名册身份：final_tasks.json pinned 全量 sha256（fc2db3ff…）+ 规范成员集合（panel|role|opponent|seed:side 精确 320 键），不再只数数量。
+- ② 完成闭包：completed 与 result_files 精确覆盖冻结集合（T25：result_files 缺一 → PASS 拒）。
+- ③ 实际结果身份：complete-entry 要求 --result 为真实终局记录，带 task_identity 侧车（panel/role/opponent/export_sha256/baseline_sha256/opponent_sha256），每个 episode 必须有 winner/end/reason/t/fell_count/ordinal/seed/swapped，且该记录 seed:side 集合 == 该组冻结 64 键。空壳 64 行（只 seed/swapped）拒（T19）；camper candidate 记录冒充 hard baseline 拒（T22）。
+- ④ 结果字节复核：逐文件重算 sha 与登记一致（T23：完成后改一个结果文件 → PASS 拒）。
+- ⑤ 执行实例：id + 存在 run_dir + export_sha 一致 + 结果文件必须位于该 run_dir 内。
+- ⑥ 独立重算 G-F：从 manifest.final_runs（必须==已登记结果文件）经 score_run/gf_verdicts/gf_green 重算，非全绿 → PASS 拒（T24）；terminal_based_on 记录 completed_unique=320 与 gf_green=true。
+- 证：T28a（320 项完整+完整身份+G-F 通过 → PASS 推导通过）；T24（320 完整但 G-F FAIL → PASS 拒）。
+
+## C. SELECTION 与授权来源闭包（P1-R4-07）
+- T20/T21：executor 先 pop 掉 admission 自带的 selection_result/selection_result_error/selection_result_sha256，再从磁盘权威文件读取；缺失/损坏/非对象 → 立即拒（「authoritative selection unavailable」），不回退自述（admission 预植合法 selection_result 也拒）。
+- T26：FINAL LOCK 时锁定选择产物身份（selection_result_sha256 / selected_arm=select_arm 推导且必须==manifest.arm / selected_final_export_sha256 / selection_scoring_inputs_sha256）；submit_allowed 要求 admission 的 selection sha == LOCK 记录；LOCK 后替换 selection_result → 拒。
+- 授权时序：R5 = execution authorization（approved_candidate_set，不预测 selected arm）；post-selection derived authorization（derived_selected_arm==selected_arm、derived_selected_export_sha256==export_sha、selected arm ∈ approved_candidate_set）。
+- T27：授权来源证明——R5 记录须带 receipt_sha256，且 contracts/authorization_anchor.json 的 approvals 有 round==R5、receipt 匹配、authorized is True 的登记；缺锚/错绑 → 拒（自制布尔+正确 SHA 无获批来源拒；anchor receipt 不匹配拒）。
+- T28b：全绿+bound R5+anchor+selection → dry-run allowed；T28c/T16：非 dry 首次执行 1 次、claim=EXECUTED，删回执后二次调用被 claim 拒、外部计数仍=1。
+
+## 验收
+T17–T28 全绿（evidence/r4c_t17_t28_results.json，24 例）+ T01–T04 回归；套件：guard 55 例 / executor 9 / admission_deltad 48 / score_panel / feed_expressions 全绿；live check_identity=identity_ok；live 无 attempts/claim/selection_result/r5/anchor（未污染正式目录）。
+
+请给 R4c 裁决：P1-R4-03..07 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R5 授权）。
+
+## ZIP
+SUMO-HE-R4c.zip（69 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=232499f977379fa5423163ca6b5dae7b4bc778fa013e91f4d60303819902f169）。
