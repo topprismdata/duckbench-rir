@@ -12,6 +12,7 @@ SUMO_RUN_RECORD env re-points the record (dry-run preview / tests); the formal
 record is experiments/sumo-2026-12-20/run_record.json.
 Exit codes: 0 ok/created, 2 refusal.
 """
+import os, tempfile
 import json, hashlib, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,7 +61,12 @@ def main():
                                   missing=missing)))
             return 2
         rec = dict(S1=s1, frozen_at='dry-run' if os.environ.get('SUMO_RUN_RECORD') else 'formal', **cur)
-        json.dump(rec, open(RECORD, 'w'), indent=1)
+        # R4-06: atomic write - a partial/interrupted write must never leave a
+        # readable-but-corrupt frozen record. tmp + os.replace is atomic on POSIX.
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(RECORD) or '.', prefix='.run_record.', suffix='.tmp')
+        with os.fdopen(fd, 'w') as f:
+            json.dump(rec, f, indent=1)
+        os.replace(tmp, RECORD)
         print(json.dumps(dict(created=True, s1=s1, record=RECORD)))
         return 0
     # verify mode
@@ -71,10 +77,35 @@ def main():
         print(json.dumps(dict(refused=True, reason='identity inputs missing on disk (F13)',
                               missing=missing)))
         return 2
-    rec = json.load(open(RECORD))
+    # R4-06: a truncated / non-UTF8 / non-object frozen record must REFUSE cleanly
+    # (never crash-trace or be read as some accidental subset).
+    try:
+        with open(RECORD, 'rb') as f:
+            raw = f.read()
+        rec = json.loads(raw.decode('utf-8'))
+        if not isinstance(rec, dict):
+            raise ValueError('record is not a JSON object')
+    except Exception as e:
+        print(json.dumps(dict(refused=True, reason=f'frozen run_record unreadable/corrupt (R4-06): {type(e).__name__}')))
+        return 2
     if type(rec.get('S1')) is not int or rec['S1'] != SIGNED_S1:
         print(json.dumps(dict(refused=True, reason=f'frozen S1 is not signed S1={SIGNED_S1} (F10)')))
         return 2
+    # R4-01/04 (substitution): a PREVIEW record (frozen_at == 'dry-run') is byte-identical
+    # to a formal one except this field. Verify MUST refuse it: a formal stage may only
+    # consume a record that was frozen by the formal first-freeze (frozen_at = 'formal'
+    # or a real ISO timestamp), never a preview record copied over the formal path.
+    fa = rec.get('frozen_at')
+    if not isinstance(fa, str) or fa.strip() == '':
+        print(json.dumps(dict(refused=True, reason='frozen record provenance invalid (R4-01/04)')))
+        return 2
+    if fa == 'dry-run':
+        # Preview records are only legal inside the isolated --dry-run path, which
+        # is the ONLY caller that exports SUMO_RUN_RECORD (formal stages refuse any
+        # override). A preview record copied to the formal path has no env -> refuse.
+        if os.environ.get('SUMO_RUN_RECORD', '') == '':
+            print(json.dumps(dict(refused=True, reason='frozen record provenance is preview (R4-01/04) - formal stages require a formal freeze')))
+            return 2
     drift = {k: dict(frozen=rec.get(k), current=v) for k, v in cur.items() if rec.get(k) != v}
     if drift:
         print(json.dumps(dict(refused=True, reason='identity drift (F08)', drift=drift)))

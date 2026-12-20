@@ -1,0 +1,61 @@
+# R4 执行证据（mock uv + 合成 status/summary；零梯度、零正式池消耗）
+## 沙箱：launch.sh 副本路径重定向 /tmp/r4_mock；.venv/bin/python->python3 shim；uv=mock（PATH 首位）
+
+=== R4-01a: SUMO_RUN_RECORD override on stage-ctrl (formal)
+refuse: SUMO_RUN_RECORD override on a formal stage (P1-R4-01) - path must be /tmp/r4_mock/experiments/sumo-2026-12-20/run_record.json
+exit=2 (want 2)
+=== R4-01b: SUMO_RUN_RECORD override on stage-r1 (formal)
+refuse: SUMO_RUN_RECORD override on a formal stage (P1-R4-01) - path must be /tmp/r4_mock/experiments/sumo-2026-12-20/run_record.json
+exit=2 (want 2)
+=== R4-01c: dry-run keeps preview redirect (override allowed; formal untouched)
+[dry-run] preview freeze + verify OK (isolated record; no training launched).
+exit=0 (want 0)
+formal record NOT created by dry-run (ok)
+
+=== R4-02: concurrent stage-ctrl x2 (atomic mkdir lock; no pre-existing record)
+invocation A: exit=0 | [stage-ctrl] launched; poll home/runs/sumo-ctrl/status.json, then: launch.sh stage-r1
+invocation B: exit=2 | refuse: /tmp/r4_mock/experiments/sumo-2026-12-20/.launch.lock exists (a launch may be running); remove only after verifying no train.py alive
+mock uv sumo-ctrl launch count: 1 (want 1)
+lock dir after winner exit: gone | .done marker: present
+
+=== R4-03a: stage-ctrl after CTRL already on disk (status.json exists)
+refuse: home/runs/sumo-ctrl/status.json exists (CTRL attempt already consumed; stage-r1 may only proceed on state=done)
+exit=2 (want 2)
+=== R4-03b: stage-r1 with CTRL terminal state=error
+refuse: CTRL terminal state 'error' - R1 not launched
+exit=2 (want 2) | R1 launches so far: 0 (want 0)
+=== R4-03c: restore done -> stage-r1 full chain
+[stage-r1] R1 finished with clean backend + identity; proceed to panels.
+exit=0 (want 0)
+mock uv full call log:
+  MOCK_UV: run python train.py --config configs/sumo/board_aligned.py --label sumo-ctrl --seed 1201 --minutes 60 --model glm-5.3-flash --detach
+  MOCK_UV: run python train.py --config configs/sumo/raw_host.py --label sumo-r1 --seed 1201 --minutes 60 --model glm-5.3-flash --detach
+=== R4-03d: stage-r1 again after R1 already on disk (R1 re-launch guard)
+refuse: home/runs/sumo-r1/status.json exists (R1 attempt already consumed; no relaunch)
+exit=2 (want 2) | R1 launches total: 1 (want 1)
+
+=== R4-04: identity drift (modify config after freeze)
+refuse: identity check failed
+exit=2 (want 2)
+
+=== R4-06: atomic write + corrupt/truncated record refusal
+leftover tmp files after create: 0
+refuse: frozen run_record unreadable/corrupt (R4-06)
+exit=2 (want 2)
+refuse: frozen run_record unreadable/corrupt (R4-06)
+exit=2 (want 2)
+refuse: frozen run_record unreadable/corrupt (R4-06)
+exit=2 (want 2)
+restored record re-verify:
+{"identity_ok": true}
+
+=== R4-01d: preview record copied over formal record (substitution false-accept test)
+{"refused": true, "reason": "frozen record provenance is preview (R4-01/04) - formal stages require a formal freeze"}
+exit=2 (want 2) | CTRL launches: 0 (want 0)
+preview frozen_at: dry-run
+
+=== R4-02p: PRE-EXISTING frozen record, CTRL never launched (mirrors live state) -> stage-ctrl must VERIFY, not --create
+{"created": true, "s1": 1201, "record": "/tmp/r4_mock/experiments/sumo-2026-12-20/run_record.json"}
+[stage-ctrl] launched; poll home/runs/sumo-ctrl/status.json, then: launch.sh stage-r1
+exit=0 (want 0)
+mock uv sumo-ctrl launch count: 1 (want 1) | record hash unchanged: yes

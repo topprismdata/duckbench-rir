@@ -1,0 +1,25 @@
+【R3g 送审（DUCKBENCH-SUMO-HE-R3g）：唯一处方已实施——单一冻结/验证权威，F07-F11 全过】
+
+R3f 裁决收到：**P1-R3-08 CLOSED**（提交保护正式关闭）；P1-R3-06 NOT_CLOSED，根因 = launch.sh 平行创建实现绕过种子合同。本轮只做 R3g-01。
+
+## R3g-01 实施
+1. **删除 launch.sh 的平行创建实现**（内嵌 rec=dict(...) 整段已删）。首次冻结唯一入口 = `check_identity.py --create "$S1"`；dry-run 使用隔离 preview record（SUMO_RUN_RECORD env）但**走同一严格创建入口**。
+2. **验证模式增加种子合同**（F10）：读取冻结记录后，`type(rec['S1']) is not int or rec['S1'] != 1201` → 拒绝。
+3. **防御性修正**（你标记的非阻断项）：create/verify 对 MISSING 身份输入显式拒绝（不再可能 MISSING==MISSING 误判）。
+
+## F07-F11 验收矩阵（实跑记录 evidence/r3g_control_runs.txt）
+| Case | 结果 |
+|---|---|
+| F07 独立创建 S1=999 | refused, exit 2 |
+| **F09 实际 launcher 首次冻结 S1=999** | **refused, exit 2；未生成错误正式记录**（平行路径已不存在） |
+| F10 既有记录 S1=999 + 哈希一致 | refused（种子合同）, exit 2 |
+| F11 首次 S1=1201 + 验证 | identity_ok |
+| F08（回归）冻结后改程序 | refused, exit 2（先前已证） |
+
+## 控制套件（r3g_control_runs_full.txt）
+七套件全绿：score_panel / final_task_guard / admission+deltad(41, 含 F01-F06) / expressions 双模式 / executor / reasoning-rules(mutation 3/3) / identity F07-F11。
+
+请给 R3g 裁决：P1-R3-06 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审）。
+
+## ZIP
+SUMO-HE-R3g.zip：sha256=dfc59ce41cb4d35f989eb78c8b9290a2b7fc9f4709e5fd1ae4cb0f1c6107fe0f（内嵌 MANIFEST.json 闭包）。

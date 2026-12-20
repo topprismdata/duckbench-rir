@@ -21,7 +21,10 @@ cd "$KIT"   # the kit's relative paths (home/runs, configs) resolve from here
 SIGNED_S1=1201
 PROPOSED_S1="${S1:-}"
 if [ -f "$EXP/run_record.json" ]; then
-  S1=$(.venv/bin/python -c "import json;print(json.load(open('$EXP/run_record.json'))['S1'])")
+  # R4-06: a corrupt/truncated record must refuse cleanly here (the identity
+  # authority would refuse too, but this read happens first).
+  S1=$(.venv/bin/python -c "import json;d=json.load(open('$EXP/run_record.json'));assert type(d) is dict and type(d.get('S1')) is int;print(d['S1'])" 2>/dev/null) || {
+    echo "refuse: frozen run_record unreadable/corrupt (R4-06)" >&2; exit 2; }
   if [ "$PROPOSED_S1" != "" ] && [ "$PROPOSED_S1" != "$S1" ]; then
     echo "refuse: env seed $PROPOSED_S1 conflicts with frozen record S1=$S1 (F15) - no arm will be launched" >&2
     exit 2
@@ -46,12 +49,14 @@ if [ "$STAGE" = "stage-ctrl" ] || [ "$STAGE" = "stage-r1" ]; then
   unset SUMO_RUN_RECORD
 fi
 
-# 3. lock + exit handling (held across the launch; removed on clean exit)
-if [ -e "$LOCK" ]; then
+# 3. lock + exit handling (R4-02: mkdir is the ATOMIC acquisition - no
+# check-then-touch window between concurrent invocations). Held across the
+# launch; removed on clean exit. .done is left behind as a launch marker.
+if ! mkdir "$LOCK" 2>/dev/null; then
   echo "refuse: $LOCK exists (a launch may be running); remove only after verifying no train.py alive" >&2
   exit 2
 fi
-trap '[ -n "${LAUNCH_STARTED:-}" ] && touch "$LOCK.done"; rm -f "$LOCK"' EXIT
+trap '[ -n "${LAUNCH_STARTED:-}" ] && touch "$LOCK.done"; rmdir "$LOCK" 2>/dev/null' EXIT
 
 # 4. shared functions (ALL defined before the single dispatch — R3i-01)
 verify_identity() {
@@ -89,9 +94,22 @@ case "$STAGE" in
     exit 0 ;;
 
   stage-ctrl)
-    .venv/bin/python "$IDENTITY" --create "$S1" || exit 2
-    .venv/bin/python "$IDENTITY" || exit 2
-    touch "$LOCK"; LAUNCH_STARTED=1
+    # R4-03: a CTRL run already on disk (any terminal state, incl. error) means the
+    # frozen record's CTRL attempt is consumed - relaunch would double-consume it.
+    if [ -f home/runs/sumo-ctrl/status.json ]; then
+      echo "refuse: home/runs/sumo-ctrl/status.json exists (CTRL attempt already consumed; stage-r1 may only proceed on state=done)" >&2
+      exit 2
+    fi
+    # R4-02b: a pre-existing frozen record (frozen once, CTRL never launched) is
+    # VERIFIED, not re-created (the freeze is immutable first-freeze-only). --create
+    # runs only when the record is absent.
+    if [ -f "$FORMAL_RECORD" ]; then
+      .venv/bin/python "$IDENTITY" || exit 2
+    else
+      .venv/bin/python "$IDENTITY" --create "$S1" || exit 2
+      .venv/bin/python "$IDENTITY" || exit 2
+    fi
+    LAUNCH_STARTED=1
     launch_arm sumo-ctrl configs/sumo/board_aligned.py
     echo "[stage-ctrl] launched; poll home/runs/sumo-ctrl/status.json, then: launch.sh stage-r1"
     exit 0 ;;
@@ -103,7 +121,13 @@ case "$STAGE" in
     [ "$st" = "done" ] || { echo "refuse: CTRL terminal state '$st' - R1 not launched" >&2; exit 2; }
     check_backend home/runs/sumo-ctrl || { echo "refuse: CTRL backend drift - R1 not launched (INVALID_BACKEND_DRIFT)" >&2; exit 2; }
     .venv/bin/python "$IDENTITY" || { echo "refuse: identity drift after CTRL - R1 not launched (F08)" >&2; exit 2; }
-    touch "$LOCK"; LAUNCH_STARTED=1
+    # R4-03: R1 already on disk (any state) = its attempt is consumed; a re-run of
+    # stage-r1 must NOT launch a second R1 (P1-R4-02/03 double-consumption).
+    if [ -f home/runs/sumo-r1/status.json ]; then
+      echo "refuse: home/runs/sumo-r1/status.json exists (R1 attempt already consumed; no relaunch)" >&2
+      exit 2
+    fi
+    LAUNCH_STARTED=1
     launch_arm sumo-r1 configs/sumo/raw_host.py
     st1=$(wait_terminal sumo-r1)
     [ "$st1" = "done" ] || { echo "refuse: R1 terminal state '$st1'" >&2; exit 3; }

@@ -1,0 +1,31 @@
+【R3h 送审（DUCKBENCH-SUMO-HE-R3h）：R3h-01/02 两项已实施，F07-F13 全过（含实际 launcher 入口）】
+
+R3g 裁决收到：**P1-R3-08 CLOSED**（7/8）；剩 P1-R3-06 的 R3h-01（阶段生命周期）/R3h-02（MISSING 哨兵错配）。本轮只改 launch.sh + check_identity.py 两个文件。
+
+## R3h-01 阶段生命周期（launch.sh 重写公共冻结入口）
+- 公共无条件冻结段删除；按阶段分派：
+  - --dry-run：隔离 preview record（SUMO_RUN_RECORD）→ create → verify → 退出（不发射）；
+  - stage-ctrl：正式 create（已存在则拒）→ verify → touch LOCK → 发射 CTRL；
+  - stage-r1：**只验证既有正式记录（无创建路径）** → CTRL done → CTRL backend → identity → 发射 R1 → R1 终态 → R1 backend → identity。
+
+## R3h-02 MISSING 哨兵统一（F13）
+- full() 缺失输入返回 None（不再返回可自等的 'MISSING' 字符串）；create 与 verify 在写/验前显式检查 missing 列表并拒绝；create 在**写任何记录之前**拒绝（F13 实证：隐藏 programs/sumo-roles.json → create 拒且无记录落盘；F13b verify 拒）。
+
+## F07-F13 验收矩阵（实跑，evidence/r3h_control_runs.txt）
+| Case | 结果 |
+|---|---|
+| F07 独立创建 S1=999 | refused exit 2 |
+| **F09 实际 launcher 首次冻结 S1=999** | **refused exit 2；preview 记录未创建（写前拒绝）** |
+| F10 既有记录 S1=999 | refused（种子合同）exit 2 |
+| F11 正式 S1=1201 + verify | identity_ok |
+| **F13 缺失程序文件 @ create** | **refused exit 2；记录未写** |
+| **F13b 缺失程序文件 @ verify** | **refused exit 2** |
+| F08（回归）冻结后改程序 | refused exit 2 |
+
+## 控制套件（r3h_control_runs.txt）
+final_task_guard / admission+deltad / score_panel 全绿（含 F01-F06 既有回归）；表达式、executor、reasoning-rules 沿用上一轮全绿记录。
+
+请给 R3h 裁决：P1-R3-06 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审）。
+
+## ZIP
+SUMO-HE-R3h.zip：sha256=497f91a171857f582d4925e0c58818324d0390a3e2540c94ef1efd87b9ddee09（53 成员，内嵌 MANIFEST.json 双向闭包实跑 OK）。

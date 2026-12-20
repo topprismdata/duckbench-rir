@@ -1,0 +1,69 @@
+#!/bin/bash
+set -u
+export PATH=/tmp/r4_mock/kit:$PATH
+cd /tmp/r4_mock
+EXP=/tmp/r4_mock/experiments/sumo-2026-12-20
+LOG=/tmp/r4_mock/mock_uv.log
+OUT=$EXP/evidence/r4_mock_evidence.txt
+: > "$LOG"
+exec > >(tee "$OUT") 2>&1
+echo "# R4 执行证据（mock uv + 合成 status/summary；零梯度、零正式池消耗）"
+echo "## 沙箱：launch.sh 副本路径重定向 /tmp/r4_mock；.venv/bin/python->python3 shim；uv=mock（记参+合成状态+3s running 窗口）"
+echo ""
+
+echo "=== R4-01a: SUMO_RUN_RECORD override on stage-ctrl (formal)"
+SUMO_RUN_RECORD=/tmp/evil.json bash launch.sh stage-ctrl 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+echo "=== R4-01b: SUMO_RUN_RECORD override on stage-r1 (formal)"
+SUMO_RUN_RECORD=/tmp/evil.json bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+echo "=== R4-01c: dry-run keeps preview redirect (override allowed; formal untouched)"
+rm -f "$EXP/run_record.preview.json"
+SUMO_RUN_RECORD=/tmp/evil.json bash launch.sh --dry-run 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 0)"
+[ -f "$EXP/run_record.json" ] && echo "UNEXPECTED: formal record exists" || echo "formal record NOT created by dry-run (ok)"
+echo ""
+
+echo "=== R4-02: concurrent stage-ctrl x2 (atomic mkdir lock)"
+( bash launch.sh stage-ctrl > /tmp/r4_mock/c1.out 2>&1; echo $? > /tmp/r4_mock/c1.rc ) &
+sleep 0.3
+( bash launch.sh stage-ctrl > /tmp/r4_mock/c2.out 2>&1; echo $? > /tmp/r4_mock/c2.rc ) &
+wait
+echo "invocation A: exit=$(cat /tmp/r4_mock/c1.rc) | $(tail -1 /tmp/r4_mock/c1.out)"
+echo "invocation B: exit=$(cat /tmp/r4_mock/c2.rc) | $(tail -1 /tmp/r4_mock/c2.out)"
+echo "mock uv sumo-ctrl launch count: $(grep -c 'label sumo-ctrl' "$LOG") (want 1)"
+echo "lock dir after winner exit: $([ -d "$EXP/.launch.lock" ] && echo PRESENT || echo gone) | .done marker: $([ -f "$EXP/.launch.lock.done" ] && echo present || echo MISSING)"
+echo ""
+
+echo "=== R4-03a: stage-ctrl after CTRL already on disk (status.json exists)"
+bash launch.sh stage-ctrl 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+echo "=== R4-03b: stage-r1 with CTRL terminal state=error"
+RUNDIR=/tmp/r4_mock/kit/home/runs/sumo-ctrl
+ls "$RUNDIR" >/dev/null 2>&1 || { mkdir -p "$RUNDIR"; }
+cp "$RUNDIR/status.json" /tmp/r4_mock/status.done.bak
+printf '{"state":"error","label":"sumo-ctrl"}\n' > "$RUNDIR/status.json"
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2) | R1 launches so far: $(grep -c 'label sumo-r1' "$LOG") (want 0)"
+echo "=== R4-03c: restore done -> stage-r1 full chain"
+cp /tmp/r4_mock/status.done.bak "$RUNDIR/status.json"
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 0)"
+echo "mock uv full call log:"; sed 's/^/  /' "$LOG"
+echo "=== R4-03d: stage-r1 again after R1 already on disk (R1 re-launch guard)"
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2) | R1 launches total: $(grep -c 'label sumo-r1' "$LOG") (want 1)"
+echo ""
+
+echo "=== R4-04: identity drift (modify config after freeze)"
+echo "# drift" >> /tmp/r4_mock/kit/configs/sumo/board_aligned.py
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+sed -i '' '$d' /tmp/r4_mock/kit/configs/sumo/board_aligned.py
+echo ""
+
+echo "=== R4-06: atomic write + corrupt/truncated record refusal"
+ls "$EXP"/.run_record.* 2>/dev/null | wc -l | xargs echo "leftover tmp files after create:"
+cp "$EXP/run_record.json" /tmp/r4_mock/record.bak
+printf '{"S1": 120' > "$EXP/run_record.json"
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+printf 'not json at all' > "$EXP/run_record.json"
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+printf '[]' > "$EXP/run_record.json"
+bash launch.sh stage-r1 2>&1 | tail -1; echo "exit=${PIPESTATUS[0]} (want 2)"
+cp /tmp/r4_mock/record.bak "$EXP/run_record.json"
+echo "restored record (content-identical to frozen): re-verify via identity script:"
+.venv_run() { ( cd /tmp/r4_mock/kit && .venv/bin/python "$EXP/scripts/check_identity.py" | tail -1 ); }
+.venv_run
