@@ -1,0 +1,72 @@
+{
+ "format": "sumo-r5-execution-contract/1",
+ "contract_id": "SUMO-HE-2026-12-20-EXEC-R5",
+ "note": "R5-08 final execution contract. Freezes the two formal launch budgets, failure-termination semantics, holdout-pool discipline and the irreversible-submission conditions. All values come from the already-approved frozen contracts (experiment_contract.json, gate_contract.json, seed_registry.json) and the R3i launcher; nothing new is introduced here.",
+ "formal_training": {
+  "arms": ["CTRL", "R1"],
+  "minutes_per_arm": 60,
+  "serial": true,
+  "order": "CTRL first, R1 only after CTRL terminal state=done + backend OK + identity re-verify",
+  "seed": 1201,
+  "seed_source": "run_record.json S1 (frozen before the first training process starts)",
+  "backend": "MLX",
+  "backend_fallback_verdict": "INVALID_BACKEND_DRIFT",
+  "automatic_retry": false,
+  "automatic_budget_extension": false,
+  "one_shot_claim": "scripts/attempt_claim.py: attempts/<arm>.json O_EXCL; CLAIMED never reverts; relaunch of a consumed arm refuses"
+ },
+ "evaluation": {
+  "selection_pool": "132-167 (72 rounds/panel; G1-G5 + arm choice + CTRL-R1 research)",
+  "final_pool": "232-263 (64 rounds/panel; G-F single-shot)",
+  "dev_pool": "100-131 (diagnostic only)",
+  "excluded_pool": "8-71",
+  "selection_and_baselines_rounds": 1008,
+  "final_max_tasks": 320,
+  "total_rounds": 1328,
+  "deployment_checkpoint": "selected arm final checkpoint (no TS-best selection for deployment)"
+ },
+ "failure_termination": {
+  "backend_drift": "any arm with learner!=mlx or mlx_fallback!=null -> INVALID_BACKEND_DRIFT: excluded from pairing and deployment admission; chain stops; no automatic restart or budget top-up",
+  "ctrl_failure": "CTRL terminal != done -> R1 not launched; the consumed CTRL attempt is never relaunched",
+  "final_failure": "FINAL state FAIL/INVALID -> no submission and no switching to the other arm on the FINAL pool (no repick)",
+  "interrupted_final": "resume ONLY unfinished seed x side entries of the SAME frozen 320-key manifest; any recompute of a valid result / re-pick / threshold change -> INVALID, no submission",
+  "crash_between_stages": "a consumed attempt stays consumed; missing status is reported, never treated as success"
+ },
+ "holdout_discipline": {
+  "final_single_shot": "FINAL 232-263 consumed once via the state machine (UNOPENED->LOCKED->RUNNING->PASS|FAIL|INVALID)",
+  "no_repick": "if FINAL fails, no submission and no arm switch on the FINAL pool",
+  "excluded_seeds": "8-71 never used for anything",
+  "selection_disjointness": "SELECTION/FINAL disjoint from the conservative exposure roster (check_seed_registry.py exit 0)"
+ },
+ "submission_conditions": {
+  "irreversible": true,
+  "all_must_hold": [
+   "owner auto-submit authorization verified (contracts/owner_authorization_source.json + R5 grant)",
+   "r5_authorized and r5_bound (run_record/experiment/gate contract sha256 bindings + round + candidate set)",
+   "authorization anchor receipt verified (receipt bytes sha == anchor entry, round=R5)",
+   "post-selection derived authorization binds the selected arm and locked export",
+   "selected arm eligible (final AND TS-best pass G1-G5 on SELECTION)",
+   "authoritative FINAL task state == PASS (320-key complete, G-F green, evidence validated)",
+   "all REQUIRED_GATES pass with no provisional/inconclusive",
+   "one-shot submission_claim.json O_EXCL created before the real CLI call; duplicate refuses"
+  ],
+  "never_infer_success": "UNKNOWN/PROVISIONAL/INCONCLUSIVE/INVALID/missing field/abnormal exit are never read as all-green",
+  "entry_replacement": "only via scripts/submit_executor.py; no bypass path exists"
+ },
+ "frozen_parameter_table": {
+  "route": "A2_FIXED_WALL_CLOCK",
+  "arms": ["CTRL", "R1"],
+  "training_minutes_each": 60,
+  "seed": 1201,
+  "backend": "MLX",
+  "dev": "100-131",
+  "selection": "132-167",
+  "final": "232-263",
+  "selection_and_baselines_rounds": 1008,
+  "final_max_tasks": 320,
+  "total_evaluation_rounds": 1328,
+  "new_smoke_allowance": 0,
+  "deployment_checkpoint": "selected arm final",
+  "repick_after_final_failure": false
+ }
+}

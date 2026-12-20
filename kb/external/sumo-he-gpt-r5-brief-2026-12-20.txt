@@ -1,0 +1,58 @@
+【R5 送审（DUCKBENCH-SUMO-HE-R5）：最终冻结与执行授权送审包——R4g 批准载荷对应、实验合同、生产运行环境、正式运行记录、生产初始状态、真实资产身份、Owner 授权来源、最终执行合同（零训练/零正式池消费/零真实提交）】
+
+R4g 裁决收到：APPROVE_WITH_SCOPE_LIMITATIONS，P1-R4-04 CLOSED，7/7 全闭，R4 PASSED，r5_admission=APPROVED。本包按裁决 §七 最低送审内容逐项准备；不新增实验臂、不改评分阈值、不改研究判据。全部证据由只读脚本 scripts/r5_freeze_verify.py 生成（exit 0 = 全部冻结身份成立，FAILS=[]）。
+
+## R5-01 R4g 批准载荷 + 生产脚本对应（evidence/r5_r4g_payload_correspondence.json）
+- 批准 ZIP：/tmp/SUMO-HE-R4g.zip，sha256=5011bc2c7767bb753ccbb613c489abd0d7195c3ec962ef89bde0a9a38dd8e076，96 成员（95 payload + MANIFEST）。
+- 95 个 payload 成员与当前生产树逐字节一致（0 mismatch、0 missing）；zip 内 MANIFEST.json 与树内 MANIFEST.json 相同；R4g 裁决 raw 已归档（sha256=26e131cf…，commit ef1adff）。
+- 本 R5 包 = R4g 全部 95 成员（逐字节不变）+ 16 个 R5 新文件；新 MANIFEST 格式 SUMO-HE-R5-manifest/1，111 成员双向闭包 0 mismatch。
+
+## R5-02 实验合同（evidence/r5_contract_identity.json）
+- 合同哈希全部登记：experiment_contract 139b8b37…、gate_contract 17b941b0…、seed_registry f4279df8…、seed_exposure_roster a73d6fc7…、final_tasks fc2db3ff…（320 唯一键）、opponents_frozen 17ab5bf4…、camper_frozen 87718fc0…、runtime_identity d9a188e1…。
+- run_record.json：S1=1201，frozen_at 2026-12-20T00:13:26Z，七项哈希（CTRL/R1 配置、program、三合同、runtime_identity）与 live 全部一致；check_identity={"identity_ok": true}；check_seed_registry exit 0（DEV 32 / SELECTION 36 / FINAL 32，SELECTION/FINAL 与暴露并集交集 0）。
+
+## R5-03 生产运行环境（evidence/r5_runtime_environment.json）
+- kit 1.31.2；CLI 0.3.87（dist/main.js sha256=9558b9dc…，node v22.23.1）；world = challenge sumo version 3（world sha256:53340ff10b27ab7781ccb7cbab16af691140af387c4c97f7929606243aa908a4，登记于冻结 ba60 submission.json 的 challenge.world；CLI 运行时用 createHash("sha256") 对 world 文件计算（dist/chunk-3NXRP4ZV.js），kit 内无独立可复算工件，冻结 submission.json 即登记来源）；plant microduck-legs-bam-v1（mujoco 3.14.0，plant.xml sha256=e250302e…）。
+- 补丁对账：runtime_identity.json 冻结于 HEAD=08542a7（工作树带未提交 seesaw 补丁）；该补丁已被 4d89bf0 原样提交，故记录的 tracked_patch_sha256=7a931cfc… 精确等于 git diff 08542a7..HEAD 的 8 个 runtime 源；8 个源文件哈希全部不变；后续实验提交（de6ec9f..ef1adff）不触碰这些源；kit 未跟踪文件不在 runtime 源集合内。结论：运行环境内容身份完整可复现。
+- 覆盖边界（如实披露）：4d89bf0 是 08542a7..HEAD 唯一触碰 runtime 源的提交，但它除 8 源中的 duel.py/metrics.py/program.py 外，还改了集合外的 duck_rl/challenges/__init__.py（sha256=dc4893ce…；增量 +5/-1 仅注册 SeesawAdapter——+1 import、+1 注册项；sumo 适配器注册 from .sumo import SumoAdapter 与 "sumo": SumoAdapter 未动）与 budget-ledger.jsonl（记账，非源）。pinned 的 duck_rl/challenges/sumo.py 在 08542a7..HEAD 无任何提交触碰。冻结清单绑定且仅绑定 8 个源；集合外文件如实披露，不并入冻结身份。
+- MLX 身份：python 3.12.12 / mlx 0.32.2 / torch 2.9.1 / mujoco 3.14.0 / numpy 2.5.3 / macOS-27.2.1-arm64（M1 Max MacBook Pro）。
+
+## R5-04 正式运行记录（evidence/r5_formal_run_record.json）
+- run_record.json（S1=1201，frozen_at 2026-12-20T00:13:26Z）与已提交原件（commit de6ec9f）逐字节一致（sha256=e0271d04e8fd1e425622a54f3df1369c1f6216f05280fb914510ff372004abe1）。live 文件 mtime 晚于 frozen_at，但内容零字节变化：mtime 反映 R3h 控制测试窗口（evidence/r3h_control_runs.txt 同 mtime，其 F11 用例只读既有正式记录）的一次同内容文件系统操作；frozen_at 仍为权威冻结时点，哈希一致即内容完整。
+- CTRL 配置 00b070ddef03f86087… + R1 配置 5ff2d3b49200c821… + program 5662d8ad6a2e512b…。
+- 实际导出基线身份：ba60 export_dir canonical sha256=47077ffa7e4774da189ec54c477341be20fb7ca147189a1466cc10d0d25cc065，4 成员（submission.json b3248ed3… / policy.mlp.json 5aa03200… / policy.mlp.bin 3e3da604… / program.json d844c1d2…）与冻结契约一致。
+- CTRL/R1 正式导出尚不存在（零训练已授权）；唯一既有导出为受权冒烟 sumo-r1-smoke（mv_82dc4902d5b1，永不复用为正式起点）。
+
+## R5-05 生产初始状态（evidence/r5_initial_state.json）
+- 无 attempts/、无 home/runs/sumo-ctrl、无 home/runs/sumo-r1、无 contracts/final_task.json、无 selection_result.json、无 r5_authorization.json、无 authorization_anchor.json、无 submission_claim.json、无 r5_approval_receipt.json。
+- 本轮（start >= 2026-12-20，本地时）budget ledger 有两条 sumo 冒烟，均如实披露（此前"仅一条"表述已更正）：
+  · r1-smoke：175.1s，config configs/sumo/raw_host.py（sumo 挑战），TS_EVAL enabled=True seeds=100-131 every_s=60（DEV 池，设计上已声明暴露）；run 目录已删（home/runs 无 r1-smoke）、无导出保留；记账保留于 ledger，PLAN.md:79 有引用。该 label 无 sumo- 前缀；SMOKE-01 仅授权 sumo-r1-smoke，未覆盖 r1-smoke；其发生于 2026-12-19T23:26Z owner 签字之前。授权状态请评审裁决。
+  · sumo-r1-smoke：164.1s，config configs/sumo/raw_host_smoke.py，TS_EVAL disabled（无 DEV 访问）、seeds 0-7；run 目录与导出保留（home/runs/sumo-r1-smoke）；SMOKE-01（DUCKBENCH-SUMO-HE-SMOKE-01）受权：≤1min、单次、seeds 0-7、checkpoint 永不复用为正式起点。
+  同轮 p15-finish-cont（2722.9s）为 sprint 梯次、非 sumo。无正式臂（sumo-ctrl/sumo-r1）。2026-12-16 历史条目（ba1/ba60/sp1/sp2/pu1/fc1/ba120）属上一轮，已披露、未消费。
+- .launch.lock 未持有；.launch.lock.done 为 R4 mock 证据标记；run_record.preview.json 为隔离 dry-run 预览。
+
+## R5-06 真实资产身份（evidence/r5_asset_identity.json）
+- camper（experiments/sumo-2026-12-16/camper.json）sha256=30e379d99c05e801… == 冻结；
+- house:hard（CLI 0.3.87 baselines/sumo/house-hard.json）sha256=398d3abaa318c3fe… == 冻结；
+- ba60 export_dir 四成员 + canonical 47077ffa… == 冻结（严格 baseline_identity 目录类型路径）。
+
+## R5-07 Owner 授权来源（contracts/owner_authorization_source.json + evidence/r5_owner_authorization.json）
+- 原始来源：会话 ask 表单（toolCall call_19a43353077b44dea6bc975d，2026-12-19T23:26:02.791Z，表单 sha256=6f1b5dce9e7fa0a0…，925 字符）+ 用户回答记录 id 5c9e1473（2026-12-19T23:26:14.358Z）：{"route": "A", "submit_auth": "auto", "seed_s1": 1201}；助手确认 23:26:25Z。
+- 默认值 vs 回答差异（最强来源事实）：表单默认 submit_auth=gated（checked，安全双签），owner 主动改选 auto（门禁全绿即不可逆自动提交）；route=A 与 seed_s1=1201 保持默认。这是唯一偏离表单默认的项——owner 明确选择不可逆自动提交而非安全双签默认。证据：ask 表单 html 含 <input type="radio" name="submit_auth" value="gated" checked>，回答记录 5c9e1473 返回 submit_auth=auto。
+- 派生字段：owner_auto_submit=true；approved_candidate_set=[CTRL, R1]；authorization_scope=CTRL_and_R1_60min_each_then_auto_submit_if_all_gates_green。
+- DESIGN.md（sha256=ec334ba8…）登记签字；GPT R2c §四接受为提交方设计输入。
+- 本记录明确 r5_execution_authorized=false、receipt=null：未预造任何已批准回执；正式回执待 R5 裁决后按既有机制绑定（模板 contracts/r5_authorization.template.json、r5_approval_receipt.template.json、authorization_anchor.template.json，预定落盘 contracts/r5_authorization.json、r5_approval_receipt.json、authorization_anchor.json；绑定=回执字节 sha 重算 == 锚点条目 + r5 记录绑定 run_record/experiment/gate 合同 sha，T27/T32 强制）。
+
+## R5-08 最终执行合同（contracts/r5_execution_contract.json + evidence/r5_execution_contract.json）
+- 两次正式启动：CTRL、R1 各 60 分钟串行，S1=1201，MLX；attempt_claim O_EXCL 一次性消费，CLAIMED 不回退。
+- 失败终止：backend 漂移=INVALID_BACKEND_DRIFT 停链不重试；CTRL 非 done 不发 R1；FINAL FAIL/INVALID 不提交不改选；中断只续跑同一冻结 320 键清单。
+- 留出池纪律：FINAL 232-263 单次消费状态机；EXCLUDED 8-71 永不使用；SELECTION/FINAL 与暴露并集 disjoint。
+- 不可逆提交条件：owner 授权 + r5_authorized/r5_bound + 锚点回执验证 + 派生授权绑定 + 入选臂 eligible + FINAL PASS（320 键全绿）+ 全部 REQUIRED_GATES PASS + 一次性 submission_claim；UNKNOWN/PROVISIONAL/INCONCLUSIVE/INVALID 永不解释为全绿。
+
+## 冻结参数表（未改动）
+A2_FIXED_WALL_CLOCK ｜ CTRL+R1 ｜ 各 60 min 串行 ｜ seed 1201 ｜ MLX ｜ DEV 100-131 / SELECTION 132-167 / FINAL 232-263 ｜ SELECTION+对照 1008 轮 ｜ FINAL ≤320 轮 ｜ 总 1328 轮 ｜ 新增冒烟额度 0 ｜ 部署 checkpoint=入选臂 final ｜ FINAL 失败后改选=禁止。
+
+## ZIP
+SUMO-HE-R5.zip（112 成员 = 111 payload + MANIFEST.json，双向闭包 0 mismatch；R4g 95 成员在包内逐字节不变；sha256=efd69c93b6439d831839d9a01d593f61b6761851ed0d2d226ae46b27f1aaea6a）。
+
+请给 R5 裁决：最终冻结与执行授权（AUTHORIZE / NEEDS_REVISION / REJECT）+ 机器可读裁决块。授权前继续保持零训练、零正式池消费、零真实提交。

@@ -1,0 +1,53 @@
+{
+ "owner_authorization_source": {
+  "format": "sumo-owner-authorization-source/1",
+  "recorded_at": "2026-12-20",
+  "kind": "owner_authorization_source_record",
+  "note": "Records the ORIGINAL owner authorization source (the ask-form sign-off) as required by R5-07. This is NOT an R5 execution grant and NOT a pre-fabricated approval receipt: r5_execution_authorized is false and receipt is null until the R5 verdict is issued and bound by the existing mechanism (contracts/r5_authorization.json + contracts/r5_approval_receipt.json + contracts/authorization_anchor.json).",
+  "owner_decisions": {
+   "route": "A",
+   "route_meaning": "CTRL+R1 two-arm mechanism verification (A2 fixed wall-clock, 60 min each, serial)",
+   "submit_auth": "auto",
+   "submit_auth_meaning": "auto-submit when all gates green (no second confirmation)",
+   "seed_s1": 1201
+  },
+  "owner_auto_submit": true,
+  "approved_candidate_set": [
+   "CTRL",
+   "R1"
+  ],
+  "authorization_scope": "CTRL_and_R1_60min_each_then_auto_submit_if_all_gates_green",
+  "r5_execution_authorized": false,
+  "receipt": null,
+  "original_source": {
+   "session_transcript": "/Users/guohongbin/.omp/agent/sessions/--private-tmp--/2026-12-01T13-42-39-194Z_01a231d7-d95a-762b-92ee-fd2e93eb4fac.jsonl",
+   "ask_tool_call_id": "call_19a43353077b44dea6bc975d",
+   "ask_tool_call_timestamp": "2026-12-19T23:26:02.791Z",
+   "ask_form_sha256": "6f1b5dce9e7fa0a0eac8c0a33ba213307b82d27d4915fdb5052ca4329d2b0b64",
+   "user_answer_record_id": "5c9e1473",
+   "user_answer_parent_id": "bb3fa81b",
+   "user_answer_timestamp": "2026-12-19T23:26:14.358Z",
+   "user_answer_text": "User answers:\n{\n  \"route\": \"A\",\n  \"submit_auth\": \"auto\",\n  \"seed_s1\": 1201\n}",
+   "assistant_confirmation_timestamp": "2026-12-19T23:26:25.463Z",
+   "design_md": "experiments/sumo-2026-12-20/DESIGN.md (status line: \u7528\u6237\u5df2\u7b7e\u5b57 route=A, \u63d0\u4ea4\u6388\u6743=\u95e8\u7981\u5168\u7eff\u81ea\u52a8, S1=1201)",
+   "gpt_review_acceptance": "kb/external/sumo-he-gpt-r2c-raw-2026-12-20.md \u00a7\u56db: accepts the three DESIGN decisions as submitter-provided design inputs (Route A, S1=1201, auto-submit on all-green); notes only the DESIGN transcription was seen, no independent check of the original owner record; R5 execution authorization remains PENDING.",
+   "ask_form_len_chars": 925,
+   "form_defaults": {
+    "route": "A (checked default)",
+    "submit_auth": "gated (checked default) \u2014 the safe double-sign option",
+    "seed_s1": "1201"
+   },
+   "default_vs_answer_delta": "The owner actively switched submit_auth from the form default 'gated' (double-sign) to 'auto' (irreversible auto-submit when all gates green). route=A and seed_s1=1201 kept their defaults. This is the only deliberate deviation from the form defaults and is the strongest provenance fact: the owner explicitly chose irreversible auto-submit over the safe double-sign default.",
+   "form_defaults_evidence": "ask toolCall call_19a43353077b44dea6bc975d html contains <input type=\"radio\" name=\"submit_auth\" value=\"gated\" checked>; the answer record 5c9e1473 returns submit_auth=auto"
+  },
+  "design_md_sha256": "ec334ba88c711a87e1d2dd05a006fc3e4f1b1d23c8d6a5b73b2c84dc3c6d82b9",
+  "binding_mechanism_after_r5": {
+   "r5_authorization": "contracts/r5_authorization.json (authorized, owner_auto_submit, round=sumo-he-2026-12-20, run_record/experiment/gate contract sha256 bindings, approved_candidate_set, receipt_sha256)",
+   "approval_receipt": "contracts/r5_approval_receipt.json (review_round=R5, experiment_id=sumo-he-2026-12-20, approved_candidate_set, approved_contract_sha256, run_record_sha256, owner_auto_submit=true, authorization_scope)",
+   "trusted_anchor": "contracts/authorization_anchor.json (approvals[] with round=R5, receipt_sha256 recomputed from receipt bytes, authorized=true, approval_id)",
+   "enforcement": "scripts/submit_executor.py + scripts/final_task_guard.py submit_allowed: receipt bytes sha must match the anchor entry and the r5 record; a same-string or non-canonical entry refuses (T27/T32)."
+  }
+ },
+ "design_md_sha256": "ec334ba88c711a87e1d2dd05a006fc3e4f1b1d23c8d6a5b73b2c84dc3c6d82b9",
+ "session_transcript": "/Users/guohongbin/.omp/agent/sessions/--private-tmp--/2026-12-01T13-42-39-194Z_01a231d7-d95a-762b-92ee-fd2e93eb4fac.jsonl"
+}
