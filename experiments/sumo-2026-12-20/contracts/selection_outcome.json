@@ -31,13 +31,30 @@
   "adjudication": "ACCEPT_AS_DISCLOSED_PRE_EXPOSURE"
  },
  "research_verdict": {
-  "camper": "MIXED_OR_DEGRADED",
-  "hard": "INVALID",
-  "note": "research_verdict is per-panel; both arms ineligible, no submission"
+  "round_verdict": "NOT_EVALUABLE",
+  "rule": "gate_contract.G_research_CTRL_vs_R1.verdict_rules_frozen[0]: pair invalid (anomalies on either arm) -> NOT_EVALUABLE",
+  "why": "CTRL.final hard panel has 3 non-timeout t>=19.5 anomalies (seeds 39,41,48); R1.final hard has 1 (seed 28). Under the frozen rule the paired CTRL-vs-R1 research comparison is NOT_EVALUABLE (research question could not be asked this round), not raw degradation.",
+  "per_panel_diagnostics": {
+   "camper": "MIXED_OR_DEGRADED",
+   "hard": "INVALID"
+  },
+  "note": "per-panel score_panel.research_verdict outputs retained as diagnostics only; round verdict per frozen rule"
  },
  "gate_fail_summary": {
   "CTRL": "final ckpt camper fixed_bar FAIL (109 hp < 113); hard 117 < 121; also anomalies present",
   "R1": "final ckpt camper fixed_bar FAIL (77 hp < 113); hard 94 < 121; also anomalies present"
  },
- "next_action": "no submission; FINAL single-shot pool NOT consumed (UNOPENED); record outcome in KB"
+ "next_action": "no submission; FINAL single-shot pool NOT consumed (UNOPENED); record outcome in KB",
+ "disclosed_failing_gates": {
+  "CTRL": {
+   "camper.fixed_bar": "FAIL (109 hp < 113)",
+   "hard.fixed_bar": "FAIL (117 hp < 121)",
+   "parse_integrity_hard": "anomalies: 3 non-timeout t>=19.5 (red_zone) -> panel INVALID"
+  },
+  "R1": {
+   "camper.fixed_bar": "FAIL (77 hp < 113)",
+   "hard.fixed_bar": "FAIL (94 hp < 121)",
+   "parse_integrity_hard": "anomalies: 1 non-timeout t>=19.5 (red_zone) -> panel INVALID"
+  }
+ }
 }
