@@ -13,8 +13,8 @@
 2. **无提交、FINAL 未开**：truth table row 1（no eligible arm）→ `final_pool_consumed: false`，`final_task_state: UNOPENED`；
    榜面保持 `pvl1vjvewbyn` v8（2026-12-20 快照 1531，#5）。
 3. **研究裁决 NOT_EVALUABLE**（非「R1 退化」）：冻结规则 `G_research_CTRL_vs_R1.verdict_rules_frozen[0]`
-   —— 任一臂 anomalies ⇒ pair invalid → NOT_EVALUABLE；CTRL.final hard 3 条 anomalies（seeds 39/41/48），
-   R1.final hard 1 条（seed 28）。
+   —— 任一臂 anomalies ⇒ pair invalid → NOT_EVALUABLE；CTRL.final hard 3 条 anomalies（episode ordinals 39/41/48
+   = actual seeds 151/152/156；原写 seeds 为误称，见 §8 errata），R1.final hard 1 条（ordinal 28 = actual seed 146）。
 
 ## 1. 本轮事实
 
@@ -83,3 +83,25 @@
 - 取代本层 §2 研究裁决表述：「NOT_EVALUABLE（非 raw-host 退化）」→ 正式判据 NOT_EVALUABLE；描述性观察：R1 相对 CTRL 在 camper
   少摔 7 次、少 24 胜轮、多 16 平轮、hp −32（77 vs 109），为明显不利的描述性结果。
 - 不改已登记实体字节；以新 OBS/CLM 实体与 `REVISES` 边登记（见 `scripts/kb/register_k103_k104_2026_12_20.py` 追加段或后续登记脚本）。
+
+## 8. OPEN-02/03 errata 与 §5.2 存量工件离线诊断（append-only，2026-12-20）
+
+- **OPEN-03 更正**：本文 §0 第 3 点原写「seeds 39/41/48」「seed 28」为误称——这些数是 SELECTION episode
+  **ordinal（0..71）**，不是 seed。实际 seed：CTRL.final hard ord 39/41/48 → **151/152/156**；
+  R1.final hard ord 28 → **146**；全部 ∈ 冻结 SELECTION 池 132–167，无池身份错误。归属不变：CTRL.final 3 条、
+  R1.final 1 条。`contracts/selection_outcome.json` 与 `panel_runs/selection/selection_derived.json` 内的
+  「seeds 39,41,48 / seed 28」字样是已冻结工件原文，不改字节，以本节更正。
+- **OPEN-02 语义核实（不改变裁决）**：4 条 hard anomaly 均为 `red_zone` 且 t∈[19.58,19.8]；官方 sumo v3
+  规则与 CLI 实现（`challenge JSON what_counts` + `chunk-A3CEHNGJ.js:8089 ringRadiusAt / :8799 redFrom / :8959
+  red_zone?'red_zone':null`）规定 15 s 起安全圈由 0.5 m 线性收缩至 20 s 的 0.3 m，圈外即 out——**t∈(15,20] 的
+  red_zone 是合法终局**（全 SELECTION 面板共 69 轮 red_zone，其中 t≥19.5 共 13 轮）。轨迹交叉核验：失分方身体
+  中心越过当期官方收缩半径的首帧时间 == 记录 `end.t`。因此冻结 parser 的
+  `reason != timeout && t >= 19.5 → anomaly` 是过强的反向蕴含；按 SUMO-R5-CLOSE-1 / OPEN-02，
+  **anomalies 不删除、pair 仍 INVALID、研究裁决仍 NOT_EVALUABLE**。
+- **§5.2 离线诊断**（零训练/零模拟/零提交）：`experiments/sumo-2026-12-20/diagnostics/R5-offline-diagnostics.{json,md}`
+  （脚本 `diagnostics/r5_offline_diagnostics.py`，确定性）。要点：camper CTRL→R1 转移矩阵 W→W 16 / W→D 17 /
+  W→L 17 / D→D 3 / D→W 5 / D→L 1 / L→D 5 / L→W 5 / L→L 3（hp 109→77，Δ−32）；终局分桶 R1 的 timeout 结束
+  由 CTRL 31 升至 67/72（own timeout 负 9→18）；轨迹 own push 秒数 3.30→6.07、home 4.78→2.90、末帧 d_centre
+  0.218→0.096、末帧 Δd −0.141→+0.007（R1 更靠中心但更少胜——与「更保守/少接触」描述性相容，非机制证明）；
+  训练曲线 CTRL best 0.9336@21.25M/2708.6 s vs R1 best 0.8242@19.51M/2834.3 s；camper 有效面板 seed 配对
+  bootstrap（10k）：R1−CTRL −32 hp CI [−56,−8]（仅评估 seed 波动，单训练 seed）。

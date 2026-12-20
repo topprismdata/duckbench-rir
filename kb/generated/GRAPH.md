@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 989 · relations: 964 · types: 35
+Entities: 1002 · relations: 981 · types: 35
 
 ## Claims and their evidence
 
@@ -347,6 +347,8 @@ Entities: 989 · relations: 964 · types: 35
   - ← LB:sprint:2026-12-20-p15 (LeaderboardSnapshot: sprint leaderboard 2026-12-20 (post-p15): #1 topprism h777dr76ypoo 2.165; #2 quacker 2.169; #3 bonuck 2.171)
 - **CLM:sprint:p15-gpt-verdict-confirm-2026-12-20** — SPRINT-P15-CLOSE-1 verdict CONFIRM: p15 closes the sprint continuation chain at #1; p16 HOLD; PPO-step marginal return OPEN *(CROSS_MODEL_CHALLENGED)*
   - ← ART:sprint-p15-closeout-gpt-verdict-raw-2026-12-20 (EvidenceArtifact: raw evidence: SPRINT-P15-CLOSE-1 GPT verdict raw text (2026-12-20))
+- **CLM:sprint:p15-p0b-integrity-debt-closed-2026-12-20** — P0b remediation complete: every historical evidence-ref hash drift is bound to verifiable historical bytes (snapshot or git commit); no bulk hash replacement performed *(MEASURED)*
+  - ← ART:K105-2026-12-20-p0b-version-bindings (EvidenceArtifact: raw evidence: K105 - P0b historical version bindings (20 K92 RESULTS drifts -> reconstructed snapshot; 9 K103/K104 drifts -> git commits))
 - **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
   - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
   - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
@@ -405,8 +407,12 @@ Entities: 989 · relations: 964 · types: 35
   - ← ART:sumo-2026-12-16-RESULTS.md (EvidenceArtifact: raw evidence: the sumo campaign ledger (RESULTS.md) with all panel outputs)
 - **CLM:sumo:r5-gpt-verdict-close-with-open-hypothesis-2026-12-20** — SUMO-R5-CLOSE-1 verdict CLOSE_WITH_OPEN_HYPOTHESIS: R5 closed, FINAL untouched, raw-host shows clearly adverse descriptive results though formal research criterion NOT_EVALUABLE *(CROSS_MODEL_CHALLENGED)*
   - ← ART:sumo-r5-closeout-gpt-verdict-raw-2026-12-20 (EvidenceArtifact: raw evidence: SUMO-R5-CLOSE-1 GPT verdict raw text (2026-12-20))
+- **CLM:sumo:r5-offline-diagnostics-2026-12-20** — Sumo R5 offline diagnostics complete without changing the frozen NOT_EVALUABLE verdict: OPEN-03 mislabel corrected, OPEN-02 parser over-strictness documented, descriptive results show R1 more conservative (fewer falls, more timeouts, more centre-distance advantage at end) but far fewer wins *(MEASURED)*
+  - ← ART:K106-2026-12-20-sumo-r5-offline-diagnostics (EvidenceArtifact: raw evidence: K106 - Sumo HE R5 existing-artifact offline diagnostics (SUMO-R5-CLOSE-1 §5.2))
+  - ← ART:r5-offline-diagnostics-json-2026-12-20 (EvidenceArtifact: R5 offline diagnostics machine-readable output (deterministic; rng seed 20261220))
 - **CLM:sumo:r5-research-not-evaluable-2026-12-20** — Sumo R5 research verdict is NOT_EVALUABLE per frozen G_research rule (anomalies), not raw-host degradation *(MEASURED)*
   - ← ART:K104-2026-12-20-sumo-r5-closeout (EvidenceArtifact: raw evidence: K104 - sumo HE R5 closeout: no eligible arm, NOT_EVALUABLE, FINAL UNOPENED (2026-12-20))
+  - ← CLM:sumo:r5-offline-diagnostics-2026-12-20 (Claim: Sumo R5 offline diagnostics complete without changing the frozen NOT_EVALUABLE verdict: OPEN-03 mislabel corrected, OPEN-02 parser over-strictness documented, descriptive results show R1 more conservative (fewer falls, more timeouts, more centre-distance advantage at end) but far fewer wins)
 - **CLM:sumo:race-win-does-not-hold** — 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25 *(SUPPORTED)*
   - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
   - ← ART:sumo-traced-camper-run-20261216-100203-34fe4e (EvidenceArtifact: raw evidence: the traced 32-round ba60-vs-camper match run (per-node event timelines))
@@ -498,7 +504,7 @@ Entities: 989 · relations: 964 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 164
+- Claim: 166
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -508,7 +514,7 @@ Entities: 989 · relations: 964 · types: 35
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 184
+- EvidenceArtifact: 191
 - Exclusion: 5
 - Experiment: 42
 - HostContract: 2
@@ -521,7 +527,7 @@ Entities: 989 · relations: 964 · types: 35
 - LiteratureSource: 36
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 124
+- Observation: 128
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7

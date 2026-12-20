@@ -37,8 +37,8 @@
 
 `contracts/selection_outcome.json` 的 `research_verdict`：
 - 规则：`gate_contract.G_research_CTRL_vs_R1.verdict_rules_frozen[0]` — pair invalid (anomalies on either arm) → NOT_EVALUABLE。
-- 事实：CTRL.final hard 面板 3 条 `non-timeout at t>=19.5 (red_zone)` anomalies（seeds 39, 41, 48）；
-  R1.final hard 1 条（seed 28）。
+- 事实：CTRL.final hard 面板 3 条 `non-timeout at t>=19.5 (red_zone)` anomalies（episode ordinals 39, 41, 48
+  = actual seeds 151, 152, 156；原写 seeds 为误称，见 §7）；R1.final hard 1 条（ordinal 28 = actual seed 146）。
 - 结论：CTRL-vs-R1 配对研究问题本轮**未被问到**（NOT_EVALUABLE），不是「raw host 导致退化」；
   诊断面板 camper `MIXED_OR_DEGRADED`、hard `INVALID`。
 
@@ -69,3 +69,16 @@
   （24.08M vs 28.52M）。「NOT_EVALUABLE ≠ 无信息」。
 - R6 重开不能以「两面板都差 4 hp」为由（4 hp 是结果差距不是机制）；仅允许存量工件离线诊断（裁决 §5.2 P0/P1/P2）；
   潜在机制假设（未批准）：raw 宿主/路由/奖励/预算冻结，仅恢复 push 节点明确前进条件。
+
+## 7. OPEN-02/03 更正与 §5.2 离线诊断（2026-12-20，append-only）
+
+- 更正 §3 的编号误称：39/41/48/28 是 episode **ordinal**，实际 seed 为 CTRL.final hard **151/152/156**、
+  R1.final hard **146**，均在冻结池 132–167 内（OPEN-03：仅误称，非池身份错误）。`contracts/selection_outcome.json`
+  原文保留不改。
+- OPEN-02：官方 sumo v3 规则与 CLI 实现允许 t∈(15,20] 的 `red_zone` 合法终局；4 条 hard anomaly 在轨迹中
+  均于 `end.t` 恰好越过当期官方收缩半径。冻结 parser 的 `t>=19.5 ⇒ timeout` 反向蕴含过强，但 anomalies 不删、
+  pair 仍 INVALID、裁决仍 NOT_EVALUABLE。
+- §5.2 离线诊断（零训练/零模拟/零提交）产出：`diagnostics/R5-offline-diagnostics.json` /
+  `.md` + 脚本 `diagnostics/r5_offline_diagnostics.py`（确定性）。含：全 anomaly ordinal→seed 映射；
+  camper 同 seed×side 转移矩阵（W 50→26，Δhp −32）；timeout/red_zone/fell_off/down 分桶；轨迹 push/home/Δd
+  统计；训练曲线步数×墙钟双轴；camper seed 配对 bootstrap（R1−CTRL CI [−56,−8]）。
