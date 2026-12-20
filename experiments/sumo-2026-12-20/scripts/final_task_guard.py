@@ -19,6 +19,8 @@ import json, os, sys, hashlib, tempfile, fcntl, contextlib, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TASK = os.path.join(ROOT, 'contracts', 'final_task.json')
+OPPONENTS_FROZEN = os.path.join(ROOT, 'contracts', 'opponents_frozen.json')
+GATE_CONTRACT = os.path.join(ROOT, 'contracts', 'gate_contract.json')
 # R4-06: every state update is a transaction: exclusive flock, read+validate the
 # old state, validate the legal transition, write a same-dir temp file, os.replace,
 # fsync, unlock. No direct overwrite; concurrent writers cannot lose updates.
@@ -79,6 +81,83 @@ def is_sha256(value):
     length / non-hex all fail — no None==None self-equality can ever pass."""
     import re
     return type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+
+
+def _import_selection_derive():
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import selection_derive
+    return selection_derive
+
+
+def opponent_canonical_identity(path):
+    """R4e-01: canonical identity of an opponent asset source (file sha256, or
+    export-dir canonical sha256 over its 4 runtime export files). Raises ValueError."""
+    return _import_selection_derive().canonical_opponent_identity(path)
+
+
+def verify_opponent_sources(manifest, opp_frozen=None):
+    """R4e-01 (T33a-T33d): opponent identity SOURCE closure.
+
+    Every panel (camper/house:hard/ba60) must bind an actual local source: a
+    file path (camper json, house-hard json) or an export dir (ba60). The source's
+    canonical identity must equal the frozen opponents_frozen.json contract AND the
+    manifest's declared opponent_sha256. Missing map, missing panel, wrong source
+    file, or an identity differing from the frozen contract refuses.
+
+    Returns (ok, reason, {panel: {sha256, source, kind}})."""
+    if opp_frozen is None:
+        try:
+            opp_frozen = json.load(open(OPPONENTS_FROZEN))
+        except Exception as e:
+            return False, f'opponents_frozen contract unreadable ({type(e).__name__})', {}
+    froz = opp_frozen.get('opponents') if isinstance(opp_frozen, dict) else None
+    if not isinstance(froz, dict) or set(froz) != {'camper', 'hard', 'h2h'}:
+        return False, 'opponents_frozen contract must define exactly camper/hard/h2h', {}
+    for panel in ('camper', 'hard', 'h2h'):
+        if not is_sha256((froz[panel] or {}).get('sha256')):
+            return False, f'opponents_frozen[{panel}].sha256 missing/invalid', {}
+    declared = manifest.get('opponent_sha256')
+    if not isinstance(declared, dict) or set(declared) != {'camper', 'hard', 'h2h'}:
+        return False, 'manifest.opponent_sha256 must define exactly camper/hard/h2h', {}
+    paths = manifest.get('opponent_paths')
+    if not isinstance(paths, dict) or set(paths) != {'camper', 'hard', 'h2h'}:
+        return False, 'manifest.opponent_paths missing/incomplete (all 3 panels need an actual identity source)', {}
+    facts = {}
+    for panel in ('camper', 'hard', 'h2h'):
+        want = froz[panel]['sha256']
+        dec = declared.get(panel)
+        if not is_sha256(dec):
+            return False, f'manifest.opponent_sha256[{panel!r}] missing/invalid', {}
+        if dec != want:
+            return False, f'manifest.opponent_sha256[{panel!r}] != frozen opponents contract identity', {}
+        src = paths.get(panel)
+        if not isinstance(src, str) or not src:
+            return False, f'opponent identity source for {panel} missing/invalid', {}
+        try:
+            actual = opponent_canonical_identity(src)
+        except Exception as e:
+            return False, f'opponent source for {panel} invalid/unreadable: {e}', {}
+        if not is_sha256(actual) or actual != want:
+            return False, f'opponent source for {panel} identity != frozen contract (T33c/T33d)', {}
+        facts[panel] = dict(sha256=actual, source=src, kind=froz[panel].get('kind'))
+    return True, None, facts
+
+
+def _validate_selection_derivation(sinp_path, sel_obj):
+    """R4e-02 (T34a-f): independently derive SELECTION arms from the actual
+    structured scoring records and require selection_result.arms to match exactly.
+    Returns (ok, reason, derived_arms_sha256_or_None)."""
+    sd = _import_selection_derive()
+    try:
+        out = sd.derive_selection_from_records(sinp_path, OPPONENTS_FROZEN, GATE_CONTRACT)
+    except Exception as e:
+        return False, f'selection scoring derivation failed: {e}', None
+    okm, why = sd.selection_arms_match(out['arms'], (sel_obj or {}).get('arms'))
+    if not okm:
+        return False, f'selection scoring derivation mismatch: {why}', None
+    return True, None, sd.arms_canonical_sha(out['arms'])
 
 
 def _sha_identity(actual, expected, label):
@@ -369,7 +448,8 @@ def cmd_lock(args):
         print(f'refuse: state is {t["state"]}, LOCK needs UNOPENED'); sys.exit(2)
     manifest = json.load(open(args.manifest))
     need = ['arm', 'export', 'baseline_export', 'seed_range', 'rounds_per_panel', 'panels',
-            'selection_result', 'selection_inputs_manifest', 'opponent_sha256']
+            'selection_result', 'selection_inputs_manifest', 'opponent_sha256',
+            'opponent_paths']
     missing = [k for k in need if k not in manifest]
     if missing:
         print(f'refuse: manifest missing {missing}'); sys.exit(2)
@@ -390,9 +470,13 @@ def cmd_lock(args):
         # of pre-LOCK results -> refuse.
         if os.path.exists(pth):
             print(f'refuse: planned FINAL output {k} already exists before LOCK ({pth}) - pre-LOCK result reuse forbidden (T30b)'); sys.exit(2)
-    for panel in ('camper', 'hard', 'h2h'):
-        if not is_sha256((manifest.get('opponent_sha256') or {}).get(panel)):
-            print(f'refuse: manifest.opponent_sha256[{panel!r}] missing/invalid (R4d-01)'); sys.exit(2)
+    # R4e-01: opponent identity SOURCE closure (mandatory). Every panel must bind an
+    # actual local source whose canonical identity equals the frozen contract AND
+    # the declared sha256; deleting opponent_paths or substituting a different asset
+    # refuses (T33a-T33d).
+    opp_ok, opp_why, opp_facts = verify_opponent_sources(manifest)
+    if not opp_ok:
+        print(f'refuse: {opp_why} (R4e-01)'); sys.exit(2)
     # R4d-03: recompute selection scoring inputs from actual files (not a copied sha)
     sinp = manifest.get('selection_inputs_manifest')
     try:
@@ -434,17 +518,7 @@ def cmd_lock(args):
     base_sha = sha256_full(manifest['baseline_export'])
     if not is_sha256(base_sha):
         print('refuse: manifest.baseline_export missing/unreadable (R4d-01)'); sys.exit(2)
-    for panel in ('camper', 'hard', 'h2h'):
-        for pth in ((manifest.get('opponent_paths') or {}).values()):
-            pass
-    # opponent actual asset: if manifest supplies opponent_paths (per panel), verify the
-    # frozen opponent_sha256 equals the recomputed file hash (T29c)
-    opaths = manifest.get('opponent_paths') or {}
-    for panel, sha_v in (manifest.get('opponent_sha256') or {}).items():
-        if panel in opaths:
-            actual = sha256_full(opaths[panel])
-            if not is_sha256(actual) or actual != sha_v:
-                print(f'refuse: opponent asset for {panel} does not match locked opponent_sha256 (R4d-01/T29c)'); sys.exit(2)
+    # (opponent source closure already verified above by verify_opponent_sources)
     # R4c-C (T26): the SELECTION artifact identity is LOCKED here, before FINAL runs
     # (not first hashed at submission time). selection_result_sha256 / selected_arm /
     # selected_final_export_sha256 / selection_scoring_inputs_sha256.
@@ -458,6 +532,12 @@ def cmd_lock(args):
         print(f'refuse: selection_result unreadable/invalid at LOCK ({type(e).__name__})'); sys.exit(2)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from arm_admission import select_arm
+    # R4e-02 (T34a-f): selection_result.arms must be INDEPENDENTLY DERIVED from the
+    # actual structured scoring records (score_panel + arm_admission), not merely a
+    # self-described summary accompanied by file hashes.
+    dok, dwhy, derived_sel_sha = _validate_selection_derivation(sinp, sel)
+    if not dok:
+        print(f'refuse: {dwhy} (R4e-02)'); sys.exit(2)
     derived_sel, cands, why = select_arm(sel['arms'])
     if derived_sel != manifest['arm']:
         print(f'refuse: manifest arm {manifest["arm"]!r} != SELECTION-derived selected arm {derived_sel!r} ({why})'); sys.exit(2)
@@ -486,6 +566,7 @@ def cmd_lock(args):
     t['selected_final_export_sha256'] = sel_export_sha
     t['selection_scoring_inputs_sha256'] = sel_inputs_sha
     t['selection_inputs_manifest'] = sinp
+    t['selection_derived_arms_sha256'] = derived_sel_sha
     _write_task_atomic(t)
     print('LOCKED', t['arm'], t['export_sha256'][:16], t['baseline_sha256'][:16],
           'sel', t['selection_result_sha256'][:16])
@@ -707,6 +788,13 @@ def submit_allowed(task, admission):
     for panel in ('camper', 'hard', 'h2h'):
         if not is_sha256(opp_static.get(panel)):
             return False, f'locked static opponent_sha256 for {panel} missing/invalid'
+    # R4e-01 (T33c/T33d): RE-VERIFY the opponent sources at submit time: the actual
+    # assets on disk must still equal the locked identities (a post-LOCK substitution
+    # of camper/hard/ba60 refuses), and the locked identity must equal the frozen
+    # contract. Direct check, since validate_final_evidence is pure over the task.
+    _ow, _of, _ofacts = verify_opponent_sources(task.get('manifest') or {}, None)
+    if not _ow:
+        return False, f'opponent source re-verification failed at submit: {_of}'
     # R4c-B: ONE shared validator (roster identity + 320-key closure + result file
     # identities + result content identity + G-F recompute) - the same entry terminal
     # PASS uses. Both must agree; no second, weaker check.
@@ -733,6 +821,22 @@ def submit_allowed(task, admission):
         return False, 'task has no locked selection_scoring_inputs_sha256'
     if admission.get('selection_scoring_inputs_sha256') != sinp_locked:
         return False, 'selection scoring inputs changed/invalid (recomputed sha != locked sha, R4d-03)'
+    # R4e-02 (T34): re-run the independent SELECTION score derivation at submit time
+    # from the actual (unchanged) scoring records; the derived arms summary must still
+    # equal selection_result.arms and the LOCKED derived arms identity.
+    sd = _import_selection_derive()
+    try:
+        dout = sd.derive_selection_from_records(task.get('selection_inputs_manifest'), OPPONENTS_FROZEN, GATE_CONTRACT)
+        dokm, dwhy = sd.selection_arms_match(dout['arms'], (admission.get('selection_result') or {}).get('arms'))
+        dsha = sd.arms_canonical_sha(dout['arms'])
+    except Exception as e:
+        return False, f'selection scoring derivation failed at submit: {e}'
+    if not dokm:
+        return False, f'selection scoring derivation mismatch: {dwhy} (R4e-02)'
+    if not is_sha256(task.get('selection_derived_arms_sha256')) or dsha != task.get('selection_derived_arms_sha256'):
+        return False, 'derived SELECTION arms summary changed since LOCK (R4e-02)'
+    if dout.get('selected') != admission.get('selected_arm'):
+        return False, f'derived selected arm {dout.get("selected")!r} != admission selected_arm {admission.get("selected_arm")!r}'
     # R4d-03 (T31b): selected winning final export in the SELECTION inputs must equal
     # the locked deploy export
     if admission.get('selected_final_export_from_selection') != task.get('selected_final_export_sha256'):

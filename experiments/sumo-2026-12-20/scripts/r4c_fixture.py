@@ -73,31 +73,61 @@ def write_group_record(path, panel, role, opponent, export_sha, baseline_sha, op
     return path
 
 
-def write_selection_result(path, arm='R1'):
-    arms = {'R1': dict(eligible=True, camper_hp=112, hard_hp=114, falls_per_round=0.0),
-            'CTRL': dict(eligible=True, camper_hp=100, hard_hp=100, falls_per_round=0.05)}
+def write_selection_result(path, arm='R1', specs=None):
+    """Write the SELECTION summary (arms) matching the structured scoring records
+    produced by write_selection_inputs_manifest for the same specs."""
+    import selection_fixture as sf
+    arms = sf.arms_summary_from_specs(specs)
     json.dump(dict(arms=arms), open(path, 'w'))
     return path
 
 
-def write_selection_inputs_manifest(path, sb, export_sha, baseline_sha, arm='R1'):
-    """R4d-03: the real SELECTION scoring input roster (CTRL/R1 final + ts_best, ba60
-    baseline, per-panel records) each with its real file sha256."""
+def write_opponents_frozen_contract(path, opp_paths):
+    """Write the frozen opponent identity contract matching these sandbox assets."""
+    import selection_fixture as sf
+    return sf.write_opponents_frozen(path, opp_paths)
+
+
+def write_selection_inputs_manifest(path, sb, export_sha, baseline_sha, arm='R1',
+                                    panel_specs=None, opp_paths=None):
+    """R4e-02: real structured SELECTION scoring inputs. Five export files plus
+    three structured panel scoring_record files (72 rounds each, seeds 132-167 x 2)
+    from which CTRL/R1 eligibility + choice are independently derivable."""
+    import selection_fixture as sf
     indir = os.path.join(sb, 'selection_inputs'); os.makedirs(indir, exist_ok=True)
+    if opp_paths is None:
+        opp_paths = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard', 'h2h')}
+    for p, pp in opp_paths.items():
+        if not os.path.exists(pp):
+            open(pp, 'wb').write(b'opp-' + p.encode())
+    opp_sha = {p: hh(pp) if os.path.isfile(pp) else None for p, pp in opp_paths.items()}
+    # export files: all five roles always present; the candidate export (export_A)
+    # is the {arm}.final_export identity; the other arm's final is a distinct file.
+    exp_content = {
+        'CTRL.final': b'ctrl-final-export',
+        'CTRL.ts_best': b'ctrl-tsbest-export',
+        'R1.final': b'r1-final-export',
+        'R1.ts_best': b'r1-tsbest-export',
+        'ba60': open(os.path.join(sb, 'baseline_B'), 'rb').read()
+        if os.path.exists(os.path.join(sb, 'baseline_B')) else b'base-bytes',
+    }
+    exp_content[arm + '.final'] = (open(os.path.join(sb, 'export_A'), 'rb').read()
+                                   if os.path.exists(os.path.join(sb, 'export_A')) else b'cand-bytes')
     items = []
-    def add(role, content):
+    export_shas = {}
+    for obj, role in (('CTRL.final', 'CTRL.final_export'), ('CTRL.ts_best', 'CTRL.ts_best_export'),
+                      ('R1.final', 'R1.final_export'), ('R1.ts_best', 'R1.ts_best_export'),
+                      ('ba60', 'ba60.baseline_export')):
         p = os.path.join(indir, role.replace('.', '_') + '.bin')
-        open(p, 'wb').write(content)
-        items.append(dict(role=role, path=p, sha256=hh(p)))
-    add('CTRL.final_export', b'ctrl-final-export')
-    add('CTRL.ts_best_export', b'ctrl-tsbest-export')
-    add(f'{arm}.final_export', open(os.path.join(sb, 'export_A'), 'rb').read()
-        if os.path.exists(os.path.join(sb, 'export_A')) else b'cand-bytes')
-    add(f'{arm}.ts_best_export', b'r1-tsbest-export')
-    add('ba60.baseline_export', open(os.path.join(sb, 'baseline_B'), 'rb').read()
-        if os.path.exists(os.path.join(sb, 'baseline_B')) else b'base-bytes')
-    for panel in ('camper', 'hard', 'h2h'):
-        add(f'{panel}.scoring_record', f'{panel}-scoring-record'.encode())
+        open(p, 'wb').write(exp_content[obj])
+        h = hh(p)
+        items.append(dict(role=role, path=p, sha256=h))
+        export_shas[obj] = h
+    # opponent canonical identities for the record sidecars
+    import selection_derive as sd
+    opp_canon = {p: sd.canonical_opponent_identity(pp) for p, pp in opp_paths.items()}
+    panel_items = sf.write_selection_panels(indir, export_shas, opp_canon, panel_specs)
+    items += panel_items
     json.dump(dict(inputs=items), open(path, 'w'))
     canon = sorted((it['role'], it['sha256']) for it in items)
     sel_inputs_sha = hashlib.sha256(json.dumps(canon, separators=(',', ':')).encode()).hexdigest()

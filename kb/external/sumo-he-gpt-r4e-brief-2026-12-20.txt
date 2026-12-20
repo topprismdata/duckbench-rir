@@ -1,0 +1,32 @@
+【R4e 送审（DUCKBENCH-SUMO-HE-R4e）：按 §七 两项整改 R4e-01 对手身份来源强制闭包（P1-R4-04）/ R4e-02 SELECTION 评分结果独立推导（P1-R4-07），T33a–T34h 全绿 + T29–T32 与五套件回归（全 mock，零真实训练/提交）】
+
+R4d 裁决收到：01/02/03/05/06 CLOSED；04（对手身份来源）与 07（SELECTION 实际评分推导）NOT_CLOSED；T33a–T34h 矩阵。本轮按 §七 两项实装并实测；未改动已关闭的 FINAL 生命周期/事务/授权回执框架。
+
+## R4e-01 对手身份来源强制闭包（P1-R4-04）
+- 新契约 contracts/opponents_frozen.json（format sumo-opponents-frozen/1）：三面板冻结身份与真实来源
+  - camper: file sha256 30e379d99c05e801…（experiments/sumo-2026-12-16/camper.json，R2 camper_frozen.json）
+  - hard: file sha256 398d3abaa318c3fe…（kit 0.3.87 house:hard baseline house-hard.json）
+  - h2h: export_dir sha256 47077ffa7e4774da…（duck-rl/submissions/sumo-ba60；canonical_rule=sha256(sorted([[name,sha256(file_bytes)] for submission.json/policy.mlp.json/policy.mlp.bin/program.json]))）
+- LOCK 必填 opponent_paths（三面板齐全，缺一/整删即拒）；逐面板重算实际来源的 canonical identity，必须 == 冻结契约 AND == manifest.opponent_sha256；本地无独立资产的 house:hard 允许 canonical 文件身份，不虚构资产。
+- SUBMIT 复核：verify_opponent_sources 在 submit_allowed 内再次对磁盘真实资产重算（LOCK 后替换任一资产即拒）。
+- 证：T33a（删整个 opponent_paths 保留合法格式 sha → LOCK 拒）；T33b/T33b2/T33b3（缺面板来源 / 缺声明身份 / 源文件不存在 → LOCK 拒）；T33c（LOCK 后替换 camper 资产 → submit 拒）；T33d（h2h 来源为合法文件但非冻结 ba60 → LOCK 拒）。生产契约对真实资产校验 ok=True（evidence/r4e_opponent_contract_check.txt）。
+
+## R4e-02 SELECTION 评分结果独立推导（P1-R4-07）
+- 新脚本 scripts/selection_derive.py：derive_selection_from_records(selection_inputs_manifest, opponents_frozen, gate_contract)
+  - 结构化 SELECTION 评分输入：3 个面板 scoring_record 文件（format sumo-selection-panel/1，每文件携带该面板对手身份与 opponent_sha256；每个 checkpoint 对象带 export_sha256 + 72 轮真实结构 episodes，seed 132-167 × 2 sides，严格校验 ordinal/winner/end/fell_count/seed/swapped 并核对 seed:side 全集）。
+  - 复用 score_panel.score_run / gate_verdicts + arm_admission.arm_eligible / select_arm 从实际记录重算各 checkpoint 面板分与 G1–G5 判定、臂资格（final+TS-best 双绿）与冻结字典序选择 → arms{eligible,camper_hp,hard_hp,falls_per_round} 及 selected。
+  - 各对象 export_sha256 必须等于实际 export 输入文件 sha（获胜导出交叉绑定）；面板 opponent_sha256 必须等于冻结契约。
+- LOCK：selection_result.arms 必须与推导 arms 完全相等（字段级严格比对），否则拒；同时锁定 selection_derived_arms_sha256。
+- SUBMIT：重新从实际（未改）评分记录推导，仍须等于 selection_result.arms 与 LOCK 的 derived arms sha；derived selected == admission.selected_arm。
+- 证：T34a（三份 scoring_record 为占位字节串 → LOCK 拒）；T34b（记录推导 CTRL 胜、汇总声明 R1 → 拒）；T34c（仅篡改一个 checkpoint 资格汇总并合法重算文件 SHA → 拒）；T34d（缺 h2h 必需面板 → 拒）；T34e（合法合成链选 R1 → LOCK/BEGIN/320/PASS 全通 + dry-run allowed）；T34f（合法合成链选 CTRL → 全通 + dry-run allowed）；T34g（双臂不合格 / 合同平手 → 无入选臂，不得进入 FINAL，LOCK 拒）；T34h（合法选择 + 真实时序 FINAL + 完整 Mock 授权 → Mock 提交恰 1 次，再调被 claim 拒）。
+- fixture 已移除占位字节：scripts/selection_fixture.py 生成 72 轮结构化面板记录（CLEAR seeds 132-167）。
+
+## 验收（全 mock；真训练/仿真/提交调用 0）
+- R4e 矩阵 T33a–T34h：evidence/r4e_battery_results.json，17/17 通过（evidence/r4e_battery.py.txt 为测试源码）。
+- 回归：guard（含 T01–T28 控制）all pass、executor 9/9、admission_deltad 48/48、score_panel 30/30、feed_expressions 全绿、R4d 矩阵 18/18 仍全绿；汇总 evidence/r4e_suites_evidence.txt。
+- live check_identity = {"identity_ok": true}；live contracts/ 无 attempts/claim/selection_result/r5/anchor（正式目录未污染）。
+
+请给 R4e 裁决：P1-R4-04/07 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 关闭，进入 R5 授权）。
+
+## ZIP
+SUMO-HE-R4e.zip（83 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=91cd47a8b100e40a492149e8b571da8bc3725e0cffbf3b596f0428ba0dca4c29）。

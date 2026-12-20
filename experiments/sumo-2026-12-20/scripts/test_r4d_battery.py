@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from r4c_fixture import (write_group_record, write_selection_result,
                          write_selection_inputs_manifest, write_receipt_and_anchor,
+                         write_opponents_frozen_contract,
                          CANON_OPPONENT, GROUPS, RUN_KEYS, PLANNED_NAMES,
                          key_to_group, hh, SPECS, SELECTION_SCOPE)
 
@@ -44,7 +45,8 @@ def sh(args, env=None, cwd=None):
 def build_static(sb):
     os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
     os.makedirs(os.path.join(sb, 'contracts'), exist_ok=True)
-    for f in ('final_task_guard.py', 'arm_admission.py', 'score_panel.py', 'r4c_fixture.py'):
+    for f in ('final_task_guard.py', 'arm_admission.py', 'score_panel.py', 'r4c_fixture.py',
+              'selection_derive.py', 'selection_fixture.py'):
         src = open(os.path.join(HERE, f)).read()
         if f == 'final_task_guard.py':
             src = src.replace("HERE = os.path.dirname(os.path.abspath(__file__))",
@@ -64,6 +66,7 @@ def build_static(sb):
     sel = write_selection_result(os.path.join(sb, 'selection_result.json'), arm='R1')
     sinp, sel_inputs_sha = write_selection_inputs_manifest(
         os.path.join(sb, 'selection_inputs_manifest.json'), sb, exp_sha, base_sha, arm='R1')
+    write_opponents_frozen_contract(os.path.join(sb, 'contracts', 'opponents_frozen.json'), opp)
     outdir = os.path.join(sb, 'final_outputs'); os.makedirs(outdir)
     planned = {rk: os.path.join(outdir, rk.replace('.', '_') + '.json') for rk in PLANNED_NAMES}
     manifest = dict(arm='R1', export=exp, baseline_export=base, seed_range='232-263',

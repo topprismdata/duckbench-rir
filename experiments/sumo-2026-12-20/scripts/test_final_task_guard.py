@@ -24,8 +24,10 @@ RESULTS = []
 
 from r4c_fixture import (write_group_record, write_selection_result,
                          write_selection_inputs_manifest, write_receipt_and_anchor,
+                         write_opponents_frozen_contract,
                          mk_episodes, CANON_OPPONENT, GROUPS, RUN_KEYS, PLANNED_NAMES,
                          key_to_group, hh, SPECS)
+import selection_derive
 
 
 def check(name, cond, detail=''):
@@ -74,6 +76,8 @@ def build_static_inputs(tmp, sb, bad_gf=False):
     sel = write_selection_result(os.path.join(sb, 'selection_result.json'), arm='R1')
     sinp_path, sel_inputs_sha = write_selection_inputs_manifest(
         os.path.join(sb, 'selection_inputs_manifest.json'), sb, exp_sha, base_sha, arm='R1')
+    # R4e: sandbox frozen opponent identity contract (matches opp_* files above)
+    opp_frozen = write_opponents_frozen_contract(os.path.join(sb, 'opponents_frozen.json'), opp)
     outdir = os.path.join(sb, 'final_outputs'); os.makedirs(outdir)
     planned = {rk: os.path.join(outdir, rk.replace('.', '_') + '.json') for rk in PLANNED_NAMES}
     manifest = dict(arm='R1', export=exp, baseline_export=base, seed_range='232-263',
@@ -112,8 +116,12 @@ def main():
     import final_task_guard as g
     g.TASK = task_file
     g.TASKS_FROZEN = os.path.join(HERE, '..', 'contracts', 'final_tasks.json')
+    g.GATE_CONTRACT = os.path.join(HERE, '..', 'contracts', 'gate_contract.json')
+    g.OPPONENTS_FROZEN = os.path.join(tmp, 'opponents_frozen_contract.json')
 
     si = build_static_inputs(tmp, sb)
+    # one shared frozen contract for all synthetic sandboxes (same opp_* bytes)
+    write_opponents_frozen_contract(g.OPPONENTS_FROZEN, si['opp_paths'])
 
     # ---- T30b: pre-LOCK FINAL results present -> LOCK refuses ----
     si_pre = build_static_inputs(tmp, os.path.join(tmp, 'pre'))
