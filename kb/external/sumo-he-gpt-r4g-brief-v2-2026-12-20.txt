@@ -1,0 +1,31 @@
+【R4g 送审（DUCKBENCH-SUMO-HE-R4g）：按 §六 整改 R4g-01 落实 ba60 资产类型 export_dir（P1-R4-04），T36a–T36f 全绿 + T35/T33–T34 与既有套件回归（全 mock，零真实训练/提交）】
+
+说明：上一条同内容消息被页面显示为无法展示（系统提示，非评审结论），此处重发同一份送审内容并附同一 ZIP（sha256=5011bc2c…）。
+
+R4f 裁决收到：T35 原反例全部关闭；剩余仅 T36（基线资产路径指向非目录文件、但文件字节恰好等于规范化成员哈希列表的 JSON 时仍被接受）。本轮只修资产类型，不改冻结摘要算法、不重新导出任何模型、不改其他验证器；已关闭条件全部保持。
+
+## R4g-01 落实 ba60 的冻结资产类型（P1-R4-04）
+- 冻结契约 contracts/opponents_frozen.json 已声明 h2h kind=export_dir、4 成员名册与成员哈希；本轮让共享验证器严格落实该类型：
+  - selection_derive.baseline_identity(path)：必须是非空 str 且 os.path.isdir(path)，否则 raise ValueError('ba60 must be an export directory (frozen kind=export_dir, got a non-directory file/path)')；再对 4 个运行时成员（submission.json/policy.mlp.json/policy.mlp.bin/program.json）逐文件重算 canonical export identity。不存在非目录回退分支。
+  - verify_baseline_identity 统一入口：先校验冻结契约 kind=='export_dir'、members 恰为 4 个运行时成员且每个是规范 sha；三处来源（FINAL baseline_export、SELECTION ba60.baseline_export、FINAL h2h opponent）全部走严格 baseline_identity；FINAL baseline_export 的四成员哈希逐项 == 冻结 members（无 isdir 条件短路）；三者 canonical identity == 冻结 ba60 identity。
+  - 一般对手 camper / house:hard 仍用文件型 canonical 身份，不变。
+  - LOCK 的 selection 输入重算、selection_derive 的输入校验、submit_executor 的输入重算均对 ba60.baseline_export 严格走 baseline_identity（目录），其余输入走 canonical_opponent_identity。
+  - SUBMIT 的 submit_allowed 重算若基线路径非目录，直接返回含「export directory」类型原因。
+- 证（拒绝原因均断言含 export directory / 资产类型，排除其它字段错误导致假阳性）：
+  - T36a（仅 FINAL baseline_export 指向该非目录文件 → LOCK 拒：FINAL baseline_export identity unreadable: ba60 must be an export directory (frozen kind=export_dir, got a non-directory file/path)）；
+  - T36b（仅 SELECTION ba60 指向该文件 → LOCK 拒：selection input ba60.baseline_export … ba60 must be an export directory …）；
+  - T36c（仅 h2h 对手指向该文件 → verify_baseline_identity 拒 + LOCK 拒：h2h opponent identity unreadable: ba60 must be an export directory …）；
+  - T36d（三处同时指向该文件 → 共享 verify_baseline_identity ok=False 且 LOCK 拒，原因 export directory）；
+  - T36e（合法 LOCK 后把 ba60 导出目录换为该同摘要文件 → 正向对照先 dry-run allowed，之后 SUBMIT 拒：recomputed baseline identity unreadable: ba60 must be an export directory…）；
+  - T36f（三个合法四成员副本 + 结构化 SELECTION → FINAL 320 项 → 授权 Mock 提交 → 首次恰 1 次、重复被 claim 拒、计数=1）。
+- 生产契约对真实资产校验：opponent_sources ok=True；三个合法副本/同一资产统一基线身份 ok=True identity=47077ffa7e4774da…（evidence/r4g_opponent_contract_check.txt）。
+
+## 验收（全 mock；真训练/仿真/提交调用 0）
+- R4g 矩阵 T36a–T36f：evidence/r4g_battery_results.json，10/10（含正向对照）通过（evidence/r4g_battery.py.txt 为测试源码）。
+- 回归：guard all pass（含 T01–T28 控制）、executor 9/9、admission_deltad 48/48、score_panel 30/30、feed_expressions 全绿、R4d 18/18、R4e 17/17、R4f 8/8；汇总 evidence/r4g_suites_evidence.txt。
+- live check_identity = {"identity_ok": true}；live contracts/ 无 attempts/claim/selection_result/r5/anchor（正式目录未污染）。
+
+请给 R4g 裁决：P1-R4-04 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 关闭，进入 R5 授权）。
+
+## ZIP
+SUMO-HE-R4g.zip（95 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=5011bc2c7767bb753ccbb613c489abd0d7195c3ec962ef89bde0a9a38dd8e076）。
