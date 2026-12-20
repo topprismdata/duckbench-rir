@@ -36,6 +36,20 @@ def main():
     admission['r5_authorized'] = r5.get('authorized') is True
     admission['owner_auto_submit'] = r5.get('owner_auto_submit') is True
     sys.path.insert(0, HERE)
+    # R3e-02 (reviewer 5, plan A): the PRODUCTION path rebuilds the G-F rows from the
+    # locked task's actual FINAL run records - admission cannot supply them.
+    runs = task.get('manifest', {}).get('final_runs') or {}
+    if runs:
+        sys.path.insert(0, HERE)
+        from score_panel import score_run
+        from arm_admission import gf_verdicts
+        fp = {p: score_run(runs[f'{p}.cand']) for p in ('camper', 'hard', 'h2h')}
+        bp = {p: score_run(runs[f'{p}.base']) for p in ('camper', 'hard')}
+        admission['gf_rows'] = gf_verdicts(fp, bp)
+        admission['gf_source'] = 'rebuilt_from_locked_records'
+    else:
+        admission['gf_rows_missing_reason'] = 'final_runs not yet recorded (FINAL not run)'
+        admission['gf_rows'] = None
     from final_task_guard import submit_allowed
     ok, why = submit_allowed(task, admission)
     print(json.dumps(dict(submit_allowed=ok, reason=why, dry_run=dry, submit_calls=0)))

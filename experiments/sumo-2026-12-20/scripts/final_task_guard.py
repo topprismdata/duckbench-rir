@@ -178,8 +178,12 @@ def submit_allowed(task, admission):
         return False, 'recomputed export FULL sha256 differs from the frozen LOCKED manifest (file changed after lock)'
     if admission['selected_export_sha256'] != live_full:
         return False, 'declared selected export hash differs from the recomputed identity'
-    # R3d-03: the G-F rows (10) are REQUIRED and validated against the exact FINAL roster
+    # R3d-03/R3e-02: G-F rows are REQUIRED and must come from the production rebuild
+    # (submit_executor rebuilds them from the locked records; admission-supplied rows
+    # are refused so the data source cannot be self-described).
     gf = admission.get('gf_rows')
+    if admission.get('gf_source') != 'rebuilt_from_locked_records':
+        return False, 'gf_rows must carry gf_source=rebuilt_from_locked_records (production rebuild)'
     if not isinstance(gf, dict):
         return False, 'gf_rows (FINAL verdict rows) missing - G-F is not optional'
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

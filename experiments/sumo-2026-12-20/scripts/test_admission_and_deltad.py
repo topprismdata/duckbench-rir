@@ -267,6 +267,25 @@ r9 = dd.paired_deltad(m2, m2 + '/b', min_pairs=10)
 check('d9a: 12-pair EVALUABLE', r9['status'] == 'EVALUABLE')
 check('d9b: symmetric +-0.10 x6 median == 0 (true median, not upper)', r9['paired_median_diff']['median'] == 0.0)
 
+
+# --- R3e-02 reviewer regressions F01/F02/F03 (permanent) ---
+import copy
+c6 = copy.deepcopy(cand); b6 = copy.deepcopy(base)
+c6['camper']['rounds'] = 60; b6['camper']['rounds'] = 60          # F01: both 60 (equal but incomplete)
+r_f01 = gf_verdicts(c6, b6)
+ok_f01, _ = gf_green(r_f01)
+check('F01: both-camper-60 (equal but not frozen 64) refuses', not ok_f01
+      and 'rounds 60 != 64' in r_f01['G_F_input_integrity']['detail'])
+c7 = copy.deepcopy(cand); c7['h2h']['anomalies'] = [(0, 'unknown end reason', 'mystery')]  # F02
+r_f02 = gf_verdicts(c7, base)
+ok_f02, _ = gf_green(r_f02)
+check('F02: h2h parse anomalies refuse', not ok_f02 and 'h2h' in r_f02['G_F_input_integrity']['detail'])
+c8 = copy.deepcopy(cand); b8 = copy.deepcopy(base)                 # F03: contradictory key sets
+c8['hard']['keys'] = ['k1', 'k2']; b8['hard']['keys'] = ['k1', 'k3']
+r_f03 = gf_verdicts(c8, b8)
+ok_f03, _ = gf_green(r_f03)
+check('F03: unequal hard key sets refuse', not ok_f03 and 'key sets' in r_f03['G_F_input_integrity']['detail'])
+
 print()
 if FAILURES:
     print('CONTROL SUITE FAILED:', FAILURES); sys.exit(1)

@@ -110,7 +110,7 @@ def main():
     full = dict(owner_auto_submit=True, r5_authorized=True, selected_arm='R1',
                 arm_eligible=True, selected_export_sha256=t['export_sha256'],
                 final_state='PASS', integrity_ok=True, gate_verdicts=gv_full,
-                gf_rows=gf_rows)
+                gf_source='rebuilt_from_locked_records', gf_rows=gf_rows)
     ok, why = g.submit_allowed(t, dict(full))
     check('s1: all-positive -> allowed', ok)
     # s12: strict bools - a truthy non-bool must NOT authorize
@@ -142,7 +142,11 @@ def main():
     # R3d-03: missing / shrunk / failing G-F rows refuse
     d = json.loads(json.dumps(full)); d.pop('gf_rows')
     ok, why = g.submit_allowed(t, d)
-    check('r3d03a: missing gf_rows refused', not ok and 'gf_rows' in why)
+    check('r3d03a: missing gf_rows (or source binding) refused', not ok)
+    d = json.loads(json.dumps(full)); d['gf_source'] = 'self_described'
+    ok, why = g.submit_allowed(t, d)
+    check('r3d03a2: admission-supplied gf source refused (production rebuild only)',
+          not ok and 'rebuilt_from_locked_records' in why)
     d = json.loads(json.dumps(full)); d['gf_rows'] = {k: v for k, v in d['gf_rows'].items() if 'red_zone' not in k}
     ok, why = g.submit_allowed(t, d)
     check('r3d03b: shrunk gf roster (no red_zone) refused', not ok and 'gf_rows roster mismatch' in why)

@@ -41,16 +41,41 @@ FINAL_REQUIRED = frozenset({
 # non-inferiority vs ba60 + h2h >= 64 hp + red_zone - the SELECTION fixed bars
 # (113/121/80 hp) are NOT reused there.
 
+FINAL_ROUNDS = 64  # gate_contract: FINAL pool 32 seeds x 2 sides
+
+
 def gf_verdicts(final_panels, baseline_panels):
     """final_panels: {'camper','hard','h2h': score_run dicts}; baseline_panels: camper/hard.
-    Builds the G-F rows per gate_contract.G_final table A."""
+    Builds the G-F rows per gate_contract.G_final table A.
+    R3e-02 input completeness (reviewer F01/F02/F03): exact 64-round frozen sample
+    size on BOTH sides of every panel (equality alone is not completeness); parse
+    anomalies on ANY of the five panels refuse; per-panel frozen key sets must be
+    present and identical between candidate and baseline (when provided)."""
     from score_panel import g5
-    if final_panels['camper']['rounds'] != baseline_panels['camper']['rounds']:
-        return dict(G_F_input_integrity=dict(pass_=False, detail='camper rounds mismatch'))
-    if final_panels['hard']['rounds'] != baseline_panels['hard']['rounds']:
-        return dict(G_F_input_integrity=dict(pass_=False, detail='hard rounds mismatch'))
+    integrity = []
+    # F01: frozen sample size, both sides, all five panels
+    for role, panels in (('cand', final_panels), ('base', baseline_panels)):
+        for name in ('camper', 'hard'):
+            if panels[name]['rounds'] != FINAL_ROUNDS:
+                integrity.append(f'{role}.{name} rounds {panels[name]["rounds"]} != {FINAL_ROUNDS}')
+    if final_panels['h2h']['rounds'] != FINAL_ROUNDS:
+        integrity.append(f'cand.h2h rounds {final_panels["h2h"]["rounds"]} != {FINAL_ROUNDS}')
+    # F02: anomalies on ANY of the five panels
+    for role, panels in (('cand', final_panels), ('base', baseline_panels)):
+        for name, p in panels.items():
+            if p.get('anomalies'):
+                integrity.append(f'{role}.{name} parse anomalies: {len(p["anomalies"])}')
+    # F03: frozen key sets (when the runner supplies them) must be non-empty and identical
+    for name in ('camper', 'hard'):
+        ck, bk = final_panels[name].get('keys'), baseline_panels[name].get('keys')
+        if ck is not None or bk is not None:
+            if not ck or not bk or set(ck) != set(bk):
+                integrity.append(f'{name} key sets missing or unequal')
+    if integrity:
+        return dict(G_F_input_integrity=dict(pass_=False, detail='; '.join(integrity)))
     rows = dict(G_F_input_integrity=dict(pass_=True,
-                                         detail=dict(rounds=final_panels['camper']['rounds'])))
+                                         detail=dict(rounds=final_panels['camper']['rounds'],
+                                                     keys_verified=True)))
     for panel in ('camper', 'hard'):
         rows[f'G_F.{panel}.hp_noninferior'] = dict(
             pass_=final_panels[panel]['hp'] >= baseline_panels[panel]['hp'],

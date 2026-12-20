@@ -16,8 +16,13 @@ LOCK="$EXP/.launch.lock"
 if [ -e "$LOCK" ]; then echo "refuse: $LOCK exists (a launch may be running); remove only after verifying no train.py alive" >&2; exit 2; fi
 trap '[ -n "${LAUNCH_STARTED:-}" ] && touch "$LOCK.done"; rm -f "$LOCK"' EXIT
 
-# freeze seed + FULL config/contract/identity hashes BEFORE the first training process (R1-15/R3b)
-.venv/bin/python - "$S1" "$EXP" <<'PY'
+# R3e-03: the FIRST freeze is authoritative and immutable. Later stages must not
+# rewrite it; S1 comes FROM the frozen record and an env override mismatch refuses.
+if [ -f "$EXP/run_record.json" ]; then
+  FROZEN_S1=$(.venv/bin/python -c "import json;print(json.load(open('$EXP/run_record.json'))['S1'])")
+  [ "$S1" = "$FROZEN_S1" ] || { echo "refuse: S1=$S1 conflicts with frozen run_record S1=$FROZEN_S1 (first freeze is immutable)" >&2; exit 2; }
+else
+  .venv/bin/python - "$S1" "$EXP" <<'PY'
 import json, sys, hashlib, os
 S1, EXP = sys.argv[1], sys.argv[2]
 def full(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
@@ -32,6 +37,7 @@ rec = dict(S1=int(S1), frozen_at=os.popen('date -u +%FT%TZ').read().strip(),
 json.dump(rec, open(os.path.join(EXP, 'run_record.json'), 'w'), indent=1)
 print(json.dumps(rec, indent=1))
 PY
+fi
 
 LAUNCH_STARTED=1
 touch "$LOCK"
@@ -62,7 +68,22 @@ stage_r1() {
   check_backend home/runs/sumo-ctrl || { echo "refuse: CTRL backend drift - R1 not launched (INVALID_BACKEND_DRIFT)" >&2; exit 2; }
   uv run python train.py --config configs/sumo/raw_host.py --label sumo-r1 --seed "$S1" \
     --minutes 60 --model glm-5.3-flash --detach
-  echo "[stage-r1] launched; poll home/runs/sumo-r1/status.json, then: check_backend home/runs/sumo-r1"
+  st1=$(wait_terminal sumo-r1)
+  [ "$st1" = "done" ] || { echo "refuse: R1 terminal state '$st1'" >&2; exit 3; }
+  check_backend home/runs/sumo-r1
+  # cross-stage identity: the frozen record still matches the tree (no drift between stages)
+  .venv/bin/python - "$EXP" <<'PY'
+import json, sys, hashlib, os
+EXP = sys.argv[1]
+rec = json.load(open(os.path.join(EXP, 'run_record.json')))
+def full(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
+cur = dict(r1_config_sha256=full('configs/sumo/raw_host.py'),
+           program_sha256=full('programs/sumo-roles.json'))
+for k, v in cur.items():
+    if rec.get(k) != v:
+        print(f'refuse: cross-stage identity drift on {k}', file=sys.stderr); sys.exit(2)
+print('[stage-r1] identity check OK; R1 backend OK')
+PY
 }
 
 case "$STAGE" in
