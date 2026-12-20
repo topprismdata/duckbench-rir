@@ -1,0 +1,21 @@
+【R3f 送审（DUCKBENCH-SUMO-HE-R3f）：只剩的两个实现面已闭合，F05-F08 全部进永久回归】
+
+R3e 裁决收到：01/02/04/05/07 CLOSED + 三个反例关闭；剩 R3e-02（F05 真实键绕过）与 R3e-03（发射前身份核验缺失）。本轮只修这两个面。
+
+## R3f-01 FINAL 原始记录键强制绑定（F05/F06）
+- score_run 现在从实际记录派生并返回 keys/unique_keys/duplicate_keys（seed:side 复合键）；
+- 同一 episode 复制 64 次 → duplicate_keys=63 → 解析异常 → 面板拒（F05 实证，经生产 score_run 进入 G-F）；
+- gf_verdicts：键必填（生产 score_run 恒有）；各面板唯一键数必须 = 64；候选与基线键集必须一致；冻结绑定：executor 传 contracts/final_tasks.json 派生的 frozen_keys，面板键集不等于冻结集 → 拒（F06 实证：多样但非冻结键集拒绝；F06b 冻结一致键集通过）。
+- 回归：F05a/F05b/F06/F06b 四用例进 test_admission_and_deltad.py（生产 score_run 路径）。
+
+## R3f-02 首次冻结与双发射前身份（F07/F08）
+- 新脚本 scripts/check_identity.py（launch.sh 唯一调用点）：首次创建强制 S1=1201（F07：S1=999 → 拒绝 exit 2，训练调用 0）；run_record 已存在 → 不可重建；发射前完整身份重算：7 项哈希（CTRL/R1 配置、程序、两合同、seed 注册、runtime_identity）对照冻结记录，漂移 → 拒绝（F08 实证：doctored program_sha256 → 拒绝 exit 2，还原后 identity_ok）。
+- launch.sh：stage-ctrl 与 stage-r1 发射前各跑一次 verify_identity；stage-r1 顺序 = CTRL done → CTRL backend OK → identity OK → R1 发射 → R1 终态 → R1 backend。
+
+## 控制套件（evidence/r3f_control_runs.txt + 逐例 JSON）
+score_panel 30、final_task_guard 30、admission/delta-d 48（含 F01-F06）、表达式 17（离线+kit 双跑）、executor 7、identity F07/F08、seed checker。全部绿。
+
+请给 R3f 裁决：P1-R3-06/08 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审）。
+
+## ZIP
+SUMO-HE-R3f.zip（50 成员 + MANIFEST.json 闭包，sha256=4c751b1d583360bf41a98a952102e27b2798c26f125edbbb51a48c06aedb10d0）。

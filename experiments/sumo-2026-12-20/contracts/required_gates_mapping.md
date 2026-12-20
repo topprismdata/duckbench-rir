@@ -30,3 +30,9 @@
 | G_F.h2h_hp_min | h2h hp ≥ 64（128 hp 满分的 0.50） |
 
 gf_green(rows) = 全部 pass_ 且无 provisional/inconclusive；submit_allowed 只消费 gf_green（FINAL）+ REQUIRED_GATES（SELECTION）两组结果。
+
+## R4-01 附录（2026-12-20）：正式阶段的记录路径锁定
+
+launch.sh 在 stage-ctrl/stage-r1 上拒绝任何 SUMO_RUN_RECORD 覆盖（路径必须 = run_record.json，
+P1-R4-01 的重复发射绕过已封死）；只有 --dry-run 允许 preview 重定向。实跑证据：
+dry-run 正常（override 生效于 preview）；stage-ctrl 带 override → exit 2。

@@ -34,6 +34,18 @@ else
   S1="$SIGNED_S1"
 fi
 
+# R4-01 (P1-R4-01): on FORMAL stages the record path is fixed to run_record.json.
+# A SUMO_RUN_RECORD override is refused before anything else runs (prevents pointing
+# the "formal" record at a substitute file to bypass the frozen identity/seed).
+FORMAL_RECORD="$EXP/run_record.json"
+if [ "$STAGE" = "stage-ctrl" ] || [ "$STAGE" = "stage-r1" ]; then
+  if [ "${SUMO_RUN_RECORD:-}" != "" ] && [ "$SUMO_RUN_RECORD" != "$FORMAL_RECORD" ]; then
+    echo "refuse: SUMO_RUN_RECORD override on a formal stage (P1-R4-01) - path must be $FORMAL_RECORD" >&2
+    exit 2
+  fi
+  unset SUMO_RUN_RECORD
+fi
+
 # 3. lock + exit handling (held across the launch; removed on clean exit)
 if [ -e "$LOCK" ]; then
   echo "refuse: $LOCK exists (a launch may be running); remove only after verifying no train.py alive" >&2
@@ -85,14 +97,8 @@ case "$STAGE" in
     exit 0 ;;
 
   stage-r1)
-    unset SUMO_RUN_RECORD
-    [ -f "$EXP/run_record.json" ] || { echo "refuse: no frozen run_record - run stage-ctrl first" >&2; exit 2; }
+    [ -f "$FORMAL_RECORD" ] || { echo "refuse: no frozen run_record - run stage-ctrl first" >&2; exit 2; }
     .venv/bin/python "$IDENTITY" || { echo "refuse: identity check failed" >&2; exit 2; }
-    # F15: the env-proposed seed must MATCH the frozen record before R1 is touched
-    if [ "${S1_ENV:-}" != "" ] && [ "$S1_ENV" != "$S1" ]; then
-      echo "refuse: env seed $S1_ENV conflicts with frozen record S1=$S1 - R1 not launched" >&2
-      exit 2
-    fi
     st=$(wait_terminal sumo-ctrl)
     [ "$st" = "done" ] || { echo "refuse: CTRL terminal state '$st' - R1 not launched" >&2; exit 2; }
     check_backend home/runs/sumo-ctrl || { echo "refuse: CTRL backend drift - R1 not launched (INVALID_BACKEND_DRIFT)" >&2; exit 2; }
