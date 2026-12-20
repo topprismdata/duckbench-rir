@@ -1,0 +1,28 @@
+# R3i 执行证据（mock uv + 合成 status/summary；零梯度、零正式池消耗）
+## 沙箱
+- launch.sh 复制件：KIT/EXP 路径 sed 重定向到 /tmp/r3i_mock；.venv/bin/python -> python3 shim；uv = mock（记录参数并生成合成 done status + clean-mlx summary）
+- 身份脚本：check_identity.py / check_backend.py 真实副本（仅路径重定向）
+
+## F12 合法全链路（stage-ctrl -> stage-r1）
+- stage-ctrl exit 0：identity create+verify OK -> mock CTRL 发射
+- stage-r1 exit 0：verify existing record OK -> env-seed 一致 -> CTRL done -> CTRL backend OK -> identity OK -> mock R1 发射 -> R1 done -> R1 backend OK -> identity OK
+
+### mock 调用记录（全部两次发射，种子与冻结记录一致）
+```
+MOCK_UV: run python train.py --config configs/sumo/board_aligned.py --label sumo-ctrl --seed 1201 --minutes 60 --model glm-5.3-flash --detach
+MOCK_UV: run python train.py --config configs/sumo/raw_host.py --label sumo-r1 --seed 1201 --minutes 60 --model glm-5.3-flash --detach
+```
+
+## F15 环境 999 vs 冻结 1201
+refuse: env seed 999 conflicts with frozen record S1=1201 (F15) — exit 2
+mock 调用 before=2 after=2（R1 未发射）
+
+## F07/F09 launcher 首次冻结 999
+refuse: proposed first-freeze seed 999 != signed 1201 (F07) — exit 2；正式记录未创建
+
+## F08（回归）冻结后程序漂移
+identity drift (F08) — exit 2
+
+## 结构事实（R3i-01）
+- 单一 `case "$STAGE"` 分派（grep 计数=1）；wait_terminal/check_backend 定义于分派之前
+- `cd "$KIT"` 恢复（R3h 缺失导致 wait_terminal 相对路径失联的根因）

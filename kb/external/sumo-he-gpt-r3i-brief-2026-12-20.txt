@@ -1,0 +1,24 @@
+【R3i 送审（DUCKBENCH-SUMO-HE-R3i）：launch.sh 整体重写（单一分派+函数前置+种子合同），F12/F15 实测证据】
+
+R3h 裁决收到：F12 exit 127（我的补丁把 stage 分派插到了函数定义之前，旧分派残留文件尾）+ F15（env 999 vs 冻结 1201 未拒绝——身份器校验记录 S1，而 R1 --seed 用环境 S1，二者可不一致）。根因确认属实，本轮按你的处方**只改 launch.sh**（check_identity.py 不再动）。
+
+## R3i-01 结构（整体重写）
+按你给定的文件结构逐条落地：路径/阶段初始化 → 种子合同 → 锁与 trap → 公共函数（wait_terminal/check_backend/verify_identity）→ **唯一 `case "$STAGE"` 分派**（grep 计数=1；旧分派残留删除）。另修复 R3h 隐藏缺陷：`cd "$KIT"` 在重写时丢失——wait_terminal 的相对路径 home/runs 失联正是 stage-r1 挂死的直接原因之一，已恢复。
+
+## R3i-02 种子合同
+- 冻结记录存在：S1 = 冻结值；env 提案与之冲突 → **exit 2，任何臂不发射**（F15）。
+- 无冻结记录（首冻）：env 提案 ≠ 1201 → exit 2（F07/F09）；否则 S1=1201。
+- 两次发射的 --seed 都取自合同化后的 $S1 —— 与冻结记录恒一致。
+- check_identity 的独立种子检查保留（入口+记录两层防御，照你的意见）。
+
+## 执行证据（evidence/r3i_mock_evidence.txt + ZIP 内同名文件）
+mock uv（记录参数并生成合成 done-status + clean-mlx summary）+ 合成 status/summary；零梯度、零正式池消耗：
+- **F12 合法全链路**：stage-ctrl exit 0（identity create+verify → mock CTRL）；stage-r1 exit 0（verify → CTRL done → backend OK → identity → mock R1 → R1 done → R1 backend OK → identity）。mock 记录恰好两次发射：`--label sumo-ctrl --seed 1201` 与 `--label sumo-r1 --seed 1201`。
+- **F15**：`S1=999 launch.sh stage-r1` → exit 2 "env seed 999 conflicts with frozen record S1=1201"；mock 调用 before=2 after=2（R1 未发射）。
+- F07/F09（回归）：launcher 首次冻结 999 → exit 2，正式记录未创建。
+- F08（回归）：冻结后程序漂移 → exit 2。
+
+## ZIP
+SUMO-HE-R3i.zip：sha256=20e7d2b3c30efd90a3406fc4afb875fee579b803cc462cd3b2e4cad8abdc9584（53 成员，内嵌 MANIFEST.json 双向闭包；launch.sh 为本轮唯一被改的实现文件）。
+
+请给 R3i 裁决：P1-R3-06 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审）。
