@@ -83,3 +83,17 @@
 - `experiments/seesaw-rl-2026-12-19/leaderboard-sprint-2026-12-20.json`（sha `cd32210e…`）
 - `experiments/seesaw-rl-2026-12-19/RESULTS.md`（p15 门预注册段 L336–364、结果段 L365–373；当前 sha `8314bd3b…`）
 - `kb/K103-2026-12-20-sprint-p15-official-1.md`（本篇）
+
+
+## 7. GPT 收口裁决（SPRINT-P15-CLOSE-1，2026-12-20）
+
+- 原文：`kb/external/sprint-p15-closeout-gpt-verdict-raw-2026-12-20.md`（sha256 `c77b200c552a…`，6,876 B，逐字归档自 relay 会话
+  `https://chatgpt.com/c/6b250ca2-6b74-83ea-be08-ca8a1662c486`，marker `SPRINT-P15-CLOSE-1`）。
+- **收口裁决：CONFIRM**；竞争目标 ACHIEVED；训练链 CLOSED_AT_P15；p16 执行授权 HOLD；
+  「更多 PPO 步数是否具有稳定边际收益」保留 OPEN。
+- 裁决要点：结束本轮续训链、冻结当前榜首候选；保留模型/优化器状态及装配体（APPROVE）；追加官方提交 NOT_NEEDED。
+  p16 仅在三条件之一出现时可重新讨论（榜首被超越 / 有明确机制依据的新改进假设 / 获得独立评测面板与新增训练授权），且触发不自动构成授权。
+- **REQUIRED 项**：修复历史证据引用漂移（20 条）记为 `OPEN_INTEGRITY_DEBT`——裁决明确「独立处理，优先恢复历史版本证据绑定，
+  不允许批量替换哈希制造表面一致性」。我方处置：已记 `OBS:sprint:p15-k92-drift-2026-12-20`；不自动愈合（与 `refresh_refs.py --dry`
+  的 drift 报告策略一致）；恢复历史版本证据绑定的独立处理列为待办（见 PLAN 下一轮）。
+- 审计边界：裁决基于送审摘要，未独立复算原始 artifact。

@@ -62,3 +62,24 @@
 - `experiments/sumo-2026-12-20/RESULTS.md`（本轮新建）
 - `experiments/sumo-2026-12-20/leaderboard-sumo-2026-12-20.json`（CLI `--json leaderboard sumo`；@topprism v8 1531 #5，43-37-15）
 - `kb/K104-2026-12-20-sumo-r5-closeout.md`（本篇）
+
+
+## 6. GPT 收口裁决（SUMO-R5-CLOSE-1，2026-12-20）
+
+- 原文：`kb/external/sumo-r5-closeout-gpt-verdict-raw-2026-12-20.md`（sha256 `37733257bc06…`，30,175 B，逐字归档自 relay 会话
+  `https://chatgpt.com/c/6b270bf9-ba38-83e8-b8d2-e3c9953e8df3`，marker `SUMO-R5-CLOSE-1` ×3）。
+- **总裁决：CLOSE_WITH_OPEN_HYPOTHESIS**。本轮收口，不进 FINAL、不提交新 entry、不启动追加训练；保留现役 ba60、训练 HOLD。
+- **实质性修订（采纳，见 §7）**：「raw host 是否有益，本轮未被问到」应改为「本轮已经实际检验 raw host 配方，观察到明显不利的描述性结果，
+  但由于预注册完整性条件未满足，正式研究判据不可裁决」——NOT_EVALUABLE ≠ 无信息。
+- 关键读点：等墙钟≠等训练量（CTRL 28.52M steps / R1 24.08M steps，R1 −15.57%）；CTRL camper 较 ba60 +12 hp（正向信号）；
+  R1 比 CTRL camper 少摔 7 次但少 24 个胜轮、多 16 平轮（−32 hp）——「少摔≠更能赢」；R5 执行授权已用尽不可滚动继承；
+  FINAL 未消费不等于仍有任意模拟预算；R6 不应以「两面板都差 4 hp」为理由，4 hp 是结果差距不是机制；
+  允许的后续仅为存量工件离线诊断（P0/P1/P2 清单见裁决 §5.2），轨迹不存在则登记 NOT_EVALUABLE，不重消费正式池。
+- 裁决 §5.3 潜在机制问题（未批准）：冻结 raw 宿主/路由/奖励/预算等条件下，仅恢复 push 节点明确前进条件，是否改善 camper 争胜且不损 hard。
+  取得新证据 + 新预注册 + 新授权前不得实施。
+
+## 7. 对裁决修订的采纳（append-only）
+
+- 取代本层 §2 研究裁决表述：「NOT_EVALUABLE（非 raw-host 退化）」→ 正式判据 NOT_EVALUABLE；描述性观察：R1 相对 CTRL 在 camper
+  少摔 7 次、少 24 胜轮、多 16 平轮、hp −32（77 vs 109），为明显不利的描述性结果。
+- 不改已登记实体字节；以新 OBS/CLM 实体与 `REVISES` 边登记（见 `scripts/kb/register_k103_k104_2026_12_20.py` 追加段或后续登记脚本）。

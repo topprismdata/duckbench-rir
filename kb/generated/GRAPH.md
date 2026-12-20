@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 981 · relations: 945 · types: 35
+Entities: 987 · relations: 954 · types: 35
 
 ## Claims and their evidence
 
@@ -341,6 +341,8 @@ Entities: 981 · relations: 945 · types: 35
   - ← RUN:sprint:p12s-launch-cont (TrainingRun: p12s resume drive arm (+45 min))
   - ← LB:sprint:2026-12-20-p15 (LeaderboardSnapshot: sprint leaderboard 2026-12-20 (post-p15): #1 topprism h777dr76ypoo 2.165; #2 quacker 2.169; #3 bonuck 2.171)
   - ← ATT:sprint:p15-finish-cont (CompetitionAttempt: Sprint 2.1650885 s (official receipt 2.165) - p15 finish continuation 45 min, attempt h777dr76ypoo (#1 of 12))
+- **CLM:sprint:p15-gpt-verdict-confirm-2026-12-20** — SPRINT-P15-CLOSE-1 verdict CONFIRM: p15 closes the sprint continuation chain at #1; p16 HOLD; PPO-step marginal return OPEN *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:sprint-p15-closeout-gpt-verdict-raw-2026-12-20 (EvidenceArtifact: raw evidence: SPRINT-P15-CLOSE-1 GPT verdict raw text (2026-12-20))
 - **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
   - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
   - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
@@ -397,6 +399,8 @@ Entities: 981 · relations: 945 · types: 35
   - ← CLM:sumo:anchored-phase-no-push-edge (Claim: 锚定相无 push 入边：push 的两条入边都要求 outward，对锚定中心的对手恒假)
   - ← CLM:sumo:race-win-does-not-hold (Claim: 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25)
   - ← ART:sumo-2026-12-16-RESULTS.md (EvidenceArtifact: raw evidence: the sumo campaign ledger (RESULTS.md) with all panel outputs)
+- **CLM:sumo:r5-gpt-verdict-close-with-open-hypothesis-2026-12-20** — SUMO-R5-CLOSE-1 verdict CLOSE_WITH_OPEN_HYPOTHESIS: R5 closed, FINAL untouched, raw-host shows clearly adverse descriptive results though formal research criterion NOT_EVALUABLE *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:sumo-r5-closeout-gpt-verdict-raw-2026-12-20 (EvidenceArtifact: raw evidence: SUMO-R5-CLOSE-1 GPT verdict raw text (2026-12-20))
 - **CLM:sumo:r5-research-not-evaluable-2026-12-20** — Sumo R5 research verdict is NOT_EVALUABLE per frozen G_research rule (anomalies), not raw-host degradation *(MEASURED)*
   - ← ART:K104-2026-12-20-sumo-r5-closeout (EvidenceArtifact: raw evidence: K104 - sumo HE R5 closeout: no eligible arm, NOT_EVALUABLE, FINAL UNOPENED (2026-12-20))
 - **CLM:sumo:race-win-does-not-hold** — 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25 *(SUPPORTED)*
@@ -490,7 +494,7 @@ Entities: 981 · relations: 945 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 161
+- Claim: 163
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -500,7 +504,7 @@ Entities: 981 · relations: 945 · types: 35
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 182
+- EvidenceArtifact: 184
 - Exclusion: 5
 - Experiment: 42
 - HostContract: 2
@@ -513,7 +517,7 @@ Entities: 981 · relations: 945 · types: 35
 - LiteratureSource: 36
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 121
+- Observation: 123
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7

@@ -58,3 +58,14 @@
   若不可达记 `GPT_ROUND_UNAVAILABLE` 欠账。
 - 关键文件 sha：selection_result `a1f21399…`、selection_outcome `2c4b290d…`、selection_derived `a6371772…`、
   leaderboard sumo 快照 `1fb1f079…`（`leaderboard-sumo-2026-12-20.json`，@topprism v8 1531 #5）。
+
+
+## 6. GPT 收口裁决修订（SUMO-R5-CLOSE-1，2026-12-20）
+
+- 原文：`kb/external/sumo-r5-closeout-gpt-verdict-raw-2026-12-20.md`（sha256 `37733257bc06…`，30,175 B，marker `SUMO-R5-CLOSE-1`）。
+- 总裁决 **CLOSE_WITH_OPEN_HYPOTHESIS**：R5 收口，不进 FINAL、不提交、不追加训练；保留 ba60、训练 HOLD。
+- 对 §3 的修订（采纳）：正式研究判据 NOT_EVALUABLE 不变，但本轮**实际检验了** raw-host 配方并观察到明显不利的描述性结果——
+  R1 vs CTRL camper：少摔 7 次（6 vs 13）但少 24 个胜轮、多 16 个平轮、hp −32（77 vs 109，50-13-9）；等墙钟 R1 步数少 15.57%
+  （24.08M vs 28.52M）。「NOT_EVALUABLE ≠ 无信息」。
+- R6 重开不能以「两面板都差 4 hp」为由（4 hp 是结果差距不是机制）；仅允许存量工件离线诊断（裁决 §5.2 P0/P1/P2）；
+  潜在机制假设（未批准）：raw 宿主/路由/奖励/预算冻结，仅恢复 push 节点明确前进条件。
