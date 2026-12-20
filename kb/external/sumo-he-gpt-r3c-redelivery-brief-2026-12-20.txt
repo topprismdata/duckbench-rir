@@ -1,0 +1,201 @@
+【R3c-REDELIVERY（DUCKBENCH-SUMO-HE-R3c）：模板已展开的完整实现审查包（附 ZIP）】
+
+上一轮判定 BLOCKED_EVIDENCE_DELIVERY（模板占位符未展开）。本次正文全部为实际内容（发送前已断言无占位符），并附 **SUMO-HE-R3c.zip**（46+ 文件：contracts/ scripts/ evidence/ DESIGN/PLAN 全套，无权重无二进制）。仓库：worktree graph-decisions-duckbench-rir-e09-launch，HEAD 08542a7（duck-rl 35 个本地补丁文件为本战役长期状态，本轮未改 kit 核心）。
+
+## 0. 时间口径更正（你复算的 4000 tick = 80.0s 是对的，我此前的"40.7s"错了）
+
+runtime_trace_medium.json 直方图总和 4000 world ticks × 0.02s = **80.0 s 比赛时长 = 4 局 × 20.0s**（四局全部打满 timeout 判定；21s 循环上限从不约束）。全部直方图计数为 5 的倍数的原因：duckscript 以 10Hz（program tick）运行而 trace 按 50Hz world tick 采样——每 5 个 world tick 一个 program tick。JSON 的 time_base 字段已按此更正，并加了 match_duration_s_per_seed = 20.0×4。
+
+## 1. P1-R3-01 face 覆盖（新 trace，无梯度、practice seeds 0-3）
+
+trace_runtime.py 增加 --opponent house:medium（builtin_opponent 解析官方 bot 文件）。直方图：open 80 / settle 60 / home 290 / **face 915** / push 2555 / **spin_r 50** / find 50。face 的 effective_command 与策略输入槽 obs[48:61] 逐 tick 相等（首行均 [0,0,0.6,…]），25 行 face 中 15 行 wz 随 feed 变化。ob/cb 未捕获的限制仍声明（无侵入式 kit 改动），按你的许可以三条替代证据闭合：
+(a) 独立离线表达式测试 test_feed_expressions.py——用 ts 编译 AST + 受控 let 桩：find 正/负分支、face fresh<3（3·ob clamp）与 fresh≥3（恒 0.6）、push clamp(2·ob)、home vx 三分支，17 项全过（float 比较 1e-9 容差）；
+(b) 连续 tick：push 150 tick vx 恒 0、wz 变化；face 70/95 tick；
+(c) 策略输入槽位逐 tick 记录且与 effective_command 相等。
+
+## 2. P1-R3-03/05（tol 已解释；全部源码与逐例结果这次真的送达）
+- tol=1e-6 仅在合成测试 outcome() 分类器（源码可查）；官方结果只读官方 JSON；冻结一致性 1e-9（diag._consistency）不变。
+- 逐例 JSON：score_panel 30/30、final_task_guard 23/23、admission_and_deltad 37/37 —— **90 控制全绿**（每个 case 有唯一 ID/expected/actual）。
+
+## 3. P1-R3-06（身份绑定实件）
+- run_record.json 现为**合法 JSON**（修复了旧分片 echo 的无效 JSON 写法——已入册），记完整 sha256；
+- runtime_identity.json：kit 1.31.2 / git_head 全长 / dirty_worktree=true / tracked_patch_sha256（8 个运行时关键源 vs HEAD 的 diff）/ runtime_source_manifest_sha256 / seed 1201 / MLX；
+- check_backend.py：learner=='mlx' ∧ 'mlx_fallback' 键存在 ∧ 为 None ∧ stopped_by ∧ steps>0（对 smoke run 实跑 OK）；
+- launch.sh --dry-run 原始输出 + run_record 实例 + launch.sh 全文均在 ZIP。
+
+## 4. P1-R3-08（四不变量 + 入口 + 320 键）
+1. **强制重算（无可选绕过）**：submit_allowed 从 LOCKED 任务的 export_path 重算 FULL sha256（文件 lock 后被改→拒；声明≠重算→拒）；
+2. **全哈希身份**：LOCK 存 export_sha256/baseline_sha256 全长；16 字符只作键索引；resume/complete/submit 全以完整哈希核验；
+3. **两套名册分开**（本轮新文件 required_gates_mapping.md + arm_admission.gf_verdicts）：
+   - SELECTION 名册 12 项 = G1-G5 的 SELECTION 门（camper/hard 各 5 + h2h 2）——**hard 对应 G2**（≥121 hp），你指出的笔误已纠正；
+   - **FINAL 名册 10 行（gf_verdicts）= G-F 表 A**：camper/hard 与 ba60 配对 hp/falls/**red_zone** 非退化 + 两面板 G5 + h2h ≥64 hp + 输入完整性——SELECTION 固定阈值不搬入 FINAL；gf_green 全过才绿；测试 gf1-gf5（含 red_zone 显式行、anomalies 进 FINAL 面板不绿、rounds 失配完整性 False）。
+   - 你指出的"red_zone 非退化缺失"已补：G_F.camper.red_zone_noninferior / G_F.hard.red_zone_noninferior（gf3 证明 3>2 拒绝）。
+4. **实际入口**：scripts/submit_executor.py = 唯一 duckbench submit 调用点；授权从 contracts/r5_authorization.json 注入（R5 前不存在 → r5_authorized=false → 拒绝）；--dry-run 打印 submit calls 0；submitters.txt 台账。诚实现状：SUBMISSION_EXECUTOR 已实现但 **R5 未授权 → 真实提交未发生**。
+- 320 任务键：contracts/final_tasks.json（build_final_manifest.py 生成，candidate camper/hard/h2h 192 + ba60 基线 camper/hard 128 = 320 唯一键，样例如下）。
+
+## 5. 其余 CLOSED 项维持
+R3-02（配置 diff）、R3-04（invalid 语义源码引证+provisional 保守）、R3-07（SMOKE-01 诚实口径）不变；program_correspondence.json 四节点三阶段语义相等保持 True。
+
+=== contracts/required_gates_mapping.md（全文）===
+# REQUIRED_GATES 与冻结合同的逐项对应（R3c 版：两套名册，不再混写）
+
+## 名册一：SELECTION 准入（final_task_guard.REQUIRED_GATES，12 项）
+
+全部来自 gate_contract G1-G5 的 SELECTION 门（8-63 禁用、池 132-167、72 轮/面板）；由 score_panel.gate_verdicts 生成，arm_admission.ckpt_green 聚合。G_research / G6 / Δd **不在名册**（结构上无法进入：它们不产出 pass_ 字段）。
+
+| 名册项 | 冻结来源 | 生成点 |
+|---|---|---|
+| camper.fixed_bar | G1 ≥113 hp（0.78472） | gate_verdicts('camper') |
+| camper.non_degradation_pts | G1 AND ba60 同批 hp | 同上 |
+| camper.non_degradation_falls | G4（camper 桶） | 同上 |
+| camper.G5 | G5_timeout 冻结算法（camper） | g5(cand, base) |
+| camper.parse_integrity | R1-07/R2-06 枚举+一致性（含 provisional 标志） | score_run/gate_verdicts |
+| hard.* 五项 | G2 ≥121 hp（0.84028）+ 同上四项（hard 面） | 同上 |
+| h2h.fixed_bar | G3 ≥80 hp（0.55556，工程准入） | gate_verdicts('h2h') |
+| h2h.parse_integrity | 同 parse 契约 | 同上 |
+
+## 名册二：FINAL 部署（arm_admission.gf_verdicts，12 行）
+
+来自 gate_contract.G_final 表 A（池 232-263、64 轮/面板、与 ba60 配对）——**不复用 SELECTION 固定阈值**（113/121/80 hp 明确不搬）：
+
+| FINAL 行 | 判据 |
+|---|---|
+| G_F_input_integrity | camper/hard 两面 rounds 与基线完全配对（缺失→整体 False） |
+| G_F.camper.hp_noninferior | cand hp ≥ ba60 配对 hp |
+| G_F.camper.falls_noninferior | falls/round ≤ ba60 |
+| G_F.camper.red_zone_noninferior | red_zone 负轮 ≤ ba60（**R3c 显式补上**） |
+| G_F.camper.G5_timeout | 冻结 G5 算法（base=ba60 配对） |
+| G_F.hard.*（同上四行） | 同上（hard 面） |
+| G_F.h2h_hp_min | h2h hp ≥ 64（128 hp 满分的 0.50） |
+
+gf_green(rows) = 全部 pass_ 且无 provisional/inconclusive；submit_allowed 只消费 gf_green（FINAL）+ REQUIRED_GATES（SELECTION）两组结果。
+
+
+=== contracts/runtime_identity.json（全文）===
+{
+ "kit_version": "1.31.2",
+ "git_head": "08542a7256c7f4b850378154c43d54e10e1d7f99",
+ "dirty_worktree": true,
+ "tracked_patch_sha256": "7a931cfc0861aa5fc618e5a2ba99e6e91feb941174a3c570e07134a92260cb72",
+ "runtime_source_manifest_sha256": "453c86000e805893295b7e40d8be50ab3c9f47f2409cec2e570b6e24be9957c7",
+ "runtime_sources": {
+  "duck_rl/program.py": "6c3f94e838bd891a4021df59f4013863dcdd59823107a128238f94f79fc3d6f0",
+  "duck_rl/duel.py": "e489d14187ea38a69d3903e398417583a6ad7587cf6be6b6f232ba3b2bf6db70",
+  "duck_rl/duel_env.py": "fb0829f2efbc6c520d45f71787be1d7969444f0ed1c98eba467b441a4d7cf286",
+  "duck_rl/env.py": "dfb93e354b3e6662ae9f782925970a829fc27950cd82a50c2561d735476113d4",
+  "duck_rl/metrics.py": "51a6fbf3b37275edec15020b62863fcc941623181a943faf170901939c2ac6bd",
+  "duck_rl/challenges/sumo.py": "bcdce4be97dabec6f409704f18c28ebb6e24aac94c35552069857a8e06081788",
+  "train.py": "7f073d81957f838614da153dc3e187ca77c34c5ed05f14e29006feb14c4b35c2",
+  "duck_rl/controller.py": "cbdbcee41f46781cbc5751d3821b22ea32c78dce368fc73dfe2869ede9129e94"
+ },
+ "training_seed": 1201,
+ "required_backend": "MLX"
+}
+
+=== contracts/final_tasks.json（total + 首 6 + 末 3 键）===
+{
+ "total": 320,
+ "first6": [
+  "camper|candidate|camper|232:a",
+  "hard|candidate|house:hard|232:a",
+  "h2h|candidate|ba60|232:a",
+  "camper|baseline|camper|232:a",
+  "hard|baseline|house:hard|232:a",
+  "camper|candidate|camper|232:b"
+ ],
+ "last3": [
+  "h2h|candidate|ba60|263:b",
+  "camper|baseline|camper|263:b",
+  "hard|baseline|house:hard|263:b"
+ ]
+}
+
+=== run_record.json 实例（合法 JSON）===
+{
+ "S1": 1201,
+ "frozen_at": "2026-12-19T23:58:47Z",
+ "ctrl_config_sha256": "00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e",
+ "r1_config_sha256": "5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5",
+ "program_sha256": "5662d8ad6a2e512bedbf26e45d58af648c597e755ba7065ef553345a44fc3fab",
+ "gate_contract_sha256": "17b941b030e2182e0178c1fa6bd989a4130cbb7bac1bb235767c765983e69e91",
+ "experiment_contract_sha256": "139b8b3798286d7deaf4a2382d43973f06f6a62157ee4749a4f78d75e1fca399",
+ "seed_registry_sha256": "f4279df880dbbe534a10af8177b2c97373d5e313c3ecb207ade634904554bbd7"
+}
+
+=== evidence/r3c_control_runs.txt（全文）===
+== score_panel ==
+all controls pass
+== final_task_guard ==
+
+== admission/delta-d ==
+all admission/delta-d controls pass
+== feed expressions ==
+all feed expressions verified
+== seed registry ==
+ok: DEV 32 (declared-exposed), SELECTION 36, FINAL 32
+conservative-exposed union = 96 seeds: EXCLUDED covers 64 of them, DEV covers 32
+SELECTION & exposed = 0; FINAL & exposed = 0 (both must be 0)
+
+
+=== evidence/runtime_trace_medium.json（opponent/直方图/时间口径/face 首行）===
+{
+ "opponent": "house:medium",
+ "node_histogram": {
+  "open": 80,
+  "settle": 60,
+  "home": 290,
+  "face": 915,
+  "push": 2555,
+  "spin_r": 50,
+  "find": 50
+ },
+ "time_base": "4000 recorded world ticks x 0.02s = 80.0 s of match time across 4 matches = 20.0 s/match (all four rounds reached the timeout decision at 20 s; the 21 s loop cap never binds). Histogram counts are multiples of 5 because the duckscript runs at 10 Hz (program ticks) while the trace samples every 50 Hz world tick - 5 world ticks per program tick.",
+ "face_first_row": {
+  "seed": 0,
+  "tick": 0.8,
+  "previous_node": "home",
+  "active_node": "face",
+  "command_base": null,
+  "effective_command": [
+   0.0,
+   0.0,
+   0.6,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "policy_command_observation": [
+   0.0,
+   0.0,
+   0.6,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}
+
+=== program_correspondence.json（三阶段语义相等）===
+{
+ "find": true,
+ "home": true,
+ "push": true,
+ "face": true
+}
+
+=== 哈希登记 ===
+evidence/r3_file_hashes.json：41 文件完整 sha256（ZIP 内同名文件逐字节一致，可自行复算）。

@@ -1,0 +1,78 @@
+== CTRL configs/sumo/board_aligned.py sha256:
+00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e  configs/sumo/board_aligned.py
+== R1 configs/sumo/raw_host.py sha256:
+5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5  configs/sumo/raw_host.py
+== SMOKE configs/sumo/raw_host_smoke.py sha256:
+25bf5d4b7663e7c9fb0de0c6979f20e7fffa3afd71742f7cf138f684d0b5b7a5  configs/sumo/raw_host_smoke.py
+== full unified diff CTRL vs R1:
+--- configs/sumo/board_aligned.py	2026-12-14 22:55:20.186838212 +0800
++++ configs/sumo/raw_host.py	2026-12-20 06:53:36.490266055 +0800
+@@ -1,17 +1,13 @@
+-"""Sumo, board-aligned: train the four role nodes against a mixed medium+hard field.
++"""Sumo, raw host replication (R1): board_aligned with ONE delta — HOST "raw".
+ 
+-WHY THIS AND NOT house:hard
+-  The knowledge base records two house-bot arms that failed to transfer:
+-    - r35_sumo_hard_40: local gate hard 84% (54/64) -> board 1404, rank 8
+-    - r35_sumo_m1:      local hard 84% win rate  -> official 1391, rank 8 of 8
+-  and tonight's face-steps variant: local hard +10.3pp -> board 1-5, 1-5.
+-  The board faces opponents WEAKER than the hard bot (v6 won 57.7% on the board but
+-  only 26.3% vs hard), so training only on house:hard optimises the wrong field.
+-  This arm trains on medium+hard mixed and EVALS on both, so the medium (board-ish)
+-  side is watched, not just hard.
++Same recipe that produced ba60 (medium 0.5 + hard 0.5 field, board_aligned reward,
++60 min, alpha_walking warm start), but the trained move on [home, face, push, find]
++is a raw-host move: the 14 outputs drive the body directly (no stock-walk velocity
++ceiling, posture controllable), still steered per tick by the duckscript's feed.
+ 
+-Single variable vs the kit baseline: OPPONENT (one list -> a mixed duel field),
+-EVAL_OPPONENTS explicit, minutes 60. Program, nodes, reward, LR unchanged.
++Hypothesis H-E (2026-12-20): the walk-stand command host caps contact gait quality;
++rated play loses the 20-s distance contest (103 timeout round-losses / 300 rounds
++plus 26 timeout draws, draw_band_m 0.03) and falls 0.6/round under contact.
+ """
+ import numpy as np
+ 
+@@ -19,6 +15,7 @@
+ PROGRAM = "programs/sumo-roles.json"
+ TRAINED_NODE = ["home", "face", "push", "find"]
+ WARM_START = "alpha_walking"
++HOST = "raw"
+ INIT_STD = 0.1
+ LR = 1e-4
+ LR_FIXED = 5e-5
+@@ -26,7 +23,6 @@
+ GAMMA = 0.995
+ STAGGER_START = True
+ 
+-# the mixed field: medium half the episodes (the board's weaker half), hard the rest
+ OPPONENT = [("house:medium", 0.5), ("house:hard", 0.5)]
+ EVAL_OPPONENTS = ["house:medium", "house:hard"]
+ UNBOUND = "skip"
+== full unified diff R1 vs SMOKE:
+--- configs/sumo/raw_host.py	2026-12-20 06:53:36.490266055 +0800
++++ configs/sumo/raw_host_smoke.py	2026-12-20 07:22:26.288607087 +0800
+@@ -1,5 +1,12 @@
+-"""Sumo, raw host replication (R1): board_aligned with ONE delta — HOST "raw".
++"""SUMO R1 SMOKE CONFIG — authorized by DUCKBENCH-SUMO-HE-SMOKE-01 ONLY.
+ 
++Limits: label sumo-r1-smoke, max 1 minute, ONE launch, seeds 0-7 only,
++TS_EVAL disabled (no DEV access), checkpoint never reused as a training start,
++never touches SELECTION (132-167) or FINAL (232-263).
++Purpose: EXPORT_RELOAD_COMMAND_FEED_VERIFICATION.
++
++Original R1 config: raw_host.py — raw host replication (R1): board_aligned with ONE delta — HOST "raw".
++
+ Same recipe that produced ba60 (medium 0.5 + hard 0.5 field, board_aligned reward,
+ 60 min, alpha_walking warm start), but the trained move on [home, face, push, find]
+ is a raw-host move: the 14 outputs drive the body directly (no stock-walk velocity
+@@ -45,4 +52,4 @@
+     }
+ 
+ 
+-TS_EVAL = dict(enabled=True, seeds="100-131", every_s=60.0, nice=10, select="best", final=True)
++TS_EVAL = dict(enabled=False)  # SMOKE-01: no DEV pool access
+
+== untruncated attribute comparison (only differing rows) ==
+HOST: CTRL='<absent>'
+      R1='raw'

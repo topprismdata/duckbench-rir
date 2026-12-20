@@ -1,0 +1,137 @@
+{
+ "contract_id": "SUMO-HE-2026-12-20-GATES-R2b",
+ "scoring_semantics_frozen": {
+  "source": "official challenge info (duck_rl ensure_scene sumo) + official CLI simulate JSON",
+  "rules": {
+   "round": "20 s; winner = trunk closer to ring centre at timeout; draw if |d_self - d_opp| <= draw_band_m = 0.03",
+   "ring_shrink": "0.5 m -> 0.3 m linear from t=15 to t=20; outside = red_zone loss",
+   "down": "tilt > 60 deg for > down_loses_s = 3 s = loss",
+   "fell_off": "trunk below platform height - fell_off_drop_m (0.05) = loss",
+   "match": "3 hidden seeds x 2 sides = 6 rounds per rated match (server); local panels mirror the round semantics"
+  },
+  "points": "win=2, draw=1, loss/invalid=0 HALF-POINTS per round. panel pts = hp / (2 x rounds). The ONLY denominator formula: hp/(2*rounds) = hp/(4*seeds). (R2-06: the earlier 'hp/(2*seeds)' wording was wrong by a factor of 2 and is deleted.)",
+  "invariants_enforced_by_parser": [
+   "rounds == 2 * seed_count",
+   "wins + draws + losses + official_invalid == rounds  (mutually exclusive outcome buckets; R2-06 unified)",
+   "hp == 2 * wins + draws  (official invalid scores 0 hp)",
+   "0 <= hp <= 2 * rounds"
+  ],
+  "invalid_vs_parse_anomaly": "an official judge 'invalid' outcome scores 0 hp for BOTH sides and is counted in its own bucket (flagged, still part of rounds). A missing field, unknown end.reason enum, wrong episode count, or schema mismatch is a PARSE ANOMALY: the whole panel verdict is INVALID (never silently scored as a loss).",
+  "outcome_buckets": [
+   "WIN",
+   "DRAW",
+   "LOSS",
+   "OFFICIAL_INVALID"
+  ]
+ },
+ "pools": {
+  "DEV": {
+   "seeds": "100-131",
+   "use": "in-loop TS + G6 diagnostic only",
+   "exposure": "exposed by design"
+  },
+  "SELECTION": {
+   "seeds": "132-167",
+   "rounds_per_panel": 72,
+   "use": "G1-G5, arm eligibility/choice, CTRL-R1 research comparison",
+   "exposure": "verified disjoint from the expanded roster by scripts/check_seed_registry.py (must exit 0 before any gate run)"
+  },
+  "FINAL": {
+   "seeds": "232-263",
+   "rounds_per_panel": 64,
+   "use": "G-F single-shot freeze check (state machine in seed_registry.json)",
+   "exposure": "same checker; single consumption"
+  },
+  "EXCLUDED": {
+   "seeds": "8-71",
+   "reason": "conservative union of sumo-exposed sets and cross-challenge disclosed holdouts (contracts/seed_exposure_roster.json)"
+  }
+ },
+ "gate_definitions": {
+  "G1_camper": {
+   "panel": "camper (contracts/camper_frozen.json) on SELECTION, both sides, 72 rounds",
+   "threshold_halfpoints": 113,
+   "meaning": "pts >= 113/144 = 0.78472 (frozen engineering target >= 0.78; a fixed pressure-test bar, no board-transfer claim)",
+   "non_degradation": "AND hp >= ba60 same-batch same-pool hp"
+  },
+  "G2_hard": {
+   "panel": "house:hard on SELECTION, both sides, 72 rounds",
+   "threshold_halfpoints": 121,
+   "meaning": "pts >= 121/144 = 0.84028 (fixed bar 0.839)",
+   "non_degradation": "AND hp >= ba60 same-batch same-pool hp"
+  },
+  "G3_h2h": {
+   "panel": "vs submissions/sumo-ba60 on SELECTION, both sides, 72 rounds",
+   "threshold_halfpoints": 80,
+   "meaning": "pts >= 80/144 = 0.55556 (engineering admission bar 0.55; not a statistical superiority claim)"
+  },
+  "G4_falls": {
+   "definition": "falls/round per panel (own-side fell_count sum / rounds), camper and hard SEPARATE (never merged)",
+   "threshold": "camper <= ba60 same-batch AND hard <= ba60 same-batch (paired same seeds x sides)"
+  },
+  "G5_timeout": {
+   "applies": "SEPARATELY to the camper panel and the hard panel (R2-04); both must be PASS for the arm to be all-green",
+   "subset": "rounds with official JSON end.reason == 'timeout' (enum only; end.t >= 19.5 checked as consistency, violations -> panel INVALID)",
+   "algorithm_frozen": "if panel_pair_invalid: INVALID; elif cand.timeout_losses > base.timeout_losses: FAIL; elif min(cand.timeout_n, base.timeout_n) < 10: INCONCLUSIVE; elif cand.timeout_hp * base.timeout_n < base.timeout_hp * cand.timeout_n: FAIL; else PASS",
+   "cross_ratio_semantics": "the third comparison is timeout pts rate: cand.timeout_hp/cand.timeout_n vs base.timeout_hp/base.timeout_n, cross-multiplied to stay in integers",
+   "INCONCLUSIVE_is_not_green": "any G5 panel INCONCLUSIVE or INVALID -> the arm does NOT satisfy the all-green deployment requirement. No diagnostic may rescue it (R2-04: the former 'pass via G5a + delta-d' path is DELETED).",
+   "accepted_cost": "a candidate that converts timeouts into early wins (reducing its own timeout count below 10) cannot pass G5 this round. Declared preregistered trade-off."
+  },
+  "G6_dev": {
+   "role": "DIAGNOSTIC ONLY, not a gate"
+  },
+  "G_research_CTRL_vs_R1": {
+   "purpose": "the ROUN'S research verdict: does the raw host help under this recipe? (R2-03)",
+   "data": "CTRL and R1 final checkpoints, the SAME camper and hard SELECTION panel runs (paired by seed x side; no extra panels)",
+   "verdict_rules_frozen": [
+    "if the pair is invalid (backend drift on either arm, anomalies, rounds mismatch) -> NOT_EVALUABLE",
+    "elif NON_INFERIOR and r1 camper hp > ctrl camper hp -> IMPROVED",
+    "elif NON_INFERIOR (r1 hp >= ctrl hp on camper AND hard; falls/round not higher on either; timeout-loss share not higher on either) -> NON_INFERIOR",
+    "else -> MIXED_OR_DEGRADED",
+    "boundaries: engineering comparison on finite panels; NOT a statistical non-inferiority proof; NOT a board-outcome claim; NOT a mechanism-causality claim"
+   ],
+   "limits": "engineering comparison on one finite panel; not a statistical non-inferiority proof; if CTRL is the deployed arm, the round records 'walk-stand retrain gain', NEVER 'H-E raw success'",
+   "not_evaluable_semantics": "NOT_EVALUABLE must not be narrated as raw degradation; it means the research question could not be asked this round."
+  },
+  "G_final": {
+   "pool": "FINAL 232-263, 64 rounds, winner arm's final ckpt + ba60 paired baseline",
+   "hard_criteria": {
+    "camper_hp": ">= ba60 paired hp",
+    "hard_hp": ">= ba60 paired hp",
+    "h2h_hp": ">= 64 hp (= 0.50 of the 128-hp maximum on a 64-round panel; reviewer's conservative final bar)",
+    "falls_camper": "<= ba60 paired",
+    "falls_hard": "<= ba60 paired",
+    "timeout": "frozen G5 algorithm applied on BOTH final panels with ba60 as base",
+    "red_zone": "camper and hard red_zone loss counts each <= ba60 paired",
+    "input_integrity": "every seed x side present exactly once in both runs; any gap -> INVALID"
+   },
+   "INCONCLUSIVE_or_INVALID": "no submission this round",
+   "alternative_rejected": "repeating the SELECTION bars (camper 100 / hard 108 / h2h 71 hp) on FINAL was offered by the reviewer and is REJECTED in favour of the paired non-inferiority table above; the choice is frozen now"
+  }
+ },
+ "paired_deltad_diagnostic": {
+  "status": "PURE DIAGNOSTIC. It cannot change any PASS/FAIL (R2-04).",
+  "primary_statistic": "median over paired rounds of (dd_cand - dd_base) computed WITHIN each seed x side pair (paired median of differences); the marginal medians median(dd_cand), median(dd_base) reported as supplementary",
+  "pairing": "same seed x side where BOTH runs reached the timeout decision",
+  "minimum_pairs": 10,
+  "not_evaluable": "if paired rounds < 10 or any required traj is missing or fails the decision-consistency check -> NOT_EVALUABLE (reported as such; P1 cannot be assessed, and no other metric may be substituted for it after seeing results)",
+  "consistency_checks": [
+   "traj final frame count matches end.t within one tick (|dur - end.t| <= 0.02 + 1e-9)",
+   "loser of a timeout round must have the strictly larger dd unless |dd| <= draw_band_m + 1e-9"
+  ],
+  "reported": "paired median diff, both marginal quantile sets with n, counts crossing the 3 cm band in each direction"
+ },
+ "checkpoint_lifecycle": {
+  "final": "checkpoint at the fixed 60-min training stop",
+  "ts_best": "kit select=best on DEV mean pts; ties -> earliest; recorded at export",
+  "gating": "both checkpoints must pass G1-G5 for arm eligibility",
+  "deployment_priority_frozen": "final over TS-best",
+  "forbidden": "choosing or re-gating checkpoints after seeing SELECTION/FINAL results"
+ },
+ "statistics": {
+  "unit": "hp per pool; panel pts = hp / (2 * rounds)",
+  "resampling_unit": "seed (its two sides are one unit); paired candidate-vs-ba60 per-seed diffs + bootstrap 95% CI (10k) reported as DIAGNOSTIC; no significance gate; single-panel green must not be narrated as a significant rating increase"
+ },
+ "parser_requirements": "all gate numbers produced by scripts/score_panel.py; the parser enforces the invariants above and the invalid/parse-anomaly split; test_score_panel.py must pass (now covering the R2-04 G5 case table) before any gate run is accepted",
+ "official_invalid_note": "Reviewer caveat: the rule 'official invalid scores 0 hp for both sides' is NOT yet independently verified against a real official output; R3 must confirm it from a real CLI example or the CLI scoring contract before any gate run. Until then a panel containing an official invalid is scored but flagged, and its verdict is held as PROVISIONAL (cannot be declared final-green)."
+}

@@ -1,0 +1,53 @@
+【R3c 送审（DUCKBENCH-SUMO-HE-R3c）：按你的"只补实际文件"收件要求，零设计变更】
+
+R3b 裁决收到：R3-02/04/07 CLOSED；R3-01/03/05/06/08 NOT_CLOSED。本轮不加任何设计，只补实际文件与两处代码修正。
+
+## P1-R3-01（runtime trace 两项缺口 + face）
+- **face 现已覆盖**：trace_runtime.py 增加 --opponent house:medium（builtin_opponent 解析官方 bot 文件），以 SMOKE-01 导出只读推理跑 seeds 0-3×4 = 实际 ~42s 比赛时长；直方图 open 80 / settle 60 / home 290 / **face 915** / push 2555 / **spin_r 50** / find 50（evidence/runtime_trace_medium.json）。face 的 effective_command 与 policy 输入槽 obs[48:61] **逐 tick 相等**（首行 [0,0,0.6,...]==[0,0,0.6,...]），15/25 face 行 wz 随 feed 变化。
+- **时间口径更正**：time_base 字段明示 tick=world tick×0.02s、比赛在判定时结束（≤20s）、21s 循环上限从不约束——记录秒数=比赛实际时长（4 局 ≈40.7s，非 42s）。
+- **ob/cb 替代证据**（按你 3.3 的许可清单）：
+  (a) 独立离线表达式测试 test_feed_expressions.py（17 项全过）：用 ts 编译后的 AST + 受控 let 桩验证 find 正/负分支（choose(ob<0,∓0.6)）、face fresh<3 分支（3·ob clamp；fresh≥3 恒 0.6）、push clamp(2·ob)、home vx 三分支——**表达式数学与输入-输出映射**成立；
+  (b) 连续 tick 证据：push 150 tick 未覆写维度（vx 等）恒定、覆写维度（wz）变化；face 70/95 tick 同样；
+  (c) 策略输入槽位：medium trace 的 policy_command_observation（obs[48:61]）逐 tick 记录且与 effective_command 相等。
+- 未捕获 let 状态 dict 的限制已在 JSON note 与 trace 文档声明（无侵入式 kit 改动，遵你的许可）。
+
+## P1-R3-03/05（tol 澄清 + 文件）
+- **tol=1e-6 只存在于合成测试的 outcome() 分类器**（test_admission_and_deltad.py 的 D06-D12 断言），源码可见；官方结果一律取官方 JSON（score_panel 只读 run JSON），trace 一致性合同仍是冻结的 1e-9（diag_delta_d._consistency）。无合同回退：两容差用途不同且均在源码可查。
+- 逐例结果 JSON + 测试源码 + 评分器源码均在仓（文件清单见哈希表）；83/83 → 现在含新套件 **83 + 17 表达式 = 100 控制全绿**（r3c_control_runs.txt）。
+
+## P1-R3-06（身份绑定 + check_backend 边界）
+- **run_record.json 实例 + dry-run 原始输出 + launch.sh 全文**已入哈希表（evidence/r3b_launch_evidence.txt）；run_record 现为合法 JSON 且记完整 sha256（修复了旧的分片 echo 写法——它曾是无效 JSON，已重写为 json.dump）。
+- **runtime_identity.json**（scripts/runtime_identity.py 生成）：kit_version 1.31.2 / git_head 全长 / dirty_worktree=true / tracked_patch_sha256（8 个运行时关键源相对 HEAD 的 diff 哈希）/ runtime_source_manifest_sha256（program/duel/duel_env/env/metrics/sumo/train/controller 的串联 sha256）/ training_seed 1201 / required_backend MLX。
+- **check_backend.py**（独立脚本，不再是 launch.sh 内嵌片段）：核验 learner=='mlx'、mlx_fallback 键**存在**且为 None、stopped_by、steps>0——字段缺失不再等价 None（对 smoke run 实跑 verdict OK）。
+
+## P1-R3-08（四实现不变量）
+1. **强制重算**：submit_allowed 不再有可选绕过——candidate 导出路径取自 LOCKED 任务本身，FULL sha256 在函数内重算（文件 lock 后被改 → 拒绝；声明哈希 ≠ 重算 → 拒绝）（s15/s16）。
+2. **全哈希身份**：LOCK 保存完整 sha256（export_sha256/baseline_sha256）；16 字符只作键索引（entry_key），resume/complete/submit 均以**完整哈希**核验（g5）。
+3. **REQUIRED_GATES 名册映射**：contracts/required_gates_mapping.md 逐项对应冻结合同（camper/hard 各 5 项 = G1+非退化+G4+G5+parse；h2h 2 项 = G3+parse；共 12）。G_research/G6/Δd 不在名册、结构上无法进入聚合（arm_admission 只消费 pass_ 字段）。
+4. **实际提交入口**：scripts/submit_executor.py——唯一 `duckbench submit sumo` 调用点；必须先过 submit_allowed（内部强制重算）；R5 前从 contracts/r5_authorization.json 读取授权（不存在 → r5_authorized=false → 全链拒绝）；--dry-run 打印"submit calls executed: 0"；submitters.txt 台账记录每次真实调用。诚实现状：**SUBMISSION_EXECUTOR 已实现但 R5 授权未到，真实提交未发生也不会发生**。
+- **320 任务闭包**：scripts/build_final_manifest.py → contracts/final_tasks.json（键 = panel|role|opponent_identity|seed:side，候选 camper/hard/h2h 192 + ba60 基线 camper/hard 128 = **320 唯一键**）；final_task_guard 的任务键结构与此一致（含 export 前缀）。
+
+## 逐项预期
+- P1-R3-01 → CLOSED（face 覆盖 + 时间口径 + (a)(b)(c) 替代证据）
+- P1-R3-03 → CLOSED（tol 澄清 + 实现文件齐备）
+- P1-R3-05 → CLOSED（D06-D12 + 12 对中位数 + NOT_EVALUABLE 入口 + 源码可读）
+- P1-R3-06 → CLOSED（身份清单 + check_backend 收紧 + run_record/dry-run 原件）
+- P1-R3-08 → CLOSED（四不变量落实 + 入口实现 + 320 键闭包）
+
+=== contracts/required_gates_mapping.md（全文）===
+${mapping}
+
+=== contracts/runtime_identity.json（全文）===
+${json.dumps(ident, indent=1)}
+
+=== contracts/final_tasks.json 头部（320 键枚举的样例 + 总数）===
+${json.dumps({'total': ft['total'], 'first6': ft['keys'][:6], 'last3': ft['keys'][-3:]}, indent=1)}
+
+=== evidence/r3c_control_runs.txt（全文）===
+${runs}
+
+=== evidence/runtime_trace_medium.json（头部摘要）===
+${json.dumps({'opponent': rt['opponent'], 'node_histogram': rt['node_histogram'], 'time_base': rt['time_base'], 'face_first_row': next((r for r in rt['rows'] if r['active_node']=='face'), None)}, indent=1)}
+
+=== evidence/r3_file_hashes.json ===
+请直接读取 evidence/r3_file_hashes.json（41 文件完整 sha256，本轮新增 run_record.json、runtime_identity.json、final_tasks.json、required_gates_mapping.md、submit_executor.py、check_backend.py、runtime_identity.py、build_final_manifest.py、test_feed_expressions.py、trace_runtime.py、runtime_trace_medium.json、launch 证据与三份 results JSON）。

@@ -1,0 +1,94 @@
+== launch.sh full text ==
+#!/bin/bash
+# SUMO H-E round launcher (owner-signed 2026-12-20: route A; GPT loop must still clear R5 first)
+# Usage: S1=<seed> bash launch.sh
+set -euo pipefail
+KIT="/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl"
+EXP="/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sumo-2026-12-20"
+S1="${S1:-1201}"  # user-signed 2026-12-20 (route A, auto-submit on all-green)
+cd "$KIT"
+sha() { shasum -a 256 "$1" | cut -c1-16; }
+sha_full() { shasum -a 256 "$1" | awk '{print $1}'; }
+LOCK="$EXP/.launch.lock"
+if [ -e "$LOCK" ]; then echo "refuse: $LOCK exists (a launch may be running); remove only after verifying no train.py alive" >&2; exit 2; fi
+trap '[ -n "${LAUNCH_STARTED:-}" ] && touch "$LOCK.done"; rm -f "$LOCK"' EXIT
+
+# freeze seed + config hashes BEFORE first training update (R1-15)
+.venv/bin/python - "$S1" "$EXP" <<'PY'
+import json, sys, hashlib, os
+S1, EXP = sys.argv[1], sys.argv[2]
+def full(p): return hashlib.sha256(open(p,'rb').read()).hexdigest()
+kit = os.path.dirname(os.path.abspath(__file__)) if False else os.getcwd()
+rec = dict(S1=int(S1), frozen_at=os.popen('date -u +%FT%TZ').read().strip(),
+  ctrl_config_sha256=full('configs/sumo/board_aligned.py'),
+  r1_config_sha256=full('configs/sumo/raw_host.py'),
+  program_sha256=full('programs/sumo-roles.json'),
+  gate_contract_sha256=full(os.path.join(EXP,'contracts/gate_contract.json')),
+  experiment_contract_sha256=full(os.path.join(EXP,'contracts/experiment_contract.json')),
+  seed_registry_sha256=full(os.path.join(EXP,'contracts/seed_registry.json')))
+json.dump(rec, open(os.path.join(EXP,'run_record.json'),'w'), indent=1)
+print(json.dumps(rec, indent=1))
+PY
+cat "$EXP/run_record.json"
+
+LAUNCH_STARTED=1
+if [ "${1:-}" = "--dry-run" ]; then
+  echo "[dry-run] run_record written; training NOT launched (ordering proof)"
+  exit 0
+fi
+
+touch "$LOCK"   # anti-double-launch: held for the whole launch
+
+# MLX fallback guard (post-run): refuses to register an arm whose summary shows a backend switch
+check_backend() {
+  .venv/bin/python - "$1" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1] + "/summary.json"))
+fb = s.get("mlx_fallback")
+print(json.dumps(dict(learner=s.get("learner"), mlx_fallback=fb,
+                      verdict="OK" if fb is None else "INVALID_BACKEND_DRIFT")))
+PY
+}
+
+# arm 1: CTRL (walk-stand, board_aligned as-is)
+uv run python train.py --config configs/sumo/board_aligned.py --label sumo-ctrl --seed "$S1" \
+  --minutes 60 --model "$(python3 -c 'import json;print(json.load(open("submissions/sumo-ba60/submission.json"))["train"]["model"] or "glm-5.3-flash")' 2>/dev/null || echo glm-5.3-flash)" --detach
+# arm 2: R1 (raw host) -- launch after arm 1 finishes (serial MPS discipline):
+#   watch home/runs/sumo-ctrl/status.json == done, then:
+# uv run python train.py --config configs/sumo/raw_host.py --label sumo-r1 --seed "$S1" --minutes 60 ... --detach
+
+== run_record.json instance (valid JSON, full sha256) ==
+{
+ "S1": 1201,
+ "frozen_at": "2026-12-19T23:58:47Z",
+ "ctrl_config_sha256": "00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e",
+ "r1_config_sha256": "5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5",
+ "program_sha256": "5662d8ad6a2e512bedbf26e45d58af648c597e755ba7065ef553345a44fc3fab",
+ "gate_contract_sha256": "17b941b030e2182e0178c1fa6bd989a4130cbb7bac1bb235767c765983e69e91",
+ "experiment_contract_sha256": "139b8b3798286d7deaf4a2382d43973f06f6a62157ee4749a4f78d75e1fca399",
+ "seed_registry_sha256": "f4279df880dbbe534a10af8177b2c97373d5e313c3ecb207ade634904554bbd7"
+}
+== dry-run raw output ==
+{
+ "S1": 1201,
+ "frozen_at": "2026-12-19T23:58:47Z",
+ "ctrl_config_sha256": "00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e",
+ "r1_config_sha256": "5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5",
+ "program_sha256": "5662d8ad6a2e512bedbf26e45d58af648c597e755ba7065ef553345a44fc3fab",
+ "gate_contract_sha256": "17b941b030e2182e0178c1fa6bd989a4130cbb7bac1bb235767c765983e69e91",
+ "experiment_contract_sha256": "139b8b3798286d7deaf4a2382d43973f06f6a62157ee4749a4f78d75e1fca399",
+ "seed_registry_sha256": "f4279df880dbbe534a10af8177b2c97373d5e313c3ecb207ade634904554bbd7"
+}
+{
+ "S1": 1201,
+ "frozen_at": "2026-12-19T23:58:47Z",
+ "ctrl_config_sha256": "00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e",
+ "r1_config_sha256": "5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5",
+ "program_sha256": "5662d8ad6a2e512bedbf26e45d58af648c597e755ba7065ef553345a44fc3fab",
+ "gate_contract_sha256": "17b941b030e2182e0178c1fa6bd989a4130cbb7bac1bb235767c765983e69e91",
+ "experiment_contract_sha256": "139b8b3798286d7deaf4a2382d43973f06f6a62157ee4749a4f78d75e1fca399",
+ "seed_registry_sha256": "f4279df880dbbe534a10af8177b2c97373d5e313c3ecb207ade634904554bbd7"
+}[dry-run] run_record written; training NOT launched (ordering proof)
+
+== check_backend on smoke run ==
+{"run": "home/runs/sumo-r1-smoke", "verdict": "OK", "checks": {"learner_is_mlx": true, "fallback_key_present": true, "fallback_is_none": true, "stopped_reason": "minutes", "has_steps": true}}

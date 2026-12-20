@@ -1,0 +1,86 @@
+{
+ "contract_id": "SUMO-HE-2026-12-20-EXPERIMENT-R2b",
+ "route": "A-mechanism-verification",
+ "route_rationale": "Per R1-04 as refined in R2b: arm set is CTRL (walk-stand, same recipe fresh) + R1 (raw host, same recipe fresh), both launched with the same integer seed. CTRL is the same-recipe walk-stand control of the host comparison AND an observation of how the historical baseline ba60 re-trains under current kit conditions. CTRL-vs-ba60 is a reproduction-drift observation only (n=1): it is NOT a seed-variance estimate and never justifies calling ba60 a lucky draw (see ctrl_role). The R2 hybrid arm (BASE_STRATEGY + warm transfer) is dropped; it may be proposed later as a separate engineering round with its own smoke evidence.",
+ "arms": [
+  {
+   "name": "CTRL",
+   "config": "duck-rl/configs/sumo/board_aligned.py",
+   "delta_vs_ba60_recipe": "none (fresh retrain of the exact ba60 recipe)",
+   "train_seed": "S1 (a concrete integer, frozen in run_record.json BEFORE the first training process starts; see seed_freeze_timing)",
+   "minutes": 60
+  },
+  {
+   "name": "R1",
+   "config": "duck-rl/configs/sumo/raw_host.py",
+   "delta_vs_CTRL": "HOST=raw only (every other knob identical)",
+   "train_seed": "same integer S1 (--seed S1)",
+   "minutes": 60
+  }
+ ],
+ "seed_matching_disclosure": "Both training processes initialise from the SAME INTEGER seed S1. This guarantees identical seed initialisation only; identical realised initialisation draws or sampling sequences are NOT guaranteed and NOT claimed (the two hosts may call the shared PRNG stream in different orders/rates). Verifying realised-draw identity would require R3 stream-tracing evidence and is not part of this round's claims.",
+ "fixed_environment": {
+  "kit_version": "1.31.2 (worktree duckbench-kit.json)",
+  "cli_version": "0.3.87",
+  "world": "challenge sumo version 3",
+  "training_field": "OPPONENT=[house:medium x0.5, house:hard x0.5], EVAL_OPPONENTS same (identical to ba60)",
+  "device": "M1 Max MacBook Pro",
+  "required_backend": "MLX",
+  "backend_fallback_verdict": "INVALID_BACKEND_DRIFT",
+  "automatic_retry": false,
+  "automatic_budget_extension": false,
+  "backend_note": "If the MLX learner dies and the kit falls back to rsl_rl CPU, that arm is INVALID_BACKEND_DRIFT (excluded from the CTRL-R1 pairing and from deployment admission); the fallback is logged for the record only. Same wording as backend_freeze, which is retained as the governing clause."
+ },
+ "causal_claim_limit": "H-E is a MOTIVATING hypothesis; the rated evidence supports experimental motivation only. Per-arm eligibility and the research verdict are independent (see research_vs_deployment): both arms passing G1-G5 does NOT imply R1 >= CTRL. The research conclusion comes exclusively from the frozen paired comparison G_research_CTRL_vs_R1; if that pair is invalid (backend drift, data corruption), the verdict is NOT_EVALUABLE, which must not be narrated as raw degradation. If the deployed arm is CTRL, the round records a walk-stand retrain gain, never an H-E success.",
+ "falsification_scope": "If both arms fail the gates, the round records: the raw-contact-gait route under THIS recipe, budget and gates is not deployable, and the campaign returns to conservative mode (stop-loss). This is an engineering stop, NOT a scientific refutation of raw gait in general (R1-16).",
+ "stop_loss": "Both arms fail G1-G5 -> no further sumo training this round; results filed to KB; sumo returns to ba60 + rated rotation.",
+ "deployment_rule_frozen": {
+  "checkpoint": "final checkpoint of each arm (fixed training stop, no selection); TS-best additionally gated as robustness leg",
+  "both_ckpt_rule": "an arm is eligible only if BOTH its final and TS-best checkpoints pass G1-G5 on SELECTION pools",
+  "arm_choice_if_both_eligible": "lexicographic, frozen: (1) higher camper pts; (2) tie -> fewer falls/round on camper+hard panels; (3) tie -> higher hard pts; (4) still tied -> no submission (conservative)",
+  "final_holdout": "the single chosen arm's final checkpoint + ba60 paired baseline on FINAL pool; see gate_contract.json G-F",
+  "no_repick": "if FINAL fails, no submission and no switching to the other arm on the FINAL pool (R1-08)"
+ },
+ "budget": {
+  "training_minutes": 120,
+  "panel_rounds_estimate": {
+   "candidate_exports": "4 (2 arms x final+TS-best)",
+   "selection_panels_per_export": "camper 72 + hard 72 + h2h 72 = 216 rounds",
+   "selection_total": "864 rounds",
+   "ba60_same_batch_baselines": "camper+hard only x 72 = 144 rounds (h2h baseline is ba60 vs itself: dropped as a gate input per R2 review 10.1; may still be logged once as engine-symmetry QA)",
+   "final_pool": "chosen arm's final checkpoint panels: camper 64 + hard 64 + h2h 64 = 192; ba60 paired baselines: camper 64 + hard 64 = 128 (ba60 self-play dropped per review 10.1); FINAL total 320",
+   "total_rounds": "1328 (= 864 + 144 + 192 + 128)",
+   "wall_clock_estimate": "1328 rounds pure sim = 12.24 min at the measured rate (32 rounds/17.7s); +38 calls x 20-40s startup = 12.67-25.33 min; total 24.91-37.57 min; 45-70 min kept as the conservative budget including export, trajectory processing and margin (R2c errata 3.2)"
+  }
+ },
+ "not_in_this_round": [
+  "no program routing/constant changes (prog line stays frozen)",
+  "no camper in the training field (fc1 recipe imbalance stands)",
+  "no sense/vision opponent perception (H-B and sense lines deferred)",
+  "no use of 8-39 / 40-71 for anything (historically exposed; excluded entirely)"
+ ],
+ "budget_fixed_object": "Fixed budget object (R2-02, path A2): each arm gets exactly 60 minutes of wall-clock training. The estimand is the difference between the two complete host-training RECIPES under a fixed time budget (includes any sps difference), NOT an isolated host-capability difference. Actual steps from summary.json reported for both arms; no budget added to equalise; if the kit supports fixed-step checkpoints an equal-step diagnostic may be pre-registered, but no post-hoc step selection.",
+ "ctrl_role": "CTRL exists for (a) the same-recipe walk-stand control of the host comparison and (b) an observation of how the historical baseline ba60 re-trains under current kit conditions (reproduction drift). CTRL-vs-ba60 differences are NOT seed-variance estimates (n=1) and never justify calling ba60 a lucky seed (R2-03).",
+ "backend_freeze": "Training backend frozen: MLX for BOTH arms. If the MLX learner dies and the kit falls back to rsl_rl CPU for either arm, that arm's results are marked INVALID_BACKEND_DRIFT: excluded from the CTRL-R1 pairing and from deployment admission; no automatic budget top-up; any restart or retrain needs a new explicit authorisation (R2-02/R1-14). The fallback is still logged for the record.",
+ "research_vs_deployment": {
+  "per_arm_eligibility": "Each arm is independently eligible if BOTH its own final and TS-best checkpoints pass G1-G5 on SELECTION.",
+  "truth_table_frozen": [
+   "CTRL no  + R1 no  -> no submission",
+   "CTRL yes + R1 no  -> candidate set = {CTRL}",
+   "CTRL no  + R1 yes -> candidate set = {R1}",
+   "CTRL yes + R1 yes -> candidate set = {CTRL, R1}; choose by the frozen lexicographic rule; exact tie -> no submission"
+  ],
+  "research_verdict": "gate_contract.G_research_CTRL_vs_R1, priority enum: NOT_EVALUABLE (pair invalid) -> MIXED_OR_DEGRADED -> NON_INFERIOR -> IMPROVED (IMPROVED requires NON_INFERIOR plus strictly higher camper hp; see its frozen rule)",
+  "deployment_admission": "each candidate arm individually vs ba60 through G1-G5 (SELECTION) + G-F (FINAL)",
+  "recording_rule": "if the deployed arm is CTRL, the round records 'walk-stand retrain gain under current kit conditions'; it must NOT be recorded as an H-E raw-route success"
+ },
+ "seed_freeze_timing": "S1 is a concrete integer written into run_record.json by launch.sh BEFORE the first training process starts (R2-02: earlier than first checkpoint; earlier than both processes' first launch). Config hashes are written in the same record.",
+ "research_verdict_note": "The authoritative rule lives in gate_contract.G_research_CTRL_vs_R1; its verdict enum includes NOT_EVALUABLE for invalid pairs.",
+ "contract_revision_note": "R2c: contract_ids retain the R2b suffix by design; the authoritative revision identity for R3 is the SHA-256 registry below (registered 2026-12-20), not the id string.",
+ "file_hashes_r2c": {
+  "experiment_contract.json": "sha256 registered in evidence/r3_file_hashes.json",
+  "gate_contract.json": "sha256 registered in evidence/r3_file_hashes.json",
+  "seed_registry.json": "sha256 registered in evidence/r3_file_hashes.json",
+  "seed_exposure_roster.json": "sha256 registered in evidence/r3_file_hashes.json"
+ }
+}

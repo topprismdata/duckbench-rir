@@ -1,0 +1,19 @@
+{
+ "roster_id": "SUMO-SEED-EXPOSURE-ROSTER-R2b",
+ "purpose": "Expanded historical seed-exposure roster per challenge (R2-01: exposure sets must come from historical registrations, not from a hand-defined EXCLUDED set). Sources are quoted; the checker intersects pools against this roster.",
+ "attribution_rule": "Seeds are episode-stream indices of each challenge's own draw stream. Exposure is recorded per challenge. EXCLUDED for a new sumo pool = union of (all sumo-exposed sets) UNION (any set the campaign notebook disclosed as a cross-challenge holdout), per the conservative rule in seed_registry.json.",
+ "sumo_exposed_sets": [
+  {"seeds": "8-31", "source": "experiments/sumo-2026-12-14/RESULTS.md '基线（逐档，选择/确认分离）: 8-31（选择）'", "used_for": "move-probe selection panels 2026-12-14"},
+  {"seeds": "40-63", "source": "experiments/sumo-2026-12-14/RESULTS.md '40-63（留出）'", "used_for": "move-probe holdout 2026-12-14"},
+  {"seeds": "8-63", "source": "experiments/sumo-2026-12-14/RESULTS.md '8-63（合并 112 轮）'; kb/K76 112-round panels; ba120/fc1/pu1 gate rounds (kb/K77, experiments/sumo-2026-12-16/RESULTS.md)", "used_for": "camper/hard/h2h gate panels 2026-12-14..16"},
+  {"seeds": "100-115", "source": "experiments/sumo-2026-12-16/RESULTS.md (sp1/sp2/fc1 TS seeds 100-115)", "used_for": "in-loop TS DEV"},
+  {"seeds": "100-131", "source": "duck-rl/configs/sumo/board_aligned.py TS_EVAL seeds 100-131 (ba60/ba120); gate_contract DEV", "used_for": "in-loop TS DEV"}
+ ],
+ "cross_challenge_disclosed_sets": [
+  {"seeds": "40-71", "source": "campaign notebook 2026-12-20: '8-39/40-71 只用于最终装配体冻结门，不作 ckpt 选择' (discipline rule; 40-71 was used as a challenge holdout in this campaign - see kb/K77 wheel G2 8-39 and sprint gate rules; attribution to sumo NOT established, included conservatively)", "used_for": "treated as exposed for pool placement despite unproven sumo attribution"}
+  ],
+ "other_challenges_with_indices_over_71": [
+  {"challenge": "gpu-rush", "seeds": "200-223", "source": "duck-rl/README.md gpu-rush section EVAL seeds 200-223", "note": "different challenge draw stream; NOT sumo-exposed; recorded here so the FINAL pool discussion is grounded (R2-01 3.3: single attribution everywhere)"}
+ ],
+ "checker": "scripts/check_seed_registry.py intersects seed_registry pools against the unions above and exits nonzero on any overlap, on wrong sizes, or on a non-monotonic registry revision."
+}

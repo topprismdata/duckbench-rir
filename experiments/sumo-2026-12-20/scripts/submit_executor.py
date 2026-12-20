@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""The ONLY submission entry for the sumo H-E round (P1-R3-08 8.4).
+
+Every real `duckbench submit sumo` call MUST go through here: the executor
+re-runs submit_allowed (which recomputes the candidate export's FULL sha256
+from the locked path) and only then invokes the CLI. A dry-run counts and
+reports submit calls without making one. There is no bypass variant: a
+submitters.txt ledger records every executed call; anything that would skip
+the gate is, by construction, not this script.
+
+R3b 8.4 honest status: until R5 authorisation lands in
+contracts/r5_authorization.json, this executor refuses (the authorisation
+fields are read from there, never from CLI arguments).
+"""
+import json, os, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+TASK = os.path.join(ROOT, 'contracts', 'final_task.json')
+R5 = os.path.join(ROOT, 'contracts', 'r5_authorization.json')
+ADMISSION = os.path.join(ROOT, 'contracts', 'submission_admission.json')
+
+
+def main():
+    dry = '--dry-run' in sys.argv
+    task = json.load(open(TASK)) if os.path.exists(TASK) else dict(state='UNOPENED')
+    admission = json.load(open(ADMISSION)) if os.path.exists(ADMISSION) else {}
+    # R3d-05: authorisations come ONLY from the frozen R5 record, injected as RAW
+    # values (no bool() coercion) and OVERWRITTEN (admission cannot override the
+    # authoritative source). A missing R5 record refuses.
+    if not os.path.exists(R5):
+        print(json.dumps(dict(submit_allowed=False, reason='no r5_authorization.json: not authorized',
+                              dry_run=dry, submit_calls=0)))
+        sys.exit(1)
+    r5 = json.load(open(R5))
+    admission['r5_authorized'] = r5.get('authorized') is True
+    admission['owner_auto_submit'] = r5.get('owner_auto_submit') is True
+    sys.path.insert(0, HERE)
+    from final_task_guard import submit_allowed
+    ok, why = submit_allowed(task, admission)
+    print(json.dumps(dict(submit_allowed=ok, reason=why, dry_run=dry, submit_calls=0)))
+    if not ok:
+        print('submit calls executed: 0')
+        sys.exit(1)
+    if dry:
+        print('dry-run: submit calls executed: 0 (gate passed; real call withheld)')
+        return
+    cmd = ['duckbench', 'submit', 'sumo', task['export_path']]
+    print('EXECUTING:', ' '.join(cmd))
+    r = subprocess.run(cmd)
+    ledger = os.path.join(ROOT, 'contracts', 'submitters.txt')
+    with open(ledger, 'a') as f:
+        f.write(json.dumps(dict(at=task.get('terminal_at'), export=task['export_sha256'], rc=r.returncode)) + '\n')
+
+
+if __name__ == '__main__':
+    main()

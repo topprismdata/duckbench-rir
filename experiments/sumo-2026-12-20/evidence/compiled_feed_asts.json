@@ -1,0 +1,315 @@
+{
+ "source": "ts/prepare --program-full of program.plain.json (smoke run)",
+ "feeds": {
+  "open": [
+   {
+    "slot": "vx",
+    "index": 0,
+    "if": "0.7",
+    "expr": {
+     "k": "num",
+     "v": 0.7
+    },
+    "slot_name": "vx"
+   }
+  ],
+  "settle": [],
+  "home": [
+   {
+    "slot": "vx",
+    "index": 0,
+    "if": "choose(abs(cb) < 0.8, 0.19, choose(abs(cb) > 2.2, -0.16, 0))",
+    "expr": {
+     "k": "pure",
+     "fn": "choose",
+     "args": [
+      {
+       "k": "cmp",
+       "op": "<",
+       "a": {
+        "k": "pure",
+        "fn": "abs",
+        "args": [
+         {
+          "k": "let",
+          "name": "cb",
+          "t": "num"
+         }
+        ]
+       },
+       "b": {
+        "k": "num",
+        "v": 0.8
+       }
+      },
+      {
+       "k": "num",
+       "v": 0.19
+      },
+      {
+       "k": "pure",
+       "fn": "choose",
+       "args": [
+        {
+         "k": "cmp",
+         "op": ">",
+         "a": {
+          "k": "pure",
+          "fn": "abs",
+          "args": [
+           {
+            "k": "let",
+            "name": "cb",
+            "t": "num"
+           }
+          ]
+         },
+         "b": {
+          "k": "num",
+          "v": 2.2
+         }
+        },
+        {
+         "k": "num",
+         "v": -0.16
+        },
+        {
+         "k": "num",
+         "v": 0
+        }
+       ]
+      }
+     ]
+    },
+    "slot_name": "vx"
+   },
+   {
+    "slot": "wz",
+    "index": 2,
+    "if": "clamp(2.5 * choose(abs(cb) < 1.57, cb, wrap(cb + 3.1416)), -0.6, 0.6)",
+    "expr": {
+     "k": "pure",
+     "fn": "clamp",
+     "args": [
+      {
+       "k": "arith",
+       "op": "*",
+       "a": {
+        "k": "num",
+        "v": 2.5
+       },
+       "b": {
+        "k": "pure",
+        "fn": "choose",
+        "args": [
+         {
+          "k": "cmp",
+          "op": "<",
+          "a": {
+           "k": "pure",
+           "fn": "abs",
+           "args": [
+            {
+             "k": "let",
+             "name": "cb",
+             "t": "num"
+            }
+           ]
+          },
+          "b": {
+           "k": "num",
+           "v": 1.57
+          }
+         },
+         {
+          "k": "let",
+          "name": "cb",
+          "t": "num"
+         },
+         {
+          "k": "pure",
+          "fn": "wrap",
+          "args": [
+           {
+            "k": "arith",
+            "op": "+",
+            "a": {
+             "k": "let",
+             "name": "cb",
+             "t": "num"
+            },
+            "b": {
+             "k": "num",
+             "v": 3.1416
+            }
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "k": "num",
+       "v": -0.6
+      },
+      {
+       "k": "num",
+       "v": 0.6
+      }
+     ]
+    },
+    "slot_name": "wz"
+   }
+  ],
+  "face": [
+   {
+    "slot": "vx",
+    "index": 0,
+    "if": "0",
+    "expr": {
+     "k": "num",
+     "v": 0
+    },
+    "slot_name": "vx"
+   },
+   {
+    "slot": "wz",
+    "index": 2,
+    "if": "choose(fresh < 3, clamp(3 * ob, -0.6, 0.6), 0.6)",
+    "expr": {
+     "k": "pure",
+     "fn": "choose",
+     "args": [
+      {
+       "k": "cmp",
+       "op": "<",
+       "a": {
+        "k": "let",
+        "name": "fresh",
+        "t": "num"
+       },
+       "b": {
+        "k": "num",
+        "v": 3
+       }
+      },
+      {
+       "k": "pure",
+       "fn": "clamp",
+       "args": [
+        {
+         "k": "arith",
+         "op": "*",
+         "a": {
+          "k": "num",
+          "v": 3
+         },
+         "b": {
+          "k": "let",
+          "name": "ob",
+          "t": "num"
+         }
+        },
+        {
+         "k": "num",
+         "v": -0.6
+        },
+        {
+         "k": "num",
+         "v": 0.6
+        }
+       ]
+      },
+      {
+       "k": "num",
+       "v": 0.6
+      }
+     ]
+    },
+    "slot_name": "wz"
+   }
+  ],
+  "push": [
+   {
+    "slot": "wz",
+    "index": 2,
+    "if": "clamp(2 * ob, -0.6, 0.6)",
+    "expr": {
+     "k": "pure",
+     "fn": "clamp",
+     "args": [
+      {
+       "k": "arith",
+       "op": "*",
+       "a": {
+        "k": "num",
+        "v": 2
+       },
+       "b": {
+        "k": "let",
+        "name": "ob",
+        "t": "num"
+       }
+      },
+      {
+       "k": "num",
+       "v": -0.6
+      },
+      {
+       "k": "num",
+       "v": 0.6
+      }
+     ]
+    },
+    "slot_name": "wz"
+   }
+  ],
+  "find": [
+   {
+    "slot": "vx",
+    "index": 0,
+    "if": "0",
+    "expr": {
+     "k": "num",
+     "v": 0
+    },
+    "slot_name": "vx"
+   },
+   {
+    "slot": "wz",
+    "index": 2,
+    "if": "choose(ob < 0, -0.6, 0.6)",
+    "expr": {
+     "k": "pure",
+     "fn": "choose",
+     "args": [
+      {
+       "k": "cmp",
+       "op": "<",
+       "a": {
+        "k": "let",
+        "name": "ob",
+        "t": "num"
+       },
+       "b": {
+        "k": "num",
+        "v": 0
+       }
+      },
+      {
+       "k": "num",
+       "v": -0.6
+      },
+      {
+       "k": "num",
+       "v": 0.6
+      }
+     ]
+    },
+    "slot_name": "wz"
+   }
+  ],
+  "spin_l": [],
+  "spin_r": []
+ }
+}

@@ -1,0 +1,251 @@
+【R3b 送审（DUCKBENCH-SUMO-HE-R3b）：find 矛盾根因 + 五层对应 + 运行时 trace + 七项实现补件，仍属第 3 轮】
+
+R3 裁决（NEEDS_REVISION，1 CLOSED / 6 PARTIAL / 1 NOT_CLOSED + 4 material evidence conflicts）已逐项处理。审查包按你的 01-05 清单组织；仓库可离线核对：worktree = graph-decisions-duckbench-rir-e09-launch，HEAD 08542a7（duck-rl 工作树含本战役长期存在的 35 个本地补丁文件，本轮未改 kit 核心；judge 引用以工作树实现为准，kit 1.31.2 + 补丁）。
+
+## 0. find 矛盾根因（你的七层问题之首）
+
+根因 = 我的 trace 文档错误，不是编译/导出丢 feed。实测三层（源 programs/sumo-roles.json / run program.plain.json / submission program.json）的 find 节点 params+feed 语义相等（semantic_equality_params_feed find/home/push/face 全 True，evidence/program_correspondence.json）：find 一直都有 feed {vx:"0", wz:choose(ob<0,-0.6,0.6)}。R2c 的 export_check.json 是对的，R3 的 raw_command_trace.md "find 全零" 是我转写错误。trace 文档已更正（哈希表已更新）。未动程序（遵守"不允许通过改程序掩盖"）。
+
+## 1. 五层对应（P1-R3-01）+ 运行时 trace（真实无梯度）
+
+- 层对应：src_PROGRAM / program_plain / node_moves / submission_program 四层 sha256 全文登记 + 四关键节点 params+feed 三阶段语义相等。
+- 运行时：scripts/trace_runtime.py 以 SMOKE-01 导出为 learner（只读推理，无梯度更新，practice seeds 0-1）、stand 为对手，逐 tick 记录 21s×2 局（evidence/runtime_trace.json）：
+  - 节点直方图 open 40 / settle 30 / home 650 / push 1250 / find 30；
+  - push 连续 150 tick：effective_command = [0,0,wz_varies,...]，vx 恒 0.0，wz 随 feed 变化（0.4553→-0.042）——push.vx=0 的运行时证实；
+  - settle=[0,0,0,...]、home/feed 驱动、各节点首行命令与更正后的表一致；节点切换前后与连续 tick 样本均在 rows 里（含 previous_node）。
+  - ob/cb 逐 tick 值未录到（program 对象未暴露 let 状态 dict——introspection 列表已试 vars/st/state/lets/v），已在 JSON note 登记为未捕获字段；wz 序列本身即 feed 驱动的证据。
+
+## 2. Package 01 配置与运行时指令（P1-R3-01/02）
+
+三个配置原件全文 + 完整 unified diff + 未截断属性比较 + 完整 sha256（evidence/r3_config_full.txt，74 行）：CTRL↔R1 唯一差异 HOST；R1↔SMOKE 唯一差异 TS_EVAL（授权所限）。run_record 现在记完整 sha256（launch.sh 已改 sha_full；dry-run 实跑输出在案）。
+
+## 3. Package 02 评分与诊断（P1-R3-03/05）
+
+逐例结果 JSON（唯一 case ID + expected/actual/ok）：results_score_panel.json（30/30）、results_final_task_guard.json（23/23）、results_admission_and_deltad.json（30/30）= 83 控制全绿。
+provisional 传播链已查到实现：official invalid → gate_verdicts.parse_integrity.provisional → arm_admission.ckpt_green 拒绝（a2）→ arm 不可选 → submit_allowed 拒 provisional 门（s9）。
+Δd 边界表 D06-D12 全过（浮点容差 tol=1e-6 分类）；12 对配对已知答案（base [0.00,0.10,0.11]×4, cand [0.09,0.10,0.01]×4）：配对差中位数 0.00（正确），边际中位数相减 -0.01（陷阱被演示并被排除）；入口 NOT_EVALUABLE 包装（d8：坏 magic → NOT_EVALUABLE，不崩溃不补零不污染 G5；解码器层仍抛 ValueError——d5）。
+
+## 4. Package 03 启动与种子（P1-R3-06）
+
+seed checker 修正输出（实跑，附下）：EXCLUDED=64 覆盖保守暴露并集 96 中非 DEV 的 64 个；DEV 覆盖其余 32；SELECTION∩exposed=0；FINAL∩exposed=0；基数断言 64/32/36/32 进 checker（exit 0）。SMOKE-01 的 practice 使用登记为独立暴露（0-7，不并入 EXCLUDED 语义）。
+launch.sh 全文在仓（含完整 sha256 落盘、--dry-run 原始输出、.launch.lock 防重复发射、check_backend() 读 summary.json 的 mlx_fallback → OK / INVALID_BACKEND_DRIFT）。
+
+## 5. Package 04 冒烟补证（P1-R3-07）
+
+具名节点计数（reload vs house:medium, seeds 0-3, 8 轮，evidence/smoke/reload_nodes_full.txt）：open/settle/home/face/push/find = 8/8/8/8/8/2；CLI 把最后两项折叠为 "…2 more"——诚实口径：spin_l/spin_r/recover = NOT_OBSERVED；recover 的路由（get_up, until done→home, stock skill 无 move）已静态核验（program.plain.json node_order + until）；无梯度合成状态检查未做（不需要 fall 即可接受该口径）。checkpoint 暂缓删除（按你的建议保留至 R3b 完成），只读、禁 warm start、禁部署、禁候选选择。梯度配额仍 1/1。
+
+## 6. Package 05 FINAL 与提交入口（P1-R3-08）
+
+final_task_guard.py 全文在仓 + 四个不变量落实：
+1. 严格布尔：strict_bool()——"false"/1/{} 一律 strict-type 违规拒绝（s12/s13）；
+2. 门集合非空且等于冻结名册 REQUIRED_GATES（12 项）——roster mismatch 拒绝（s14），无 all([]) 空真；
+3. 哈希真实绑定：recompute_hash_of 参数对待提交工件重算 sha256（s15 匹配放行 / s16 不匹配拒绝）；
+4. 任务键绑定 {panel}|{opponent_identity}|{seed}:{side}|{export_sha256 前16}——不再用裸 seed×side（g4/g5）。
+调用链：launch.sh（训练）→ 面板 simulate → score_panel.py → arm_admission.select_arm（真值表+字典序）→ final_task_guard lock/begin/resume-check/complete-entry/terminal → submit-gate（--dry-run 可证明拒绝时提交调用次数 0）。授权与冻结身份读取：owner_auto_submit 与 r5_authorized 由 R5 授权记录注入 admission（R5 前恒 false → 全链拒绝）。
+
+## 7. push.vx 特别裁决的执行
+
+接受 ACCEPTED_AS_HOST_RECIPE_DIFFERENCE；runtime_verification = PENDING → 已完成（见 1）；两条禁令（不得宣称 isolated host capability、不得宣称 equal effective command）已登记进 DESIGN.md 边界。不加训练臂、不改程序、不重开 R2。
+
+## 附：材料证据冲突四项的处置
+- FIND_FEED_CONTRADICTION → 根因文档错误，已更正（见 0）。
+- NINE_NODE_COVERAGE_UNSUPPORTED → 具名计数 + NOT_OBSERVED 诚实口径（见 5）。
+- SEED_CHECKER_EXCLUDED_CARDINALITY → 输出修正 + 断言（见 4）。
+- CONTROL_SUITE_HEADER_COUNT_MISMATCH → 标题计数改为与 results JSON 一致（30/23/30；旧 64/66 头注已废）。
+
+请给 R3b 裁决：七项 PARTIAL/NOT_CLOSED 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审）。
+
+=== Package 01: evidence/r3_config_full.txt ===
+== CTRL configs/sumo/board_aligned.py sha256:
+00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e  configs/sumo/board_aligned.py
+== R1 configs/sumo/raw_host.py sha256:
+5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5  configs/sumo/raw_host.py
+== SMOKE configs/sumo/raw_host_smoke.py sha256:
+25bf5d4b7663e7c9fb0de0c6979f20e7fffa3afd71742f7cf138f684d0b5b7a5  configs/sumo/raw_host_smoke.py
+== full unified diff CTRL vs R1:
+--- configs/sumo/board_aligned.py	2026-12-14 22:55:20.186838212 +0800
++++ configs/sumo/raw_host.py	2026-12-20 06:53:36.490266055 +0800
+@@ -1,17 +1,13 @@
+-"""Sumo, board-aligned: train the four role nodes against a mixed medium+hard field.
++"""Sumo, raw host replication (R1): board_aligned with ONE delta — HOST "raw".
+ 
+-WHY THIS AND NOT house:hard
+-  The knowledge base records two house-bot arms that failed to transfer:
+-    - r35_sumo_hard_40: local gate hard 84% (54/64) -> board 1404, rank 8
+-    - r35_sumo_m1:      local hard 84% win rate  -> official 1391, rank 8 of 8
+-  and tonight's face-steps variant: local hard +10.3pp -> board 1-5, 1-5.
+-  The board faces opponents WEAKER than the hard bot (v6 won 57.7% on the board but
+-  only 26.3% vs hard), so training only on house:hard optimises the wrong field.
+-  This arm trains on medium+hard mixed and EVALS on both, so the medium (board-ish)
+-  side is watched, not just hard.
++Same recipe that produced ba60 (medium 0.5 + hard 0.5 field, board_aligned reward,
++60 min, alpha_walking warm start), but the trained move on [home, face, push, find]
++is a raw-host move: the 14 outputs drive the body directly (no stock-walk velocity
++ceiling, posture controllable), still steered per tick by the duckscript's feed.
+ 
+-Single variable vs the kit baseline: OPPONENT (one list -> a mixed duel field),
+-EVAL_OPPONENTS explicit, minutes 60. Program, nodes, reward, LR unchanged.
++Hypothesis H-E (2026-12-20): the walk-stand command host caps contact gait quality;
++rated play loses the 20-s distance contest (103 timeout round-losses / 300 rounds
++plus 26 timeout draws, draw_band_m 0.03) and falls 0.6/round under contact.
+ """
+ import numpy as np
+ 
+@@ -19,6 +15,7 @@
+ PROGRAM = "programs/sumo-roles.json"
+ TRAINED_NODE = ["home", "face", "push", "find"]
+ WARM_START = "alpha_walking"
++HOST = "raw"
+ INIT_STD = 0.1
+ LR = 1e-4
+ LR_FIXED = 5e-5
+@@ -26,7 +23,6 @@
+ GAMMA = 0.995
+ STAGGER_START = True
+ 
+-# the mixed field: medium half the episodes (the board's weaker half), hard the rest
+ OPPONENT = [("house:medium", 0.5), ("house:hard", 0.5)]
+ EVAL_OPPONENTS = ["house:medium", "house:hard"]
+ UNBOUND = "skip"
+== full unified diff R1 vs SMOKE:
+--- configs/sumo/raw_host.py	2026-12-20 06:53:36.490266055 +0800
++++ configs/sumo/raw_host_smoke.py	2026-12-20 07:22:26.288607087 +0800
+@@ -1,5 +1,12 @@
+-"""Sumo, raw host replication (R1): board_aligned with ONE delta — HOST "raw".
++"""SUMO R1 SMOKE CONFIG — authorized by DUCKBENCH-SUMO-HE-SMOKE-01 ONLY.
+ 
++Limits: label sumo-r1-smoke, max 1 minute, ONE launch, seeds 0-7 only,
++TS_EVAL disabled (no DEV access), checkpoint never reused as a training start,
++never touches SELECTION (132-167) or FINAL (232-263).
++Purpose: EXPORT_RELOAD_COMMAND_FEED_VERIFICATION.
++
++Original R1 config: raw_host.py — raw host replication (R1): board_aligned with ONE delta — HOST "raw".
++
+ Same recipe that produced ba60 (medium 0.5 + hard 0.5 field, board_aligned reward,
+ 60 min, alpha_walking warm start), but the trained move on [home, face, push, find]
+ is a raw-host move: the 14 outputs drive the body directly (no stock-walk velocity
+@@ -45,4 +52,4 @@
+     }
+ 
+ 
+-TS_EVAL = dict(enabled=True, seeds="100-131", every_s=60.0, nice=10, select="best", final=True)
++TS_EVAL = dict(enabled=False)  # SMOKE-01: no DEV pool access
+
+== untruncated attribute comparison (only differing rows) ==
+HOST: CTRL='<absent>'
+      R1='raw'
+
+
+=== Package 03: seed checker 实跑输出（修正后） ===
+ok: DEV 32 (declared-exposed), SELECTION 36, FINAL 32
+conservative-exposed union = 96 seeds: EXCLUDED covers 64 of them, DEV covers 32
+SELECTION & exposed = 0; FINAL & exposed = 0 (both must be 0)
+
+
+=== Package 05: evidence/smoke/compliance.json ===
+{
+ "authorization": "DUCKBENCH-SUMO-HE-SMOKE-01",
+ "P1-R3-07_items": {
+  "training_log": "home/runs/sumo-r1-smoke/{log.jsonl,summary.json}; exit 0; charged 164 s (budget ledger)",
+  "actual_ts_config": "TS_EVAL = dict(enabled=False) in run config.py snapshot (line 55) - DEV pool untouched",
+  "duration_split": {
+   "requested_min": 1,
+   "train_s": 62.2,
+   "setup_s": 84.9,
+   "steps": 286720,
+   "wall_charged_s": 164,
+   "stopped_by": "minutes",
+   "note": "train_s 62.2s = the 1-minute budget; setup_s 84.9s is import/JIT warmup; 164s charged total"
+  },
+  "backend": {
+   "learner": "mlx",
+   "mlx_fallback": null,
+   "compliant": "MLX used, no fallback (SMOKE-01 backend=MLX)"
+  },
+  "node_access_record": {
+   "named_observed (reload vs house:medium, seeds 0-3, 8 rounds)": {
+    "open": 8,
+    "settle": 8,
+    "home": 8,
+    "face": 8,
+    "push": 8,
+    "find": 2
+   },
+   "unnamed": "CLI --brief collapses the last two entries ('\u20262 more'): NOT named by the tool",
+   "NOT_OBSERVED": [
+    "recover",
+    "spin_l",
+    "spin_r"
+   ],
+   "recover_static_check": "recover exists in program.plain.json node_order (skill get_up, until done->home, stock skill no move bound): routing verified statically; runtime entry requires a fall, none occurred vs stand/medium (honest NOT_OBSERVED)",
+   "combined_with_runtime_trace": "runtime_trace.json (vs stand, seeds 0-1): open 40 / settle 30 / home 650 / push 1250 / find 30 ticks, no fall either",
+   "source_file": "evidence/smoke/reload_nodes_full.txt"
+  },
+  "checkpoint_isolation": "label sumo-r1-smoke; mv_82dc4902d5b1 never referenced by launch.sh or run_record.json (grep-verified); to be deleted after R3 acceptance",
+  "gradient_launch_allowance": "SMOKE-01 max_training_launches=1; exactly 1 launch performed"
+ },
+ "summary_steps": 286720,
+ "config_snapshot_sha16": "25bf5d4b7663e7c9"
+}
+
+=== program_correspondence.json（五层对应 + 语义相等） ===
+{
+ "src_PROGRAM": {
+  "sha256": "5662d8ad6a2e512bedbf26e45d58af648c597e755ba7065ef553345a44fc3fab",
+  "path": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/programs/sumo-roles.json"
+ },
+ "program_plain": {
+  "sha256": "d844c1d2ad5edb6c4bc2bc995bc53a9529b5c07fce26907911f099585f3694b1",
+  "path": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/home/runs/sumo-r1-smoke/program.plain.json"
+ },
+ "node_moves": {
+  "sha256": "30ea1b1f32ec7633a82f2ea18ebe04196a5ac9a9a245ad3bb31fbffcb0b0ab11",
+  "path": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/home/runs/sumo-r1-smoke/node-moves.json"
+ },
+ "submission_program": {
+  "sha256": "d844c1d2ad5edb6c4bc2bc995bc53a9529b5c07fce26907911f099585f3694b1",
+  "path": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/sumo-r1-smoke/program.json"
+ },
+ "semantic_equality_params_feed": {
+  "find": true,
+  "home": true,
+  "push": true,
+  "face": true
+ },
+ "runtime_trace": "evidence/runtime_trace.json (per-tick effective_command)"
+}
+
+=== evidence/r3_file_hashes.json（31 文件完整 sha256） ===
+{
+ "contracts/experiment_contract.json": "139b8b3798286d7deaf4a2382d43973f06f6a62157ee4749a4f78d75e1fca399",
+ "contracts/gate_contract.json": "17b941b030e2182e0178c1fa6bd989a4130cbb7bac1bb235767c765983e69e91",
+ "contracts/seed_registry.json": "f4279df880dbbe534a10af8177b2c97373d5e313c3ecb207ade634904554bbd7",
+ "contracts/seed_exposure_roster.json": "a73d6fc7d4a19aecbc9d7df80366fd21cd9183cee031216f3d5da1b5cb24f387",
+ "contracts/camper_frozen.json": "87718fc005dcb9602be1caa73b8fb795bfeb9a183a50fdf593d35bda41b99625",
+ "DESIGN.md": "ec334ba88c711a87e1d2dd05a006fc3e4f1b1d23c8d6a5b73b2c84dc3c6d82b9",
+ "launch.sh": "7a053671303ceab5569dffcd286d969e5a9132d795420b56e5c10de4fbbde031",
+ "scripts/score_panel.py": "c54a50bf52faf89ccaafd68ec8d394d3d085f79bc8009554addfca0d29d22b13",
+ "scripts/test_score_panel.py": "b94333cb60cef6ccc176afc2c7d5454d04a6354a67b06301c18bdca4fcffe2d4",
+ "scripts/diag_delta_d.py": "59eb343014ea16da158ed27e92afc36305907682f8e4c9e800d37a604b772162",
+ "scripts/arm_admission.py": "77debfbca9ff25161ea0cff141c4479540c563b60d5e764088c52b3c7b23d69b",
+ "scripts/final_task_guard.py": "71daf343c34645087ca020a9d557d223f98db82a2079508c2b38dc570189acd9",
+ "scripts/test_final_task_guard.py": "9bee0f09106e13de077cf6de589d37a7749c98a69294a29b977ea2a2d921dbdf",
+ "scripts/test_admission_and_deltad.py": "2ddf4cfc3e5a42aad5058d6d1d1265210e9ea2dc7c692e816078f1ae78218f43",
+ "scripts/check_seed_registry.py": "879b6159fa65ca48c3e810282b12713dab8403ecc17877ee6730d5c30037b5e2",
+ "scripts/trace_runtime.py": "ade95ab73772e71c3da8bb115e3dbab66318ec8f10e568624cf1f666b7384925",
+ "evidence/build_stats.py": "65521b9eea1a1512956f22c27e620d9584d8afa8880e40cd70c8041cc9b3601e",
+ "evidence/raw_command_trace.md": "e47a5a79abd765ad1136885387e76a6c183ad8ea5a01e2deef4a116b14238b79",
+ "evidence/program_correspondence.json": "4e6110f186ae937cf0cf114c1ad76e602b0d7ae9b6968ceceeaa78b4d2b123ac",
+ "evidence/r3_config_full.txt": "c8c16d2708a6991a6038ad91114e949e13dc6a44d420f15e95a864aa9a8fc259",
+ "evidence/invalid_semantics_source.md": "a6623f19fd6b9d8f6a825bc89973d059246001971efbde39810c034a8c068adb",
+ "evidence/runtime_trace.json": "0933409272526e3280254e6129792be50835f09998a566f3944cc1c3ac5360c7",
+ "evidence/smoke/compliance.json": "aa81b49772bd551bf58f0985358741187eafebe929074da2a9d6278f79c2c6b6",
+ "evidence/smoke/reload_nodes_full.txt": "018b7ba49e92533d62f8c369ac9faa2da739b36ab34024389415e32174b57812",
+ "scripts/results_score_panel.json": "4b0d0eadccd7f792af817aa573975241be19fa990c7cce812b67ae8f2e3cbc32",
+ "scripts/results_final_task_guard.json": "88a5ad57b8ec074f3cbde5a5f37485ba0c5c8733a7b1de839356161b60371612",
+ "scripts/results_admission_and_deltad.json": "42c691eb8c86a27b34f11a55ed5b614e8bdd474b7d869062d73455c484bf2cbd",
+ "evidence/r3_control_runs.txt": "a0bb282b98e0a7df694e8f53c400d5235a1b01c25aae552225eb58db0515bc74",
+ "duck-rl/configs/sumo/board_aligned.py": "00b070ddef03f86087cabad567f676323aad103d775fee51f8a14caa135a621e",
+ "duck-rl/configs/sumo/raw_host.py": "5ff2d3b49200c82175b9d38cd195f6ec8f2151be9213d50c3ee4a0d7293fb3b5",
+ "duck-rl/configs/sumo/raw_host_smoke.py": "25bf5d4b7663e7c9fb0de0c6979f20e7fffa3afd71742f7cf138f684d0b5b7a5"
+}

@@ -1,0 +1,43 @@
+{
+ "registry_id": "SUMO-HE-2026-12-20-SEEDS-R2b",
+ "created": "2026-12-20",
+ "revision": "R2b: pools rebuilt from the expanded historical-exposure roster (R2-01); FINAL consumption state machine added",
+ "frozen_before_first_training": true,
+ "pools": {
+  "DEV": {
+   "seeds": "100-131",
+   "size": 32,
+   "role": "in-loop TS eval during training; G6 diagnostic only; never a gate pool",
+   "exposure": "exposed by design (in-loop during training); same role as ba60/ba120/fc1/pu1 DEV pools"
+  },
+  "SELECTION": {
+   "seeds": "132-167",
+   "size": 36,
+   "rounds_per_panel": 72,
+   "role": "G1-G5 gate panels (camper / hard / h2h), arm eligibility, frozen lexicographic arm choice, CTRL-R1 research comparison",
+   "exposure": "unchecked-until-verified; see roster. The R2b brief must quote the checker output before any gate run."
+  },
+  "FINAL": {
+   "seeds": "232-263",
+   "size": 32,
+   "rounds_per_panel": 64,
+   "role": "single-shot freeze check (G-F) of the one chosen arm + ba60 paired baseline",
+   "exposure": "unchecked-until-verified; see roster"
+  },
+  "EXCLUDED": {
+   "seeds": "8-71",
+   "reason": "conservative union of every seed index that ANY discipline in this campaign disclosed as touched for sumo (8-31, 8-39, 8-63 incl 40-63) PLUS the cross-challenge 40-71 holdout disclosed in the campaign notebook, regardless of challenge attribution (R2-01: no reverse-engineered zero-exposure claims)"
+  }
+ },
+ "final_pool_state_machine": {
+  "states": ["UNOPENED", "LOCKED", "RUNNING", "PASS", "FAIL", "INVALID"],
+  "transitions": {
+   "UNOPENED->LOCKED": "candidate + baseline export hashes and the frozen task manifest (seed x side list) written to contracts/final_task.json; also recorded in run_record.json",
+   "LOCKED->RUNNING": "first FINAL simulate call; consumption registered in contracts/final_task.json with timestamp",
+   "RUNNING->PASS|FAIL|INVALID": "one terminal state, written once; all three are terminal",
+   "interruption": "may resume ONLY the unfinished seed x side entries of the SAME frozen manifest; any recomputation of an already-valid result, re-pick of arm/checkpoint, or threshold change invalidates: state -> INVALID, no submission this round"
+  },
+  "enforcement": "scripts/final_task_guard.py reads contracts/final_task.json and refuses a gate run when state is terminal; the state file is append-only after RUNNING"
+ },
+ "seed_semantics_note": "seed indices are episode-stream indices into the challenge's own draw stream (kit README documents TS pools 100-131, gpu-rush 200-223). CLI support for indices > 231 verified mechanically on 2026-12-20 with --seeds 7000-7001 (4 rounds simulated, outside every pool)."
+}

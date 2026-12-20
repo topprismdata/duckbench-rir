@@ -1,0 +1,156 @@
+【R3 实现评审送审（DUCKBENCH-SUMO-HE-R3）：P1-R3-01..08 全项】
+
+文档门 R2c 已 PASSED（七条件全闭合）。本轮送审实现证据——全部离线完成，零训练更新、零 SELECTION/FINAL 接触。
+
+八项逐条：
+
+P1-R3-01 Raw command 运行时语义（重点 push.vx）——完整链路见文末 trace。发现（诚实登记）：raw 宿主下 push 节点的 params.vx=0.19 不进命令块。program.py Actor.feed()：stock walk 路径才读 params 并 clamp 到 walk_ranges；raw move 路径基块 = move.command（全零），仅 feed 覆写槽位。push 只 feed wz，故 push 有效命令 = vx 0 + wz clamp(2·ob)；find 全零；home vx∈{0.19,-0.16,0}；face vx=0。训练端（env.py NodePolicy）与官方 sim 同语义，train=submit 一致性保持。含义：R1 的 push 教学信号是"wz 调制、无前进指令"下的行为（H-E 要验证的姿态/发力自由度恰在此），不是"更快推挤指令"；CTRL 的 push 仍按 walk-stand 语义吃 vx=0.19——两臂 push 命令语义差异是 host 定义的内在部分，已登记为非隐藏混淆。push.vx 显式化属程序改动，本轮冻结不做，R5 后备案。
+
+P1-R3-02 配置差异：脚本化属性级 diff（evidence/r3_config_diff.txt）：CTRL vs R1 恰好 1 个属性不同 = HOST（其余 PROGRAM/TRAINED_NODE/WARM_START/OPPONENT/EVAL/REWARD_PARAMS/LR/GAMMA/INIT_STD/TS_EVAL 全同）；SMOKE vs R1 恰 1 个不同 = TS_EVAL（授权所限）。三配置 sha256 已登记。
+
+P1-R3-03 评分器与控制套件：源码均在仓；原始执行记录（evidence/r3_control_runs.txt）：score_panel 30 PASS、final_task_guard 18 PASS、arm_admission+delta_d 18 PASS，全绿。provisional 上游传播：gate_verdicts 对含官方 invalid 的面板标 provisional（不可 final-green）→ arm_admission.ckpt_green 拒绝任何 provisional/INCONCLUSIVE/anomalies（测试 a2/a3/a4）→ submit_allowed 拒绝 provisional 门（guard 测试 s9）。
+
+P1-R3-04 官方 invalid 语义：判定器源码（官方 TS runner 与 Python 共用的 MatchPoints）metrics.py L558-561 "no winner, 0 points each, reason 'invalid'"、L570 "0 loss/invalid"、invalidate() L666-669。我方 50 场 rated JSON 300 episodes 中 invalid=True 为 0——无真实服务器样例，故按你的 caveat：parser 对含 invalid 面板只标 PROVISIONAL，不得 final-green；引证文件见下。
+
+P1-R3-05 Δd 实现：新增合成 DUCKTRJ2 已知答案测试（d1-d5）：精确解码（+0.10）、side 对调（角色对齐时差值为 0）、3cm band 双向计数器存在、缺轨迹/坏轨迹（坏 magic）抛 ValueError 不静默。真实 run 自配对（19 对 median 0）先前已录。
+
+P1-R3-06 启动与记录时序：launch.sh --dry-run 实跑（输出已录）：run_record.json（S1=1201 + CTRL/R1/program/两合同 sha16）先落盘，之后才允许训练进程启动；--dry-run 明确不发射。后端漂移：fixed_environment 内嵌 required_backend=MLX / backend_fallback_verdict=INVALID_BACKEND_DRIFT / automatic_retry=false / automatic_budget_extension=false。
+
+P1-R3-07 SMOKE-01 合规补证（evidence/smoke/compliance.json）：summary（train_s=62.2s = 1 min 预算窗；setup_s=84.9s；charged 164s；learner=mlx，mlx_fallback=null）；实际 TS 配置快照 enabled=False（DEV 未触碰）；节点访问记录（9 节点全部进入路径）；checkpoint 隔离（grep 核验 launch.sh/run_record 无引用，R3 接受后删除）；梯度发射配额 1/1 已用。
+
+P1-R3-08 门禁执行与提交保护：final_task_guard.py 实现 FINAL 状态机（LOCK→RUNNING→PASS/FAIL/INVALID；resume 只允许同一冻结清单未完成 seed×side；换臂/换导出/重算已完成项一律拒绝）+ submit_allowed 正向准入纯函数（逐字实现你的 pseudocode 语义：owner_auto_submit 与 r5_authorized 与 selected_arm 与 arm_eligible 与 hash==locked 与 final_state==PASS 与 全门 PASS 与 无 provisional/inconclusive/integrity violation；任何缺失字段=拒绝）。18 项 guard 控制（含 10 个拒绝路径）全过；arm_admission 实现每臂独立资格 + 冻结字典序 + 平手不提交（真值表 4 行）。
+
+非阻断勘误（已随本轮修正）：DESIGN.md 的 quacker fell_off 表述已改，vx≤0.19 标注为"本程序相关节点的指令范围（program.py walk_ranges），非宿主物理能力上限"；wall_clock 算术按你的复算更新（24.91-37.57 min；45-70 min 保守余量保留）；两合同 id 保留 R2b 字串，权威版本身份 = evidence/r3_file_hashes.json（16 文件 sha256 登记表）。
+
+特别审查请求：push.vx=0 的发现是否动摇 H-E 实验设计或结论边界（我方判断：不动摇——它是 host 差异的内在组成且训练/提交一致，但应由你正式定性）；自动提交实现是否满足正向准入要求。
+
+
+=== evidence/raw_command_trace.md（全文） ===
+# Raw command 运行时语义（P1-R3-01）：push.vx 继承的完整链路
+
+结论先行：**raw 宿主下 push 节点的 params.vx=0.19 不进入命令块；push 的有效命令 = 零块 + feed 覆写（只有 wz 槽）。** 训练端与官方 sim 端同语义（train=submit 一致性保持），训练中的 raw push move 学到的正是在 vx=0 + wz=clamp(2·ob) 命令下的身体行为。
+
+## 代码链路（逐行引用）
+
+1. 编译产物（`home/runs/sumo-r1-smoke/program.plain.json`，与源程序同源、仅剥离 move 字段）：
+   - push：`params {vx:0.19, head_pitch:0.5}`、`feed {"wz": "clamp(2*ob,-0.6,0.6)"}`——**vx 不在 feed 里，只是 stock walk 的 skill 参数**。
+   - home：feed 含 `vx: choose(abs(cb)<0.8, 0.19, choose(abs(cb)>2.2, -0.16, 0))` 与 wz；face：feed `vx:0` + wz。
+2. 运行时 `duck_rl/program.py` `Actor.feed()`（L427-442）：
+   ```python
+   base = None if self.move is None else self.move.command
+   if base is None and self.skill == "walk" and values:      # stock walk 路径
+       f = ... [self.params.get("vx", 0.0), ...]
+       ... lo, hi = self.rt.walk_ranges[i]; f[i] = clamp(v, lo, hi)
+   ...
+   self.fed[:] = base                                        # raw move 路径
+   for i, v in values:
+       self.fed[i] = v                                       # 只有 feed 列出的槽被覆写
+   ```
+   - **stock walk 路径才读 params 并 clamp 到 walk_ranges；raw move 路径的基块 = move.command（导出为全零），再按 feed 覆写**。
+3. walk_ranges 来源：`program.py` L115：`{"vx": {"min": -0.16, "max": 0.19}, ...}`——0.19 上限只在 stock 路径生效（与 CLI probe 帮助文本一致）。
+4. 训练端同构：`duck_rl/env.py` NodePolicy L393-412 "the raw host's block (raw_command[node id] ...) else the walk-stand controller of its skill and params"，program tick 时同样由 feed 覆写槽位；train.py L876-877 明示 "as the sim does"。
+
+## 各节点有效命令（R1 训练/提交一致口径）
+
+| 节点 | 有效命令块（raw） |
+|---|---|
+| home | vx∈{0.19,−0.16,0}（feed 表达式字面量），wz=clamp(2.5·cb±) |
+| face | vx=0，wz=clamp(3·ob) 或 0.6 |
+| **push** | **vx=0（params.vx 不继承），wz=clamp(2·ob)** |
+| find | 全零（params 不进 raw 命令，无 feed） |
+
+## 含义（诚实登记）
+
+- R1 的 push 教学信号 = "wz 调制下、无前进指令"的身体行为——低姿态/发力只能由策略输出端自己长出来（这正是 H-E 要验证的自由度），**不是**"更快推挤指令"。
+- 若未来想把 push.vx 显式进命令，那是**程序改动**（加 feed 项），本轮程序冻结，不做；登记为 R5 后备案。
+- walk-stand CTRL 的 push 行为不变（params.vx=0.19 生效）——**两臂 push 阶段的命令语义不同属实验内在差异**（host 定义的一部分），已在此登记，不作为隐藏混淆。
+
+
+=== evidence/r3_config_diff.txt（尾段 14 行） ===
+TS_EVAL                      {'enabled': True, 'seeds': ' {'enabled': True, 'seeds': '  same (key knob shown)
+WARM_START                                  alpha_walking                alpha_walking  same (key knob shown)
+
+total differing attributes: 1 (expected exactly: HOST, docstring-only)
+
+smoke vs R1 differing attributes (must be TS_EVAL only + docstring):
+  TS_EVAL: R1={'enabled': True, 'seeds': '100-131', 'e SMOKE={'enabled': False}
+  smoke diffs: 1
+
+config file sha256 (first 16):
+  CTRL: 00b070ddef03f860  configs/sumo/board_aligned.py
+  R1: 5ff2d3b49200c821  configs/sumo/raw_host.py
+  SMOKE: 25bf5d4b7663e7c9  configs/sumo/raw_host_smoke.py
+
+
+=== evidence/r3_control_runs.txt（全文） ===
+== score_panel controls (29) ==
+30
+all controls pass
+== final_task_guard controls (18) ==
+18
+all guard controls pass
+== admission/delta-d controls (17) ==
+18
+all admission/delta-d controls pass
+== seed registry checker ==
+ok: DEV 32, SELECTION 36, FINAL 32; EXCLUDED covers 96 conservative-exposed seeds; all pools disjoint from roster unions
+
+
+=== evidence/smoke/compliance.json（全文） ===
+{
+ "authorization": "DUCKBENCH-SUMO-HE-SMOKE-01",
+ "P1-R3-07_items": {
+  "training_log": "home/runs/sumo-r1-smoke/{log.jsonl,summary.json}; exit 0; charged 164 s (budget ledger)",
+  "actual_ts_config": "TS_EVAL = dict(enabled=False) in run config.py snapshot (line 55) - DEV pool untouched",
+  "duration_split": {
+   "requested_min": 1,
+   "train_s": 62.2,
+   "setup_s": 84.9,
+   "steps": 286720,
+   "wall_charged_s": 164,
+   "stopped_by": "minutes",
+   "note": "train_s 62.2s = the 1-minute budget; setup_s 84.9s is import/JIT warmup; 164s charged total"
+  },
+  "backend": {
+   "learner": "mlx",
+   "mlx_fallback": null,
+   "compliant": "MLX used, no fallback (SMOKE-01 backend=MLX)"
+  },
+  "node_access_record": "reload run printed by-node entries: open/settle/home/face/push/find each entered 8/8, spins '2 more'; see evidence/smoke/reload_check.json",
+  "checkpoint_isolation": "label sumo-r1-smoke; mv_82dc4902d5b1 never referenced by launch.sh or run_record.json (grep-verified); to be deleted after R3 acceptance",
+  "gradient_launch_allowance": "SMOKE-01 max_training_launches=1; exactly 1 launch performed"
+ },
+ "summary_steps": 286720,
+ "config_snapshot_sha16": "25bf5d4b7663e7c9"
+}
+
+=== evidence/invalid_semantics_source.md（全文） ===
+# 官方 invalid 语义源（R3 核验件，2026-12-20）
+
+判定器实现（官方 TS runner 与 Python 端共用的 MatchPoints）：
+- `duck-rl/duck_rl/metrics.py` L558-561（类 docstring）：`invalid — MuJoCo instability (the caller's unstable(): BADQACC/BADQPOS/BADQVEL warnings so far) checked when deciding voids the episode; a non-finite root qpos before the decision too (the caller calls invalidate(rows)): no winner, 0 points each, reason "invalid".`
+- 同文件 L570（DOC["points0, points1"]）：`each slot's points once decided (1 win, 0.5 draw, 0 loss/invalid), else 0`。
+- `invalidate()` L666-669：`No winner, 0 points each`。
+
+实测面：我们 50 场 rated match JSON（`evidence/matches/`，300 episodes）中 **invalid=True 的 episode 为 0**——无真实服务器样例可引，故以判定器源码为合同依据；parser 的 provisional 语义（含 invalid 的面板不得宣布 final-green）保留，直到出现真实样例或 R3 以 trace 级复算复核。
+
+
+=== evidence/r3_file_hashes.json（16 文件登记表） ===
+{
+ "contracts/experiment_contract.json": "139b8b3798286d7deaf4a2382d43973f06f6a62157ee4749a4f78d75e1fca399",
+ "contracts/gate_contract.json": "17b941b030e2182e0178c1fa6bd989a4130cbb7bac1bb235767c765983e69e91",
+ "contracts/seed_registry.json": "f4279df880dbbe534a10af8177b2c97373d5e313c3ecb207ade634904554bbd7",
+ "contracts/seed_exposure_roster.json": "a73d6fc7d4a19aecbc9d7df80366fd21cd9183cee031216f3d5da1b5cb24f387",
+ "contracts/camper_frozen.json": "87718fc005dcb9602be1caa73b8fb795bfeb9a183a50fdf593d35bda41b99625",
+ "DESIGN.md": "ec334ba88c711a87e1d2dd05a006fc3e4f1b1d23c8d6a5b73b2c84dc3c6d82b9",
+ "launch.sh": "f17cfb6687eb00af49a53f34365917ebf5d5a1508aa5a87e6f595697b50ab473",
+ "scripts/score_panel.py": "c54a50bf52faf89ccaafd68ec8d394d3d085f79bc8009554addfca0d29d22b13",
+ "scripts/test_score_panel.py": "22808e75266c04b58000f491f538fe9ba8096f370b577d60a3c283415ce9a2ac",
+ "scripts/diag_delta_d.py": "09ec851406f97d78d154018f67004646a6abd5e10cde2a049161965b912ddb35",
+ "scripts/arm_admission.py": "77debfbca9ff25161ea0cff141c4479540c563b60d5e764088c52b3c7b23d69b",
+ "scripts/final_task_guard.py": "ad3bf6ce067b47b71f637c9866190f8e208f278335014bc73cd1a4e07883d9e2",
+ "scripts/test_final_task_guard.py": "83a4bd63d5b860512fa0e1afeb6d5eae0236039f9be44d011c4029caa3982a09",
+ "scripts/test_admission_and_deltad.py": "c522e989e240db98fdcc7d05ef05fd3871143abd86c7f6ada21e5efcaa0839a5",
+ "scripts/check_seed_registry.py": "2815061b11f93808189bf43e2fdade660d9ae4535daae7cac5c6b142da7c94fd",
+ "evidence/build_stats.py": "65521b9eea1a1512956f22c27e620d9584d8afa8880e40cd70c8041cc9b3601e"
+}
