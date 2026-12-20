@@ -1,0 +1,77 @@
+{
+  "format": "duck-program/2",
+  "start": "run",
+  "nodes": {
+    "run": {
+      "skill": "walk",
+      "params": {
+        "vx": 0.19
+      },
+      "until": [
+        {
+          "if": "fallen",
+          "go": "recover"
+        }
+      ],
+      "max_time": {
+        "s": 1.2,
+        "go": "drive"
+      },
+      "set": {
+        "launch_heading": "heading"
+      },
+      "feed": {
+        "wz": "clamp(1.5 * wrap(launch_heading - heading), -0.45, 0.45)",
+        "body_0": "clamp(2.0 * (t_state - 0.55), -1.2, 1.2)",
+        "body_1": "choose(t_state < 0.2, 1, 0)",
+        "body_2": "choose(t_state >= 0.2 and t_state < 0.5, 1, 0)",
+        "body_3": "choose(t_state >= 0.5 and t_state < 0.8, 1, 0)",
+        "body_4": "choose(t_state >= 0.8, 1, 0)"
+      }
+    },
+    "recover": {
+      "skill": "get_up",
+      "until": [
+        {
+          "if": "done",
+          "go": "run"
+        }
+      ]
+    },
+    "drive": {
+      "skill": "walk",
+      "params": {
+        "vx": 0.19
+      },
+      "until": [
+        {
+          "if": "fallen",
+          "go": "recover"
+        }
+      ],
+      "max_time": {
+        "s": 0.5,
+        "go": "push"
+      }
+    },
+    "push": {
+      "skill": "walk",
+      "params": {
+        "vx": 0.19
+      },
+      "until": [
+        {
+          "if": "fallen",
+          "go": "recover"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "title": "Phase-aware launch + early push",
+    "idea": "r38 with the drive->push handoff moved from 1.0s to 0.5s (the push gait ramps the wheel faster)"
+  },
+  "vars": {
+    "launch_heading": 0
+  }
+}

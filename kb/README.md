@@ -27,6 +27,8 @@
 
 ## 当前规模
 
+2026-12-20（K102 登记后）：**972 实体 / 927 关系**（+7 实体、+16 关系，既有行逐字保留：K102 Wheel 5.08 归属 append-only errata（榜面 = `r37_wheel_chain_champ` / `mv_d1c7ce1fb098` = `ckpt-44007424`，不是 `ckpt-75005952` 也不是 `mv_77d03d9cbfbc`；三份 panel submission 元数据残留仅记录不改）+ 零训练 `wz` feed 单变量探针（三面板一致更慢，S 8–39 5.159→5.326，完赛 31→27；graft 假设 FALSIFIED）+ 5.08 权重 S 8–39 诊断 5.15875（31/32，仅诊断）；`validate.py` 实测 14 条历史 ERROR（+0 新增）；前一步 965/911，K92 线 960/899）。
+
 2026-12-20（K92 登记后）：**960 实体 / 899 关系**（+22 实体、+30 关系：K92 Sprint p9–p14 链（p10 launch 奖励、p11/p12s 续训、p13 零训练 finish 换绑、p14 finish 重训 2.170207 #2 差 #1 1.05ms）与 Seesaw RL 移植（p0 1.000/0.781，@topprism v4 1560 9–8–3 #1；p1/p2/p3/p12-lead 未改善）；p15 续训臂记为 IN_FLIGHT，无数字结论；`validate.py` 实测 14 条历史 ERROR 与登记前逐条相同，新增条目 0 ERROR；前一步 938/869）。
 
 2026-12-18（K89、K90、K91 登记后）：**938 实体 / 869 关系**（+13 实体、+10 关系：K89 F5 P3 治理会话活跃时间代理 `BOUNDED_PROXY_ESTIMATE`、K90 F1b harness 与合成预演（F1b 由 `NOT_EXECUTED` 改记 `PREREGISTERED_PENDING_TRIGGER`）、K91 F5-P1a 零训练过程对照 `PROCESS_EFFECT_MEASURED`；`validate.py` 实测 14 条 ERROR，与登记前逐条相同；冻结决策 22 个、结算 11 个不变；前一步 925/859）。
@@ -38,6 +40,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [K102](K102-2026-12-20-wheel-508-errata-and-wz-feed-probe.md) | **Wheel 5.08 归属 errata + 零训练 wz-feed 探针（12-20）**：榜面 5.08 = `r37_wheel_chain_champ`/`mv_d1c7ce1fb098`/`ckpt-44007424`（81.85 min；可由当前树 ONNX 按时重建），非 `ckpt-75005952` 非 `mv_77d03d9cbfbc`（K77/K78/K79/RESULTS/consult packet 旧陈述以本篇 append-only 更正，原文件字节未动）；wz 航向保持 feed 贴到现役 move 三面板更慢（8–39 5.159→5.326，双方完赛 +0.245 s CI [0.101,0.390]，完赛 31→27）→ graft 假设 FALSIFIED（wz=0 训练 OOD，不否证带 feed 训练）；5.08 权重 S 8–39 诊断 best-16 = 5.15875（31/32，seed 20 DNF），r37c 双方完赛 −0.040 [-0.123,+0.043]、75005952 +0.017、bg_212 +0.130（S 池已用，仅诊断） |
 | [K92](K92-2026-12-20-sprint-p9-p14-and-seesaw-rl.md) | **Sprint p9–p14 链与 Seesaw RL 移植（12-19/20）**：p10 launch 奖励（w_launch=3.0）+ p11/p12s 续训驱动 2.22→2.19；p13 零训练 finish 换绑 2.17737（−13.2ms）；p14 finish 在 p12s handoff bank 重训 30 min → 提交 **2.170207 s**（wdio7jqumw0d，#2，差 #1 quacker 2.169155 仅 **1.05 ms**；冻结门两面板 8-39 −8.27ms t=−10.23 / 40-71 −14.59ms t=−2.34，0 DNF）；p15 续训 45 min 已发（冻结门已写，IN_FLIGHT）；Seesaw RL 移植 p0（8-39 medium 1.000 / hard 0.781）@topprism v4 **1560 9–8–3 #1**，续训三形态与 lead 项未改善 |
 | [K91](K91-2026-12-18-f5-p1a-process.md) | **F5-P1a 零训练治理过程对照（12-18）**：同一题面六份提案，有/无「SOP + 门禁反馈回路」两臂（同一 `task` agent 类型，隔离目录）→ 决策开销 **26.03 对 4.58 min**、真实门禁调用 **13 对 0**；条款层 **0/6 对 0/6**、门禁层 **0/6 对 2/6**（无框架 S3 `citation_not_certified`、S4 `strongest_counter_unexpected`，均为记录格式类，在冻结时被拒）；事后探针（非预注册）：门禁对 C1–C6 各拒至少一个变异体，C3 只对提案自己声明的选择种子生效 → **`PROCESS_EFFECT_MEASURED`**；`TRAINING_SAVINGS_NOT_ESTABLISHED`、P1b `BLOCKED_BY_AUTHORIZATION`、F5 判定 `NET_VALUE_NOT_ESTABLISHED` 不变 |
 | [K90](K90-2026-12-18-f1b-harness-rehearsal.md) | **F1b harness 与合成预演（12-18）**：`decide.freeze` 可选 `prospective` 块（自报断言、不进指纹、fail-closed；`test_decide` 61/61）；未见任务 red-light 两臂同一 agent 类型、隔离目录 → 均 DEFER，preflight 4 对 5，量测设计与实验选择不同 → `BEHAVIOR_DIFFERENCE`；盲评（另一模型家族）框架臂 16 对无框架臂 12 → **`EXPLORATORY` / `HARNESS_VALIDATED`**；F1b 由 `NOT_EXECUTED` 改记 **`PREREGISTERED_PENDING_TRIGGER`**，总体 `EFFECT_NOT_ESTABLISHED` |

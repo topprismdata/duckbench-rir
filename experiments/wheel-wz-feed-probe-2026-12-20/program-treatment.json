@@ -1,0 +1,40 @@
+{
+ "format": "duck-program/2",
+ "start": "run",
+ "nodes": {
+  "run": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ],
+   "set": {
+    "launch_heading": "heading"
+   },
+   "feed": {
+    "wz": "clamp(1.5 * wrap(launch_heading - heading), -0.45, 0.45)"
+   }
+  },
+  "recover": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "run"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "Wheel run + wz heading hold feed (single-variable probe)",
+  "idea": "identical 5.08 move and program; only change is quacker wz heading-hold feed on run"
+ },
+ "vars": {
+  "launch_heading": 0
+ }
+}

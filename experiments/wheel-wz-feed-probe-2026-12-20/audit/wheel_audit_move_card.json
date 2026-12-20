@@ -1,0 +1,229 @@
+{
+  "alias": "wheel-uphill-runner-opus@1",
+  "id": "mv_e55efa3c2756",
+  "origin": "trained",
+  "status": "stable",
+  "follows": "follows (walk host): the walk node's vx and vy (m/s) and wz (rad/s), from its params or feed, through the walk controller (speed map, start kick, heading hold; params clamped to the walk's ranges); its card says it ignores the head params (head: ignored). Trained at one command only: vx 0.19, vy 0, wz 0 (vx 0.19 m/s = policy vx 0.4 after the speed map). A trained move's achieved speed is its own, not the walk's m/s. Measured on flat floor, 10 s; body-frame median over 2-10 s; other slots at the card's defaults (dev 0-3): vx → forward m/s: 0→0.47 (falls 3/4), 0.048→0.39 (falls 3/4), 0.095→0.38 (falls 4/4), 0.143→- (falls 4/4), 0.19→0.27 (falls 4/4); vy → sideways m/s (+ = left): -0.06→-0.16 (falls 4/4), -0.03→-0.1 (falls 4/4), 0→-0.11 (falls 4/4), 0.03→-0.12 (falls 4/4), 0.06→-0.01 (falls 4/4); wz → turn rad/s (+ = left): -0.6→- (falls 4/4), -0.3→- (falls 4/4), 0→-0.33 (falls 4/4), 0.3→1.27 (falls 4/4), 0.6→0.52 (falls 4/4).",
+  "card_path": "mv_e55efa3c2756/card.json",
+  "card": {
+    "format": "duck-move-card/1",
+    "alias": "wheel-uphill-runner-opus@1",
+    "id": "mv_e55efa3c2756",
+    "title": "Uphill sprint inside a hamster wheel (opus line, r3)",
+    "summary": "Crouched climbing run ~24 deg up the wheel's rim at ~0.69 m/s: Hamster wheel v2: one turn in 5.60 s mean, 32/32 (dev 0-31), the best wheel move. Falls on flat ground; weak zero-shot on the Saucer.",
+    "tags": [
+      "run-uphill",
+      "treadmill",
+      "fast-gait",
+      "wheel"
+    ],
+    "origin": "trained",
+    "license": "Apache-2.0",
+    "host": {
+      "kind": "walk",
+      "command": {
+        "vx": 0.19,
+        "vy": 0,
+        "wz": 0
+      },
+      "head": "ignored",
+      "done": "never",
+      "leave_guard": "fallen -> get_up (stock), done -> back into this move (node run)",
+      "response": {
+        "scene": "flat floor, 10 s; body-frame median over 2-10 s; other slots at the card's defaults",
+        "seeds": "dev 0-3",
+        "n": 4,
+        "sim": "duck-arena-sim/0.4.0",
+        "date": "2026-11-05",
+        "slots": {
+          "vx": [
+            {
+              "cmd": 0,
+              "vx": 0.467,
+              "vy": -0.199,
+              "wz": 0.04,
+              "falls": 3
+            },
+            {
+              "cmd": 0.048,
+              "vx": 0.39,
+              "vy": -0.185,
+              "wz": 0.883,
+              "falls": 3
+            },
+            {
+              "cmd": 0.095,
+              "vx": 0.382,
+              "vy": -0.211,
+              "wz": -0.246,
+              "falls": 4
+            },
+            {
+              "cmd": 0.143,
+              "vx": null,
+              "vy": null,
+              "wz": null,
+              "falls": 4
+            },
+            {
+              "cmd": 0.19,
+              "vx": 0.271,
+              "vy": -0.106,
+              "wz": -0.326,
+              "falls": 4
+            }
+          ],
+          "vy": [
+            {
+              "cmd": -0.06,
+              "vx": 0.488,
+              "vy": -0.162,
+              "wz": -1.303,
+              "falls": 4
+            },
+            {
+              "cmd": -0.03,
+              "vx": 0.631,
+              "vy": -0.099,
+              "wz": 2.481,
+              "falls": 4
+            },
+            {
+              "cmd": 0,
+              "vx": 0.271,
+              "vy": -0.106,
+              "wz": -0.326,
+              "falls": 4
+            },
+            {
+              "cmd": 0.03,
+              "vx": 0.475,
+              "vy": -0.119,
+              "wz": 0.186,
+              "falls": 4
+            },
+            {
+              "cmd": 0.06,
+              "vx": 0.313,
+              "vy": -0.013,
+              "wz": -1.05,
+              "falls": 4
+            }
+          ],
+          "wz": [
+            {
+              "cmd": -0.6,
+              "vx": null,
+              "vy": null,
+              "wz": null,
+              "falls": 4
+            },
+            {
+              "cmd": -0.3,
+              "vx": null,
+              "vy": null,
+              "wz": null,
+              "falls": 4
+            },
+            {
+              "cmd": 0,
+              "vx": 0.271,
+              "vy": -0.106,
+              "wz": -0.326,
+              "falls": 4
+            },
+            {
+              "cmd": 0.3,
+              "vx": 0.422,
+              "vy": -0.158,
+              "wz": 1.274,
+              "falls": 4
+            },
+            {
+              "cmd": 0.6,
+              "vx": 0.351,
+              "vy": -0.023,
+              "wz": 0.515,
+              "falls": 4
+            }
+          ]
+        }
+      }
+    },
+    "entry": {
+      "state": "Standing at spawn at the bottom of the wheel, wheel at rest (training pre-spun it to 0-3 rpm); also re-entered after a stock get_up mid-run (the official program loops run -> get_up -> run).",
+      "predecessor": "none (start node) or stock get_up after its own fall",
+      "breaks": "Flat ground: falls forward at ~1.1 s after ~0.6 m (5/5, Python). Static ramp 0 -> 23 deg over 3 s: 2/5 fall before the slope builds. On the Saucer (seeds 0-7, spike scene): a stock walk-out lead-in before it 1.65 rpm vs 12.5 from the side spawn; low-point spawns 1.8-5.07."
+    },
+    "exit": {
+      "how": "Never ends by itself; leaves only through the fallen guard: 2 falls on 2 of dev 0-31, both recovered; peak 3-s window median at 10.28 s (a steady state, not the start sprint).",
+      "successors": "stock get_up, then this move again"
+    },
+    "performance": [
+      {
+        "challenge": "wheel@2",
+        "world": "sha256:65a552541ab806f52f2ffc3f0bf78ae413768e586423a238a7490cd8b39c6c3e",
+        "metric": "time to one full wheel turn, s (a miss = 15 s; lower is better)",
+        "seeds": "dev 0-31",
+        "n": 32,
+        "mean": 5.6,
+        "median": 5.45,
+        "p10": 5.3,
+        "p90": 5.94,
+        "finished": "32/32",
+        "sim": "duck-arena-sim/0.4.0",
+        "plant": "microduck-legs-bam-v1",
+        "eval": "sha256:d09c813f38008c4817a421df5741057d3d03070d94309e1f1ce0bb83ab1a77a2",
+        "date": "2026-11-01",
+        "selection": "chunk eval seeds 100-147 on wheel v1: 13.95 rpm (48/48, 2 falls); not re-picked on v2",
+        "note": "Hamster wheel v2, the card's strategy (submission.json: program.json, the move on walk node run at vx 0.19), fallen -> stock get_up -> back; by the ranking rule (mean of the best 16 of 32 seeds): 5.34 s; no misses; worst 7.38 s; falls 2 on 2 seeds.",
+        "x_source": "experiments/2026-09-29-wheel-rl-night/final/opus/r3/eval-wheel2-dev-0-31.json (spikes/duck-rl/ts/eval.ts, 2026-11-01)"
+      }
+    ],
+    "lineage": {
+      "parents": [
+        "mv_3e3fb68040d4"
+      ],
+      "root": "stock:alpha_walking",
+      "designer": "claude-opus-5-5",
+      "experiment": "2026-09-29-wheel-rl-night",
+      "run": "opus/r3: 4 chunks of ~9 min, plateau stop at 36.6 min (wheel-rl:spikes/wheel-rl/designs/opus/r3/result.json)",
+      "this_step": {
+        "steps": 25157632,
+        "train_s": 2167
+      },
+      "selection": "best chunk-end checkpoint by the 48-seed chunk eval (seeds 100-147, median 13.95): chunk-03 ckpt-6356992; chunk 4 (13.94) was trained but not taken (plateau stop)",
+      "chain": "stock:alpha_walking > wheel opus r1 (mv_51b856efde10, 11.65 rpm) > opus r2 (mv_3e3fb68040d4, 13.07) > opus r3 (this: the end of chunk 3 of 4)",
+      "cumulative": {
+        "steps": 85983232,
+        "train_s": 7456,
+        "note": "steps and train_s summed over every training run in the chain from the stock root (whole runs, as each run's kit records them, incl. steps after a selected checkpoint)"
+      },
+      "kit": "wheel-rl @ 1411373 (branch wheel-rl)",
+      "recipe": null
+    },
+    "files": {
+      "mlp": "policy.mlp.json",
+      "ckpt": {
+        "sha256": "40398b09244582b2f6c36f44a507474147b9a5aba1b736c0536bcf44dabead6b"
+      }
+    },
+    "compat": {
+      "plant": "microduck-legs-bam-v1",
+      "sim": "duck-arena-sim/0.4.0",
+      "host_contract": "walk-stand/1"
+    },
+    "use_when": "The Hamster wheel (best score), or any surface or incline of ~24 deg that moves down under the duck at ~0.65-0.7 m/s; it also climbs a static ~24 deg ramp (5/5 in Python). For a new moving surface probe it against wheel-uphill-runner@1 first: on the Saucer @1 was better zero-shot (21.65 vs 12.5).",
+    "good_for": [
+      "Hamster wheel (wheel@2)",
+      "static ~24 deg inclines"
+    ],
+    "not_for": [
+      "flat ground (falls at ~1.1 s)",
+      "turns (trained at wz 0)",
+      "entering from a stock walk (1.65 rpm on the Saucer)",
+      "low supply voltage or real servos (sim athlete)"
+    ],
+    "notes": "Reward (design.md): rim speed (clip 1.2 m/s) + angle term (the rim speed the duck's current rim angle would sustain, clip 1.5; skips the wheel's ~1 s lag) + metric term on d(peak rpm) (w 4) + lateral free zone 2.5 cm (40/m) + heading free zone 8 deg (5/rad) - one-off fall 6 - smoothness 0.05; wheel pre-spun 0-3 rpm; end_if_slow 1 rpm after 5 s; fall rule tilt 45 deg; init std 0.1 (r1 0.12). The adaptive LR sat at its 1e-5 floor ~80 % of the time; about +1 rpm per doubling of training time (chunk evals 9.9 at 9 min -> 13.96 at 127 min); no reward term was ablated (reflection.md). Physics (PLAUSIBILITY.md, Python, median seed 11): torque balance closes within 0.5 %, friction drive, 0.21-0.22 m strides at 3.1-3.2 Hz; a leg servo at the 1.75 A current limit on 66 % of substeps, copper 27 W; 7.0 V 13.2 rpm, 6.5 V 11.7 rpm and a fall at 12 s; torsional sole friction added costs only 2-4 % (no torsion reliance; stance feet twist 54-85 deg/s); static ~24 deg incline 5/5 upright at 0.62-0.65 m/s. Saucer zero-shot (8 deg, 2.5 kg, side start, seeds 0-7): 12.5 rpm, thrown 8/8 at ~1.2 s."
+  }
+}
