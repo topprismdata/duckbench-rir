@@ -1,0 +1,50 @@
+【R4 送审（DUCKBENCH-SUMO-HE-R4）：R3i 门已过；P1-R4-01 已修（正式阶段记录路径锁死）；七面对抗面防御与 mock 实证齐备】
+
+R3i 裁决收到：implementation_gate PASSED，P1-R3-01..08 全 CLOSED，r4_admission=ADMITTED。本轮按 R3i §七 的 7 个 R4 对抗面逐面给防御与模拟证据（全部 mock 环境，零真实训练/池消耗）。
+
+## P1-R4-01 记录路径替换（R3i 已独立复现）— 已修 + 追加 provenance 反例
+- launch.sh 在 stage-ctrl/stage-r1 上拒绝任何 SUMO_RUN_RECORD 覆盖（路径必须 === $EXP/run_record.json），先于一切动作，exit 2。
+- --dry-run 保留 preview 重定向（隔离记录，不碰正式记录）。实证：R4-01a/b 带 override 的正式阶段 → exit 2；R4-01c dry-run 带 override → exit 0 且正式记录未创建。
+- **R4-01d（本轮新增反例）**：preview 记录与正式记录逐字节仅差 frozen_at 一个字段，`cp run_record.preview.json run_record.json` 可绕过 verify → 现 verify 拒绝 frozen_at=='dry-run'（仅在无 SUMO_RUN_RECORD 环境、即正式路径上；preview 走 --dry-run 自身环境仍合法）。实证：cp 替换后 stage-ctrl → exit 2、CTRL 发射 0；preview frozen_at=dry-run；正常 dry-run 与正式 verify 均仍通过（identity_ok）。
+
+## P1-R4-02 重复/并发启动 — 已修
+- 原实现先 check 后 touch（TOCTOU 窗口）→ 改为 mkdir 原子获取锁（锁在 freeze 之前获取，EXIT trap rmdir + .done 标记）。
+- 并发 stage-ctrl ×2（同一沙箱，3s running 窗口）→ 恰 1 次 mock CTRL 发射；另一调用 exit 2（.launch.lock exists）。
+- 消耗守卫：stage-ctrl 见 home/runs/sumo-ctrl/status.json 已存在（任意终态）→ 拒；stage-r1 见 home/runs/sumo-r1/status.json 已存在 → 拒（重跑 stage-r1 不二次发射 R1，R1 发射计数=1）。
+- 预存冻结记录分支（R4-02p）：record 已存在且 CTRL 未发射 → verify（不 --create）→ 发射；实证 exit 0、发射 1 次、记录哈希不变。
+
+## P1-R4-03 终态与失败重试 — 已修/已有
+- stage-r1 仅当 CTRL 终态 = done 才继续；state=error → refuse exit 2，R1 发射 0。
+- 任意非 done 终态（ABNORMAL_STOP / INVALID_BACKEND_DRIFT 由 check_backend 判）阻断链。
+- 已完成/异常停止不自动重训：status.json 存在即拒（见 R4-02）。
+- 旧 status 不得冒充新执行：status.json 按 run label 目录隔离；consumed 守卫阻止复用。
+
+## P1-R4-04 文件/身份替换 — 已有（F07-F13）
+- check_identity.py 对 7 项输入（CTRL/R1 配置、程序、两合同、seed 注册、runtime_identity）计算全量 sha256 对照冻结记录；漂移 → refuse exit 2（R4-04 实证：冻结后改 ctrl 配置 → identity check failed）。
+- 发射前/CTRL 后/R1 后各 verify 一次；backend 漂移（learner!=mlx / fallback / stopped_by / steps）由 check_backend 阻断（F04）。
+- F07/F10/F13 入口控制均在（首次冻结 S1 强制 1201；verify 强制冻结 S1=1201；输入缺失写前拒）。
+
+## P1-R4-05 FINAL 任务重放 — 已有
+- 320 个冻结任务键（seed:side 复合键）；score_run 派生 keys/unique_keys/duplicate_keys；重复键 → 面板拒；冻结键集绑定（contracts/final_tasks.json）→ 非冻结键集拒。
+- 控制：test_final_task_guard.py 30+ 控制全绿（含冻结键集一致/不一致、缺失 admission 字段拒）；test_admission_and_deltad.py 48 控制全绿（含 F01-F06）。
+
+## P1-R4-06 半写入/原子性 — 已修
+- check_identity.py --create 改为 tmp + os.replace 原子写（不再直接 json.dump 覆盖）。
+- 截断/非 JSON/非对象记录 → 干净拒绝（R4-06 实测三例：exit 2「unreadable/corrupt」；launcher 的 S1 读取处同样安全拒绝，不再 traceback）。
+- create 后无 .tmp 残留（0 个）；恢复原记录 → identity_ok。
+
+## P1-R4-07 提交授权绕过 — 已有
+- submit_executor.py 要求 owner 授权 + 终态 PASS + 完整 admission 才可提交；test_submit_executor.py 7 控制全绿（含缺授权拒、伪造 admission 拒、非 PASS 终态拒）。
+- R5 前 formal_training_authorization / entry_replacement 仍 NOT_AUTHORIZED；launch.sh 无 R5 授权路径之外任何提交入口。
+
+## 预存记录来源披露（供真实环境复放对照）
+- 真实 EXP/run_record.json：S1=1201，frozen_at 2026-12-20T00:13:26Z，已在早期提交 de6ec9f 入库；当前 7 项哈希与现盘一致（check_identity.py = identity_ok）。
+- 真实 kit 无 home/runs/sumo-ctrl/ 目录 → CTRL 从未发射；该记录属"首冻已完成、CTRL 未消耗"状态；新 stage-ctrl 分支只 verify 不 --create（不可变优先），已由 R4-02p 模拟实证。
+
+## 控制套件复跑（evidence/r4_suites_evidence.txt）
+final_task_guard / submit_executor / admission_deltad / score_panel / feed_expressions 全绿；dry-run 仍正常。
+
+请给 R4 对抗复审裁决：7 面逐面 PASS/FAIL + P1-R4-01 CLOSED/NOT_CLOSED + 总裁决（通过 → R5 授权；否则列阻断项）。
+
+## ZIP
+SUMO-HE-R4.zip（57 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=2542f7048f01ce3e1ea97cc1886fd2685fd5bf0916b4a1a28c10008163d1316a）。关键证据：evidence/r4_mock_evidence.txt（R4-01a-d/02/02p/03a-d/04/06 全实测）、evidence/r4_suites_evidence.txt。
