@@ -1,0 +1,60 @@
+# Sumo HE R5 结果（2026-12-20）：CTRL / R1 双不合格，无入选候选，无提交，FINAL 未开启
+
+> 冻结合同：`contracts/experiment_contract.json`、`contracts/gate_contract.json`、`contracts/seed_registry.json`、
+> `contracts/r5_execution_contract.json`；冻结与授权：`R5-FREEZE.md`（120 成员包）、
+> `kb/external/sumo-he-gpt-r5-revision-raw-2026-12-20.md`（R5 REVISION 1 裁决：AUTHORIZE）。
+> 本篇只记录实测；数字均可用下方判据文件逐项复核。
+
+## 1. 执行（授权范围内，零额外训练）
+
+| 臂 | 训练 | steps | train_s | 导出 pins |
+|---|---|---|---|---|
+| CTRL（board_aligned 对照） | 60 min，seed 1201，MLX（mlx_fallback None），stopped_by minutes | 28,516,352 | 3601.5 | final `mv_9270b2009a3b`；ts_best `mv_56c4677f94e6` |
+| R1（raw host 臂） | 60 min，串行、同 seed/后端 | 24,076,288 | 3602.3 | final `mv_43d4242aa977`；ts_best `mv_25de014fd35b` |
+
+- 全部 export 哈希见 `panel_runs/selection/selection_inputs_manifest.json`（CTRL.final `439effd0…`、
+  R1.final `636e344c…`、ts_best `005dcd34…`/`a0fb0f9d…`、ba60 canonical `47077ffa…`）。
+- 运行记录：`attempts/ctrl.json`、`attempts/r1.json`（双双 TERMINAL done）。
+
+## 2. SELECTION 面板（seeds 132–167，72 rounds/面板，官方 CLI）
+
+判据（`contracts/gate_contract.json`）：G1 camper ≥ 113/144 hp 且 ≥ ba60 同批；G2 hard ≥ 121/144 hp 且 ≥ ba60 同批。
+
+| 臂 | camper hp（w-l-d, falls/rd） | hard hp（w-l-d, falls/rd） | 合格？ |
+|---|---|---|---|
+| CTRL.final | **109**（50-13-9，0.1458）<113 | **117**（57-12-3，0.1111）<121 | 否：camper fixed_bar FAIL |
+| R1.final | **77**（26-21-25，0.0833）<113 | **94**（41-19-12，0.1250）<121 | 否：camper fixed_bar FAIL |
+| ba60 参照 | 97（46-21-5） | 117（58-13-1） | — |
+
+- `contracts/selection_result.json`（sha `a1f21399…`）：`selected: null`，`candidate_set: []`，
+  `reason: "no eligible arm (truth table row 1: no submission)"`；`eligibility_reason` 两臂均为
+  「final ckpt: camper.fixed_bar not PASS」。
+- `contracts/selection_outcome.json`（sha `2c4b290d…`）：`final_pool_consumed: false`，
+  `final_task_state: UNOPENED`，`next_action: "no submission; FINAL single-shot pool NOT consumed (UNOPENED); record outcome in KB"`。
+- **无提交**；board entry 保持 `pvl1vjvewbyn` v8。
+
+## 3. 研究裁决：NOT_EVALUABLE（按冻结规则）
+
+`contracts/selection_outcome.json` 的 `research_verdict`：
+- 规则：`gate_contract.G_research_CTRL_vs_R1.verdict_rules_frozen[0]` — pair invalid (anomalies on either arm) → NOT_EVALUABLE。
+- 事实：CTRL.final hard 面板 3 条 `non-timeout at t>=19.5 (red_zone)` anomalies（seeds 39, 41, 48）；
+  R1.final hard 1 条（seed 28）。
+- 结论：CTRL-vs-R1 配对研究问题本轮**未被问到**（NOT_EVALUABLE），不是「raw host 导致退化」；
+  诊断面板 camper `MIXED_OR_DEGRADED`、hard `INVALID`。
+
+## 4. 偏差/披露
+
+- R5-DEV-02（`contracts/r5_deviation_disposition_selection_probe.json`，sha `a4b4cc2e…`）：
+  SELECTION 池正式开跑前的 driver 验证探针误用 in-pool seeds 140–141（4 轮），
+  处置 `ACCEPT_AS_DISCLOSED_PRE_EXPOSURE`；roster 未改。
+- R5-DEV-01（r1-smoke 175.1s 未获 SMOKE-01）：在 R5-FREEZE REVISION 1 中已披露处置。
+- 两臂训练均 60 min 整（预算 2×60 min，串行，seed 1201）；无 FINAL 消费。
+
+## 5. 下一步
+
+- 本轮无提交、FINAL UNOPENED；下一轮（R6）如需重开必须：新机制假设（camper fixed_bar 差 4 hp / hard 差 4 hp
+  是最接近的卡点）+ 新预注册 + 新授权。
+- SOP §1 收口轮：登记后发起 GPT 总结讨论（咨询包 `duck-rl/docs/sumo-r5-closeout-gpt-consult-packet-v1-2026-12-20.md`）；
+  若不可达记 `GPT_ROUND_UNAVAILABLE` 欠账。
+- 关键文件 sha：selection_result `a1f21399…`、selection_outcome `2c4b290d…`、selection_derived `a6371772…`、
+  leaderboard sumo 快照 `1fb1f079…`（`leaderboard-sumo-2026-12-20.json`，@topprism v8 1531 #5）。

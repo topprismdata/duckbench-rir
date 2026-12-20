@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 965 · relations: 911 · types: 35
+Entities: 981 · relations: 945 · types: 35
 
 ## Claims and their evidence
 
@@ -339,6 +339,8 @@ Entities: 965 · relations: 911 · types: 35
   - ← RUN:sprint:p10-launch-wt (TrainingRun: p10 launch-reward drive arm (45 min, spawn start, base-0 warm))
   - ← RUN:sprint:p11-launch-cont (TrainingRun: p11 resume drive arm (+45 min))
   - ← RUN:sprint:p12s-launch-cont (TrainingRun: p12s resume drive arm (+45 min))
+  - ← LB:sprint:2026-12-20-p15 (LeaderboardSnapshot: sprint leaderboard 2026-12-20 (post-p15): #1 topprism h777dr76ypoo 2.165; #2 quacker 2.169; #3 bonuck 2.171)
+  - ← ATT:sprint:p15-finish-cont (CompetitionAttempt: Sprint 2.1650885 s (official receipt 2.165) - p15 finish continuation 45 min, attempt h777dr76ypoo (#1 of 12))
 - **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
   - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
   - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
@@ -395,9 +397,14 @@ Entities: 965 · relations: 911 · types: 35
   - ← CLM:sumo:anchored-phase-no-push-edge (Claim: 锚定相无 push 入边：push 的两条入边都要求 outward，对锚定中心的对手恒假)
   - ← CLM:sumo:race-win-does-not-hold (Claim: 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25)
   - ← ART:sumo-2026-12-16-RESULTS.md (EvidenceArtifact: raw evidence: the sumo campaign ledger (RESULTS.md) with all panel outputs)
+- **CLM:sumo:r5-research-not-evaluable-2026-12-20** — Sumo R5 research verdict is NOT_EVALUABLE per frozen G_research rule (anomalies), not raw-host degradation *(MEASURED)*
+  - ← ART:K104-2026-12-20-sumo-r5-closeout (EvidenceArtifact: raw evidence: K104 - sumo HE R5 closeout: no eligible arm, NOT_EVALUABLE, FINAL UNOPENED (2026-12-20))
 - **CLM:sumo:race-win-does-not-hold** — 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25 *(SUPPORTED)*
   - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
   - ← ART:sumo-traced-camper-run-20261216-100203-34fe4e (EvidenceArtifact: raw evidence: the traced 32-round ba60-vs-camper match run (per-node event timelines))
+- **CLM:wheel:508-s839-diagnostic-2026-12-20** — 5.08 champion weights measured in S 8-39 for the first time (diagnostic): best-16 5.15875, 31/32 finished *(MEASURED)*
+  - ← ART:K102-2026-12-20-wheel-508-errata-and-wz-feed-probe (EvidenceArtifact: raw evidence: K102 - wheel 5.08 attribution errata and zero-training wz-feed probe (2026-12-20))
+  - ← OBS:wheel:508-weights-rebuild-2026-12-20 (Observation: 5.08 standing attempt weights mv_d1c7ce1fb098 rebuild deterministically from current-tree ckpt-44007424.onnx via to_mlp.py)
 - **CLM:wheel:local-gate-vs-hidden-gap-2026-12-16** — wheel 本地 G2 改善（约 0.07–0.14 s）落在 hidden 池约 0.1 s 的跨池差/噪声内，最终裁决以官方 hidden 回执为准 *(MEASURED)*
   - ← OBS:wheel:r37c-local-gate-pass-not-on-board-2026-12-16 (Observation: wheel-r37c：本地冻结 G2 PASS（-0.1756 s），官方 hidden 5.15 s 未上板)
   - ← RES:wheel:r37c:g2-delta (MetricResult: wheel-r37c G2 paired delta vs bg_212 = -0.1756 s (t95CI [-0.2193,-0.1319]) -> PASS)
@@ -426,6 +433,8 @@ Entities: 965 · relations: 911 · types: 35
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 - **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
+- **CLM:wheel:wz-feed-graft-rejected-2026-12-20** — Grafting quacker's wz heading-hold feed onto the 5.08 champion move is rejected on three panels (zero training) *(MEASURED)*
+  - ← ART:K102-2026-12-20-wheel-508-errata-and-wz-feed-probe (EvidenceArtifact: raw evidence: K102 - wheel 5.08 attribution errata and zero-training wz-feed probe (2026-12-20))
 - **CLM:wobbly:sp4-wup-lever-2026-12-16** — wobbly 混合对手（A1 0.8 + hard 0.2）自博弈 + w_up 0.1→0.2 修回落护栏并稳过双面板门禁 *(MEASURED)*
   - ← OBS:wobbly:sp4-gate-pass-2026-12-16 (Observation: wobbly sp1..sp4 链：sp4 双面板过门禁并取得榜 #1 (2090))
   - ← ATT:wobbly-raft:bfro33g9ckxd (CompetitionAttempt: wobbly-sp4 attempt bfro33g9ckxd (rating 2090, #1 provisional))
@@ -466,6 +475,7 @@ Entities: 965 · relations: 911 · types: 35
 - HYP:sprint:p15-continuation [TESTABLE] More PPO steps on the same p14 finish recipe reduce finish-segment inconsistency and beat deployed p14 on paired best-half panels 8-39 and 40-71
 - HYP:sprint:smooth-brake-zero [TESTABLE] The smooth brake (smooth = -w_smooth * sum((action - prev)^2)) is the largest single penalty term in telemetry (-0.57/step at it2670, 1.6x the sum of the two DG-10 leakage terms). The dose-response ladder is mapped: 0.2 (baseline stock) -> 0.1 (S-N1, paired -0.009 s, CI [-0.0199,-0.0036], 24/32 improved) -> 0.05 (dg11r, current best: 2.236 s on band 8-39, EXPLOIT+EXPLORE vs r48solo 2.270). The untested last point is 0.0.
 - HYP:sumo:odometry-drift [TESTABLE, untested] cd/cb 由 heading 里程外推（program let h0=last(heading,t<0.15)）；接触/旋转/摔倒后的里程漂移会让 home 指向幻影中心，解释部分 timeout 败（ba60 对 home 的 103 个 timeout 负轮）
+- HYP:wheel:phase-aware-structure-2026-12-20 [FALSIFIED] With the standing 5.08 wheel move (mv_d1c7ce1fb098) and the same vx=0.19 program, adding quacker's wz heading-hold feed on the run node improves the best-half finish time on the 8-39 panel.
 - HYP:wobbly:a1-dose-completion [INCONCLUSIVE] r63 (the live wobbly lineage) was killed by SIGTERM at 950 s charged of the 40-min plan (stats.json stopped=sigterm); its full dose never happened. Training the SAME recipe on the A1 program shape (hold entered at hill_dist<0.15 x3 walk nodes, seek command wz 0.05 - the edits already live on ladder entry er10ycl5woty), continued from r63's own last.pt, delivers that dose and adapts the policy to the program it now deploys with.
 
 ## Exclusions (do not repeat without reopening condition)
@@ -480,30 +490,30 @@ Entities: 965 · relations: 911 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 158
+- Claim: 161
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 37
+- CompetitionAttempt: 38
 - Counterexample: 19
 - Decision: 54
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 179
+- EvidenceArtifact: 182
 - Exclusion: 5
-- Experiment: 40
+- Experiment: 42
 - HostContract: 2
-- Hypothesis: 34
-- LeaderboardSnapshot: 33
+- Hypothesis: 35
+- LeaderboardSnapshot: 34
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 16
 - LiteratureSource: 36
 - MetricDefinition: 6
-- MetricResult: 58
-- Observation: 117
+- MetricResult: 59
+- Observation: 121
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
