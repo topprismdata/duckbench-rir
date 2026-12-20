@@ -203,10 +203,12 @@ def cmd_selection(args):
                     continue
                 gates[k] = v
     _write_json(outdir / 'selection_gate_verdicts.json', dict(arm=arm, gates=gates))
-    print(json.dumps(dict(selected=arm, arms=out['arms'], gates_pass=all(
+    gates_pass = bool(gates) and all(
         v.get('pass_') is True and not v.get('provisional') and not v.get('inconclusive')
-        and v.get('verdict', 'PASS') == 'PASS' for v in gates.values()),
-        selection_result=str(sel_path), sha256=sha_file(sel_path))))
+        and v.get('verdict', 'PASS') == 'PASS' for v in gates.values())
+    print(json.dumps(dict(selected=arm, arms=out['arms'], gates_pass=gates_pass,
+                          reason=out['reason'], eligibility_reason=out['eligibility_reason'],
+                          selection_result=str(sel_path), sha256=sha_file(sel_path))))
 
 
 def _inputs_sha(sinp_path):
