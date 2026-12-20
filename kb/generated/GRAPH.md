@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 1002 · relations: 981 · types: 35
+Entities: 1003 · relations: 983 · types: 35
 
 ## Claims and their evidence
 
@@ -269,6 +269,7 @@ Entities: 1002 · relations: 981 · types: 35
   - ← ART:seesaw-rl-results-2026-12-19 (EvidenceArtifact: raw evidence: seesaw/sprint 2026-12-19 RESULTS ledger (incl. p14 freeze + p15 frozen gate))
   - ← LB:seesaw-race:2026-12-20 (LeaderboardSnapshot: seesaw-race leaderboard 2026-12-20: @topprism v4 1560 #1 (9-8-3); quacker 1545, scrooge 1521)
   - ← ATT:seesaw-race:v4-rl (CompetitionAttempt: Seesaw-race @topprism v4 RL port: rating 1560 #1 (9-8-3) on 2026-12-20; replaced v5)
+  - ← LB:seesaw-race:2026-12-20:late (LeaderboardSnapshot: seesaw-race leaderboard 2026-12-20 final: @topprism v4 1558 #1 (9-8-4 W-L-D); quacker 1545, scrooge 1522)
 - **CLM:sop:v2-governance-rules** — SOP v2 governance extension: gate-layer separation, panel lifecycle, threshold freeze, tie semantics, append-only errata, asset precheck *(EXPLORATORY)*
   - ← ART:SOP-round-close-gpt-v2-2026-12-17.md (EvidenceArtifact: SOP v2: round-close GPT discussion + governance extension (2026-12-17))
 - **CLM:sprint:a2-finish-null-withdrawn** — [已撤回] A2 finish 相位训练 30 min 无增益 *(INSUFFICIENT)*
@@ -519,7 +520,7 @@ Entities: 1002 · relations: 981 · types: 35
 - Experiment: 42
 - HostContract: 2
 - Hypothesis: 35
-- LeaderboardSnapshot: 34
+- LeaderboardSnapshot: 35
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
