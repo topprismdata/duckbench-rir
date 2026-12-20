@@ -73,19 +73,27 @@ def new_sandbox(root, name, arm='R1', specs=None, summary_override=None,
         open(os.path.join(sb, 'scripts', f), 'w').write(src)
     for c in ('final_tasks.json', 'experiment_contract.json', 'gate_contract.json'):
         shutil.copy(os.path.join(HERE, '..', 'contracts', c), os.path.join(sb, 'contracts'))
-    exp = os.path.join(sb, 'export_A'); base = os.path.join(sb, 'baseline_B')
-    open(exp, 'wb').write(b'cand-bytes'); open(base, 'wb').write(b'base-bytes')
-    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard', 'h2h')}
+    exp = os.path.join(sb, 'export_A')
+    open(exp, 'wb').write(b'cand-bytes')
+    base = sf.write_ba60_export(os.path.join(sb, 'ba60'))
+    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard')}
     for p, path in opp.items():
         open(path, 'wb').write(b'opp-' + p.encode())
+    opp['h2h'] = base
     # frozen opponent contract is always over the ORIGINAL sandbox asset bytes (a
     # real frozen contract is fixed before LOCK); overrides then simulate substitution.
     froz = write_opponents_frozen_contract(os.path.join(sb, 'contracts', 'opponents_frozen.json'), opp)
     if opp_file_overrides:
         for p, content in opp_file_overrides.items():
-            open(opp[p], 'wb').write(content)
-    exp_sha, base_sha = hh(exp), hh(base)
-    opp_sha = {p: hh(path) for p, path in opp.items()}
+            if p == 'h2h' and isinstance(content, dict):
+                alt = sf.write_ba60_export(os.path.join(sb, 'alt_ba60'), variant=content.get('variant', b'ALT'))
+                opp['h2h'] = alt
+            else:
+                open(opp[p], 'wb').write(content)
+    exp_sha = hh(exp)
+    base_sha = sd.baseline_identity(base)
+    opp_sha = {p: (sd.canonical_opponent_identity(path) if os.path.isdir(path) else hh(path))
+               for p, path in opp.items()}
     eff_specs = specs if specs is not None else sf.DEFAULT_SPECS
     # selection inputs manifest: use synthetic opp canonical sha; if overrides, the
     # frozen contract hashes correspond to the overridden content
@@ -119,7 +127,8 @@ def refresh_selection_hashes(sb):
     sinp = os.path.join(sb, 'selection_inputs_manifest.json')
     doc = json.load(open(sinp))
     for it in doc['inputs']:
-        it['sha256'] = hh(it['path'])
+        it['sha256'] = (sd.canonical_opponent_identity(it['path'])
+                        if os.path.isdir(it['path']) else hh(it['path']))
     json.dump(doc, open(sinp, 'w'))
     canon = sorted((it['role'], it['sha256']) for it in doc['inputs'])
     sha = hashlib.sha256(json.dumps(canon, separators=(',', ':')).encode()).hexdigest()
@@ -234,10 +243,10 @@ def main():
           r.returncode == 2 and 'opponent source' in r.stdout, r.stdout.strip()[:120])
 
     # ---------- T33d: h2h source valid file but not frozen ba60 ----------
-    st = new_sandbox(tmp, 't33d', opp_file_overrides={'h2h': b'NOT-BA60-valid-other-file'})
+    st = new_sandbox(tmp, 't33d', opp_file_overrides={'h2h': dict(variant=b'NOT-BA60-valid-other-export')})
     # declared sha matches actual file, but frozen contract expects the original
     m = json.load(open(st['mp']))
-    m['opponent_sha256']['h2h'] = hh(st['opp_paths']['h2h'])
+    m['opponent_sha256']['h2h'] = sd.canonical_opponent_identity(st['opp_paths']['h2h'])
     json.dump(m, open(st['mp'], 'w'))
     r = g(st['sb'], 'lock', '--manifest', st['mp'])
     check('T33d: h2h source valid file but != frozen ba60 -> LOCK refused',

@@ -102,27 +102,40 @@ def write_selection_inputs_manifest(path, sb, export_sha, baseline_sha, arm='R1'
             open(pp, 'wb').write(b'opp-' + p.encode())
     opp_sha = {p: hh(pp) if os.path.isfile(pp) else None for p, pp in opp_paths.items()}
     # export files: all five roles always present; the candidate export (export_A)
-    # is the {arm}.final_export identity; the other arm's final is a distinct file.
+    # is the {arm}.final_export identity; ba60 is an export DIRECTORY (R4f unified
+    # baseline asset) and the SELECTION copy must preserve its canonical identity.
+    import selection_derive as sd
     exp_content = {
         'CTRL.final': b'ctrl-final-export',
         'CTRL.ts_best': b'ctrl-tsbest-export',
         'R1.final': b'r1-final-export',
         'R1.ts_best': b'r1-tsbest-export',
-        'ba60': open(os.path.join(sb, 'baseline_B'), 'rb').read()
-        if os.path.exists(os.path.join(sb, 'baseline_B')) else b'base-bytes',
     }
     exp_content[arm + '.final'] = (open(os.path.join(sb, 'export_A'), 'rb').read()
                                    if os.path.exists(os.path.join(sb, 'export_A')) else b'cand-bytes')
     items = []
     export_shas = {}
     for obj, role in (('CTRL.final', 'CTRL.final_export'), ('CTRL.ts_best', 'CTRL.ts_best_export'),
-                      ('R1.final', 'R1.final_export'), ('R1.ts_best', 'R1.ts_best_export'),
-                      ('ba60', 'ba60.baseline_export')):
+                      ('R1.final', 'R1.final_export'), ('R1.ts_best', 'R1.ts_best_export')):
         p = os.path.join(indir, role.replace('.', '_') + '.bin')
         open(p, 'wb').write(exp_content[obj])
         h = hh(p)
         items.append(dict(role=role, path=p, sha256=h))
         export_shas[obj] = h
+    # ba60 export dir: the SELECTION copy (immutable copy of the h2h approved asset)
+    src_ba = opp_paths['h2h']
+    ba_copy = os.path.join(indir, 'ba60_baseline_export')
+    if os.path.isdir(src_ba):
+        os.makedirs(ba_copy, exist_ok=True)
+        for f in sd.EXPORT_RUNTIME_FILES:
+            open(os.path.join(ba_copy, f), 'wb').write(open(os.path.join(src_ba, f), 'rb').read())
+    else:
+        os.makedirs(ba_copy, exist_ok=True)
+        for f in sd.EXPORT_RUNTIME_FILES:
+            open(os.path.join(ba_copy, f), 'wb').write(b'ba60-' + f.encode())
+    ba_canon = sd.canonical_opponent_identity(ba_copy)
+    items.append(dict(role='ba60.baseline_export', path=ba_copy, sha256=ba_canon))
+    export_shas['ba60'] = ba_canon
     # opponent canonical identities for the record sidecars
     import selection_derive as sd
     opp_canon = {p: sd.canonical_opponent_identity(pp) for p, pp in opp_paths.items()}

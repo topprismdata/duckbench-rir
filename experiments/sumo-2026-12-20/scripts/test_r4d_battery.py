@@ -56,16 +56,23 @@ def build_static(sb):
     shutil.copy(os.path.join(HERE, '..', 'contracts', 'final_tasks.json'), os.path.join(sb, 'contracts'))
     shutil.copy(os.path.join(HERE, '..', 'contracts', 'experiment_contract.json'), os.path.join(sb, 'contracts'))
     shutil.copy(os.path.join(HERE, '..', 'contracts', 'gate_contract.json'), os.path.join(sb, 'contracts'))
-    exp = os.path.join(sb, 'export_A'); base = os.path.join(sb, 'baseline_B')
-    open(exp, 'wb').write(b'cand-bytes'); open(base, 'wb').write(b'base-bytes')
-    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard', 'h2h')}
+    import selection_fixture as _sf
+    import selection_derive as _sd
+    exp = os.path.join(sb, 'export_A')
+    open(exp, 'wb').write(b'cand-bytes')
+    base = _sf.write_ba60_export(os.path.join(sb, 'ba60'))
+    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard')}
     for p, path in opp.items():
         open(path, 'wb').write(b'opp-' + p.encode())
-    exp_sha, base_sha = hh(exp), hh(base)
-    opp_sha = {p: hh(path) for p, path in opp.items()}
+    opp['h2h'] = base
+    exp_sha = hh(exp)
+    base_sha = _sd.baseline_identity(base)
+    opp_sha = {p: (_sd.canonical_opponent_identity(path) if os.path.isdir(path) else hh(path))
+               for p, path in opp.items()}
     sel = write_selection_result(os.path.join(sb, 'selection_result.json'), arm='R1')
     sinp, sel_inputs_sha = write_selection_inputs_manifest(
-        os.path.join(sb, 'selection_inputs_manifest.json'), sb, exp_sha, base_sha, arm='R1')
+        os.path.join(sb, 'selection_inputs_manifest.json'), sb, exp_sha, base_sha, arm='R1',
+        opp_paths=opp)
     write_opponents_frozen_contract(os.path.join(sb, 'contracts', 'opponents_frozen.json'), opp)
     outdir = os.path.join(sb, 'final_outputs'); os.makedirs(outdir)
     planned = {rk: os.path.join(outdir, rk.replace('.', '_') + '.json') for rk in PLANNED_NAMES}

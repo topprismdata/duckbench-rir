@@ -1,0 +1,22 @@
+【R4f 送审（DUCKBENCH-SUMO-HE-R4f）：按 §五 整改 R4f-01 统一 ba60 基线身份交叉绑定（P1-R4-04），T35a–T35e 全绿 + T33–T34 与既有套件回归（全 mock，零真实训练/提交）】
+
+R4e 裁决收到：P1-R4-07 CLOSED（累计 6/7）；仅剩 P1-R4-04（R4e-T35：FINAL baseline_export 可独立替换）；本轮只修这一个问题，未改动已关闭的训练消费/事务/选择评分器/授权回执框架。
+
+## R4f-01 统一 ba60 基线身份（P1-R4-04）
+- 不变量：SELECTION ba60.baseline_export == FINAL baseline_export（camper/hard 对照）== FINAL h2h 对手来源 == 冻结 contracts/opponents_frozen.json 的已批准 ba60 canonical 身份。比较 canonical 资产身份而非路径字符串。
+- 冻结契约已登记 ba60 导出规范身份：canonical_export_sha256 47077ffa7e4774da… = sha256(sorted([[name, sha256(file_bytes)]]))，成员 submission.json b3248ed3… / policy.mlp.json 5aa03200… / policy.mlp.bin 3e3da604… / program.json d844c1d2…；ba60 以 export 目录为统一资产身份。
+- 新统一入口 verify_baseline_identity(manifest, selection_inputs_manifest, opponents_frozen)：① FINAL baseline_export 按 export-dir canonical identity 重算且成员逐文件匹配冻结 members；② SELECTION ba60.baseline_export 按 canonical identity 重算；③ FINAL h2h 对手来源按 canonical identity 重算；④ 三者必须等于冻结 ba60 canonical identity。路径可不同（合法不可变副本接受）。
+- LOCK 与 SUBMIT 共用该入口：LOCK 拒绝任一替换；SUBMIT 重算基线 canonical identity 与冻结身份（LOCK 后替换基线资产或其受保护成员即拒）。
+- 统一身份表示：selection 输入哈希、LOCK 的 selection 输入重算、executor 的 selection 输入重算均改用 canonical 资产身份（文件 sha 或 export-dir canonical sha），不再对目录做单文件哈希；baseline_sha256 / baseline_identity_sha256 采用同一 canonical 身份。
+- 证：T35a（保持 SELECTION 与 h2h，仅 FINAL baseline_export 替换为无关文件 → LOCK 拒：FINAL baseline_export identity != frozen approved ba60）；T35b（保持 FINAL 与 h2h，SELECTION ba60 替换为另一导出并重算相关声明摘要 → LOCK 拒：SELECTION ba60.baseline_export identity != frozen approved ba60）；T35c（LOCK 后替换基线受保护成员 → SUBMIT 拒，正向对照 submit dry-run allowed）；T35c2（LOCK 后替换 h2h/baseline 资产成员 → SUBMIT 拒）；T35d（三方使用同一冻结 ba60 的三个合法副本 → LOCK 通过）；T35e（统一身份 + 结构化 SELECTION → FINAL 320 项 → 授权 Mock 提交：首次恰 1 次，重复被 claim 拒，计数仍 1）。
+- 生产契约对真实资产校验：opponent_sources ok=True；verify_baseline_identity（FINAL baseline_export == SELECTION ba60 == h2h opponent == frozen ba60）ok=True identity=47077ffa7e4774da…（evidence/r4f_opponent_contract_check.txt）。
+
+## 验收（全 mock；真训练/仿真/提交调用 0）
+- R4f 矩阵 T35a–T35e：evidence/r4f_battery_results.json，8/8（含正向对照）通过（evidence/r4f_battery.py.txt 为测试源码）。
+- 回归：guard all pass（含 T01–T28 控制）、executor 9/9、admission_deltad 48/48、score_panel 30/30、feed_expressions 全绿、R4d 18/18、R4e 17/17；汇总 evidence/r4f_suites_evidence.txt。
+- live check_identity = {"identity_ok": true}；live contracts/ 无 attempts/claim/selection_result/r5/anchor（正式目录未污染）。
+
+请给 R4f 裁决：P1-R4-04 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 关闭，进入 R5 授权）。
+
+## ZIP
+SUMO-HE-R4f.zip（89 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=8d0a9ca7da2e9f9a8d0b6ddaad14f0688edff2d9e9c09ad1ac9bb6e95d7fde3c）。

@@ -145,6 +145,78 @@ def verify_opponent_sources(manifest, opp_frozen=None):
     return True, None, facts
 
 
+def verify_baseline_identity(manifest, selection_inputs_manifest, opp_frozen=None):
+    """R4f-01 (T35a-T35e): unified ba60 baseline identity closure.
+
+    Invariant:
+      SELECTION ba60.baseline_export
+        == FINAL baseline_export (camper/hard baseline)
+        == FINAL h2h opponent asset
+        == frozen opponents_frozen h2h canonical export identity
+
+    Paths need not be equal - canonical asset identity is compared (legal immutable
+    copies accepted). Any substitution of one of the three (or of a member file)
+    refuses. Returns (ok, reason, identity_sha256)."""
+    if opp_frozen is None:
+        try:
+            opp_frozen = json.load(open(OPPONENTS_FROZEN))
+        except Exception as e:
+            return False, f'opponents_frozen contract unreadable ({type(e).__name__})', None
+    froz_h2h = (opp_frozen.get('opponents') or {}).get('h2h') if isinstance(opp_frozen, dict) else None
+    if not isinstance(froz_h2h, dict) or not is_sha256(froz_h2h.get('sha256')):
+        return False, 'frozen h2h (ba60) identity missing/invalid', None
+    frozen_id = froz_h2h['sha256']
+    sd = _import_selection_derive()
+    # (a) FINAL baseline_export resolves to the frozen canonical identity
+    base_path = manifest.get('baseline_export')
+    if not isinstance(base_path, str) or not base_path:
+        return False, 'manifest.baseline_export missing/invalid', None
+    try:
+        base_id = sd.baseline_identity(base_path)
+    except ValueError as e:
+        return False, f'FINAL baseline_export identity unreadable: {e}', None
+    if not is_sha256(base_id) or base_id != frozen_id:
+        return False, 'FINAL baseline_export identity != frozen approved ba60 identity (T35a)', None
+    # (b) the frozen member hashes must match the baseline export member files (exact
+    # export membership; catches a member swap even if canonical representation changed)
+    if isinstance(froz_h2h.get('members'), dict) and os.path.isdir(base_path):
+        try:
+            mem = sd.export_member_hashes(base_path)
+        except ValueError as e:
+            return False, f'FINAL baseline_export members unreadable: {e}', None
+        for name, want in froz_h2h['members'].items():
+            if not is_sha256(want) or mem.get(name) != want:
+                return False, f'FINAL baseline_export member {name} != frozen ba60 member (T35c)', None
+    # (c) selection ba60.baseline_export resolves to the same canonical identity
+    try:
+        sinp = json.load(open(selection_inputs_manifest))
+        items = sinp.get('inputs')
+        if not isinstance(items, list):
+            raise ValueError('inputs not a list')
+        sel_ba = [it for it in items if isinstance(it, dict) and it.get('role') == 'ba60.baseline_export']
+        if len(sel_ba) != 1:
+            raise ValueError('ba60.baseline_export entry missing/duplicate')
+        sel_path = sel_ba[0].get('path')
+        if not isinstance(sel_path, str) or not sel_path:
+            raise ValueError('ba60.baseline_export path missing')
+        sel_id = sd.baseline_identity(sel_path)
+    except Exception as e:
+        return False, f'SELECTION ba60.baseline_export identity unreadable: {e}', None
+    if not is_sha256(sel_id) or sel_id != frozen_id:
+        return False, 'SELECTION ba60.baseline_export identity != frozen approved ba60 (T35b)', None
+    # (d) FINAL h2h opponent source resolves to the same canonical identity
+    opp_paths = manifest.get('opponent_paths')
+    if not isinstance(opp_paths, dict) or not isinstance(opp_paths.get('h2h'), str):
+        return False, 'manifest.opponent_paths.h2h missing/invalid', None
+    try:
+        h2h_id = sd.canonical_opponent_identity(opp_paths['h2h'])
+    except ValueError as e:
+        return False, f'h2h opponent identity unreadable: {e}', None
+    if not is_sha256(h2h_id) or h2h_id != frozen_id:
+        return False, 'FINAL h2h opponent identity != frozen approved ba60', None
+    return True, None, frozen_id
+
+
 def _validate_selection_derivation(sinp_path, sel_obj):
     """R4e-02 (T34a-f): independently derive SELECTION arms from the actual
     structured scoring records and require selection_result.arms to match exactly.
@@ -489,7 +561,13 @@ def cmd_lock(args):
             role = it.get('role'); pth = it.get('path'); want = it.get('sha256')
             if not isinstance(role, str) or not role or not isinstance(pth, str) or not pth:
                 raise ValueError(f'selection input entry malformed: {it!r}')
-            actual = sha256_full(pth)
+            # R4f-01: selection inputs may be files or export DIRECTORIES (ba60);
+            # identity is the canonical asset identity (file sha256 or export-dir
+            # canonical sha256), never a raw single-file hash on a directory.
+            try:
+                actual = _import_selection_derive().canonical_opponent_identity(pth)
+            except ValueError:
+                raise ValueError(f'selection input file missing/unreadable: {role} ({pth})')
             if not is_sha256(actual):
                 raise ValueError(f'selection input file missing/unreadable: {role} ({pth})')
             if not is_sha256(want) or want != actual:
@@ -515,9 +593,12 @@ def cmd_lock(args):
         print(f'refuse: SELECTION inputs lack {manifest["arm"]}.final_export identity (R4d-03)'); sys.exit(2)
     if sel_export_sha != deploy_sha:
         print('refuse: selected arm final export sha != locked deploy export sha (R4d-03/T31b)'); sys.exit(2)
-    base_sha = sha256_full(manifest['baseline_export'])
-    if not is_sha256(base_sha):
-        print('refuse: manifest.baseline_export missing/unreadable (R4d-01)'); sys.exit(2)
+    # R4f-01: unified ba60 baseline identity closure (SELECTION ba60 == FINAL
+    # baseline == h2h opponent == frozen approved ba60 canonical identity).
+    bid_ok, bid_why, baseline_id = verify_baseline_identity(manifest, sinp)
+    if not bid_ok:
+        print(f'refuse: {bid_why} (R4f-01)'); sys.exit(2)
+    base_sha = baseline_id
     # (opponent source closure already verified above by verify_opponent_sources)
     # R4c-C (T26): the SELECTION artifact identity is LOCKED here, before FINAL runs
     # (not first hashed at submission time). selection_result_sha256 / selected_arm /
@@ -549,6 +630,7 @@ def cmd_lock(args):
     # full SHA-256 is the identity of record; 16-char prefixes are indexes only (R3b 8.2)
     t['export_sha256'] = deploy_sha
     t['baseline_sha256'] = base_sha
+    t['baseline_identity_sha256'] = baseline_id
     t['export_path'] = manifest['export']
     t['manifest'] = manifest
     # R4d-02: STATIC inputs frozen at LOCK; actual outputs registered on first legal
@@ -770,20 +852,34 @@ def submit_allowed(task, admission):
         return False, 'recomputed export FULL sha256 differs from the frozen LOCKED manifest (file changed after lock)'
     if admission['selected_export_sha256'] != live_full:
         return False, 'declared selected export hash differs from the recomputed identity'
-    # R4-04: symmetric baseline identity + all FINAL input files recomputed from disk
+    # R4-04/R4f-01: baseline identity recomputed from disk via the UNIFIED canonical
+    # identity (export dir canonical sha256 or file sha256) - an export dir is a
+    # directory, so a raw file sha256 would be wrong.
     base_path = task.get('baseline_path') or (task.get('manifest') or {}).get('baseline_export')
-    if base_path:
-        live_base = sha256_full(base_path)
-        if live_base != task.get('baseline_sha256'):
-            return False, 'recomputed baseline export FULL sha256 differs from the frozen LOCKED manifest (file changed after lock)'
+    sd0 = _import_selection_derive()
+    try:
+        live_base = sd0.baseline_identity(base_path) if base_path else None
+    except ValueError:
+        live_base = None
+    if live_base != task.get('baseline_sha256'):
+        return False, 'recomputed baseline identity differs from the frozen LOCKED manifest (file changed after lock)'
+    if live_base != task.get('baseline_identity_sha256'):
+        return False, 'recomputed baseline identity differs from the locked baseline_identity_sha256 (R4f-01)'
     # R4d-02: only STATIC inputs are compared against the LOCK record; the actual
     # FINAL outputs are registered (and byte-frozen) on first legal result
     # registration, never at LOCK.
     static = task.get('locked_static_inputs_sha256') or {}
     for lbl, live in (('export_sha256', live_full),
-                      ('baseline_sha256', sha256_full(base_path) if base_path else None)):
+                      ('baseline_sha256', live_base)):
         if not is_sha256(live) or live != static.get(lbl):
             return False, f'locked static input {lbl} changed/invalid (R4d-01/02)'
+    # R4f-01 (T35c): unified ba60 baseline identity closure at SUBMIT: SELECTION ba60,
+    # FINAL baseline_export, FINAL h2h opponent and frozen approved ba60 must still all
+    # resolve to the same canonical asset identity (a post-LOCK member swap refuses).
+    _bow, _bowhy, _bid = verify_baseline_identity(task.get('manifest') or {},
+                                                  task.get('selection_inputs_manifest'), None)
+    if not _bow:
+        return False, f'unified baseline identity failed at submit: {_bowhy}'
     opp_static = static.get('opponent_sha256') or {}
     for panel in ('camper', 'hard', 'h2h'):
         if not is_sha256(opp_static.get(panel)):

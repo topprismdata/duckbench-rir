@@ -111,10 +111,13 @@ def main():
         sinp = task.get('selection_inputs_manifest') or (task.get('manifest') or {}).get('selection_inputs_manifest')
         sinp_obj = json.load(open(sinp))
         items = sinp_obj.get('inputs')
+        sys.path.insert(0, HERE)
+        from selection_derive import canonical_opponent_identity
         canon = []
         for it in items:
             role = it.get('role'); pth = it.get('path'); want = it.get('sha256')
-            actual = __import__('hashlib').sha256(open(pth, 'rb').read()).hexdigest()
+            # R4f-01: an input may be an export DIRECTORY (ba60); use canonical asset identity
+            actual = canonical_opponent_identity(pth)
             if not _sha_ok(want) or want != actual:
                 raise ValueError(f'selection input {role} sha mismatch')
             canon.append((role, actual))

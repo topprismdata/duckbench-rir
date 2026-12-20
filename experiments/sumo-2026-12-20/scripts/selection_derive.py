@@ -49,22 +49,39 @@ def _sha_file(path):
         return None
 
 
+def export_member_hashes(path):
+    """The four runtime export member files and their byte sha256 hashes."""
+    if not os.path.isdir(path):
+        raise ValueError('export dir path missing/not a directory')
+    out = {}
+    for name in EXPORT_RUNTIME_FILES:
+        h = _sha_file(os.path.join(path, name))
+        if h is None:
+            raise ValueError(f'export dir missing runtime file {name}')
+        out[name] = h
+    return out
+
+
+def canonical_export_identity_from_members(members):
+    parts = sorted([name, members[name]] for name in EXPORT_RUNTIME_FILES)
+    return hashlib.sha256(json.dumps(parts, separators=(',', ':')).encode()).hexdigest()
+
+
 def canonical_opponent_identity(path):
-    """Identity of an opponent asset: a single file's sha256, or (for a submission
-    export directory such as submissions/sumo-ba60) the canonical sha256 over the
-    sorted [runtime-file-name, file-sha256] pairs of its four export runtime files."""
+    """Identity of an asset: a single file's sha256, or (for a submission export
+    directory such as submissions/sumo-ba60) the canonical sha256 over the sorted
+    [runtime-file-name, file-sha256] pairs of its four export runtime files."""
     if os.path.isdir(path):
-        parts = []
-        for name in EXPORT_RUNTIME_FILES:
-            p = os.path.join(path, name)
-            h = _sha_file(p)
-            if h is None:
-                raise ValueError(f'export dir missing runtime file {name}')
-            parts.append([name, h])
-        return hashlib.sha256(json.dumps(sorted(parts), separators=(',', ':')).encode()).hexdigest()
+        return canonical_export_identity_from_members(export_member_hashes(path))
     if os.path.isfile(path):
         return _sha_file(path)
-    raise ValueError('opponent asset path missing')
+    raise ValueError('asset path missing')
+
+
+def baseline_identity(path):
+    """R4f-01: unified baseline asset identity (export dir canonical sha256, or
+    file sha256)."""
+    return canonical_opponent_identity(path)
 
 
 def _load_json(path, what):
@@ -161,7 +178,10 @@ def derive_selection_from_records(manifest_path, opponents_frozen_path, gate_con
             raise ValueError(f'selection input role invalid/duplicate: {role!r}')
         if not isinstance(pth, str) or not pth or not _is_sha(want):
             raise ValueError(f'selection input entry malformed: {role}')
-        actual = _sha_file(pth)
+        try:
+            actual = canonical_opponent_identity(pth)
+        except ValueError:
+            actual = None
         if actual is None or actual != want:
             raise ValueError(f'selection input {role} file missing/changed (declared sha mismatch)')
         roles[role] = dict(path=pth, sha256=actual)

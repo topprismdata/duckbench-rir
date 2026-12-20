@@ -65,17 +65,25 @@ def build_static_inputs(tmp, sb, bad_gf=False):
     selection_result) and the manifest with PLANNED output paths that do NOT exist."""
     os.makedirs(sb, exist_ok=True)
     os.makedirs(os.path.join(sb, 'contracts'), exist_ok=True)
-    exp = os.path.join(sb, 'export_A'); base = os.path.join(sb, 'baseline_B')
+    import selection_fixture as _sf
+    import selection_derive as _sd
+    exp = os.path.join(sb, 'export_A')
     open(exp, 'wb').write(b'cand-bytes')
-    open(base, 'wb').write(b'base-bytes')
-    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard', 'h2h')}
+    # R4f: the approved baseline is the ba60 export DIRECTORY; FINAL baseline_export
+    # and the h2h opponent resolve to it (same canonical identity).
+    base = _sf.write_ba60_export(os.path.join(sb, 'ba60'))
+    opp = {p: os.path.join(sb, f'opp_{p}.bin') for p in ('camper', 'hard')}
     for p, path in opp.items():
         open(path, 'wb').write(b'opp-' + p.encode())
-    exp_sha, base_sha = hh(exp), hh(base)
-    opp_sha = {p: hh(path) for p, path in opp.items()}
+    opp['h2h'] = base
+    exp_sha = hh(exp)
+    base_sha = _sd.baseline_identity(base)
+    opp_sha = {p: (_sd.canonical_opponent_identity(path) if os.path.isdir(path) else hh(path))
+               for p, path in opp.items()}
     sel = write_selection_result(os.path.join(sb, 'selection_result.json'), arm='R1')
     sinp_path, sel_inputs_sha = write_selection_inputs_manifest(
-        os.path.join(sb, 'selection_inputs_manifest.json'), sb, exp_sha, base_sha, arm='R1')
+        os.path.join(sb, 'selection_inputs_manifest.json'), sb, exp_sha, base_sha, arm='R1',
+        opp_paths=opp)
     # R4e: sandbox frozen opponent identity contract (matches opp_* files above)
     opp_frozen = write_opponents_frozen_contract(os.path.join(sb, 'opponents_frozen.json'), opp)
     outdir = os.path.join(sb, 'final_outputs'); os.makedirs(outdir)
@@ -378,10 +386,13 @@ def main():
     ok, why = g.submit_allowed(t, dict(full))
     check('s16: tampered locked export -> refused', not ok and 'recomputed' in why, why)
     open(si['exp'], 'wb').write(b'cand-bytes')
-    open(si['base'], 'wb').write(b'tampered')
+    # s16b: tampered locked baseline (export dir member swapped) -> refused
+    member = os.path.join(si['base'], 'policy.mlp.bin')
+    orig_member = open(member, 'rb').read()
+    open(member, 'wb').write(b'tampered')
     ok, why = g.submit_allowed(t, dict(full))
     check('s16b: tampered locked baseline -> refused', not ok and 'baseline' in why, why)
-    open(si['base'], 'wb').write(b'base-bytes')
+    open(member, 'wb').write(orig_member)
     # authoritative task state FAIL -> refuse
     t2 = json.loads(json.dumps(t)); t2['state'] = 'FAIL'
     ok, why = g.submit_allowed(t2, json.loads(json.dumps(full)))

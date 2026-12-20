@@ -134,15 +134,32 @@ def arms_summary_from_specs(specs=None):
     return out
 
 
+def write_ba60_export(dirpath, variant=b'ba60'):
+    """Create a synthetic 4-member export directory (R4f unified ba60 asset)."""
+    os.makedirs(dirpath, exist_ok=True)
+    contents = {
+        'submission.json': b'{"format":"duck-strategy/1","challenge":"sumo"}\n' + variant,
+        'policy.mlp.json': b'{"format":"duck-mlp/1"}\n' + variant,
+        'policy.mlp.bin': b'POLICY-BIN\n' + variant,
+        'program.json': b'{"format":"duck-program/2"}\n' + variant,
+    }
+    for name, data in contents.items():
+        open(os.path.join(dirpath, name), 'wb').write(data)
+    return dirpath
+
+
 def write_opponents_frozen(path, opp_paths):
-    """opponents_frozen contract for the sandbox: kind file/dir + sha + source."""
+    """opponents_frozen contract for the sandbox: kind file/dir + sha + source
+    (+ member hashes for export dirs, R4f)."""
     opps = {}
     for panel, p in opp_paths.items():
         if os.path.isdir(p):
             files = ['submission.json', 'policy.mlp.json', 'policy.mlp.bin', 'program.json']
-            parts = [[n, _hh(os.path.join(p, n))] for n in files]
-            sha = hashlib.sha256(json.dumps(sorted(parts), separators=(',', ':')).encode()).hexdigest()
-            opps[panel] = dict(kind='export_dir', sha256=sha, source=p)
+            members = [[n, _hh(os.path.join(p, n))] for n in files]
+            sha = hashlib.sha256(json.dumps(sorted(members), separators=(',', ':')).encode()).hexdigest()
+            opps[panel] = dict(kind='export_dir', sha256=sha, source=p,
+                               members={n: h for n, h in members},
+                               canonical_export_sha256=sha)
         else:
             opps[panel] = dict(kind='file', sha256=_hh(p), source=p)
     doc = dict(format='sumo-opponents-frozen/1', opponents=opps)
