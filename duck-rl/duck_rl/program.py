@@ -54,9 +54,11 @@ LOG_SIGNALS = ("log_off", "log_spin")  # Log Roll (sensors.ts)
 CRUMB_SIGNALS = ("crumb_bearing", "crumb_dist", "crumb_rival_dist", "crumbs", "crumb2_bearing", "crumb2_dist",
                  "crumb2_rival_dist", "rival_crumbs")  # Bread Fight (sensors.ts options.crumbs)
 HILL_PROPS = ("raft", "sweeper", "log")  # match.ts raftAt's kinds the Python match runs (gust_pier, roomba: refused)
+PLANK_SIGNALS = ("plank_tilt", "plank_rate", "plank_dx")  # the ninja planks (Seesaw Race, match.ts createNinja)
 KNOWN_SIGNALS = ("t", "t_state", "tilt", "upright", "fallen", "done", "speed", "yaw_rate", "height", "progress",
                  "obstacle_dist", *TARGET_SIGNALS, *GOAL_SIGNALS, "heading", "forward_speed", "side_speed", "touching",
-                 "touch_bearing", *RIVAL_SIGNALS, *HILL_SIGNALS, *LOG_SIGNALS, *CRUMB_SIGNALS)
+                 "touch_bearing", *RIVAL_SIGNALS, *HILL_SIGNALS, *LOG_SIGNALS, *CRUMB_SIGNALS,
+                 *PLANK_SIGNALS, "course_y")
 TOUCH_SIGNALS = ("touching", "touch_bearing")
 
 
@@ -91,6 +93,13 @@ class MatchRuntime:
         self.goal_around = bool(((duel.get("rules") or {}).get("chase") or {}).get("around"))
         log = next((p for p in scene if p["kind"] == "log"), None)
         self.log = None if log is None else (str(log["id"]), float(log["y"]))
+        ninja = (duel.get("rules") or {}).get("ninja")  # Seesaw Race: the planks the plank_* signals sense
+        if ninja is not None:
+            ps = [ninja["seesaw"], *(ninja.get("seesaws") or [])]
+            self.planks = [dict(x=float(p["x"]), len=float(p["len"]), tilt=math.radians(float(p["tilt_deg"])))
+                           for p in ps]
+        else:
+            self.planks = None
         self.fallen_tilt_deg = float(rt["fallen_tilt_deg"])
         self.fallen_ticks = int(rt["fallen_ticks"])
         self.view_max_dist = float(rt["view_max_dist"])
@@ -526,8 +535,21 @@ class Sensors:
     def __init__(self, model: mujoco.MjModel, rt: MatchRuntime, program: CompiledProgram, prng, duck, target_body: int,
                  goal: dict | None, height_base: float, rival: tuple[int, int] | None = None, crumbs=None):
         used = program.signals
+        self.m, self.rt, self.prng, self.duck = model, rt, prng, duck
         self.crumbs = crumbs  # Bread Fight: crumbs.py CrumbSense of this duck's slot (None: no crumb field)
         self.see_crumb = any(s in used for s in CRUMB_SIGNALS)
+        self.see_plank = any(s in used for s in PLANK_SIGNALS)
+        self.see_course = "course_y" in used
+        self.plank_q = self.plank_v = None
+        if self.see_plank and self.rt.planks is not None:  # sensors.ts #plank: the match's ninjaField binding
+            self.plank_q, self.plank_v = [], []
+            for i in range(len(self.rt.planks)):
+                jname = "ninja_plank_hinge" if i == 0 else f"ninja_plank{i}_hinge"
+                j = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jname)
+                if j < 0:
+                    raise ValueError(f"plank signals: no joint {jname} in the world")
+                self.plank_q.append(int(model.jnt_qposadr[j]))
+                self.plank_v.append(int(model.jnt_dofadr[j]))
         self.rival = rival  # (the other duck's trunk body, this slot's role)
         self.see_rival = any(s in used for s in RIVAL_SIGNALS)
         self.see_hill = any(s in used for s in HILL_SIGNALS)
@@ -538,7 +560,6 @@ class Sensors:
             if j < 0:
                 raise ValueError(f"log_spin: no joint {rt.log[0]}_hinge in the world")
             self.log_dof = int(model.jnt_dofadr[j])
-        self.m, self.rt, self.prng, self.duck = model, rt, prng, duck
         if isinstance(target_body, dict):  # a solo Challenge's fixed target point (episode.ts)
             self.target = ((float(target_body["x"]), float(target_body["y"]), float(target_body["z"])), -1)
             target_body = -1
@@ -624,6 +645,22 @@ class Sensors:
                     v[pre + "_rival_dist"] = cr.rival_dist_to(c)
             v["crumbs"] = 0 if cr is None else cr.mine()
             v["rival_crumbs"] = 0 if cr is None else cr.rivals()
+        if self.see_plank:  # match.ts createNinja.plank: the first plank whose far end is ahead of the body centre
+            if self.rt.planks is None:  # sensors.ts: a program reads them where there are no planks: [0, 0, 5]
+                v["plank_tilt"], v["plank_rate"], v["plank_dx"] = 0.0, 0.0, 5.0
+            else:
+                ps = self.rt.planks
+                i = len(ps) - 1
+                for j, p in enumerate(ps):
+                    if p["x"] + p["len"] / 2 > x:
+                        i = j
+                        break
+                p = ps[i]
+                v["plank_tilt"] = js_fixed((d.qpos[self.plank_q[i]] - p["tilt"]) * 180 / math.pi)
+                v["plank_rate"] = js_fixed(d.qvel[self.plank_v[i]] * 180 / math.pi)
+                v["plank_dx"] = js_fixed(p["x"] - x)
+        if self.see_course:  # sensors.ts: the body centre's sideways place (0 = the middle line, + = left)
+            v["course_y"] = js_fixed(y)
         if self.log_y is not None:  # + = toward +y of the log's top line
             v["log_off"] = js_fixed(max(-2.0, min(2.0, y - self.log_y)))
         if self.log_dof >= 0:  # + = the log's top moves toward +y

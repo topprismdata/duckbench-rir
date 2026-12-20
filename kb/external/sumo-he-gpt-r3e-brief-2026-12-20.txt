@@ -1,0 +1,30 @@
+【R3e 送审（DUCKBENCH-SUMO-HE-R3e）：四个整改面 + F01-F04 永久回归，ZIP 附上（50 成员含内嵌 MANIFEST.json，双向闭包实跑通过）】
+
+R3d 裁决收到：verdict OK、5/8；R3e-01..04 只做这四面，无设计变更、无训练、无正式池消耗。你本轮独立执行的 5 个 false-accept 与 F04 已全部进永久回归套件。
+
+## R3e-01 最终 ZIP 名册
+- ZIP 内新增顶层 MANIFEST.json（format SUMO-HE-R3e-manifest/1）：50 成员逐文件 sha256（不含自哈希——成员集闭包代替自指）；新增 scripts/verify_manifest.py：解包后实跑输出 "MANIFEST closure OK: 50 members, bidirectional, 0 mismatch"。
+- ZIP sha256 = d10c02474f219a539547fad185e3581cd682be4190b402a7c7f27cbdc24de741。
+
+## R3e-02 FINAL 数据来源（方案 A：生产重算接通，F01/F02/F03 永久回归）
+- submit_executor.py（唯一受保护上游）现在从 LOCKED 任务的 final_runs 路径重算 G-F：score_run 五面板 → arm_admission.gf_verdicts → 注入 admission，gf_source='rebuilt_from_locked_records'；admission 自带 gf_rows 一律拒绝（final_task_guard 校验 gf_source）。
+- gf_verdicts 输入完整性按你的三个反例收紧并进永久回归：
+  - F01：camper 双方 60 轮（相等不等于完整）→ 拒（"rounds 60 != 64"）；
+  - F02：h2h 注入解析异常 → 拒；
+  - F03：hard 双方键集不一致 → 拒（键集由 runner 提供时强制非空且相等）。
+- 另加固定 64 轮常量 FINAL_ROUNDS=64（camper/hard/h2h 全面板，双侧）。
+
+## R3e-03 训练编排（F04 + 三个实质问题）
+- check_backend.py 重写：completed_minutes（stopped_by=='minutes'）与严格 steps（type int, >0）进入 verdict；verdict 三态 OK / ABNORMAL_STOP(exit 3) / INVALID_BACKEND_DRIFT(exit 2)——后端漂移与异常终止都停链但错误码分立。
+- F04 实证：合成 summary（mlx/fallback null/stopped_by=error）→ ABNORMAL_STOP exit 3（修复前 OK exit 0——你的反例成立且已修）。
+- run_record 冻结一次不可重写：--dry-run 重跑字节不变（实测）；S1=999 与冻结 1201 冲突 → exit 2（实测）。修复了旧写法每次启动无条件覆盖 + 环境变量可改 S1 的两个问题。
+- stage-r1 收尾：R1 发射后 wait_terminal sumo-r1 → check_backend home/runs/sumo-r1 → 跨阶段身份校验（r1_config/program sha vs 冻结记录，漂移 exit 2）。
+
+## R3e-04 表达式独立验证
+- 根因：脚本残留第 56 行 from duck_rl.controller import COMMAND_SLOTS 无条件导入。
+- 修复：SUMO_FEED_TEST_OFFLINE=1 离线模式——零 kit 导入，槽名读自冻结 fixture（compiled_feed_asts.json 的 slot_name），17 项由 mini evaluator 执行；kit 模式（默认）额外做槽名交叉校验 + V2 复算。两种模式本机各实跑一轮：17/17 过，评估器标注输出（offline: mini_eval standalone；kit: duck_rl V2）。不跳过、不静默 PASS。
+
+## 控制套件现况（r3e_control_runs.txt + 逐例 JSON）
+- score_panel 30、final_task_guard 30、admission/delta-d 44（含 F01-F03/gf6/gf7/d9 新控制）、表达式 17（离线+kit 双跑）、executor 7、seed checker exit 0。
+
+请给 R3e 裁决：P1-R3-01/06/08 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审；F01-F04 已入永久回归）。

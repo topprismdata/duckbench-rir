@@ -88,8 +88,9 @@ _PROGRAMS: dict = {}
 _RUNNERS: dict[str, SimdMlp] = {}
 # DuelRules keys the Python match runs (schema challenge.ts DuelRules); any other key is refused (check_ported)
 PORTED_RULES = ("spawns", "rotate_spawns", "ring", "platform", "out", "down_loses_s", "timeout", "draw_band_m",
-                "tail_s", "match_seeds", "win", "chase", "low_out", "bread", "finish")  # finish: the race duels (kit 1.15.0)
-PORTED_WINS = (None, "goose_chase", "bread")
+                "tail_s", "match_seeds", "win", "chase", "low_out", "bread", "finish",  # finish: the race duels (kit 1.15.0)
+                "race", "ninja")  # seesaw-race: win "race" (a finish_x line-cross) + the ninja planks (kit 1.31.2)
+PORTED_WINS = (None, "goose_chase", "bread", "race")
 BREAD_REFUSED = ("flee", "cells", "goose", "brood")  # crumbs.py REFUSED: Laser Dot, Duck-Man, Mama's Brood
 # scene props the TS match drives or senses with its own runtime (match.ts: sweep, wall sweep, cannons, gusts,
 # roomba); a raft and a log are ported (their swell), passive props need nothing
@@ -400,8 +401,26 @@ class DuelWorld:
                 raise ValueError(f"duel challenge {challenge}: no free joint {cid}_free for the crumb {cid}")
             self.crumb_q.append(int(m.jnt_qposadr[j]))
             self.crumb_v.append(int(m.jnt_dofadr[j]))
+        # Seesaw Race's ninja planks (match.ts createNinja): three hinged planks over the water; the match draws each
+        # one's extra hinge damping per seed (rules.ninja.plank_damp, the shared ":match" stream) in _begin and binds
+        # it into dof_damping. Hinges: "ninja_plank_hinge", then "ninja_plank<i>_hinge".
+        ninja = self.rules.get("ninja")
+        self.planks, self.plank_damp, self.plank_draws = None, None, []
+        if ninja is not None:
+            ps = [ninja["seesaw"], *(ninja.get("seesaws") or [])]
+            self.planks = []
+            for i, p in enumerate(ps):
+                jname = "ninja_plank_hinge" if i == 0 else f"ninja_plank{i}_hinge"
+                j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, jname)
+                if j < 0:
+                    raise ValueError(f"duel challenge {challenge}: no joint {jname} for ninja plank {i}")
+                self.planks.append(dict(dof=int(m.jnt_dofadr[j]), x=float(p["x"]), len=float(p["len"]),
+                                        tilt=math.radians(float(p["tilt_deg"])), damping=float(p["damping"])))
+            self.plank_damp = ninja.get("plank_damp")  # [lo, hi] of the per-seed uniform draw, or None (static hinges)
         self.base = self.judge.base
         self.goal = self.duel["goal"]
+        if self.rules.get("win") == "race":  # match.ts goalOf: rules.race.goal (goal_* signals point at the line)
+            self.goal = self.rules["race"]["goal"]
         owner = np.full(m.ngeom, -1, np.int64)  # geom -> the slot whose duck it belongs to (-1: the stage, props)
         for k in self.ducks:
             owner[m.body_rootid[m.geom_bodyid] == m.body_rootid[k.trunk]] = k.slot
@@ -507,6 +526,12 @@ class DuelWorld:
         dr = [draw_randomisation(prngs[0], rt.dr), draw_randomisation(prngs[1], rt.dr)]
         pm = match_prng(label, "match")  # the shared stream: the spawn-line rotation, then (only with one) the swell
         theta = pm.uniform(-math.pi, math.pi) if rules["rotate_spawns"] else 0.0
+        # match.ts draw order on this stream: theta, then the per-field draws in create* order (createNinja last but
+        # one, before the eggs and the swell); no challenge has bread and ninja, so the crumbs' later draw here is
+        # unreachable together with the planks
+        if self.planks is not None:
+            lo, hi = (float(self.plank_damp[0]), float(self.plank_damp[1])) if self.plank_damp is not None else (0.0, 0.0)
+            self.plank_draws = [pm.uniform(lo, hi) for _ in self.planks]
         if self.swell is not None:  # match.ts: phase uniform(-pi, pi), then sense uniform(0, 1) < 0.5 ? -1 : 1
             self.swell["phase"] = pm.uniform(-math.pi, math.pi)
             self.swell["sense"] = -1.0 if pm.uniform(0.0, 1.0) < 0.5 else 1.0
@@ -525,6 +550,8 @@ class DuelWorld:
             self.starts.append(dict(x=cx + ct * dx - st * dy + dr[slot]["dx"], y=cy + st * dx + ct * dy + dr[slot]["dy"],
                                     yaw=s["yaw"] + theta + dr[slot]["dyaw"], friction=dr[slot]["friction"],
                                     mass=dr[slot]["mass"]))
+        for p, w in zip(self.planks or (), self.plank_draws):  # createNinja.bind: dof_damping = the plank's + the draw
+            m.dof_damping[p["dof"]] = p["damping"] + w
         if self.start_hook is not None:
             self.start_hook(self)
         self._reset_state(init=False)  # the World constructor's reset, then mj_setConst on the drawn model

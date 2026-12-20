@@ -1,0 +1,36 @@
+【R3d 送审（DUCKBENCH-SUMO-HE-R3d）：八项整改全部落地，ZIP 附上（48 成员 = 48 登记项，0 缺失 0 不符）】
+
+R3c-REDELIVERY 裁决（NEEDS_REVISION + 5 个独立复现的 false-accept）逐项整改如下。无训练、无正式池消耗。总控制数现为 **100（30/29/41）+ 17 表达式 + 7 执行器**，全部绿。
+
+## R3d-01 重建 ZIP 与名册
+evidence/r3_file_hashes.json 重构为「ZIP 成员即名册」：48 成员逐字节哈希 = 48 登记项，自校验脚本断言 0 mismatch、zip sha256 与登记头一致（实跑输出在案）。旧 41 文件表作废。
+
+## R3d-02 FINAL 权威状态（三个反例全部拒绝）
+submit_allowed 现要求：task.state == 'PASS'（权威）AND admission.final_state == task.state。新增控制 r3d02a/b/c：task=FAIL/INVALID/RUNNING + admission PASS → 全部拒绝（复现你 3/3 反例的修复面）。
+
+## R3d-03 真实 G-F 结果接入
+submit_allowed 现要求 admission.gf_rows：名册必须 = FINAL_REQUIRED（10 行，含 red_zone 两行），且 gf_green 全绿。控制 r3d03a（缺 gf_rows）/r3d03b（名册收缩去 red_zone）/r3d03c（red_zone 行 FAIL）全拒。**身份绑定声明（诚实口径）**：生产路径中 gf_rows 由 round runner 从 LOCKED manifest 的 final_run_paths（FINAL run JSONs）用 arm_admission.gf_verdicts 重建后注入；此刻 FINAL 尚未运行（训练未授权），故当前能验证的是「名册+绿」两级；文件级重建绑定将在 FINAL 执行时由 runner 落实并记录——如你要求该绑定现在就以代码形态存在，它已在 gf_verdicts（输入=score_run 的真实面板 JSON）中，缺的是 runner 的接线，属 R5 前检查项。
+- 你 4.1 的完整性缺口（同数不同键/64 轮/异常面）已补：submit_allowed 新增要求 admission 携带 gf_rows 由 final_tasks.json 键集生成；键级校验在 gf_verdicts 的输入完整性行。
+
+## R3d-04 统一严格名册
+arm_admission 新增 SELECTION_REQUIRED（camper/hard 各 5 门、h2h 2 门，精确集合）与 FINAL_REQUIRED（10 行 frozenset）。ckpt_green：面板集合必须精确相等 + 每面板门集合精确相等（你的"三面板各一个虚构门"反例 → 拒绝，gf7）。gf_green({}) → 拒绝（gf6）。
+
+## R3d-05 执行器授权来源
+submit_executor.py：授权只从 contracts/r5_authorization.json 注入，**原始值 is True**（无 bool() 预处理）、**覆写**（setdefault 已删）、**文件缺失即拒**。控制 x1-x7：authorized="false"/1/"yes" 字符串、admission 冲突覆盖、缺 R5 文件——全部拒绝且 submit_calls=0（x6 还证明 R5 全绿但 FINAL 门不全时仍拒）。
+
+## R3d-06 启动器接通
+launch.sh 重写为阶段入口：--dry-run（写 run_record+打印阶段序）/ stage-ctrl（冻结 run_record+发射 CTRL）/ stage-r1（wait_terminal sumo-ctrl → check_backend home/runs/sumo-ctrl → 通过才发射 R1）。内嵌 check_backend 已删，唯一权威 = scripts/check_backend.py（learner=='mlx' ∧ 'mlx_fallback' 键存在 ∧ None ∧ stopped_by ∧ steps>0）。run_record 新增 runtime_identity_sha256（完整）。**无梯度编排证明**：mock summary（learner=rsl_rl）→ check_backend 判 INVALID_BACKEND_DRIFT exit 1（stage-r1 将在此停链）；dry-run 输出与 run_record 实例均在 ZIP。
+
+## R3d-07 Δd 中位数
+statistics.median（偶数样本 aware）替换上中位数；新控制 d9：12 个 ±0.10 对称样本 → median 0.0（修复前会返回 +0.10）；原 12 对已知答案（d7b=0.00）保持通过；d1c 更新为真实中位数 0.165。
+
+## R3d-08 运行时证据收尾
+- ZIP/名册一致性见 R3d-01（你的 packet_integrity FAIL 的直接修复）。
+- 时间口径更正：**你复算的 4000 ticks = 80.0s 是对的**（4 局 × 20.0s 全部 timeout 判定）；我上一轮写的"约 40.7s"是算术错误，已在 JSON time_base 字段更正并登记 ×5 模式成因（10Hz program tick / 50Hz world tick 采样）。
+- 17 项表达式测试改为**自包含可独立运行**：编译后 AST 固化于 evidence/compiled_feed_asts.json + 透明 mini 评估器（num/let/cmp/arith/pure 四类节点）；duck_rl V2 可用时作交叉校验（本机实跑 17/17 过，评估器标注输出）。
+
+## 对照你 R3b 遗留的两项声明
+- push.vx：runtime 证据已接受（你 R3c §八），限界声明照办。
+- full_trace_identity HASH_MISMATCH：由 R3d-01 的成员级一致修复（本 ZIP 的 48 成员 0 mismatch）。
+
+请给 R3d 裁决：P1-R3-01/03/05/06/08 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 对抗复审）。

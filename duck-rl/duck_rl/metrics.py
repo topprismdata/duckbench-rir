@@ -595,8 +595,14 @@ class MatchPoints(NoMirror):
         self.finish = None if fin is None else (float(fin["x"]), float(fin["y"]), float(fin["radius"]),
                                                 -math.inf if fin.get("z_min") is None else float(fin["z_min"]))
         self.win = r.get("win")
-        if self.win not in (None, "goose_chase", "bread"):
-            raise ValueError(f"duel win rule {self.win!r} has no Python judge (ported: goose_chase, bread)")
+        if self.win not in (None, "goose_chase", "bread", "race"):
+            raise ValueError(f"duel win rule {self.win!r} has no Python judge (ported: goose_chase, bread, race)")
+        race = r.get("race")  # win "race" (Seesaw Race): a finish_x line-cross, and the painted course bounds the outs
+        if self.win == "race" and race is None:
+            raise ValueError("duel win rule 'race' needs rules.race (finish_x, course, goal)")
+        self.finish_x = None if race is None else float(race["finish_x"])
+        co = (race or {}).get("course")
+        self.course = None if co is None else (float(co["x"]), float(co["y"]), float(co["hx"]), float(co["hy"]))
         self.chase = r.get("chase") if self.win == "goose_chase" else None
         self.needs_touch = self.win == "goose_chase"  # the caller passes the duck-duck touch per row
         self.both_lose = r["timeout"] == "both_lose"
@@ -664,8 +670,11 @@ class MatchPoints(NoMirror):
         self.winner, self.reason, self.t = None, "invalid", max(0, rows - 1) / self.tps
         self.lost_by = ["invalid", "invalid"]
 
-    def _won(self, touching: bool) -> list:
+    def _won(self, touching: bool, out=(None, None)) -> list:
         """match.ts judgeWin, per slot: the extra win event this row (None = none)."""
+        if self.win == "race":  # the body centre past the line, upright, not out this row (judgeWin's race branch)
+            fx = self.finish_x
+            return [None if out[i] is not None or self.down[i] or self.x[i] < fx else "finished_first" for i in (0, 1)]
         if self.win == "bread":  # the to_win-th crumb (crumbs.py lets one duck eat per row)
             c = self.crumbs.counts if self.crumbs is not None else None
             return [("ate_three" if c is not None and c[i] >= self.crumbs.to_win else None) for i in (0, 1)]
@@ -723,9 +732,14 @@ class MatchPoints(NoMirror):
                     self.low_count[i] = self.low_count[i] + 1 if self.height_above_stage(qpos, i) < self.low_h else 0
                     if out[i] is None and self.low_count[i] > self.low_rows:
                         out[i] = "too_low"
+            if self.course is not None:  # match.ts: the painted course (off_course after the other outs, before won)
+                ox, oy, hx, hy = self.course
+                for i in (0, 1):
+                    if out[i] is None and (abs(self.x[i] - ox) > hx or abs(self.y[i] - oy) > hy):
+                        out[i] = "off_course"
             lim = self.limit_rows
             down = [lim is not None and self.down[i] and self.down_rows[i] > lim for i in (0, 1)]
-            won = self._won(touching) if self.win is not None else (None, None)
+            won = self._won(touching, out) if self.win is not None else (None, None)
             fin = self.finish
             home = [fin is not None and js_hypot2(self.x[i] - fin[0], self.y[i] - fin[1]) <= fin[2] and self.z[i] >= fin[3]
                     for i in (0, 1)]
@@ -745,8 +759,8 @@ class MatchPoints(NoMirror):
                     self.lost_by[loser] = out[loser]
                     self._decide(1 - loser, out[loser], t, k, unstable)
             elif won[0] is not None or won[1] is not None:  # an extra win event: after the outs, before down
-                if won[0] is not None and won[1] is not None:  # (not reachable with goose_chase; match.ts's name)
-                    self._decide(None, "both_reached", t, k, unstable)
+                if won[0] is not None and won[1] is not None:  # (both race ducks cross on one row: match.ts's name)
+                    self._decide(None, "both_finished" if self.win == "race" else "both_reached", t, k, unstable)
                 else:
                     w = 0 if won[0] is not None else 1
                     self.lost_by[1 - w] = LOST_BY.get(won[w], won[w])

@@ -101,6 +101,7 @@ def _registry():
     from .log_roll import LogRollAdapter
     from .race import RaceAdapter
     from .saucer import SaucerAdapter
+    from .seesaw import SeesawAdapter
     from .sumo import SumoAdapter
     from .wobbly_raft import WobblyRaftAdapter
     from .turntable import TurntableAdapter
@@ -113,7 +114,9 @@ def _registry():
             # duel.py)
             "gpu-rush-1v1": GpuRushAdapter,
             # arena races (DuelRules.finish): the first trunk into the finish zone wins
-            "maze-race": RaceAdapter, "cliff": RaceAdapter}
+            "maze-race": RaceAdapter, "cliff": RaceAdapter,
+            # Seesaw Race (kit 1.31.2): win "race" (a finish_x line-cross) + the ninja planks (per-seed damping)
+            "seesaw-race": SeesawAdapter}
 
 
 def make_adapter(env):

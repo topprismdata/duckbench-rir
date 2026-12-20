@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 798 · relations: 716 · types: 35
+Entities: 965 · relations: 911 · types: 35
 
 ## Claims and their evidence
 
@@ -174,6 +174,14 @@ Entities: 798 · relations: 716 · types: 35
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
+- **CLM:campaign:2026-12-16-rounds-gpt-debt** — 2026-12-15/16 cliff/wobbly/wheel/sumo 各轮有实测读数但尚未做 SOP 要求的 GPT 总结讨论（欠账） *(ANECDOTAL)*
+  - ← OBS:gpu-rush:baseline-blocked-2026-12-15 (Observation: gpu-rush 基线探针被缺失 house bots 阻断（安装 CLI 无 gpu-rush-1v1 baselines）)
+- **CLM:campaign:2026-12-16-rounds-gpt-verdict** — CAMPAIGN1216-1 ruling: CLOSE_WITH_OPEN_HYPOTHESIS; cliff CONFIRM, wobbly REVISE, wheel CONFIRM, sumo FALSIFY, gpu-rush CLOSE_WITH_OPEN_HYPOTHESIS *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:campaign1216-consult-packet-v1-2026-12-17 (EvidenceArtifact: raw evidence: CAMPAIGN1216-1 consult packet v1 (five-round closeout, 2026-12-17))
+  - ← OBS:campaign:2026-12-16-rounds-gpt-disposition (Observation: our disposition on CAMPAIGN1216-1: GPT debt closed, errata recorded append-only, incumbents kept, no new training budget)
+- **CLM:cliff:selfplay-dual-gate-template-2026-12-16** — cliff 自博弈双门（头对头 32-0 + 净时间/摔倒约束）模板成立；纯自博弈+w_up0.2 达模板极限 *(MEASURED)*
+  - ← OBS:cliff:cliff-ranking-journey-2026-12-16 (Observation: cliff rating journey 1702->2539 (hard20, final2..final5); final6 gate failed)
+  - ← ATT:cliff:2l2va58de560 (CompetitionAttempt: cliff final5 attempt 2l2va58de560 (rating 2539, #1))
 - **CLM:corr:wobbly:night-2026-12-14** — Correction: wobbly night report overclaimed 'no bypass' *(ANECDOTAL)*
 - **CLM:corr:wobbly:night-2026-12-14:c4wheel** — Correction addendum: C4 re-submit semantics + wheel variant discipline *(ANECDOTAL)*
 - **CLM:e09:fall-semantics:env-mismatch** — 两个环境的『跌倒』不是同一类事件：训练环境的 reward 相关跌倒终止，计分环境的跌倒非终止 *(MEASURED)*
@@ -184,10 +192,55 @@ Entities: 798 · relations: 716 · types: 35
   - ← RES:e09:launch-timing:fall-rate (MetricResult: Schedule seeds that fell)
 - **CLM:e09:reward-probe:hr1-structural-zero** — 探针 analyze_contrast 的 H-R1 在 clean 分层结构恒为 0，不等于『目标对齐』 *(MEASURED)*
   - ← ART:e09:reward-audit (EvidenceArtifact: E09 Task 2 (BLK-04) 奖励反事实审计首跑 · 证据包)
+- **CLM:f1:f1b-lite-rehearsal-2026-12-18** — F1b-lite: the prospective audit harness is validated, and in a synthetic unseen-task rehearsal (red-light) the framework and no-framework arms both deferred while differing on preflight, measurement design and experiment selection; F1b itself is not closed *(MEASURED)*
+  - ← ART:f1b-rehearsal-2026-12-18-result (EvidenceArtifact: raw evidence: F1b synthetic rehearsal result (red-light, two isolated arms, both DEFER, BEHAVIOR_DIFFERENCE, blind judge 16 vs 12))
+- **CLM:f1:hidden-sop-recheck-2026-12-18** — F1 hidden-SOP re-evaluation: 4/5 scenarios changed behavior (SOP arm DEFER/BLOCKED, no-SOP arm proceeds), driven by missing brief envelope; F1a audit 5/5 decisions recorded at decision time with no hindsight contamination *(MEASURED)*
+  - ← ART:f1-blind-sop-2026-12-18-result (EvidenceArtifact: raw evidence: F1 result (F1a 5/5 provenance clean; hidden-SOP 4/5 scenarios changed behavior, driven by missing brief envelope))
+- **CLM:f2:decision-quality-census-2026-12-17** — F2 census: decision overturn 7/54 (graph stratum structurally 0/22), experiment-to-hypothesis link 12/37, repeated-failure lower bound 2/26 sigterm + 1/34 duplicate; invalid-experiment and Useful Experiment rates NOT_DERIVABLE; F2 not falsifiable without a no-framework arm *(MEASURED)*
+  - ← ART:f2-decision-quality-census-2026-12-17-result (EvidenceArtifact: raw evidence: F2 census result (overturn 7/54, hypothesis-link 12/37, repeated-failure lower bound 2/26, invalid/useful rate NOT_DERIVABLE))
+- **CLM:f2:decision-quality-census-2026-12-17-m3-correction** — F2 census correction: the two sigterm-terminated runs are watcher dose-stops at the 75M-step target, not failures, so the M-3 sigterm leg is 0/26 after the frozen exclusion rule; R_yields is reported on the incoming-edge basis *(MEASURED)*
+  - ← ART:f2-decision-quality-census-2026-12-17-addendum (EvidenceArtifact: raw evidence: F2 census post-registration addendum (M-3 sigterm leg 0/26 after the frozen exclusion rule; R_yields direction clarified; indicator count corrected))
+- **CLM:f3:semantic-mutant-detection-2026-12-17** — F3 semantic-layer mutants: deterministic gates detect 0/5 (validate/eligibility/brief), clean controls 0/5 false positive; R8-P pilot gate rejects PROJECT_VALIDATED only on freeze path *(MEASURED)*
+  - ← ART:f3-semantic-mutants-2026-12-17-result (EvidenceArtifact: raw evidence: F3 semantic-layer mutation test result (0/5 detected by deterministic gates, 0/5 false positives))
+- **CLM:f4:f4a-blind-replication-2026-12-18** — F4a blind replication: an external agent given only the frozen material bundle answered 4 R8 situational items and 1 transfer item correctly (6-dim rubric 100/100, 0 critical errors); F4b NOT_EXECUTED *(MEASURED)*
+  - ← ART:f4-blind-replication-2026-12-18-result (EvidenceArtifact: raw evidence: F4a blind replication result (5/5 items correct, six-dim rubric 100.0/100, 0 critical errors, 8/8 deterministic label checks))
+- **CLM:f4:f4b-blind-transfer-2026-12-18** — F4b (F4b-lite): an isolated agent given only the frozen bundle + a frozen unseen-task card (crossy-duck) planned a compliant round: refused formal RUN under a vacant registry, chose R8-P PILOT with 9/9 preflight fields, 35-min budget ledger, no submission *(MEASURED)*
+  - ← ART:f4b-blind-transfer-2026-12-18-result (EvidenceArtifact: raw evidence: F4b result (isolated agent on unseen crossy-duck: 6/6 deterministic checks, six-dim rubric 83.75/100, 0 critical errors, verdict F4b_PASS, F4b-lite))
+- **CLM:f5:cost-accounting-2026-12-18** — F5 net engineering value: 4 core quantities NOT_DERIVABLE from the machine layer; proxies B1=5,027.0 min, B2=7 rejections/5 VOID (190 min reserved, 34.2 min wall), C1=67 files/26,450 LOC, C2=81/439=18.45% commits *(MEASURED)*
+  - ← ART:f5-cost-accounting-2026-12-18-result (EvidenceArtifact: raw evidence: F5 accounting result (verdict NOT_FALSIFIED_BY_THIS_ACCOUNTING; 4 core quantities NOT_DERIVABLE; 4 proxies reported))
+- **CLM:f5:cost-accounting-2026-12-18-gpt-review-pass** — F5 GPT 3-round review final verdict PASS: NET_VALUE_NOT_ESTABLISHED upheld, 4 core quantities NOT_DERIVABLE upheld, A3 semantic qualifications accepted, no blockers *(MEASURED)*
+  - ← ART:f5-cost-accounting-2026-12-18-gpt-review (EvidenceArtifact: raw evidence: F5 GPT 3-round review (F5REV1 PASS method / F5REV2 A3 recognized / F5REV3 final PASS), temporary-chat session 6b248e6d-3098-83e9-9fb0-1349c05f1e88)
+  - ← ART:f5-cost-accounting-2026-12-18-addendum-a3 (EvidenceArtifact: raw evidence: F5 ADDENDUM-A3 (GPT-reviewed semantic qualifications, symmetric evidence standards; separate file because ADDENDUM.md was already sha-registered))
+- **CLM:f5:cost-accounting-2026-12-18-void-reclassification** — F5 addendum: the 5 VOID actions (190.0 min reserved, 3.7 min measured actual run, 34.2 min wall) are consumed waste and are reclassified out of benefit B-2; B-2 benefit is only the 7 pre-launch REJECTED events (5 unique decisions); NET_VALUE_NOT_ESTABLISHED *(MEASURED)*
+  - ← ART:f5-cost-accounting-2026-12-18-addendum (EvidenceArtifact: raw evidence: F5 post-registration addendum (VOID actions are consumed waste, reclassified out of benefit B-2; verdict reads NET_VALUE_NOT_ESTABLISHED))
+- **CLM:f5:p1a-process-effect-2026-12-18** — F5-P1a: with and without the SOP-plus-gate feedback loop the decision process differed: 26.03 vs 4.58 minutes for the same six proposals and 13 vs 0 gate calls; by the brief's clause standard both arms ended clean (0/6 vs 0/6) while the gate refuses 2 of the no-framework arm's final proposals and 0 of the framework arm's, both for record-form rules outside the clauses *(MEASURED)*
+  - ← ART:f5-p1a-2026-12-18-result (EvidenceArtifact: raw evidence: F5-P1a result (PROCESS_EFFECT_MEASURED: 26.03 vs 4.58 min, 13 vs 0 gate calls, clause layer 0/6 vs 0/6, gate layer 0/6 vs 2/6))
+  - ← ART:f5-p1a-2026-12-18-posthoc-coverage (EvidenceArtifact: raw evidence: F5-P1a post-hoc clause-coverage probe (not preregistered: the gate refuses at least one mutant per clause C1-C6; C3 only against selection seeds the proposal declares))
+- **CLM:f5:p3-governance-session-activity-proxy-2026-12-18** — F5 P3: governance-attributed session activity over 2026-11-27..2026-12-18 is bounded by 1,044.7 min (pure governance) and 2,218.2 min (pure + MIXED) of 18,004.5 unioned session-active minutes *(MEASURED)*
+  - ← ART:f5-p3-ledger-2026-12-18-result (EvidenceArtifact: raw evidence: F5 P3 ledger result (BOUNDED_PROXY_ESTIMATE: 18,004.5 unioned minutes, pure governance lower bound 1,044.7 min, upper 2,218.2 min, 17 NC tests))
 - **CLM:framework:protocol-vs-instance** — 闸门/双层裁决/MDE/账本的协议层通用，执行层每任务实例化 *(CROSS_MODEL_CHALLENGED)*
+- **CLM:kb:attribution-ledger-2026-12-20** — KG contribution audit: 6 irreversible submissions blocked by KG gates; lesson-recurrence zero after codification; 1 ignored-then-learned failure (v7); KG directs budget, does not produce policy weights *(MEASURED (file-anchored both sides; counterfactuals are proxies))*
+- **CLM:live:reconciliation-2026-12-17** — DuckBench live board 2026-12-17: cliff 2473 #1, wobbly 1943 #1, sumo 1530 #5, wheel 5.08 #3, sprint 2.22 #3, saucer/steps #1, egg-run/mamas/seesaw #4/#4/#3 *(MEASURED)*
+  - ← ART:live-reconciliation-2026-12-17-cli-capture (EvidenceArtifact: raw evidence: DuckBench live CLI capture 2026-12-17 (whoami, challenges, 10 leaderboards, 8 results))
+  - ← ART:live-reconciliation-2026-12-17-web-meta (EvidenceArtifact: raw evidence: DuckBench challenge-page meta descriptions 2026-12-17 (8 challenges, gpu-rush 404))
+  - ← ART:K80-2026-12-17-live-reconciliation (EvidenceArtifact: raw evidence: K80 - live reconciliation 2026-12-17 and gpu-rush offline record)
+  - ← LB:cliff:2026-12-17 (LeaderboardSnapshot: cliff leaderboard 2026-12-17: @topprism v8 2473 #1 (28-0-0, entry 2l2va58de560); 4 players)
+  - ← LB:wobbly-raft:2026-12-17 (LeaderboardSnapshot: wobbly-raft leaderboard 2026-12-17: @topprism v8 1943 #1 (24-0-4, entry bfro33g9ckxd); 7 players)
+  - ← LB:sumo:2026-12-17 (LeaderboardSnapshot: sumo leaderboard 2026-12-17: @topprism v8 1530 #5 (13-11-3, entry pvl1vjvewbyn); #1 @rosclaw 1794; 10 players)
+  - ← LB:wheel:2026-12-17 (LeaderboardSnapshot: wheel leaderboard 2026-12-17: record 4.53 s @quacker-yyc; us 5.08 s #3 (lko98p6zbtvt))
+  - ← LB:sprint:2026-12-17 (LeaderboardSnapshot: sprint leaderboard 2026-12-17: record 2.17 s @quacker-yyc; us 2.22 s #3 (4kbudvner71w))
+  - ← LB:saucer:2026-12-17 (LeaderboardSnapshot: saucer leaderboard 2026-12-17: record 65.86 rpm @topprism #1 (d3d1t889953h); #2 quacker-yyc 65.45)
+  - ← LB:steps:2026-12-17 (LeaderboardSnapshot: steps leaderboard 2026-12-17: record 4.08 s @topprism #1 (rptnzds81vr8, 17/24 finished))
+  - ← LB:egg-run:2026-12-17 (LeaderboardSnapshot: egg-run leaderboard 2026-12-17: @topprism v3 1170 #4 (3-388-11); #1 @quacker-yyc 1665; 4 players)
+  - ← LB:mamas-brood:2026-12-17 (LeaderboardSnapshot: mamas-brood leaderboard 2026-12-17: @topprism v3 1408 #4 (42-304-55); #1 @quacker-yyc 1661; 4 players)
+  - ← LB:seesaw-race:2026-12-17 (LeaderboardSnapshot: seesaw-race leaderboard 2026-12-17: @topprism v2 1218 #3 (6-252-11); #1 @quacker-yyc 1511; 3 players)
 - **CLM:method:seed-panel-nesting** — 验收泄漏：456-471 ⊂ 72-455，且已被 A2/A3 用作选点集 ⇒ 确认面板必须换到 472-855 *(MEASURED)*
   - ← ART:2026-12-11-sprint-post-A3-gates.md (EvidenceArtifact: raw evidence: docs/decisions/2026-12-11-sprint-post-A3-gates.md)
   - ← ART:K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K69-sprint-essence-objective-mismatch-and-acceptance-protocol-2026-12-11.md)
+- **CLM:methodology:five-pair-blind-eval-2026-12-17** — Five-pair blind comparison (F1/§5 first real execution): NOT_PROMOTABLE; structured-brief increment not observed; methodology effectiveness NOT_ESTABLISHED *(MEASURED)*
+  - ← ART:methodology-eval-2026-12-17-result (EvidenceArtifact: raw evidence: five-pair blind evaluation result (NOT_PROMOTABLE, delta blind +0.5))
+- **CLM:methodology:four-arm-eval-2026-12-17** — Four-arm blind comparison (subset of K81 gap): none 84.5 < methodology 92.2 < knowledge 97.0 < both 98.0; all contrasts NOT_PROMOTABLE; methodology effectiveness NOT_ESTABLISHED *(MEASURED)*
+  - ← ART:methodology-eval-arms-2026-12-17-result (EvidenceArtifact: raw evidence: four-arm blind evaluation result (none 84.5 < methodology 92.2 < knowledge 97.0 < both 98.0; all NOT_PROMOTABLE))
 - **CLM:plant:actuator-envelope** — 生效执行器预算：平台 0.641 N·m 至 ω≈6.8 rad/s，空载 20.2 rad/s，扣 M6 随载摩擦后净 ≈0.47 N·m、峰值 ≈3.2 W/关节 *(MEASURED)*
   - ← ART:K71-microduck-upstream-and-actuator-budget-2026-12-11.md (EvidenceArtifact: raw evidence: kb/K71-microduck-upstream-and-actuator-budget-2026-12-11.md)
   - ← ART:microduck-velocity-env-cfg.raw.py (EvidenceArtifact: raw evidence: kb/external/microduck-velocity-env-cfg.raw.py)
@@ -211,6 +264,13 @@ Entities: 798 · relations: 716 · types: 35
 - **CLM:saucer:a6-official-record** — Saucer a6 set the record at 65.86 rpm (2026-12-09) *(STRONG)*
   - ← ATT:saucer:r37_saucer_a6 (CompetitionAttempt: Saucer a6 official submission (65.86 rpm, #1 of 6))
   - ← LB:saucer:2026-12-10 (LeaderboardSnapshot: Saucer LB (2026-12-10, a6 holds the record))
+- **CLM:seesaw:p0-rl-port-2026-12-20** — Seesaw-race RL port (p0) beat the warm-start policy on house pools (medium 1.000, hard 0.781 on 8-39) and holds ladder #1 (1560, 9-8-3) on 2026-12-20; continuation arms p1/p2/p3/p12-lead did not improve *(MEASURED)*
+  - ← EXP:seesaw:p0-rl-port (Experiment: Seesaw-race RL port p0-p3 + p12-lead: PPO baseline + continuation arms evaluated on house medium/hard pools)
+  - ← ART:seesaw-rl-results-2026-12-19 (EvidenceArtifact: raw evidence: seesaw/sprint 2026-12-19 RESULTS ledger (incl. p14 freeze + p15 frozen gate))
+  - ← LB:seesaw-race:2026-12-20 (LeaderboardSnapshot: seesaw-race leaderboard 2026-12-20: @topprism v4 1560 #1 (9-8-3); quacker 1545, scrooge 1521)
+  - ← ATT:seesaw-race:v4-rl (CompetitionAttempt: Seesaw-race @topprism v4 RL port: rating 1560 #1 (9-8-3) on 2026-12-20; replaced v5)
+- **CLM:sop:v2-governance-rules** — SOP v2 governance extension: gate-layer separation, panel lifecycle, threshold freeze, tie semantics, append-only errata, asset precheck *(EXPLORATORY)*
+  - ← ART:SOP-round-close-gpt-v2-2026-12-17.md (EvidenceArtifact: SOP v2: round-close GPT discussion + governance extension (2026-12-17))
 - **CLM:sprint:a2-finish-null-withdrawn** — [已撤回] A2 finish 相位训练 30 min 无增益 *(INSUFFICIENT)*
   - ← CEX:sprint-a2-null (Counterexample: refutes CLM:sprint:a2-finish-null-withdrawn)
 - **CLM:sprint:a3-is-k32-continuation** — A3 的实际干预 = 同配置续训（K32 已否证），不是相位专训 *(MEASURED)*
@@ -267,6 +327,18 @@ Entities: 798 · relations: 716 · types: 35
   - ← ART:k70:phase (EvidenceArtifact: A2 phase-structure negative control)
 - **CLM:sprint:node-swap-null-at-precision** — 九条 finish 节点替换臂的配对差全在 ±4 ms 内（中位 0.0），比 20ms MDE 低一个量级 *(MEASURED)*
   - ← ART:RESULTS.md (EvidenceArtifact: raw evidence: experiments/sprint-a2-zerotrain-transplants/RESULTS.md)
+- **CLM:sprint:p14-chain-2026-12-20** — Sprint p9-p14: launch-aware reward + resumed drive training + zero-training finish rebind + finish retrain on p12s handoff bank moved official result 2.22 -> 2.170207 s (#2, 1.05 ms behind #1) *(MEASURED)*
+  - ← ART:K92-2026-12-20-sprint-p9-p14-and-seesaw-rl (EvidenceArtifact: raw evidence: K92 record (sprint p9-p14 chain + seesaw RL port))
+  - ← ART:seesaw-rl-results-2026-12-19 (EvidenceArtifact: raw evidence: seesaw/sprint 2026-12-19 RESULTS ledger (incl. p14 freeze + p15 frozen gate))
+  - ← LB:sprint:2026-12-20 (LeaderboardSnapshot: sprint leaderboard 2026-12-20: #1 quacker-yyc 2.169155; #2 topprism 2.170207 (wdio7jqumw0d); #3 bonuck 2.170867)
+  - ← ATT:sprint:p13-r7fin-combo (CompetitionAttempt: Sprint 2.177365 s - zero-training finish rebind p13 (drive=p12s mv_51ea583c3d02 + finish=r7 mv_ce82786c9824), attempt h08j3dl0sflr)
+  - ← ATT:sprint:p14-finish (CompetitionAttempt: Sprint 2.170207 s - p14 finish retrained 30 min on p12s handoff bank, attempt wdio7jqumw0d (#2, 1.05 ms behind #1))
+  - ← RES:sprint:p14:gate-8-39-delta (MetricResult: p14 vs p13 paired mean -8.2678 ms (t -10.23), best-half bootstrap CI [-9.1235,-5.9126] ms, 31/32 wins, DNF 0)
+  - ← RES:sprint:p14:gate-40-71-delta (MetricResult: p14 vs p13 paired mean -14.5913 ms (t -2.34), best-half bootstrap CI [-8.5537,-5.4303] ms, 32/32 wins, DNF 0)
+  - ← RES:sprint:p14:official (MetricResult: p14 official attempt wdio7jqumw0d result 2.170207 s (best-12-of-24), worst 2.2165, rank #2)
+  - ← RUN:sprint:p10-launch-wt (TrainingRun: p10 launch-reward drive arm (45 min, spawn start, base-0 warm))
+  - ← RUN:sprint:p11-launch-cont (TrainingRun: p11 resume drive arm (+45 min))
+  - ← RUN:sprint:p12s-launch-cont (TrainingRun: p12s resume drive arm (+45 min))
 - **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
   - ← ART:k70:doc (EvidenceArtifact: K70 champion measured comparison)
   - ← ART:k70:champ (EvidenceArtifact: champion/bonuck/ours attempt JSON + traj)
@@ -311,7 +383,13 @@ Entities: 798 · relations: 716 · types: 35
 - **CLM:sumo:anchored-phase-no-push-edge** — 锚定相无 push 入边：push 的两条入边都要求 outward，对锚定中心的对手恒假 *(REPLICATED)*
   - ← OBS:sumo:ba60-camper-loss-decomposition (Observation: ba60 vs camper 26 败的真实分解：摔先 15/26 是最大败桶，不是超时（10/26）)
   - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
+- **CLM:sumo:local-panel-gain-implies-board-gain** — Local panel gain on house:hard implies board rating gain (REFUTED by v7) *(MEASURED (official receipts 1-5, 1-5))*
+  - ← CEX:sumo:local-hard-gain-transfer (Counterexample: v7 face-steps: local hard +10.3pp -> board 1-5, 1-5 (transfer failure))
 - **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
+- **CLM:sumo:pool-missing-archetype-overestimate-2026-12-16** — TS 池缺对手类（camper）会系统性过估：第三例（K75 TS-pool-winner-reversed、fc1 并列 best 门禁分差、ba120 0.938 掩盖 0.705） *(MEASURED)*
+  - ← OBS:sumo:fc1-and-ba120-rejected-2026-12-16 (Observation: sumo fc1 与 ba120 预注册门禁双 REJECT（camper 腿挂）；sumo 转保守模式)
+  - ← RES:sumo:fc1:camper (MetricResult: sumo-fc1 camper panel 8-63 = 0.754 pts/round (FAIL <0.78))
+  - ← RES:sumo:ba120:camper (MetricResult: sumo-ba120 camper panel 8-63 = 0.705 pts/round (FAIL <0.78))
 - **CLM:sumo:program-levers-and-init-arms-falsified** — 程序手术 5 连 + 20min --init 臂 3 连全部不优于 ba60（112 轮 points 口径） *(REPLICATED)*
   - ← OBS:sumo:policy-opponent-blind (Observation: duel 训练策略的 61 维 obs 不含对手：对手信息只经节点路由与 feed→command 槽进入)
   - ← CLM:sumo:anchored-phase-no-push-edge (Claim: 锚定相无 push 入边：push 的两条入边都要求 outward，对锚定中心的对手恒假)
@@ -320,6 +398,11 @@ Entities: 798 · relations: 716 · types: 35
 - **CLM:sumo:race-win-does-not-hold** — 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25 *(SUPPORTED)*
   - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
   - ← ART:sumo-traced-camper-run-20261216-100203-34fe4e (EvidenceArtifact: raw evidence: the traced 32-round ba60-vs-camper match run (per-node event timelines))
+- **CLM:wheel:local-gate-vs-hidden-gap-2026-12-16** — wheel 本地 G2 改善（约 0.07–0.14 s）落在 hidden 池约 0.1 s 的跨池差/噪声内，最终裁决以官方 hidden 回执为准 *(MEASURED)*
+  - ← OBS:wheel:r37c-local-gate-pass-not-on-board-2026-12-16 (Observation: wheel-r37c：本地冻结 G2 PASS（-0.1756 s），官方 hidden 5.15 s 未上板)
+  - ← RES:wheel:r37c:g2-delta (MetricResult: wheel-r37c G2 paired delta vs bg_212 = -0.1756 s (t95CI [-0.2193,-0.1319]) -> PASS)
+  - ← RES:wheel:r37c:hidden (MetricResult: wheel-r37c official hidden 24 = 5.15 s (not on board))
+  - ← ATT:wheel:h6yclfb3kvkv (CompetitionAttempt: wheel-r37c attempt h6yclfb3kvkv hidden 5.15 s (not on board))
 - **CLM:wheel:r37:e0-second-leg-report-only** — 双参照第二腿（对 E0 匹配步数参照）方向正确但未达 0.084 s 门槛 ⇒ 只并报 *(EXPLORATORY)*
   - ← EV:wheel:r37:e0-second-leg-s839 (EvaluationRun: wheel r37 dual-reference second leg (E2 vs E0 matched-step reference, seeds 8-39))
   - ← ART:wheel-r37-g3-panels (EvidenceArtifact: raw evidence: the H-pool candidate panel (the full panel set is under r37_wheel_theta/g3-panels/))
@@ -334,12 +417,18 @@ Entities: 798 · relations: 716 · types: 35
 - **CLM:wheel:r37:g3-h-direction-pass** — G3 H 池（128-191，对 E0 匹配步数参照）方向门通过；t-CI 含 0 与 bootstrap 不含 0 并列披露 *(STRONG)*
   - ← EV:wheel:r37:g3-h128-191 (EvaluationRun: wheel r37 G3 H pool leg (E2 vs E0 matched-step reference, seeds 128-191))
   - ← ART:wheel-r37-g3-paired-stats-2026-12-12.json (EvidenceArtifact: raw evidence: paired statistics of all wheel r37 legs, recomputed from the CLI panels)
+- **CLM:wheel:r37:gpt-verdict** — WHEELR37-1 ruling: CLOSE_WITH_OPEN_HYPOTHESIS; G2 PASS confirmed, G3-F FAIL, mechanism OPEN, chain STOP, no new training *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:wheelr37-consult-packet-v1-2026-12-17 (EvidenceArtifact: raw evidence: WHEELR37-1 consult packet v1 (wheel r37 closeout, 2026-12-17))
+  - ← OBS:wheel:r37:gpt-disposition (Observation: our disposition on WHEELR37-1: GPT debt closed, r37 chain STOP, G1 stays NOT_RUN, P1 decomposition executed, SOP v2 written)
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 - **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
+- **CLM:wobbly:sp4-wup-lever-2026-12-16** — wobbly 混合对手（A1 0.8 + hard 0.2）自博弈 + w_up 0.1→0.2 修回落护栏并稳过双面板门禁 *(MEASURED)*
+  - ← OBS:wobbly:sp4-gate-pass-2026-12-16 (Observation: wobbly sp1..sp4 链：sp4 双面板过门禁并取得榜 #1 (2090))
+  - ← ATT:wobbly-raft:bfro33g9ckxd (CompetitionAttempt: wobbly-sp4 attempt bfro33g9ckxd (rating 2090, #1 provisional))
 - **OBS:sprint:r48-hinge-best-2.27** — r48 hinge best local 24-seed = 2.27s; live entry 2.22s *(None)*
 
 ## Hypotheses
@@ -374,7 +463,9 @@ Entities: 798 · relations: 716 · types: 35
 - HYP:sprint:lr-unlock [INCONCLUSIVE] 在满 20min、MLX 不回退的条件下，LR_FIXED=1e-4 是否优于自适应 lr（baseline 自适应终值 1e-5）
 - HYP:sprint:multiphase-strategy [OPEN — 不是新杠杆，而是 K21 的复测（其失效条件『换更强 base 策略后再组合』已满足：base 2.2633 vs 当时 2.41）与 K06 的失效条件（handoff-bank 训练打通）；K58 §2.3② 要求另立 spec + 另批预算；K59 §6.2 奖励错配已非硬门但 H-R2 仍 UNRESOLVED；待 GPT R3 的 Q2 裁决] 把 Sprint 切成 launch(0–0.3 s)/drive(0.3–1.8 s)/finish(1.8 s+)，每段一条独立训练的策略，训练某段时其余段由当前最好策略驱动（kit 的 node_moves / BASE_STRATEGY），逐段迭代后组合成一个 duck-strategy 提交
 - HYP:sprint:novelty [INCONCLUSIVE] 本轮不可判定（不是『novelty 无效』）：① 对照臂是坏跑（MLX 回退），不构成基线；② 首次 A/B 的 w_nov=10 每回合 bonus≈0.15，仅 finish(5.0) 的 3%，量级太小；③ w_nov=150 的 A/B 在 treatment 臂启动前被停。须在受监管、满 20min、w_nov 足够大下重测
+- HYP:sprint:p15-continuation [TESTABLE] More PPO steps on the same p14 finish recipe reduce finish-segment inconsistency and beat deployed p14 on paired best-half panels 8-39 and 40-71
 - HYP:sprint:smooth-brake-zero [TESTABLE] The smooth brake (smooth = -w_smooth * sum((action - prev)^2)) is the largest single penalty term in telemetry (-0.57/step at it2670, 1.6x the sum of the two DG-10 leakage terms). The dose-response ladder is mapped: 0.2 (baseline stock) -> 0.1 (S-N1, paired -0.009 s, CI [-0.0199,-0.0036], 24/32 improved) -> 0.05 (dg11r, current best: 2.236 s on band 8-39, EXPLOIT+EXPLORE vs r48solo 2.270). The untested last point is 0.0.
+- HYP:sumo:odometry-drift [TESTABLE, untested] cd/cb 由 heading 里程外推（program let h0=last(heading,t<0.15)）；接触/旋转/摔倒后的里程漂移会让 home 指向幻影中心，解释部分 timeout 败（ba60 对 home 的 103 个 timeout 负轮）
 - HYP:wobbly:a1-dose-completion [INCONCLUSIVE] r63 (the live wobbly lineage) was killed by SIGTERM at 950 s charged of the 40-min plan (stats.json stopped=sigterm); its full dose never happened. Training the SAME recipe on the A1 program shape (hold entered at hill_dist<0.15 x3 walk nodes, seek command wz 0.05 - the edits already live on ladder entry er10ycl5woty), continued from r63's own last.pt, delivers that dose and adapts the policy to the program it now deploys with.
 
 ## Exclusions (do not repeat without reopening condition)
@@ -389,30 +480,30 @@ Entities: 798 · relations: 716 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 131
+- Claim: 158
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 26
-- Counterexample: 18
+- CompetitionAttempt: 37
+- Counterexample: 19
 - Decision: 54
 - Environment: 2
 - EvaluationProtocol: 9
-- EvaluationRun: 44
-- EvidenceArtifact: 113
+- EvaluationRun: 50
+- EvidenceArtifact: 179
 - Exclusion: 5
-- Experiment: 31
+- Experiment: 40
 - HostContract: 2
-- Hypothesis: 32
-- LeaderboardSnapshot: 17
+- Hypothesis: 34
+- LeaderboardSnapshot: 33
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
-- LearningResource: 14
+- LearningResource: 16
 - LiteratureSource: 36
 - MetricDefinition: 6
-- MetricResult: 49
-- Observation: 109
+- MetricResult: 58
+- Observation: 117
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
@@ -420,5 +511,5 @@ Entities: 798 · relations: 716 · types: 35
 - SeedSet: 6
 - Settlement: 11
 - Task: 12
-- TrainingRun: 20
+- TrainingRun: 30
 - TransferAssessment: 2
