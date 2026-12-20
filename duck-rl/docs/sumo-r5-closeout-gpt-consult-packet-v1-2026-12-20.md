@@ -18,7 +18,7 @@
 - 训练：CTRL steps 28,516,352 / train_s 3601.5（stopped_by minutes）；R1 steps 24,076,288 / train_s 3602.3；mlx_fallback None。
   导出：CTRL.final `mv_9270b2009a3b`、R1.final `mv_43d4242aa977`（ts_best 另录）。
 - SELECTION（seeds 132-167，72 rounds/面板，官方 CLI；门 G1 camper ≥113/144 且 ≥ba60 同批；G2 hard ≥121/144 且 ≥ba60 同批）：
-  - CTRL.final：camper **109**（50-13-9，falls/rd 0.1458）；hard **117**（57-12-3，falls/rd 0.1111，**3 anomalies** seeds 39/41/48 "non-timeout at t>=19.5 red_zone"）。
+  - CTRL.final：camper **109**（50-13-9，falls/rd 13/72=0.1806）；hard **117**（57-12-3，falls/rd 0.1111，**3 anomalies** seeds 39/41/48 "non-timeout at t>=19.5 red_zone"）。
   - R1.final：camper **77**（26-21-25，0.0833）；hard **94**（41-19-12，0.1250，**1 anomaly** seed 28）。
   - ba60 参照：camper 97、hard 117。
 - 终局：`selected: null`，`candidate_set: []`，`reason: "no eligible arm (truth table row 1: no submission)"`；
