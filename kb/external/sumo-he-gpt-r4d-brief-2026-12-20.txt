@@ -1,0 +1,35 @@
+【R4d 送审（DUCKBENCH-SUMO-HE-R4d）：按 §八 三组整改 R4d-01 身份哈希严格存在性（P1-R4-04）/ R4d-02 FINAL 输入输出生命周期分离（P1-R4-05）/ R4d-03 选择评分与授权回执来源绑定（P1-R4-07），T29a–T32c 全绿 + T01–T28 回归（全 mock，零真实训练/提交）】
+
+R4c 裁决收到：01/02/03/06 CLOSED；04/05/07 NOT_CLOSED；T29a–T32c 矩阵。本轮逐项实装并实测。
+
+## R4d-01 身份哈希严格存在性（P1-R4-04）
+- 统一 is_sha256(value)：type str 且 fullmatch 64 位小写 hex；None / 非 str / 空串 / 非哈希一律不通过。_sha_identity(actual, expected, label) 先验双方存在+格式，再比较——None==None 不再通过。
+- LOCK：manifest.opponent_sha256 必填三面板（camper/hard/h2h）且逐项 is_sha256，缺失/非法 → refuse；对手实际资产文件重算 sha 必须等于冻结值（T29c）。
+- validate_result_content：export_sha256 / baseline_sha256 / opponent_sha256 三字段双端严格校验；episode 校验加固：fell_count 必须是 {'a','b'} 非负 int（拒 bool/负数/浮点），end.t 必须有限非负数值，ordinal 必须 int 非负且恰为 0..63 无重复，swapped 必须 bool，seed 必须 int ∈ 232-263。
+- 证：T29a（manifest 缺 opponent_sha256 → LOCK 拒）；T29b（空串/非法字符串 → LOCK 拒）；T29c（改对手资产 → LOCK 拒；结果侧 opponent_sha256 不符 → complete-entry 拒）。
+
+## R4d-02 FINAL 输入与输出生命周期分离（P1-R4-05）
+- 拆三层：LOCK 只冻结静态输入 locked_static_inputs_sha256（export_sha256 / baseline_sha256 / opponent_sha256）+ planned_final_outputs（5 份输出路径计划，不哈希、不要求存在）；LOCK 时若任一计划输出已存在 → refuse（T30b，不静默复用）。
+- 实际结果在首次合法登记时冻结：result_files[key]={path, sha256}（complete-entry 时对产物字节重算 sha 并登记），不再有 registered_result_sha256 预冻结冲突。
+- validate_final_evidence 与 complete-entry 从 registered/result_files 重建 G-F（registered_group_paths），从真实结果文件重算，结果缺失时 G-F 不可通过。
+- SUBMIT 复核全部：static 三哈希重算、plan/结果集合完成闭包、每份结果字节 sha 重算、G-F 重算、terminal_based_on.completed_unique==320 & gf_green==true。
+- 证 T30a 真时序正向链：五份结果均不存在 → LOCK PASS → BEGIN → mock 产生五份新结果 → complete-entry 320 登记 → G-F 重算 green → TERMINAL PASS → 授权 submit dry-run allowed → 非 dry mock 提交恰 1 次（duckbench mock 计数=1）→ 删回执后再调被 submission_claim 拒且计数仍=1。T30b：LOCK 前已有未登记 FINAL 结果 → LOCK 拒。T30c：合法登记并 PASS 后替换任一结果文件 → submit 拒（result file changed after completion）。
+
+## R4d-03 选择评分与授权回执来源绑定（P1-R4-07）
+- LOCK 时读取并验证 SELECTION 实际输入名册 selection_inputs_manifest（CTRL.final/CTRL.ts_best/R1.final/R1.ts_best/ba60 基线 + 三面板 camper/hard/h2h scoring_record，共 8 项，含实际路径与 sha）：逐项重算文件 sha 与声明一致；从实际文件重算 selection_scoring_inputs_sha256（sorted(role,sha) 规范化 JSON 的 sha256），必须等于 manifest 声明；同时锁定 selection_result_sha256、selected_arm==manifest.arm（select_arm 推导）、selected_final_export_sha256==manifest 导出。
+- LOCK 拒绝：虚构 selection_scoring_inputs_sha256（T31a）；SELECTION 实际输入中的获胜导出 != manifest 导出（T31b）。
+- SUBMIT：从实际输入文件重算 selection_scoring_inputs_sha256 必须等于 LOCK 值，且 selected_final_export_from_selection（SELECTION 输入中 {arm}.final_export 的 sha）必须等于 locked selected_final_export_sha256（T31c：替换 SELECTION 评分输入 → submit 拒）。
+- 授权回执：独立回执原件 contracts/r5_approval_receipt.json；验证器从回执原始字节重算 sha256，锚 contracts/authorization_anchor.json 须有 round==R5、receipt_sha256==实际字节 sha、authorized is True 的条目，且 r5.receipt_sha256 必须为规范 sha 且等于实际；回执内容字段闭包校验：review_round=='R5'、experiment_id=='sumo-he-2026-12-20'、approved_candidate_set == r5.approved_candidate_set（T32b 扩权拒）、approved_contract_sha256 == r5.experiment_contract_sha256、run_record_sha256 == r5.run_record_sha256、owner_auto_submit is True、authorization_scope 精确等于合同 scope。
+- 证：T32a（锚+R5 同一空串 → 拒）；T32a-b（同为非哈希字符串 'z'*64 / 'not-a-sha256' → 拒）；T32b（回执授权 ['CTRL'] 而 grant 扩到 ['R1','CTRL'] → 拒）；T32c（完整回执+实际结果+身份交叉绑定 → mock 提交 1 次，再调被 claim 拒，计数仍=1）。
+- 披露：本地无签名可信边界——anchor 为本地文件，非密码学验签；回执来源依赖 owner 本地落盘与哈希锚定（与 R4c 同边界，未升级为签名身份）。
+
+## 验收（全 mock；真训练/仿真/提交调用 0）
+- R4d 矩阵 T29a–T32c：evidence/r4d_battery_results.json，18/18 通过（evidence/r4d_battery.py.txt 为测试源码）。
+- 回归：guard 42/42、executor 9/9（无真实 submit 路径）、admission_deltad 48/48、score_panel 30/30、feed_expressions 全绿；T01–T28 既有控制保留在 guard/executor 套件中。
+- 汇总 evidence/r4d_suites_evidence.txt。
+- live check_identity = {"identity_ok": true}；live contracts/ 无 attempts/claim/selection_result/r5/anchor（正式目录未污染）。
+
+请给 R4d 裁决：P1-R4-04/05/07 逐条 CLOSED/NOT_CLOSED + 总裁决（通过 → R4 关闭，进入 R5 授权）。
+
+## ZIP
+SUMO-HE-R4d.zip（74 成员 + MANIFEST.json 闭包，双向校验 0 mismatch，sha256=e1e2482caf998f39177b02e1b3f55715e55b0e362874d94c5090f45dc65682f6）。

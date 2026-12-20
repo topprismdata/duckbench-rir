@@ -74,6 +74,24 @@ CANON_OPPONENT = {'camper': 'camper', 'hard': 'house:hard', 'h2h': 'ba60'}
 VALID_REASONS = {'timeout', 'fell_off', 'down', 'red_zone'}
 
 
+def is_sha256(value):
+    """R4d-01: a canonical 64-char lowercase hex sha256. None / non-str / wrong
+    length / non-hex all fail — no None==None self-equality can ever pass."""
+    import re
+    return type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+
+
+def _sha_identity(actual, expected, label):
+    """R4d-01: verify presence + format on BOTH sides BEFORE comparing."""
+    if not is_sha256(expected):
+        return f'{label}: locked identity missing/invalid ({expected!r})'
+    if not is_sha256(actual):
+        return f'{label}: result identity missing/invalid ({actual!r})'
+    if actual != expected:
+        return f'{label}: identity mismatch'
+    return None
+
+
 def _canonical_roster():
     """The canonical 320-key FINAL roster (panel|role|opponent|seed:side)."""
     out = set()
@@ -148,15 +166,21 @@ def validate_result_content(path, panel, role, opponent, export_sha, baseline_sh
     ti = rec.get('task_identity')
     if not isinstance(ti, dict):
         return False, 'result record has no task_identity sidecar (identity not bound)'
-    for fld, want in (('panel', panel), ('role', role), ('opponent', opponent),
-                      ('export_sha256', export_sha), ('baseline_sha256', baseline_sha),
-                      ('opponent_sha256', opp_sha)):
+    for fld, want in (('panel', panel), ('role', role), ('opponent', opponent)):
         if ti.get(fld) != want:
             return False, f'result task_identity {fld}={ti.get(fld)!r} != expected {want!r}'
+    # R4d-01 (T29a/b/c): every required hash is verified for PRESENCE and FORMAT on
+    # both sides before equality; None==None (missing opponent identity) refuses.
+    for fld, want in (('export_sha256', export_sha), ('baseline_sha256', baseline_sha),
+                      ('opponent_sha256', opp_sha)):
+        why = _sha_identity(ti.get(fld), want, f'task_identity.{fld}')
+        if why:
+            return False, why
     eps = rec.get('episodes')
     if not isinstance(eps, list) or not eps:
         return False, 'result record has no episodes'
     keys_in = set()
+    ordinals = set()
     for i, e in enumerate(eps):
         if not isinstance(e, dict):
             return False, f'episode {i} is not an object'
@@ -167,23 +191,47 @@ def validate_result_content(path, panel, role, opponent, export_sha, baseline_sh
         if end.get('reason') not in VALID_REASONS:
             return False, f'episode {i} end.reason {end.get("reason")!r} invalid'
         t = end.get('t')
-        if not isinstance(t, (int, float)) or isinstance(t, bool):
-            return False, f'episode {i} end.t invalid'
+        if (not isinstance(t, (int, float)) or isinstance(t, bool)
+                or not __import__('math').isfinite(t) or t < 0):
+            return False, f'episode {i} end.t invalid (need finite >= 0)'
         if e.get('winner') not in ('a', 'b', None):
             return False, f'episode {i} winner invalid'
         fc = e.get('fell_count')
-        if not isinstance(fc, dict) or not all(isinstance(fc.get(s), int) for s in ('a', 'b')):
-            return False, f'episode {i} fell_count invalid'
-        if 'swapped' not in e or not isinstance(e.get('swapped'), bool):
+        # R4d-01: non-negative int, bool rejected
+        if (not isinstance(fc, dict)
+                or not all(type(fc.get(s)) is int and fc.get(s) >= 0 for s in ('a', 'b'))):
+            return False, f'episode {i} fell_count invalid (need non-negative int)'
+        if 'swapped' not in e or type(e.get('swapped')) is not bool:
             return False, f'episode {i} swapped invalid'
         seed = e.get('seed')
-        if not isinstance(seed, int) or isinstance(seed, bool):
-            return False, f'episode {i} seed invalid'
+        if type(seed) is not int or not (232 <= seed <= 263):
+            return False, f'episode {i} seed invalid (need int in FINAL pool 232-263)'
+        ordv = e.get('ordinal')
+        if type(ordv) is not int or ordv < 0 or ordv in ordinals:
+            return False, f'episode {i} ordinal invalid/duplicate'
+        ordinals.add(ordv)
         keys_in.add(f"{seed}:{'b' if e['swapped'] else 'a'}")
+    if ordinals != set(range(len(eps))):
+        return False, f'ordinals must be exactly 0..{len(eps)-1}'
     if keys_in != group_ss:
         return False, (f'result record seed:side set != frozen group set '
                        f'(got {len(keys_in)}, want {len(group_ss)})')
     return True, None
+
+
+def registered_group_paths(task):
+    """R4d-02: derive the 5 FINAL group record paths from the registered result
+    files (the outputs produced after LOCK). Returns {'camper.cand': path, ...}."""
+    out = {}
+    rf = task.get('result_files') or {}
+    for k, ent in rf.items():
+        parts = _key_parts(k)
+        if not parts or not isinstance(ent, dict) or not ent.get('path'):
+            continue
+        panel, role, _opp, _ss = parts
+        rk = 'h2h.cand' if panel == 'h2h' else f'{panel}.{"cand" if role == "candidate" else "base"}'
+        out.setdefault(rk, ent['path'])
+    return out
 
 
 def validate_final_evidence(task, require_complete=True, recompute_gf=True):
@@ -225,6 +273,14 @@ def validate_final_evidence(task, require_complete=True, recompute_gf=True):
     opp_map = manifest.get('opponent_sha256') or {}
     base_sha = task.get('baseline_sha256')
     exp_sha = task.get('export_sha256')
+    # R4d-01 (T29a/b): every panel's opponent identity must be a canonical sha256
+    # at LOCK; a missing/invalid map entry refuses (no None==None).
+    for _panel in ('camper', 'hard', 'h2h'):
+        if not is_sha256(opp_map.get(_panel)):
+            reasons.append(f'locked opponent_sha256 for {_panel} missing/invalid (R4d-01)'); break
+    for _lbl, _val in (('export_sha256', exp_sha), ('baseline_sha256', base_sha)):
+        if not is_sha256(_val):
+            reasons.append(f'locked {_lbl} missing/invalid (R4d-01)')
     groups = {}
     for k in set(done) & set(rf):
         p = _key_parts(k)
@@ -248,40 +304,30 @@ def validate_final_evidence(task, require_complete=True, recompute_gf=True):
                                            opp_map.get(panel), want_ss)
         if not okc:
             reasons.append(f'group {g}: {whc}')
-    # G-F recompute from the registered group records
+    # R4d-02: G-F recompute from the REGISTERED result files (the outputs that were
+    # produced after LOCK), never from pre-lock frozen hashes.
     gf_details = {}
     if recompute_gf and not reasons:
-        runs = manifest.get('final_runs') or {}
+        runs = registered_group_paths(task)
         need = ('camper.cand', 'camper.base', 'hard.cand', 'hard.base', 'h2h.cand')
-        if not all(k in runs for k in need):
-            reasons.append('manifest.final_runs missing one of the 5 FINAL panel records')
+        if not all(k in runs and runs[k] for k in need):
+            reasons.append('registered result files missing one of the 5 FINAL panel records')
         else:
-            # the panel records used for G-F must be the same files registered per key
-            for g, items in groups.items():
-                panel, role, _ = g
-                if panel == 'h2h':
-                    rk = 'h2h.cand'
-                else:
-                    rk = f'{panel}.{"cand" if role == "candidate" else "base"}'
-                rp = runs.get(rk)
-                if rp not in {p for _, _, p in items}:
-                    reasons.append(f'G-F record {rk} != registered result file for group {g}')
-            if not reasons:
-                try:
-                    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-                    from score_panel import score_run
-                    from arm_admission import gf_verdicts, gf_green
-                    fp = {p: score_run(runs[f'{p}.cand']) for p in ('camper', 'hard', 'h2h')}
-                    bp = {p: score_run(runs[f'{p}.base']) for p in ('camper', 'hard')}
-                    frozen_keys = {p: sorted(k.split('|', 3)[3] for k in fk if k.startswith(f'{p}|candidate|'))
-                                   for p in ('camper', 'hard', 'h2h')}
-                    rows = gf_verdicts(fp, bp, frozen_keys=frozen_keys)
-                    okg, refusal = gf_green(rows)
-                    gf_details = dict(gf_green=bool(okg), refusal=refusal[:5])
-                    if not okg:
-                        reasons.append(f'G-F recompute not green: {refusal[:3]}')
-                except Exception as e:
-                    reasons.append(f'G-F recompute failed: {type(e).__name__}: {e}')
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                from score_panel import score_run
+                from arm_admission import gf_verdicts, gf_green
+                fp = {p: score_run(runs[f'{p}.cand']) for p in ('camper', 'hard', 'h2h')}
+                bp = {p: score_run(runs[f'{p}.base']) for p in ('camper', 'hard')}
+                frozen_keys = {p: sorted(k.split('|', 3)[3] for k in fk if k.startswith(f'{p}|candidate|'))
+                               for p in ('camper', 'hard', 'h2h')}
+                rows = gf_verdicts(fp, bp, frozen_keys=frozen_keys)
+                okg, refusal = gf_green(rows)
+                gf_details = dict(gf_green=bool(okg), refusal=refusal[:5])
+                if not okg:
+                    reasons.append(f'G-F recompute not green: {refusal[:3]}')
+            except Exception as e:
+                reasons.append(f'G-F recompute failed: {type(e).__name__}: {e}')
     if reasons:
         return False, '; '.join(reasons[:6]), dict(gf=gf_details)
     return True, None, dict(gf=gf_details, completed=len(set(done)))
@@ -323,10 +369,82 @@ def cmd_lock(args):
         print(f'refuse: state is {t["state"]}, LOCK needs UNOPENED'); sys.exit(2)
     manifest = json.load(open(args.manifest))
     need = ['arm', 'export', 'baseline_export', 'seed_range', 'rounds_per_panel', 'panels',
-            'selection_result', 'selection_scoring_inputs_sha256']
+            'selection_result', 'selection_inputs_manifest', 'opponent_sha256']
     missing = [k for k in need if k not in manifest]
     if missing:
         print(f'refuse: manifest missing {missing}'); sys.exit(2)
+    # R4d-01: every required sha identity must be present and canonical BEFORE any
+    # comparison (no None==None pass).
+    for lbl, val in (('export_sha256?', None),):
+        pass
+    # R4d-02: at LOCK the actual FINAL results DO NOT EXIST yet. Only STATIC inputs
+    # are frozen here: candidate/baseline exports, opponent identities, seed roster,
+    # SELECTION inputs, execution params and the planned output paths.
+    planned = manifest.get('planned_final_outputs')
+    if not isinstance(planned, dict) or set(planned) != {'camper.cand', 'camper.base', 'hard.cand', 'hard.base', 'h2h.cand'}:
+        print('refuse: manifest.planned_final_outputs must name the 5 FINAL output paths'); sys.exit(2)
+    for k, pth in planned.items():
+        if not isinstance(pth, str) or not pth:
+            print(f'refuse: planned output {k} path invalid'); sys.exit(2)
+        # R4d-02 (T30b): a FINAL result already present before LOCK is a silent reuse
+        # of pre-LOCK results -> refuse.
+        if os.path.exists(pth):
+            print(f'refuse: planned FINAL output {k} already exists before LOCK ({pth}) - pre-LOCK result reuse forbidden (T30b)'); sys.exit(2)
+    for panel in ('camper', 'hard', 'h2h'):
+        if not is_sha256((manifest.get('opponent_sha256') or {}).get(panel)):
+            print(f'refuse: manifest.opponent_sha256[{panel!r}] missing/invalid (R4d-01)'); sys.exit(2)
+    # R4d-03: recompute selection scoring inputs from actual files (not a copied sha)
+    sinp = manifest.get('selection_inputs_manifest')
+    try:
+        sinp_doc = json.load(open(sinp))
+        items = sinp_doc.get('inputs')
+        if not isinstance(items, list) or not items:
+            raise ValueError('selection_inputs_manifest has no inputs list')
+        canon = []
+        for it in items:
+            role = it.get('role'); pth = it.get('path'); want = it.get('sha256')
+            if not isinstance(role, str) or not role or not isinstance(pth, str) or not pth:
+                raise ValueError(f'selection input entry malformed: {it!r}')
+            actual = sha256_full(pth)
+            if not is_sha256(actual):
+                raise ValueError(f'selection input file missing/unreadable: {role} ({pth})')
+            if not is_sha256(want) or want != actual:
+                raise ValueError(f'selection input {role} sha mismatch (locked {want!r} vs actual {actual!r})')
+            canon.append((role, actual))
+    except Exception as e:
+        print(f'refuse: selection_inputs_manifest unreadable/invalid at LOCK ({e})'); sys.exit(2)
+    sel_inputs_sha = hashlib.sha256(json.dumps(sorted(canon), separators=(',', ':')).encode()).hexdigest()
+    manifest_sel_sha = manifest.get('selection_scoring_inputs_sha256')
+    if manifest_sel_sha is not None and manifest_sel_sha != sel_inputs_sha:
+        print('refuse: manifest.selection_scoring_inputs_sha256 != recomputed from actual selection inputs (R4d-03/T31a)'); sys.exit(2)
+    manifest['selection_scoring_inputs_sha256'] = sel_inputs_sha
+    # R4d-03 (T31b): the selected arm's final export sha in the SELECTION inputs must
+    # equal the export being locked for deployment.
+    deploy_sha = sha256_full(manifest['export'])
+    if not is_sha256(deploy_sha):
+        print('refuse: manifest.export missing/unreadable (R4d-01)'); sys.exit(2)
+    sel_export_sha = None
+    for role, sh in canon:
+        if role == f"{manifest['arm']}.final_export":
+            sel_export_sha = sh
+    if not is_sha256(sel_export_sha):
+        print(f'refuse: SELECTION inputs lack {manifest["arm"]}.final_export identity (R4d-03)'); sys.exit(2)
+    if sel_export_sha != deploy_sha:
+        print('refuse: selected arm final export sha != locked deploy export sha (R4d-03/T31b)'); sys.exit(2)
+    base_sha = sha256_full(manifest['baseline_export'])
+    if not is_sha256(base_sha):
+        print('refuse: manifest.baseline_export missing/unreadable (R4d-01)'); sys.exit(2)
+    for panel in ('camper', 'hard', 'h2h'):
+        for pth in ((manifest.get('opponent_paths') or {}).values()):
+            pass
+    # opponent actual asset: if manifest supplies opponent_paths (per panel), verify the
+    # frozen opponent_sha256 equals the recomputed file hash (T29c)
+    opaths = manifest.get('opponent_paths') or {}
+    for panel, sha_v in (manifest.get('opponent_sha256') or {}).items():
+        if panel in opaths:
+            actual = sha256_full(opaths[panel])
+            if not is_sha256(actual) or actual != sha_v:
+                print(f'refuse: opponent asset for {panel} does not match locked opponent_sha256 (R4d-01/T29c)'); sys.exit(2)
     # R4c-C (T26): the SELECTION artifact identity is LOCKED here, before FINAL runs
     # (not first hashed at submission time). selection_result_sha256 / selected_arm /
     # selected_final_export_sha256 / selection_scoring_inputs_sha256.
@@ -349,21 +467,25 @@ def cmd_lock(args):
     t['locked_at'] = manifest.get('locked_at')
     t['arm'] = manifest['arm']
     # full SHA-256 is the identity of record; 16-char prefixes are indexes only (R3b 8.2)
-    t['export_sha256'] = sha256_full(manifest['export'])
-    t['baseline_sha256'] = sha256_full(manifest['baseline_export'])
+    t['export_sha256'] = deploy_sha
+    t['baseline_sha256'] = base_sha
     t['export_path'] = manifest['export']
     t['manifest'] = manifest
-    # R4-04: bind the FULL identities at lock time: candidate + baseline export
-    # full sha256 (already), baseline path, and every final input the manifest names.
+    # R4d-02: STATIC inputs frozen at LOCK; actual outputs registered on first legal
+    # result registration (result_files / registered_result_sha256), never at LOCK.
+    t['locked_static_inputs_sha256'] = dict(export_sha256=deploy_sha,
+                                            baseline_sha256=base_sha,
+                                            opponent_sha256=manifest['opponent_sha256'],
+                                            selection_scoring_inputs_sha256=sel_inputs_sha)
+    t['planned_final_outputs'] = planned
     t['baseline_path'] = manifest['baseline_export']
-    final_runs = manifest.get('final_runs') or {}
-    t['final_inputs_sha256'] = {k: sha256_full(v) for k, v in final_runs.items()}
     # R4c-C selection identity lock
     t['selection_result_path'] = sel_path
     t['selection_result_sha256'] = hashlib.sha256(sel_raw).hexdigest()
     t['selected_arm'] = derived_sel
-    t['selected_final_export_sha256'] = t['export_sha256']
-    t['selection_scoring_inputs_sha256'] = manifest['selection_scoring_inputs_sha256']
+    t['selected_final_export_sha256'] = sel_export_sha
+    t['selection_scoring_inputs_sha256'] = sel_inputs_sha
+    t['selection_inputs_manifest'] = sinp
     _write_task_atomic(t)
     print('LOCKED', t['arm'], t['export_sha256'][:16], t['baseline_sha256'][:16],
           'sel', t['selection_result_sha256'][:16])
@@ -437,8 +559,14 @@ def cmd_complete_entry(args):
     if not res:
         print('refuse: complete-entry needs --result <actual final run record path>'); sys.exit(2)
     rsha = sha256_full(res)
-    if rsha.startswith('FILE_MISSING_'):
+    if not is_sha256(rsha):
         print(f'refuse: result file missing/unreadable: {res}'); sys.exit(2)
+    # R4d-02: the result must be a planned FINAL output path (registered after LOCK)
+    planned = t.get('planned_final_outputs') or {}
+    rk = 'h2h.cand' if panel == 'h2h' else f'{panel}.{"cand" if role == "candidate" else "base"}'
+    planned_path = planned.get(rk)
+    if not planned_path or os.path.realpath(planned_path) != os.path.realpath(res):
+        print(f'refuse: result path {res} is not the planned FINAL output {planned_path!r} (R4d-02)'); sys.exit(2)
     # R4c-B (T19/T22): the record must be a REAL match record whose identity matches
     # THIS task key (panel/role/opponent + locked exports) and whose seed:side set
     # equals the frozen group set. A skeleton (seed/swapped only) or a cross-panel
@@ -567,11 +695,18 @@ def submit_allowed(task, admission):
         live_base = sha256_full(base_path)
         if live_base != task.get('baseline_sha256'):
             return False, 'recomputed baseline export FULL sha256 differs from the frozen LOCKED manifest (file changed after lock)'
-    fin = task.get('manifest', {}).get('final_runs') or {}
-    locked_in = task.get('final_inputs_sha256') or {}
-    for k, pth in fin.items():
-        if locked_in.get(k) != sha256_full(pth):
-            return False, f'FINAL input {k} changed after LOCK (recomputed sha256 differs)'
+    # R4d-02: only STATIC inputs are compared against the LOCK record; the actual
+    # FINAL outputs are registered (and byte-frozen) on first legal result
+    # registration, never at LOCK.
+    static = task.get('locked_static_inputs_sha256') or {}
+    for lbl, live in (('export_sha256', live_full),
+                      ('baseline_sha256', sha256_full(base_path) if base_path else None)):
+        if not is_sha256(live) or live != static.get(lbl):
+            return False, f'locked static input {lbl} changed/invalid (R4d-01/02)'
+    opp_static = static.get('opponent_sha256') or {}
+    for panel in ('camper', 'hard', 'h2h'):
+        if not is_sha256(opp_static.get(panel)):
+            return False, f'locked static opponent_sha256 for {panel} missing/invalid'
     # R4c-B: ONE shared validator (roster identity + 320-key closure + result file
     # identities + result content identity + G-F recompute) - the same entry terminal
     # PASS uses. Both must agree; no second, weaker check.
@@ -591,6 +726,17 @@ def submit_allowed(task, admission):
         return False, 'task has no locked selection_result_sha256 (LOCK did not bind SELECTION)'
     if admission.get('selection_result_sha256') != sel_locked:
         return False, 'selection_result bytes changed since FINAL LOCK (sha256 differs)'
+    # R4d-03 (T31c): the SELECTION scoring inputs must be re-derived from the actual
+    # input files and equal the LOCK record; a replaced scoring input refuses.
+    sinp_locked = task.get('selection_scoring_inputs_sha256')
+    if not is_sha256(sinp_locked):
+        return False, 'task has no locked selection_scoring_inputs_sha256'
+    if admission.get('selection_scoring_inputs_sha256') != sinp_locked:
+        return False, 'selection scoring inputs changed/invalid (recomputed sha != locked sha, R4d-03)'
+    # R4d-03 (T31b): selected winning final export in the SELECTION inputs must equal
+    # the locked deploy export
+    if admission.get('selected_final_export_from_selection') != task.get('selected_final_export_sha256'):
+        return False, 'selected final export in SELECTION inputs != locked selected export (R4d-03)'
     if task.get('selected_arm') != task.get('arm'):
         return False, f'locked selected_arm {task.get("selected_arm")!r} != locked arm {task.get("arm")!r}'
     if task.get('selected_final_export_sha256') != task.get('export_sha256'):

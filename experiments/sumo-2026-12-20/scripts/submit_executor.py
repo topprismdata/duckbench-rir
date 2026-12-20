@@ -61,26 +61,75 @@ def main():
         admission['r5_binding_refusals'] = r5_refusals
     else:
         admission['r5_bound'] = True
-    # R4c-C (T27): authorization PROVENANCE. The R5 record must carry a receipt
-    # registered in the trusted anchor; locally-forged booleans + correct SHAs are
-    # not an authorization source. The anchor is the owner's approval log for round R5.
+    # R4d-03 (T32): authorization PROVENANCE with RECEIPT CONTENT CLOSURE.
+    # The approval receipt is an independent file; its SHA256 is recomputed from the
+    # receipt BYTES, and the receipt's own authorization fields must match the grant
+    # (round, candidate set, contracts, owner_auto_submit, scope). A same-string
+    # anchor entry or non-canonical string is refused.
+    import re as _re
+    _sha_ok = lambda v: type(v) is str and _re.fullmatch(r'[0-9a-f]{64}', v) is not None
     anchor_path = os.path.join(ROOT, 'contracts', 'authorization_anchor.json')
+    receipt_path = os.path.join(ROOT, 'contracts', 'r5_approval_receipt.json')
     r5_receipt = r5.get('receipt_sha256')
     admission['r5_receipt_sha256'] = r5_receipt
     admission['authorization_anchor'] = dict(verified=False)
-    if os.path.exists(anchor_path):
-        try:
+    anchor_ok = False
+    receipt_ok = False
+    try:
+        if os.path.exists(anchor_path) and os.path.exists(receipt_path):
+            raw_receipt = open(receipt_path, 'rb').read()
+            actual_receipt_sha = __import__('hashlib').sha256(raw_receipt).hexdigest()
+            rec_obj = json.loads(raw_receipt.decode('utf-8'))
             anchor = json.load(open(anchor_path))
             entries = anchor.get('approvals') or []
             hit = next((a for a in entries if isinstance(a, dict) and a.get('round') == 'R5'
-                        and isinstance(r5_receipt, str) and a.get('receipt_sha256') == r5_receipt), None)
-            if hit is not None and hit.get('authorized') is True:
+                        and a.get('receipt_sha256') == actual_receipt_sha), None)
+            anchor_ok = (hit is not None and hit.get('authorized') is True
+                         and _sha_ok(r5_receipt) and r5_receipt == actual_receipt_sha)
+            if isinstance(rec_obj, dict):
+                fields_ok = (
+                    rec_obj.get('review_round') == 'R5'
+                    and rec_obj.get('experiment_id') == 'sumo-he-2026-12-20'
+                    and rec_obj.get('approved_candidate_set') == r5.get('approved_candidate_set')
+                    and rec_obj.get('approved_contract_sha256') == r5.get('experiment_contract_sha256')
+                    and rec_obj.get('run_record_sha256') == r5.get('run_record_sha256')
+                    and rec_obj.get('owner_auto_submit') is True
+                    and isinstance(rec_obj.get('authorization_scope'), str)
+                    and rec_obj.get('authorization_scope') == 'CTRL_and_R1_60min_each_then_auto_submit_if_all_gates_green')
+                receipt_ok = bool(fields_ok)
+            if anchor_ok and receipt_ok:
                 admission['authorization_anchor'] = dict(verified=True, round='R5',
-                                                         receipt_sha256=r5_receipt,
+                                                         receipt_sha256=actual_receipt_sha,
                                                          approval_id=hit.get('approval_id'))
-        except Exception:
-            admission['authorization_anchor'] = dict(verified=False)
+    except Exception:
+        admission['authorization_anchor'] = dict(verified=False)
     admission['approved_candidate_set'] = r5.get('approved_candidate_set')
+    # R4d-03 (T31): SELECTION scoring inputs recomputed from the ACTUAL input files
+    # (via selection_inputs_manifest), and bound to the selection_result + export.
+    admission['selection_scoring_inputs_sha256'] = None
+    try:
+        sinp = task.get('selection_inputs_manifest') or (task.get('manifest') or {}).get('selection_inputs_manifest')
+        sinp_obj = json.load(open(sinp))
+        items = sinp_obj.get('inputs')
+        canon = []
+        for it in items:
+            role = it.get('role'); pth = it.get('path'); want = it.get('sha256')
+            actual = __import__('hashlib').sha256(open(pth, 'rb').read()).hexdigest()
+            if not _sha_ok(want) or want != actual:
+                raise ValueError(f'selection input {role} sha mismatch')
+            canon.append((role, actual))
+        recomputed = __import__('hashlib').sha256(json.dumps(sorted(canon), separators=(',', ':')).encode()).hexdigest()
+        if recomputed == task.get('selection_scoring_inputs_sha256'):
+            admission['selection_scoring_inputs_sha256'] = recomputed
+    except Exception:
+        admission['selection_scoring_inputs_sha256'] = None
+    # R4d-03 (T31b): selected final export identity must equal the SELECTION input's
+    # winning final export sha
+    try:
+        sel_in = {it['role']: it['sha256'] for it in json.load(open(task.get('selection_inputs_manifest') or ''))['inputs']}
+        admission['selected_final_export_from_selection'] = sel_in.get(f"{task.get('arm')}.final_export")
+    except Exception:
+        admission['selected_final_export_from_selection'] = None
     # R4c-C (T20/T21): the SELECTION record is AUTHORITATIVE from disk only. Purge
     # any admission-supplied selection_result first; a missing/corrupt/non-object
     # file refuses outright - never falls back to self-description.
@@ -121,9 +170,10 @@ def main():
         # force the gate to refuse with the binding reasons
         admission['r5_authorized'] = False
     sys.path.insert(0, HERE)
-    # R3e-02 (reviewer 5, plan A): the PRODUCTION path rebuilds the G-F rows from the
-    # locked task's actual FINAL run records - admission cannot supply them.
-    runs = task.get('manifest', {}).get('final_runs') or {}
+    # R4d-02: the PRODUCTION path rebuilds G-F from the REGISTERED result files
+    # (outputs produced after LOCK), never from pre-lock frozen paths.
+    from final_task_guard import registered_group_paths
+    runs = registered_group_paths(task)
     if runs:
         sys.path.insert(0, HERE)
         from score_panel import score_run
