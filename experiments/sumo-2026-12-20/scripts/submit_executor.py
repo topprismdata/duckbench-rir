@@ -112,12 +112,12 @@ def main():
         sinp_obj = json.load(open(sinp))
         items = sinp_obj.get('inputs')
         sys.path.insert(0, HERE)
-        from selection_derive import canonical_opponent_identity
+        from selection_derive import canonical_opponent_identity, baseline_identity
         canon = []
         for it in items:
             role = it.get('role'); pth = it.get('path'); want = it.get('sha256')
-            # R4f-01: an input may be an export DIRECTORY (ba60); use canonical asset identity
-            actual = canonical_opponent_identity(pth)
+            # R4f-01/R4g-01: ba60.baseline_export is an export DIRECTORY (strict type)
+            actual = baseline_identity(pth) if role == 'ba60.baseline_export' else canonical_opponent_identity(pth)
             if not _sha_ok(want) or want != actual:
                 raise ValueError(f'selection input {role} sha mismatch')
             canon.append((role, actual))

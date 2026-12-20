@@ -79,9 +79,15 @@ def canonical_opponent_identity(path):
 
 
 def baseline_identity(path):
-    """R4f-01: unified baseline asset identity (export dir canonical sha256, or
-    file sha256)."""
-    return canonical_opponent_identity(path)
+    """R4g-01 (T36): the approved ba60 baseline is an EXPORT DIRECTORY asset type
+    (frozen kind=export_dir). It must be a directory holding the four runtime
+    export member files; a plain file is never accepted even when its raw bytes
+    equal the canonical member-digest JSON (identity-representation confusion)."""
+    if not isinstance(path, str) or not path:
+        raise ValueError('ba60 export directory path missing')
+    if not os.path.isdir(path):
+        raise ValueError('ba60 must be an export directory (frozen kind=export_dir, got a non-directory file/path)')
+    return canonical_export_identity_from_members(export_member_hashes(path))
 
 
 def _load_json(path, what):
@@ -179,7 +185,10 @@ def derive_selection_from_records(manifest_path, opponents_frozen_path, gate_con
         if not isinstance(pth, str) or not pth or not _is_sha(want):
             raise ValueError(f'selection input entry malformed: {role}')
         try:
-            actual = canonical_opponent_identity(pth)
+            if role == 'ba60.baseline_export':
+                actual = baseline_identity(pth)
+            else:
+                actual = canonical_opponent_identity(pth)
         except ValueError:
             actual = None
         if actual is None or actual != want:

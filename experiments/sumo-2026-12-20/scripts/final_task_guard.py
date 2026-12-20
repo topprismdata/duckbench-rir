@@ -165,8 +165,20 @@ def verify_baseline_identity(manifest, selection_inputs_manifest, opp_frozen=Non
     froz_h2h = (opp_frozen.get('opponents') or {}).get('h2h') if isinstance(opp_frozen, dict) else None
     if not isinstance(froz_h2h, dict) or not is_sha256(froz_h2h.get('sha256')):
         return False, 'frozen h2h (ba60) identity missing/invalid', None
-    frozen_id = froz_h2h['sha256']
     sd = _import_selection_derive()
+    # R4g-01: the frozen asset type must be export_dir with an EXACT 4-member roster;
+    # any other kind (e.g. a plain file carrying the canonical digest JSON) refuses.
+    if froz_h2h.get('kind') != 'export_dir':
+        return False, f'frozen ba60 asset kind is {froz_h2h.get("kind")!r}, want export_dir (T36)', None
+    members = froz_h2h.get('members')
+    if not isinstance(members, dict):
+        return False, 'frozen ba60 members missing (T36)', None
+    if set(members) != set(sd.EXPORT_RUNTIME_FILES):
+        return False, f'frozen ba60 member roster mismatch: {sorted(members)} != {sorted(sd.EXPORT_RUNTIME_FILES)} (T36)', None
+    for name, want in members.items():
+        if not is_sha256(want):
+            return False, f'frozen ba60 member {name} sha invalid (T36)', None
+    frozen_id = froz_h2h['sha256']
     # (a) FINAL baseline_export resolves to the frozen canonical identity
     base_path = manifest.get('baseline_export')
     if not isinstance(base_path, str) or not base_path:
@@ -178,15 +190,15 @@ def verify_baseline_identity(manifest, selection_inputs_manifest, opp_frozen=Non
     if not is_sha256(base_id) or base_id != frozen_id:
         return False, 'FINAL baseline_export identity != frozen approved ba60 identity (T35a)', None
     # (b) the frozen member hashes must match the baseline export member files (exact
-    # export membership; catches a member swap even if canonical representation changed)
-    if isinstance(froz_h2h.get('members'), dict) and os.path.isdir(base_path):
-        try:
-            mem = sd.export_member_hashes(base_path)
-        except ValueError as e:
-            return False, f'FINAL baseline_export members unreadable: {e}', None
-        for name, want in froz_h2h['members'].items():
-            if not is_sha256(want) or mem.get(name) != want:
-                return False, f'FINAL baseline_export member {name} != frozen ba60 member (T35c)', None
+    # export membership; catches a member swap). baseline_identity already required a
+    # directory, so this check is unconditional.
+    try:
+        mem = sd.export_member_hashes(base_path)
+    except ValueError as e:
+        return False, f'FINAL baseline_export members unreadable: {e}', None
+    for name, want in members.items():
+        if mem.get(name) != want:
+            return False, f'FINAL baseline_export member {name} != frozen ba60 member (T35c)', None
     # (c) selection ba60.baseline_export resolves to the same canonical identity
     try:
         sinp = json.load(open(selection_inputs_manifest))
@@ -209,7 +221,7 @@ def verify_baseline_identity(manifest, selection_inputs_manifest, opp_frozen=Non
     if not isinstance(opp_paths, dict) or not isinstance(opp_paths.get('h2h'), str):
         return False, 'manifest.opponent_paths.h2h missing/invalid', None
     try:
-        h2h_id = sd.canonical_opponent_identity(opp_paths['h2h'])
+        h2h_id = sd.baseline_identity(opp_paths['h2h'])
     except ValueError as e:
         return False, f'h2h opponent identity unreadable: {e}', None
     if not is_sha256(h2h_id) or h2h_id != frozen_id:
@@ -561,13 +573,16 @@ def cmd_lock(args):
             role = it.get('role'); pth = it.get('path'); want = it.get('sha256')
             if not isinstance(role, str) or not role or not isinstance(pth, str) or not pth:
                 raise ValueError(f'selection input entry malformed: {it!r}')
-            # R4f-01: selection inputs may be files or export DIRECTORIES (ba60);
-            # identity is the canonical asset identity (file sha256 or export-dir
-            # canonical sha256), never a raw single-file hash on a directory.
+            # R4f-01/R4g-01: ba60.baseline_export must be a real export DIRECTORY
+            # (frozen kind=export_dir); other selection inputs are files. Identity is
+            # the canonical asset identity in each case.
             try:
-                actual = _import_selection_derive().canonical_opponent_identity(pth)
-            except ValueError:
-                raise ValueError(f'selection input file missing/unreadable: {role} ({pth})')
+                if role == 'ba60.baseline_export':
+                    actual = _import_selection_derive().baseline_identity(pth)
+                else:
+                    actual = _import_selection_derive().canonical_opponent_identity(pth)
+            except ValueError as e:
+                raise ValueError(f'selection input file missing/unreadable: {role} ({pth}): {e}')
             if not is_sha256(actual):
                 raise ValueError(f'selection input file missing/unreadable: {role} ({pth})')
             if not is_sha256(want) or want != actual:
@@ -859,8 +874,8 @@ def submit_allowed(task, admission):
     sd0 = _import_selection_derive()
     try:
         live_base = sd0.baseline_identity(base_path) if base_path else None
-    except ValueError:
-        live_base = None
+    except ValueError as e:
+        return False, f'recomputed baseline identity unreadable: {e} (R4g-01)'
     if live_base != task.get('baseline_sha256'):
         return False, 'recomputed baseline identity differs from the frozen LOCKED manifest (file changed after lock)'
     if live_base != task.get('baseline_identity_sha256'):
