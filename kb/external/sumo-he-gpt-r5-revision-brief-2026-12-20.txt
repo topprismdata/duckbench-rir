@@ -1,0 +1,44 @@
+【R5-REVISION 1 送审（DUCKBENCH-SUMO-HE-R5）：按 R5 裁决 §三/§四/§五 整改——P0 Owner 原始来源证据闭包（原始表单+回答记录+字节哈希+独立验证器）、P1 r1-smoke 正式 deviation disposition、P2 只读语义与外部依赖披露（零训练/零正式池消费/零真实提交）】
+
+R5 首轮裁决收到：NEEDS_REVISION。本轮只补证据闭包，不改实验设计/阈值/冻结身份，不重开 R3/R4。全部证据由 scripts/r5_freeze_verify.py（默认只读；重建时 --write）与 scripts/r5_owner_provenance_verify.py 生成，FAILS=[]。
+
+## 0. 新 ZIP
+SUMO-HE-R5.zip（121 成员 = 120 payload + MANIFEST.json，双向闭包 0 mismatch；R4g 95 成员逐字节不变；sha256=cee6203115b167b1ed3edc953686afd1b071910554f617f669b24c69f2e1df63）。MANIFEST 格式 SUMO-HE-R5-manifest/1，120 成员（首轮 111 + 修订 9 新）。
+
+## 1. P0-R5-OWNER-PROVENANCE（本轮核心阻断项）已补证据闭包
+原始来源载荷已从 session transcript 逐字节复制进包（evidence/r5_owner_provenance/）：
+- 01_ask_message_record.jsonl（行 86739，10807 B，sha256 bac2e7d4…）：ask 记录 id 1efd749d，toolCall id call_19a43353077b44dea6bc975d，含 925 字符原始表单 HTML。
+- 02_ask_event.jsonl（行 86740，328 B，sha256 aff6b3ca…）：custom 事件 id bb3fa81b，parentId 1efd749d，toolCallId call_19a433…。
+- 03_user_answer_record.jsonl（行 86741，839 B，sha256 1c10eaae…）：用户回答记录 id 5c9e1473，parentId bb3fa81b，toolCallId call_19a433…，时间 2026-12-19T23:26:14.358Z，正文 {"route":"A","submit_auth":"auto","seed_s1":1201}。
+- 04_assistant_confirmation.jsonl（行 86742，5483 B，sha256 8fde804b…）：确认记录 id 6c9d4894，parentId 5c9e1473，时间 2026-12-19T23:26:25.463Z。
+- ask_form.html（1307 bytes，sha256 6f1b5dce9e7fa0a0eac8c0a33ba213307b82d27d4915fdb5052ca4329d2b0b64）：从 ask 记录提取的原始表单 HTML。
+- PROVENANCE.json：逐条字节 sha256、来源 session 路径与提取时 transcript sha256（d66ec12c…）、行号、id/parentId/timestamp。
+
+独立验证器（新增 scripts/r5_owner_provenance_verify.py，sha256 dc10ef6e…；结果 evidence/r5_owner_provenance_verification.json，sha256 1241977b…）：
+- 不读派生 JSON（contracts/owner_authorization_source.json）；只读上述原始记录。
+- 逐条核原始记录字节 sha256 == PROVENANCE.json。
+- 从原始 ask 表单 HTML 解析 checked 默认：route=A / submit_auth=gated / seed_s1=1201。
+- 从原始用户回答记录解析：route=A / submit_auth=auto / seed_s1=1201。
+- 确认默认 gated → 回答 auto 的主动改选（route/seed 未变）。
+- 确认链路 ask 1efd749d → event bb3fa81b（parent 1efd749d）→ answer 5c9e1473（parent bb3fa81b）→ confirmation 6c9d4894（parent 5c9e1473），toolCallId 一致。
+- 输出 27 PASS / FAILS=[]。r5_freeze_verify.py 的 R5-07 新增 4 条独立检查并调用该验证器。
+说明：原始记录来自本地 session transcript（append-only，提取时 sha d66ec12c…）；这是 R5 裁决 §3.3 要求的「原始 ask 表单 + 原始用户回答记录 + 字节 SHA-256 + 独立验证器解析 route/submit_auth/seed_s1 + 确认默认 gated 与回答 auto + 工具调用关联」。不再依赖 DESIGN.md 或派生 JSON 自证。
+
+## 2. P1-R5-UNAUTHORIZED-SMOKE：r1-smoke 正式 deviation disposition
+新增 contracts/r5_deviation_disposition_r1_smoke.json（disposition_id R5-DEV-01，sha256 732c0355…）：
+- 承认 r1-smoke（175.1 s，2026-12-20 06:53:36 local，config raw_host.py，TS_EVAL 开 DEV 100-131）未覆盖于 SMOKE-01（SMOKE-01 仅授权 sumo-r1-smoke）。
+- 保留 budget ledger 原始记录（kind=train, label=r1-smoke, seconds=175.1, run=52374-1797720816526, end=exit），不删除。
+- 归类为 DEV 暴露历史（DEV 100-131 设计上已声明暴露；SELECTION/FINAL 与保守暴露并集不相交）。
+- 确认：无 checkpoint 用于正式 CTRL/R1 起点（run 目录已删、无导出保留）；无 SELECTION/FINAL 数据消费；不要求重跑、不要求删除。
+- r5_freeze_verify.py 的 R5-05 新增 4 条对应检查。
+
+## 3. P2 非阻断项整改
+- R5-VERIFIER-WRITE-SEMANTICS：scripts/r5_freeze_verify.py 改为默认只读——不写任何文件，仅 --write / --out-dir DIR 才生成 evidence；docstring 更正。验证：默认运行前后 evidence/r5_freeze_checks.txt 哈希不变（已验证 YES）。
+- R5-EXTERNAL-DEPENDENCIES：evidence/r5_r4g_payload_correspondence.json 新增 external_dependencies，披露 r5_freeze_verify.py 依赖的外部绝对路径（R4g ZIP /tmp/SUMO-HE-R4g.zip sha 5011bc2c…、CLI、venv python、session transcript）在生产主机外不在 R5 ZIP 内。
+
+## 4. 逐项状态（与首轮相同项未改）
+- 载荷完整性 PASS（新 ZIP 121 成员 / 120 payload / 120 登记，0 mismatch）。
+- R5-01/02/03/04/06/08：首轮已 PASS 或 PASS_WITH_SCOPE_LIMITATIONS；本轮未改冻结身份（R5-03 的 current_head 随提交更新，已如实记录）。
+- 冻结参数表不变：A2_FIXED_WALL_CLOCK ｜ CTRL+R1 ｜ 各 60 min 串行 ｜ seed 1201 ｜ MLX ｜ DEV 100-131 / SELECTION 132-167 / FINAL 232-263 ｜ SELECTION+对照 1008 轮 ｜ FINAL ≤320 轮 ｜ 总 1328 轮 ｜ 新增冒烟额度 0。
+
+请给 R5 修订裁决：AUTHORIZE / NEEDS_REVISION / REJECT + 机器可读裁决块。授权前继续保持零训练、零正式池消费、零真实提交。

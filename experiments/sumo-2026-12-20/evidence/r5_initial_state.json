@@ -134,6 +134,56 @@
  "launch_lock_held": false,
  "launch_done_marker": true,
  "preview_record": true,
+ "deviation_disposition": {
+  "format": "sumo-r5-deviation-disposition/1",
+  "disposition_id": "R5-DEV-01",
+  "recorded_at": "2026-12-20",
+  "status": "FORMAL_DEVIATION_DISPOSITION",
+  "subject": "r1-smoke (unauthorized-by-SMOKE-01 sumo smoke training, 2026-12-20 06:53:36 local)",
+  "finding": "P1-R5-UNAUTHORIZED-SMOKE (R5 verdict): r1-smoke ran outside SMOKE-01 authorization.",
+  "acknowledgement": {
+   "acknowledged": true,
+   "not_covered_by_smoke_01": true,
+   "smoke_01_authorized_label_only": "sumo-r1-smoke (DUCKBENCH-SUMO-HE-SMOKE-01: <=1 min, ONE launch, seeds 0-7, TS_EVAL disabled)",
+   "r1_smoke_label": "r1-smoke",
+   "r1_smoke_occurred_before_owner_signoff": "2026-12-20T06:53:36 local (2026-12-19T22:53:36Z) precedes the owner ask-form sign-off 2026-12-19T23:26:02Z"
+  },
+  "ledger_record_retained": {
+   "source": "duck-rl/budget-ledger.jsonl",
+   "entry": {
+    "kind": "train",
+    "label": "r1-smoke",
+    "start": "2026-12-20T06:53:36",
+    "seconds": 175.1,
+    "run": "52374-1797720816526",
+    "end": "exit"
+   },
+   "retained_not_deleted": true,
+   "note": "The ledger entry is retained byte-exact; the deviation is recorded, not erased."
+  },
+  "classification_as_dev_exposure_history": {
+   "pool": "DEV 100-131 (declared-exposed by design)",
+   "config": "configs/sumo/raw_host.py",
+   "ts_eval": "TS_EVAL = dict(enabled=True, seeds=\"100-131\", every_s=60.0, nice=10, select=\"best\", final=True)",
+   "dev_declared_exposed": true,
+   "selection_and_final_disjoint_from_conservative_exposure": true,
+   "note": "DEV 100-131 is the declared-exposed development pool; SELECTION (132-167) and FINAL (232-263) are disjoint from the conservative exposure roster (check_seed_registry.py exit 0). No evidence of SELECTION/FINAL contamination."
+  },
+  "confirmations": {
+   "checkpoint_not_used_as_formal_start": true,
+   "checkpoint_evidence": "The r1-smoke run directory was deleted (home/runs has no r1-smoke) and no export was preserved (no r1-smoke in submissions/ or candidates/); neither launch.sh nor run_record.json references any r1-smoke checkpoint. Formal CTRL/R1 starts are fresh from the frozen init, not from a smoke checkpoint.",
+   "no_selection_data_consumed": true,
+   "no_final_data_consumed": true,
+   "no_formal_checkpoint_reuse": true,
+   "no_export_preserved": true
+  },
+  "disposition": {
+   "decision": "ACCEPT_AS_DISCLOSED_DEV_HISTORY; NO_RERUN; NO_DELETION",
+   "required_rerun": false,
+   "required_deletion": false,
+   "acknowledgement_text": "r1-smoke (175.1 s, raw_host.py, TS_EVAL enabled on DEV 100-131) was not covered by SMOKE-01 and occurred before the owner sign-off. It is recorded as disclosed DEV-exposure history; the budget-ledger charge is retained; its run directory was deleted and no export was preserved; no checkpoint is reused for formal CTRL/R1; no SELECTION/FINAL data was consumed."
+  }
+ },
  "smoke_disclosure": {
   "r1_smoke": {
    "ledger": {
@@ -148,7 +198,7 @@
    "ts_eval": "enabled=True seeds=100-131 every_s=60.0 (DEV pool, declared-exposed by design)",
    "run_dir": "DELETED (home/runs has no r1-smoke); no export preserved",
    "export_preserved": false,
-   "authorization": "NOT covered by SMOKE-01 (which authorized only sumo-r1-smoke). Occurred 2026-12-20T06:53:36 local, before the 2026-12-19T23:26Z owner sign-off. Charge (175.1 s) retained in ledger; referenced at PLAN.md:79. Reviewer to adjudicate its authorization status."
+   "authorization": "NOT covered by SMOKE-01 (which authorized only sumo-r1-smoke). Occurred 2026-12-20T06:53:36 local, before the 2026-12-19T23:26Z owner sign-off. Formal deviation disposition: contracts/r5_deviation_disposition_r1_smoke.json (R5-DEV-01)."
   },
   "sumo_r1_smoke": {
    "ledger": {
