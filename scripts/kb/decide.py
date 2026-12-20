@@ -1696,6 +1696,15 @@ def _frozen_brief(report: dict) -> dict:
             stub["_omitted"] = ("nested frozen snapshot; it was an earlier Decision's brief "
                                 "and remains available in its own record")
             kept["data"] = {**kept_data, "brief_snapshot": stub}
+        # R3e fact-layer hygiene (2026-12-20): brief_snapshots nest recursively (each
+        # freeze embeds the whole prior file), which grew knowledge.jsonl to 3.79 GB.
+        # Keep the digest+snapshot_id identity; drop the nested payload.
+        d = kept.get("data")
+        if isinstance(d, dict) and isinstance(d.get("brief_snapshot"), dict) \
+                and len(json.dumps(d.get("brief_snapshot"))) > 200_000:
+            bs = d["brief_snapshot"]
+            d["brief_snapshot"] = {k: bs[k] for k in ("digest", "snapshot_id") if k in bs}
+            d["brief_snapshot"]["note"] = "nested payload trimmed; identity retained"
         items.append(kept)
     # two digests, both recomputable from this record:
     #   digest          -- the ORIGINAL brief as the decision saw it (design §3);
