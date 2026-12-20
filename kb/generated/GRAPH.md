@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 988 · relations: 957 · types: 35
+Entities: 989 · relations: 964 · types: 35
 
 ## Claims and their evidence
 
@@ -341,6 +341,10 @@ Entities: 988 · relations: 957 · types: 35
   - ← RUN:sprint:p12s-launch-cont (TrainingRun: p12s resume drive arm (+45 min))
   - ← LB:sprint:2026-12-20-p15 (LeaderboardSnapshot: sprint leaderboard 2026-12-20 (post-p15): #1 topprism h777dr76ypoo 2.165; #2 quacker 2.169; #3 bonuck 2.171)
   - ← ATT:sprint:p15-finish-cont (CompetitionAttempt: Sprint 2.1650885 s (official receipt 2.165) - p15 finish continuation 45 min, attempt h777dr76ypoo (#1 of 12))
+- **CLM:sprint:p15-continuation-confirmed-2026-12-20** — Sprint p15 continuation hypothesis confirmed at dose: more PPO steps (45 min resume) beat p14 on both frozen panels and reached #1 *(MEASURED)*
+  - ← ATT:sprint:p15-finish-cont (CompetitionAttempt: Sprint 2.1650885 s (official receipt 2.165) - p15 finish continuation 45 min, attempt h777dr76ypoo (#1 of 12))
+  - ← RES:sprint:p15:official (MetricResult: p15 official result 2.1650885 s (best-12-of-24), 24/24 finished, worst 2.215, rank #1 of 12)
+  - ← LB:sprint:2026-12-20-p15 (LeaderboardSnapshot: sprint leaderboard 2026-12-20 (post-p15): #1 topprism h777dr76ypoo 2.165; #2 quacker 2.169; #3 bonuck 2.171)
 - **CLM:sprint:p15-gpt-verdict-confirm-2026-12-20** — SPRINT-P15-CLOSE-1 verdict CONFIRM: p15 closes the sprint continuation chain at #1; p16 HOLD; PPO-step marginal return OPEN *(CROSS_MODEL_CHALLENGED)*
   - ← ART:sprint-p15-closeout-gpt-verdict-raw-2026-12-20 (EvidenceArtifact: raw evidence: SPRINT-P15-CLOSE-1 GPT verdict raw text (2026-12-20))
 - **CLM:sprint:pose-no-reach-bonus** — 倾斜/摔倒不增加前伸：torso_reach−root 恒 ~5 cm *(MEASURED)*
@@ -494,7 +498,7 @@ Entities: 988 · relations: 957 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 163
+- Claim: 164
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1

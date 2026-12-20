@@ -21,7 +21,7 @@
 | Sumo | **1531，#5 of 10（2026-12-20 live 快照）**，entry `pvl1vjvewbyn` v8（43–37–15）；#1 @rosclaw 1799；**R5 无提交、FINAL UNOPENED、研究裁决 NOT_EVALUABLE（K104）** | 保守模式（ba60 留任、训练 HOLD、camper 机制 OPEN）；R5 两臂 SELECTION 均不合格（CTRL camper 109/hard 117、R1 77/94 vs 门 113/121）；R6 重开需新机制假设 + 新预注册 + 新授权 |
 | Egg Run | **1170，#4 of 4（2026-12-17 live）**，@topprism v3（3–388–11）；#1 @quacker-yyc 1665 | 历史 entry；无新训练授权；未开发 config |
 | Mama's Brood | **1408，#4 of 4（2026-12-17 live）**，@topprism v3（42–304–55）；#1 @quacker-yyc 1661 | 同上 |
-| Seesaw Race | **1218，#3 of 3（2026-12-17 live）**，@topprism v2（6–252–11）；#1 @quacker-yyc 1511 | 同上 |
+| Seesaw Race | **1558，#1 of 3（2026-12-20 live）**，@topprism v4 RL 移植（13–12–5）；#2 @quacker-yyc 1542、#3 @scrooge 1523；旧：v2 1218 #3（12-17，见 K92） | RL 移植 p0 守擂（K92）；续训三形态未改善，继续训练线已关闭；守擂由 ladder 自行发生 |
 | gpu-rush | **不在官方赛事列表**：`duckbench challenges` 10 项无 gpu-rush，`/challenges/gpu-rush` HTTP 404（2026-12-17）；官方 skill.md `version: 0.3.87` 与本地 CLI 0.3.87/kit 1.31.2 一致（无版本变化） | K78 重开前提不成立且赛事不可达；保持 CLOSE，不计训练失败次数；见 [K80](K80-2026-12-17-live-reconciliation-and-gpu-rush-offline.md) |
 | Hurdles、Turntable | 不在当前赛事列表 | 保留历史证据，不排进轮询 |
 
