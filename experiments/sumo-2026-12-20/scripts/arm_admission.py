@@ -44,8 +44,10 @@ FINAL_REQUIRED = frozenset({
 FINAL_ROUNDS = 64  # gate_contract: FINAL pool 32 seeds x 2 sides
 
 
-def gf_verdicts(final_panels, baseline_panels):
+def gf_verdicts(final_panels, baseline_panels, frozen_keys=None):
     """final_panels: {'camper','hard','h2h': score_run dicts}; baseline_panels: camper/hard.
+    frozen_keys: {'camper': [seed:side...], 'hard': [...], 'h2h': [...]} from
+    contracts/final_tasks.json - when supplied, key sets must equal them exactly.
     Builds the G-F rows per gate_contract.G_final table A.
     R3e-02 input completeness (reviewer F01/F02/F03): exact 64-round frozen sample
     size on BOTH sides of every panel (equality alone is not completeness); parse
@@ -65,12 +67,28 @@ def gf_verdicts(final_panels, baseline_panels):
         for name, p in panels.items():
             if p.get('anomalies'):
                 integrity.append(f'{role}.{name} parse anomalies: {len(p["anomalies"])}')
-    # F03: frozen key sets (when the runner supplies them) must be non-empty and identical
+    # R3f-01: keys are MANDATORY (production score_run always emits them) and must be
+    # unique per panel; candidate and baseline key sets must match; and when the frozen
+    # expected sets are supplied (production: from contracts/final_tasks.json) the
+    # panel key sets must equal them exactly (F05/F06).
+    for role, panels in (('cand', final_panels), ('base', baseline_panels)):
+        for name, p in panels.items():
+            if not p.get('keys'):
+                integrity.append(f'{role}.{name} has no task keys')
+            elif p.get('duplicate_keys'):
+                integrity.append(f'{role}.{name} duplicate task keys: {p["duplicate_keys"]}')
     for name in ('camper', 'hard'):
         ck, bk = final_panels[name].get('keys'), baseline_panels[name].get('keys')
-        if ck is not None or bk is not None:
-            if not ck or not bk or set(ck) != set(bk):
-                integrity.append(f'{name} key sets missing or unequal')
+        if ck and bk and set(ck) != set(bk):
+            integrity.append(f'{name} candidate/baseline key sets unequal')
+    if frozen_keys:
+        for role, panels in (('cand', final_panels), ('base', baseline_panels)):
+            for name, p in panels.items():
+                frozen = set(frozen_keys.get(name, []))
+                got = set(p.get('keys') or [])
+                if got != frozen:
+                    integrity.append(f'{role}.{name} key set != frozen set '
+                                     f'(missing={len(frozen-got)}, extra={len(got-frozen)})')
     if integrity:
         return dict(G_F_input_integrity=dict(pass_=False, detail='; '.join(integrity)))
     rows = dict(G_F_input_integrity=dict(pass_=True,

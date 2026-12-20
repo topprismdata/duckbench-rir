@@ -204,11 +204,15 @@ except ValueError:
 
 # --- gf: FINAL roster distinct from SELECTION, red_zone explicit, no fixed-bar reuse ---
 from arm_admission import gf_verdicts, gf_green  # noqa: E402
+from score_panel import score_run  # noqa: E402
 
 def mk(name, hp, fpr, rz, rounds=64, to_l=8, to_n=30, anomalies=None):
+    # R3f-01: panels carry frozen-consistent task keys, identical across cand/base
+    keys = [f'{name[0]}{r}:{"b" if r % 2 else "a"}' for r in range(rounds)]
     d = dict(hp=hp, falls_per_round=fpr, red_zone_losses=rz, rounds=rounds,
              timeout_losses=to_l, timeout_rounds=to_n,
              timeout_hp=(to_n - to_l),  # losses 0 hp, remaining timeout rounds drawn 1 hp
+             keys=keys, duplicate_keys=0,
              anomalies=anomalies or [],
              invariants=dict(counts_complete=True, hp_identity=True, hp_in_range=True))
     return d
@@ -285,6 +289,47 @@ c8['hard']['keys'] = ['k1', 'k2']; b8['hard']['keys'] = ['k1', 'k3']
 r_f03 = gf_verdicts(c8, b8)
 ok_f03, _ = gf_green(r_f03)
 check('F03: unequal hard key sets refuse', not ok_f03 and 'key sets' in r_f03['G_F_input_integrity']['detail'])
+
+
+# --- R3f-01 reviewer regressions F05/F06 (via production score_run + frozen binding) ---
+import tempfile as _tf
+_f05 = _tf.mkdtemp()
+_c = os.path.join(_f05, 'run.json')
+ep = dict(ordinal=1, seed=232, swapped=False, winner='a',
+          end=dict(reason='timeout', t=20.0), lost_by={'a': None, 'b': 'timeout'},
+          points={'a': 1, 'b': 0}, fell_count={'a': 0, 'b': 0}, invalid=False)
+json.dump(dict(own=dict(side='a'), episodes=[ep] * 64), open(_c, 'w'))   # F05: same episode x64
+q = score_run(_c)
+check('F05a: score_run flags duplicate keys (64 copies of one episode)',
+      q['duplicate_keys'] == 63)
+c9 = dict(camper=q, hard=q, h2h=q)
+b9 = dict(camper=q, hard=q)
+rows9 = gf_verdicts(c9, b9)
+ok9, _ = gf_green(rows9)
+check('F05b: production G-F refuses the copied-episode panel', not ok9)
+# F06: diverse but NON-frozen key set with frozen binding supplied
+c10 = dict(camper=mk('c', 100, 0.30, 2, to_l=10, to_n=30),
+           hard=mk('h', 108, 0.30, 1, to_l=10, to_n=30),
+           h2h=mk('x', 64, 0.0, 0, rounds=64))
+for i in range(64):
+    sd = 300 + (i // 2)
+    sw = (i % 2 == 1)
+    for p in list(c10.values()) + list(base.values()):
+        pass
+for name, pan in list(c10.items()) + list(base.items()):
+    pan['keys'] = [f'{300 + (i // 2)}:{"b" if i % 2 else "a"}' for i in range(64)]
+frozen = {'camper': [f'{232 + (i // 2)}:{"b" if i % 2 else "a"}' for i in range(64)],
+          'hard': [f'{232 + (i // 2)}:{"b" if i % 2 else "a"}' for i in range(64)],
+          'h2h': [f'{232 + (i // 2)}:{"b" if i % 2 else "a"}' for i in range(64)]}
+rows10 = gf_verdicts(c10, base, frozen_keys=frozen)
+ok10, _ = gf_green(rows10)
+check('F06: diverse but non-frozen key set refuses under frozen binding', not ok10)
+# and the frozen-consistent case passes
+for name, pan in list(c10.items()) + list(base.items()):
+    pan['keys'] = list(frozen[name])
+rows11 = gf_verdicts(c10, base, frozen_keys=frozen)
+ok11, _ = gf_green(rows11)
+check('F06b: frozen-consistent key sets pass', ok11)
 
 print()
 if FAILURES:

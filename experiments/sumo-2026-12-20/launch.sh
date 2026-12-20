@@ -16,29 +16,48 @@ LOCK="$EXP/.launch.lock"
 if [ -e "$LOCK" ]; then echo "refuse: $LOCK exists (a launch may be running); remove only after verifying no train.py alive" >&2; exit 2; fi
 trap '[ -n "${LAUNCH_STARTED:-}" ] && touch "$LOCK.done"; rm -f "$LOCK"' EXIT
 
-# R3e-03: the FIRST freeze is authoritative and immutable. Later stages must not
-# rewrite it; S1 comes FROM the frozen record and an env override mismatch refuses.
-if [ -f "$EXP/run_record.json" ]; then
-  FROZEN_S1=$(.venv/bin/python -c "import json;print(json.load(open('$EXP/run_record.json'))['S1'])")
-  [ "$S1" = "$FROZEN_S1" ] || { echo "refuse: S1=$S1 conflicts with frozen run_record S1=$FROZEN_S1 (first freeze is immutable)" >&2; exit 2; }
-else
-  .venv/bin/python - "$S1" "$EXP" <<'PY'
-import json, sys, hashlib, os
-S1, EXP = sys.argv[1], sys.argv[2]
-def full(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
-rec = dict(S1=int(S1), frozen_at=os.popen('date -u +%FT%TZ').read().strip(),
-  ctrl_config_sha256=full('configs/sumo/board_aligned.py'),
-  r1_config_sha256=full('configs/sumo/raw_host.py'),
-  program_sha256=full('programs/sumo-roles.json'),
-  gate_contract_sha256=full(os.path.join(EXP, 'contracts/gate_contract.json')),
-  experiment_contract_sha256=full(os.path.join(EXP, 'contracts/experiment_contract.json')),
-  seed_registry_sha256=full(os.path.join(EXP, 'contracts/seed_registry.json')),
-  runtime_identity_sha256=full(os.path.join(EXP, 'contracts/runtime_identity.json')))
-json.dump(rec, open(os.path.join(EXP, 'run_record.json'), 'w'), indent=1)
-print(json.dumps(rec, indent=1))
-PY
-fi
-
+# R3h-01: stage-specific freeze lifecycle via the SINGLE authority
+# (scripts/check_identity.py). launch.sh never writes run_record itself.
+#   --dry-run   : isolated preview record (create + verify, then discarded)
+#   stage-ctrl  : formal first-freeze (if absent) + verify, then launch CTRL
+#   stage-r1    : verify the EXISTING formal record ONLY (no creation), then chain
+IDENTITY="$EXP/scripts/check_identity.py"
+case "$STAGE" in
+  --dry-run)
+    export SUMO_RUN_RECORD="$EXP/run_record.preview.json"
+    rm -f "$SUMO_RUN_RECORD"
+    .venv/bin/python "$IDENTITY" --create "$S1" || exit 2
+    .venv/bin/python "$IDENTITY" || exit 2
+    echo "[dry-run] preview freeze + verify OK (no training launched)."
+    exit 0 ;;
+  stage-ctrl)
+    unset SUMO_RUN_RECORD
+    .venv/bin/python "$IDENTITY" --create "$S1" || exit 2
+    .venv/bin/python "$IDENTITY" || exit 2
+    touch "$LOCK"; LAUNCH_STARTED=1
+    uv run python train.py --config configs/sumo/board_aligned.py --label sumo-ctrl --seed "$S1" \
+      --minutes 60 --model glm-5.3-flash --detach
+    echo "[stage-ctrl] launched; poll home/runs/sumo-ctrl/status.json, then: launch.sh stage-r1"
+    exit 0 ;;
+  stage-r1)
+    unset SUMO_RUN_RECORD
+    [ -f "$EXP/run_record.json" ] || { echo "refuse: no frozen run_record - run stage-ctrl first (R3h-01)" >&2; exit 2; }
+    .venv/bin/python "$IDENTITY" || exit 2
+    st=$(wait_terminal sumo-ctrl)
+    [ "$st" = "done" ] || { echo "refuse: CTRL terminal state '$st' - R1 not launched" >&2; exit 2; }
+    check_backend home/runs/sumo-ctrl || { echo "refuse: CTRL backend drift - R1 not launched (INVALID_BACKEND_DRIFT)" >&2; exit 2; }
+    .venv/bin/python "$IDENTITY" || { echo "refuse: identity drift after CTRL - R1 not launched (F08)" >&2; exit 2; }
+    touch "$LOCK"; LAUNCH_STARTED=1
+    uv run python train.py --config configs/sumo/raw_host.py --label sumo-r1 --seed "$S1" \
+      --minutes 60 --model glm-5.3-flash --detach
+    st1=$(wait_terminal sumo-r1)
+    [ "$st1" = "done" ] || { echo "refuse: R1 terminal state '$st1'" >&2; exit 3; }
+    check_backend home/runs/sumo-r1
+    .venv/bin/python "$IDENTITY" || { echo "refuse: identity drift after R1" >&2; exit 2; }
+    echo "[stage-r1] R1 finished with clean backend + identity; proceed to panels."
+    exit 0 ;;
+  *) echo "usage: launch.sh [--dry-run|stage-ctrl|stage-r1]" >&2; exit 2 ;;
+esac
 LAUNCH_STARTED=1
 touch "$LOCK"
 
@@ -56,7 +75,12 @@ check_backend() {  # the independent script is the ONLY backend authority (R3c-0
   .venv/bin/python "$EXP/scripts/check_backend.py" "$1"
 }
 
+verify_identity() {
+  .venv/bin/python "$EXP/scripts/check_identity.py"
+}
+
 stage_ctrl() {
+  verify_identity
   uv run python train.py --config configs/sumo/board_aligned.py --label sumo-ctrl --seed "$S1" \
     --minutes 60 --model glm-5.3-flash --detach
   echo "[stage-ctrl] launched; poll home/runs/sumo-ctrl/status.json, then run: launch.sh stage-r1"
@@ -66,6 +90,7 @@ stage_r1() {
   st=$(wait_terminal sumo-ctrl)
   [ "$st" = "done" ] || { echo "refuse: CTRL terminal state '$st' - R1 not launched" >&2; exit 2; }
   check_backend home/runs/sumo-ctrl || { echo "refuse: CTRL backend drift - R1 not launched (INVALID_BACKEND_DRIFT)" >&2; exit 2; }
+  verify_identity || { echo "refuse: identity drift after CTRL - R1 not launched (F08)" >&2; exit 2; }
   uv run python train.py --config configs/sumo/raw_host.py --label sumo-r1 --seed "$S1" \
     --minutes 60 --model glm-5.3-flash --detach
   st1=$(wait_terminal sumo-r1)

@@ -50,6 +50,11 @@ def score_run(run_path, own=None, seed_count=None):
     n = len(eps)
     if seed_count is not None and n != 2 * seed_count:
         anomalies.append((None, 'rounds != 2*seed_count', n))
+    # R3f-01: the panel's frozen task keys, derived from the actual records
+    keys = [f"{e.get('seed')}:{'b' if e.get('swapped') else 'a'}" for e in eps]
+    dup_keys = len(keys) - len(set(keys))
+    if dup_keys:
+        anomalies.append((None, 'duplicate task keys (repeated/copied episodes)', dup_keys))
     thp = sum(2 if e['winner'] == own else (1 if e['winner'] not in ('a', 'b') else 0)
               for e in timeout_rounds)
     return dict(run_path=run_path, own=own, rounds=n, hp=hp, pts=hp / (2 * n),
@@ -58,6 +63,7 @@ def score_run(run_path, own=None, seed_count=None):
                 timeout_losses=sum(1 for e in timeout_rounds if e['winner'] == opp),
                 red_zone_losses=sum(1 for e in eps if (e.get('lost_by') or {}).get(own) == 'red_zone'),
                 anomalies=anomalies,
+                keys=keys, unique_keys=len(set(keys)), duplicate_keys=dup_keys,
                 invariants=dict(
                     hp_identity=hp == 2 * w + dr,
                     counts_complete=w + l + dr + inv == n,

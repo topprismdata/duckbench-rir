@@ -102,6 +102,7 @@ def main():
     def mkpan(hp, fpr=0.3, rz=1, rounds=64, to_l=10, to_n=30, anomalies=()):
         return dict(hp=hp, falls_per_round=fpr, red_zone_losses=rz, rounds=rounds,
                     timeout_losses=to_l, timeout_rounds=to_n, timeout_hp=(to_n - to_l),
+                    keys=[f'K{r}:a' for r in range(rounds)], duplicate_keys=0,
                     anomalies=list(anomalies),
                     invariants=dict(counts_complete=True, hp_identity=True, hp_in_range=True))
     fp = dict(camper=mkpan(100), hard=mkpan(108), h2h=mkpan(64))

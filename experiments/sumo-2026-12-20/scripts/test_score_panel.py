@@ -42,7 +42,8 @@ def ep(ordinal, winner, reason, t, lost=None, fell=0):
     lost_by = {'a': None, 'b': None}
     if lost:
         lost_by[lost] = reason
-    e = dict(ordinal=ordinal, winner=winner, end=dict(reason=reason, t=t),
+    e = dict(ordinal=ordinal, seed=8 + ordinal, swapped=False, winner=winner,
+             end=dict(reason=reason, t=t),
              lost_by=lost_by, points={'a': 0, 'b': 0}, fell_count={'a': fell, 'b': 0})
     return e
 

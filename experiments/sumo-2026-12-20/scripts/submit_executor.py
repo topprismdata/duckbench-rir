@@ -45,7 +45,13 @@ def main():
         from arm_admission import gf_verdicts
         fp = {p: score_run(runs[f'{p}.cand']) for p in ('camper', 'hard', 'h2h')}
         bp = {p: score_run(runs[f'{p}.base']) for p in ('camper', 'hard')}
-        admission['gf_rows'] = gf_verdicts(fp, bp)
+        frozen = json.load(open(os.path.join(ROOT, 'contracts', 'final_tasks.json')))['keys']
+        frozen_keys = {}
+        for panel in ('camper', 'hard', 'h2h'):
+            role = 'candidate'
+            frozen_keys[panel] = [k.split('|', 3)[3] for k in frozen
+                                  if k.startswith(f'{panel}|{role}|')]
+        admission['gf_rows'] = gf_verdicts(fp, bp, frozen_keys=frozen_keys)
         admission['gf_source'] = 'rebuilt_from_locked_records'
     else:
         admission['gf_rows_missing_reason'] = 'final_runs not yet recorded (FINAL not run)'
