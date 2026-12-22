@@ -68,3 +68,16 @@ K92/K103 在案）；线上 ladder（部署侧，不构成任何本地门）。�
 
 - validate 基线 20 errors / 63 warnings 先存，本轮零新增；不得写为 validate 全绿。
 - 本篇引用裁决原文 ART+sha256 ✓（SOP §6）；过强措辞已按 §1 降级（SOP §7.8-1）✓。
+
+## 追记（2026-12-22，R2 终裁 ACKNOWLEDGED——咨询闭环）
+
+R2 回执逐字落盘：`duck-rl/docs/brood-r1-closeout-gpt-verdict-v1-2026-12-22.r2-reply.raw.txt`。
+终裁：**ACKNOWLEDGED — CLOSED_WITH_OPEN_HYPOTHESES**，原裁决维持、无新增阻断、无须第三轮。
+
+- **CLOSE-05 量化闭环**：依据补充原始计数，b3 `41-23-0` 与 x15 `41-21-2` 胜轮数**严格相等**（41=41，
+  both-lose 记 0 分），`strictly_better_than_baseline=false`、`rounding_ambiguity=RESOLVED`——非舍入表观持平。
+- 数值复核（GPT 侧）：v13 探索 24-39-1=37.5000%、校验 25-38-1=39.0625%、合并 49-77-2=38.2813%；
+  **v13 跨带差仅 1.5625 pp，x15 为 17.1875 pp**——进一步支持对 x15 选臂乐观偏差的警惕（描述性，
+  因果贡献量仍未识别，不追加实验）。
+- CLOSE-04（授权绑定/调用次数）**DEFERRED_TO_INDEPENDENT_AUDIT**，不因咨询闭环消项。
+- 咨询环 **CLOSED**（consultation_loop=closed）；允许按本篇口径完成 K118 登记。

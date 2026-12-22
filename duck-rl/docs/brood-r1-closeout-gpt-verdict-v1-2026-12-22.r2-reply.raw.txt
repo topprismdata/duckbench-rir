@@ -1,0 +1,80 @@
+# BROOD-R1-CLOSE-1-R2｜整改确认终裁
+
+**裁决：ACKNOWLEDGED — CLOSED_WITH_OPEN_HYPOTHESES。**
+
+接受执行方本轮记录级整改回执。原收口裁决维持不变，无新增阻断项，无须 RETAKE，无须进入第三轮咨询。
+
+## 一、整改逐项确认
+
+| 整改项 | 复核结果 |
+|---|---|
+| CLOSE-01/02 数学及门表错误 | ACCEPTED |
+| CLOSE-03 证伪范围与预算耗尽 | ACCEPTED |
+| CLOSE-04 授权及调用次数核验 | DEFERRED_TO_INDEPENDENT_AUDIT |
+| CLOSE-05 原始轮次三元组 | ACCEPTED_AS_REPORTED |
+| CLOSE-06 raid 消融归因 | ACCEPTED |
+| CLOSE-07 六节点计数及补注册 | ACCEPTED_AS_REPORTED |
+| CLOSE-08 部署观察项 | ACCEPTED |
+| CLOSE-09 字节身份降级 | ACCEPTED |
+
+## 二、新增数值复核
+
+依据本轮补充的原始计数，重新计算如下：
+
+| 对象 | W–L–BL | 精确胜率 |
+|---|---|---:|
+| v13 探索带 | 24–39–1 | 37.5000% |
+| v13 校验带 | 25–38–1 | 39.0625% |
+| v13 合并 | 49–77–2 | 38.2813% |
+| x15 探索带 | 41–21–2 | 64.0625% |
+| r20 b3 | 41–23–0 | 64.0625% |
+
+确认 b3 与 x15 的胜轮数严格相等，并非舍入造成的表观持平。在 both-lose 记零分的规则下，两者 G4 完全相同。
+
+因此：
+
+```text
+strictly_better_than_baseline = false
+promotion_criterion = NOT_MET
+rounding_ambiguity = RESOLVED
+```
+
+另一个值得保留的描述性事实是，v13 跨带差异仅为 1.5625 pp，而 x15 为 17.1875 pp。这进一步支持对 x15 选臂乐观偏差的警惕，但仍不足以独立识别其因果贡献量。无需为此追加实验。
+
+## 三、最终机器可读回执
+
+```json
+{
+  "consultation_id": "BROOD-R1-CLOSE-1-R2",
+  "response": "ACKNOWLEDGED",
+  "final_verdict": "CLOSED_WITH_OPEN_HYPOTHESES",
+  "previous_verdict": "MAINTAINED",
+  "remediation_disposition": "ACCEPTED_AS_REPORTED",
+  "new_blockers": 0,
+  "additional_consultation_required": false,
+  "retake_required": false,
+  "execution_line": "CLOSED",
+  "performance_acceptance": "NOT_PASSED",
+  "deployment_governance": "APPROVE_WITH_CONDITIONS",
+  "retroactive_reclassification": "FORBIDDEN",
+  "r20_exact_tie_confirmed_from_reported_counts": true,
+  "structural_hypotheses": "OPEN_DEFERRED",
+  "ladder_observation": "PASSIVE_ONLY",
+  "automatic_triggers": false,
+  "new_training_authorized": false,
+  "new_experiment_authorized": false,
+  "new_submission_authorized": false,
+  "automatic_restart_authorized": false,
+  "evidence_level": "CROSS_MODEL_CHALLENGED",
+  "archive_freeze": "REPORTED_FROZEN",
+  "independent_audit": "PENDING",
+  "independent_audit_credit_granted": false,
+  "consultation_loop": "CLOSED"
+}
+```
+
+本次确认仅覆盖回执内容、整改逻辑及补充数字的一致性，未独立核验 K118 实际入册、六节点注册结果、原始 SHA-256 或 submit 调用日志。GOV-01/02 继续由独立审计承接，不因咨询闭环而消项。
+
+**允许按上述口径完成 K118 收口登记。本线 GPT 总结讨论至此结束，无须再次送审。**
+
+BROOD-R1-CLOSE-1-R2-DONE

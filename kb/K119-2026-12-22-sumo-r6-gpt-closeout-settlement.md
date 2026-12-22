@@ -85,3 +85,26 @@ fresh 池 1148+ = 独立确认池未触碰，予以保护。低层不传递：ho
 - K108–K113 六节点本轮补注册（见注册脚本）；K117 勘误已由 §4 承载。
 - validate 基线 20/63 先存零新增；不得写为全绿；本篇引用裁决原文 ART+sha256 ✓（SOP §6）；
   过强措辞已按 §1/§3 降级（SOP §7.8-1）✓。
+
+## 追记（2026-12-22，R2 终审 ACCEPTED——三项措辞修正并入）
+
+R2 回执逐字落盘：`duck-rl/docs/sumo-r6-closeout-gpt-verdict-v1-2026-12-22.r2-reply.raw.txt`。
+终审：**ACCEPTED — CLOSED_WITH_OPEN_HYPOTHESES**，原裁决不变（prior_verdict_changed=false）、
+R6-C01..C08 全 ACCEPTED（C06/C07=已执行于本日 T4）、无须追加咨询轮次。三项最终措辞修正（按 R2 原文并入）：
+
+1. **DEPENDENT_CAMPER_CRITERIA**：本篇 §1「camper 仍两项独立失败」表述有误——`Δ>0` 与
+   `p_delta_gt_0≥0.95` 来自**同一组配对观测，统计相依**。正确表述：即使反事实豁免 hard 条件，
+   camper 两项冻结判据仍**分别不满足**，故 hard 越界不是决定本轮 FAIL 的必要条件。
+2. **SAME_DIMENSION_DIFFERENT_STATISTICAL_MEANING**：§3/§5 的 0.07 m vs 0.03 m **并非跨量纲**
+   （两者均为长度）；真正跨量纲的是物理距离 0.03 m 与积分门槛 −0.03。保留
+   `NOISE_MARGIN_MISMATCH: PLAUSIBLE_NOT_IDENTIFIED`，理由按此修正：可比性疑点在误差统计量与
+   决策余量的定义/坐标系/时域/条件分布，非量纲。
+3. **POST_HOC_EXTERNAL_QC_NON_SELECTION**：外部 holdout（seeds 200-201）按此标签登记——
+   事后构建的 QC（未参与参数/外推规则选择是积极事实），**不等于事前冻结的独立确认集**，
+   不升级为确认性泛化证据。
+
+配对 bootstrap 方法声明获采纳（PAIRED_SEED_BOOTSTRAP / 10000 / rng 20261221 / PERCENTILE_95 /
+STRICT_POSITIVE_RESAMPLE_FRACTION；重采样单位=seed，设计方向合理）。ba60-v13 身份表
+（mv_3e3da6044667 vs mv_9270b2009a3b、policy_equivalence NOT_ESTABLISHED、comparison_scope=
+BA60SENSE_VS_BA60_ONLY）在咨询口径上关闭 R6-C05，无须补做 ba60-sense vs v13 实验。
+**咨询正式结束（return_to_gpt_required=false）**；独立审计 PENDING 保留。

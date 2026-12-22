@@ -46,6 +46,12 @@ DOCS = {
     "ART:sumo-r6-closeout-gpt-verdict-md-2026-12-22":
         ("duck-rl/docs/sumo-r6-closeout-gpt-verdict-v1-2026-12-22.md",
          "GPT verdict md (provenance header + verbatim body copy)"),
+    "ART:brood-r1-closeout-gpt-verdict-r2-reply-raw-2026-12-22":
+        ("duck-rl/docs/brood-r1-closeout-gpt-verdict-v1-2026-12-22.r2-reply.raw.txt",
+         "GPT R2 final acknowledgement verbatim (BROOD-R1-CLOSE-1-R2: ACKNOWLEDGED, consultation_loop CLOSED, b3/x15 exact tie confirmed)"),
+    "ART:sumo-r6-closeout-gpt-verdict-r2-reply-raw-2026-12-22":
+        ("duck-rl/docs/sumo-r6-closeout-gpt-verdict-v1-2026-12-22.r2-reply.raw.txt",
+         "GPT R2 final acknowledgement verbatim (SUMO-R6-CLOSE-1-R2: ACCEPTED, three editorial corrections, return_to_gpt_required=false)"),
 }
 
 K108_LABELS = {
@@ -150,6 +156,41 @@ rels = [
 ]
 
 
+# same-session re-anchor: K118/K119 settlement docs grew dated addenda after first registration
+REANCHOR_IDS = {"ART:K118-2026-12-22-brood-r1-gpt-closeout-settlement",
+                "ART:K119-2026-12-22-sumo-r6-gpt-closeout-settlement"}
+
+
+def reanchor_settlements():
+    kp = KB / "knowledge.jsonl"
+    lines = kp.read_text(encoding="utf-8").splitlines()
+    changed = 0
+    out = []
+    for line in lines:
+        if not line.strip():
+            out.append(line)
+            continue
+        head = line[:80]
+        if '"id"' in head:
+            d = json.loads(line)
+            if d.get("id") in REANCHOR_IDS:
+                p = d.get("data", {}).get("path")
+                if p and (ROOT / p).exists():
+                    new = sha(p)
+                    if d["data"].get("sha256") != new:
+                        d["data"]["sha256"] = new
+                        for r in d.get("source_refs", []):
+                            if isinstance(r, dict) and r.get("path") == p:
+                                r["sha256"] = new
+                        out.append(json.dumps(d, ensure_ascii=False))
+                        changed += 1
+                        continue
+        out.append(line)
+    if changed:
+        kp.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return changed
+
+
 def main():
     import sys
     sys.path.insert(0, sys_path)
@@ -181,7 +222,8 @@ def main():
             seen.add(k)
             added += 1
     rp.write_text("\n".join(lines) + "\n")
-    print("appended", len(miss), "entities, +" , added, "relations")
+    ch = reanchor_settlements()
+    print("appended", len(miss), "entities, +" , added, "relations, re-anchored", ch)
 
 
 if __name__ == "__main__":
