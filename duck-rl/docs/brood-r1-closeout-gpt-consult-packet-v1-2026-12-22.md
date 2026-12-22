@@ -18,7 +18,7 @@ mamas-brood：7 只 duckling 初始聚在场心，**率先把 4 只领回自家 
 
 | 版本/臂 | G4 vs house-hard | 门值 |
 |---|---|---|
-| v13（提交前最优程序） | 24-39（38%） | — |
+| v13（阶梯基线，K114 时点最优；提交前最优候选为 x15_seekraid_08） | 24-39（38%） | — |
 | r18 B 路线：raid 转弯降速 44% / tow gain2 45% / v15 合并 52% / v16 底盘 A/B 50% / x15 选臂集 64%（校验带 40-71 47%、合并 55.5%） | **选臂偏差实证** | G4 ≥60% |
 | r19 acquire 簇 10 单变量臂（fwd/blind/raid/cap/exit） | 全 ≤52%（盲区直行 22-42% 更差） | 预注册（sha 75a74351…）→ **FALSIFIED** |
 | r20 组合臂 b1_v16_raid08 50% / b2_x15_seekcmd045 48% / b3_x15_towvx015 64%（tie at threshold，且 G3 52.2>45.5 FAIL）/ b4_noraid 22% | 晋级条件「G4≥60% 且 **strictly>** 基线 64%」**无一满足** | — |
@@ -82,7 +82,7 @@ r15/r16 json 重序列化覆盖 v13 原字节 → canonical sha = eefcc694b228�
 
 ## 6. 治理披露（两线共同）
 
-- 注册债：K108-K113 五个 R6 节点未注册 KB 实体（K107、K115-K117 已注册）；validate 基线 20 errors / 63 warnings（先存项，本轮零新增）。
+- 注册债：K108-K113 **六个** R6 节点未注册 KB 实体（K107、K115-K117 已注册；文件 K108/K109/K110/K111/K112/K113 均在）；validate 基线 20 errors / 63 warnings（先存项，本轮零新增）。注：K117 §4 曾写「五个」，系计数笔误，待 K118 errata 更正。
 - 三态分列：本轮裁决=CROSS_MODEL_CHALLENGED；归档冻结=REPORTED_FROZEN（执行侧）；独立审计=PENDING。三者不互写。
 
 ## 7. 请求裁决的具体问题
