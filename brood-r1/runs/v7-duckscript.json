@@ -1,0 +1,59 @@
+{
+  "format": "duck-program/2",
+  "start": "race",
+  "meta": {
+    "title": "Brood v8 herding",
+    "idea": "Race fast to the cluster (vx 0.6 choose), spin-sweep ducklings in (official pick pattern), tow home at line-safe 0.18, drain at the nest; no raiding."
+  },
+  "nodes": {
+    "race": {
+      "skill": "walk",
+      "params": { "vx": 0.6 },
+      "feed": {
+        "wz": "clamp(3 * stray_bearing, -0.6, 0.6)",
+        "vx": "choose(abs(stray_bearing) > 0.6, 0.15, 0.6)"
+      },
+      "until": [
+        { "if": "stray_dist < 0.5", "go": "collect" },
+        { "if": "fallen", "go": "recover" }
+      ],
+      "max_time": { "s": 8, "go": "collect" }
+    },
+    "collect": {
+      "skill": "walk",
+      "params": { "vx": 0.0, "wz": 0.6 },
+      "until": [
+        { "if": "brood >= 5", "go": "tow" },
+        { "if": "t_state > 8", "go": "tow" },
+        { "if": "fallen", "go": "recover" }
+      ]
+    },
+    "tow": {
+      "skill": "walk",
+      "params": { "vx": 0.18 },
+      "feed": { "wz": "clamp(3 * nest_bearing, -0.6, 0.6)" },
+      "until": [
+        { "if": "brood_home >= 4", "go": "END" },
+        { "if": "brood == 0", "go": "race" },
+        { "if": "nest_dist < 0.15", "go": "settle" },
+        { "if": "fallen", "go": "recover" }
+      ]
+    },
+    "settle": {
+      "skill": "stand",
+      "until": [
+        { "if": "brood_home >= 4", "go": "END" },
+        { "if": "brood == 0", "go": "race" },
+        { "if": "t_state > 3", "go": "tow" },
+        { "if": "fallen", "go": "recover" }
+      ]
+    },
+    "recover": {
+      "skill": "get_up",
+      "until": [
+        { "if": "done and brood > 0", "go": "tow" },
+        { "if": "done", "go": "race" }
+      ]
+    }
+  }
+}

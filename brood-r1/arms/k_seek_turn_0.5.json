@@ -1,0 +1,213 @@
+{
+ "format": "duck-program/2",
+ "start": "seek",
+ "meta": {
+  "title": "Brood v10 herding",
+  "idea": "v9 walk-collect chassis + house-hard delivery: tow deep into the nest (0.06) and stand until the line fully drains (brood<0.5), no premature exit."
+ },
+ "nodes": {
+  "seek": {
+   "skill": "walk",
+   "move": "crumb-chaser@1",
+   "params": {
+    "vx": 0.19
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "brood >= 3",
+     "go": "tow"
+    },
+    {
+     "if": "brood >= 1 and stray_dist > 4",
+     "go": "tow"
+    },
+    {
+     "if": "tail_dist < 0.5 and brood < 2",
+     "go": "raid"
+    },
+    {
+     "if": "brood < 0.5 and stray_dist > 4",
+     "go": "acquire"
+    },
+    {
+     "if": "stray_bearing > 0.5",
+     "go": "seek_l"
+    },
+    {
+     "if": "stray_bearing < -0.5",
+     "go": "seek_r"
+    }
+   ]
+  },
+  "raid": {
+   "skill": "walk",
+   "move": "crumb-chaser@1",
+   "feed": {
+    "wz": "clamp(2 * tail_bearing, -1, 1)"
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "brood >= 3",
+     "go": "tow"
+    },
+    {
+     "if": "brood >= 1 and stray_dist > 4",
+     "go": "tow"
+    },
+    {
+     "if": "tail_dist > 4",
+     "go": "seek"
+    },
+    {
+     "if": "t_state > 6",
+     "go": "seek"
+    }
+   ]
+  },
+  "seek_l": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.06,
+    "wz": 0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "brood >= 3",
+     "go": "tow"
+    },
+    {
+     "if": "brood >= 1 and stray_dist > 4",
+     "go": "tow"
+    },
+    {
+     "if": "stray_bearing < 0.12",
+     "go": "seek"
+    }
+   ]
+  },
+  "seek_r": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.06,
+    "wz": -0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "brood >= 3",
+     "go": "tow"
+    },
+    {
+     "if": "brood >= 1 and stray_dist > 4",
+     "go": "tow"
+    },
+    {
+     "if": "stray_bearing > -0.12",
+     "go": "seek"
+    }
+   ]
+  },
+  "acquire": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.0,
+    "wz": 0.6
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "brood >= 1",
+     "go": "tow"
+    },
+    {
+     "if": "tail_dist < 2 and brood < 3",
+     "go": "raid"
+    },
+    {
+     "if": "stray_dist < 4",
+     "go": "seek"
+    },
+    {
+     "if": "t_state > 6",
+     "go": "seek"
+    }
+   ]
+  },
+  "tow": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.18
+   },
+   "feed": {
+    "wz": "clamp(3 * nest_bearing, -0.6, 0.6)",
+    "vx": "choose(abs(nest_bearing) > 0.6, 0.06, 0.18)"
+   },
+   "until": [
+    {
+     "if": "brood_home >= 4",
+     "go": "END"
+    },
+    {
+     "if": "brood < 0.5",
+     "go": "seek"
+    },
+    {
+     "if": "nest_dist < 0.06",
+     "go": "drop"
+    },
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ]
+  },
+  "drop": {
+   "skill": "stand",
+   "until": [
+    {
+     "if": "brood_home >= 4",
+     "go": "END"
+    },
+    {
+     "if": "brood < 0.5",
+     "go": "seek"
+    },
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ]
+  },
+  "recover": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done and brood > 0",
+     "go": "tow"
+    },
+    {
+     "if": "done",
+     "go": "seek"
+    }
+   ]
+  }
+ }
+}
