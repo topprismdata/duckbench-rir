@@ -89,7 +89,8 @@ _RUNNERS: dict[str, SimdMlp] = {}
 # DuelRules keys the Python match runs (schema challenge.ts DuelRules); any other key is refused (check_ported)
 PORTED_RULES = ("spawns", "rotate_spawns", "ring", "platform", "out", "down_loses_s", "timeout", "draw_band_m",
                 "tail_s", "match_seeds", "win", "chase", "low_out", "bread", "finish",  # finish: the race duels (kit 1.15.0)
-                "race", "ninja")  # seesaw-race: win "race" (a finish_x line-cross) + the ninja planks (kit 1.31.2)
+                "race", "ninja",
+                "egg")  # egg-run: win "race" + the dish egg per trunk (the judge cracks it; kit 1.33.x)
 PORTED_WINS = (None, "goose_chase", "bread", "race")
 BREAD_REFUSED = ("flee", "cells", "goose", "brood")  # crumbs.py REFUSED: Laser Dot, Duck-Man, Mama's Brood
 # scene props the TS match drives or senses with its own runtime (match.ts: sweep, wall sweep, cannons, gusts,
@@ -404,6 +405,16 @@ class DuelWorld:
         # Seesaw Race's ninja planks (match.ts createNinja): three hinged planks over the water; the match draws each
         # one's extra hinge damping per seed (rules.ninja.plank_damp, the shared ":match" stream) in _begin and binds
         # it into dof_damping. Hinges: "ninja_plank_hinge", then "ninja_plank<i>_hinge".
+        egg = self.rules.get("egg")
+        self.egg_qadr = None
+        if egg is not None:
+            self.egg_qadr = []
+            for i in (0, 1):
+                j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"egg_{i}_free")
+                if j < 0:
+                    raise ValueError(f"duel challenge {challenge}: no joint egg_{i}_free for the egg rules")
+                self.egg_qadr.append(int(m.jnt_qposadr[j]))
+            self.judge.set_egg(self.egg_qadr)
         ninja = self.rules.get("ninja")
         self.planks, self.plank_damp, self.plank_draws = None, None, []
         if ninja is not None:
@@ -557,6 +568,22 @@ class DuelWorld:
         self._reset_state(init=False)  # the World constructor's reset, then mj_setConst on the drawn model
         mujoco.mj_setConst(m, self.d)
         self._reset_state(init=True)
+        if self.egg_qadr is not None:  # match.ts eggField.place: the egg starts in its trunk's dish
+            eg = self.rules["egg"]
+            vx = [float(eg["dish"][0]), float(eg["dish"][1]), float(eg["dish"][2]) + float(eg["egg"][2]) + 2e-3]
+            for slot in (0, 1):
+                a = self.ducks[slot].root_qpos_adr
+                e = self.egg_qadr[slot]
+                qw, qx, qy, qz = (float(self.d.qpos[a + 3 + j]) for j in range(4))
+                tx = 2 * (qy * vx[2] - qz * vx[1])
+                ty = 2 * (qz * vx[0] - qx * vx[2])
+                tz = 2 * (qx * vx[1] - qy * vx[0])
+                self.d.qpos[e] = self.d.qpos[a] + vx[0] + qw * tx + (qy * tz - qz * ty)
+                self.d.qpos[e + 1] = self.d.qpos[a + 1] + vx[1] + qw * ty + (qz * tx - qx * tz)
+                self.d.qpos[e + 2] = self.d.qpos[a + 2] + vx[2] + qw * tz + (qx * ty - qy * tx)
+                self.d.qpos[e + 3:e + 7] = [qw, qx, qy, qz]
+            self.judge.egg_spilled = [False, False]
+            self.judge.egg_sense = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
         self.programs = [self._runtimes[self.side_of[slot]] for slot in (0, 1)]  # by slot
         for slot, k in enumerate(self.ducks):
             self.programs[slot].reset(m, k, prngs[slot], self.ducks[1 - slot].head_body, self.goal, self.base,
@@ -594,6 +621,11 @@ class DuelWorld:
         touch = judge.needs_touch and _contacts(d.contact.geom, d.ncon, self._owner, d.efc_type, d.efc_pos, d.nefc)[0]
         heads = None if self.crumbs is None else [d.xpos[x.head_body, :2] for x in self.ducks]
         judge.push(q, None, cos_tilt=cos, unstable=self._unstable, touching=bool(touch), heads=heads)
+        if judge.decided and self.egg_qadr is not None and judge.reason in ("cracked", "both_out"):
+            # match.ts MatchDuck.retire: a cracked duck's program jumps to END (no node_enter event) before the
+            # row's tick; both cracked on one row retires both. Idempotent over the tail rows.
+            for slot in ((0, 1) if judge.reason == "both_out" else (1 - judge.winner,)):
+                self.programs[slot].retire()
         self.rows = k + 1
         if self.record:
             self.rec_ring.append(judge.radius)

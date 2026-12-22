@@ -603,6 +603,10 @@ class MatchPoints(NoMirror):
         self.finish_x = None if race is None else float(race["finish_x"])
         co = (race or {}).get("course")
         self.course = None if co is None else (float(co["x"]), float(co["y"]), float(co["hx"]), float(co["hy"]))
+        egg = r.get("egg")  # Egg Run: a dish egg on each trunk (win "race"); a cracked egg is an "out" (match.ts eggField)
+        self.egg = None if egg is None else (float(egg["dish_r"]), float(egg["dish"][0]), float(egg["dish"][1]),
+                                             float(egg["drop_z"]), float(egg["out_at"]))
+        self.egg_qadr = None  # the egg free joints' qpos addresses, per slot (DuelWorld sets them)
         self.chase = r.get("chase") if self.win == "goose_chase" else None
         self.needs_touch = self.win == "goose_chase"  # the caller passes the duck-duck touch per row
         self.both_lose = r["timeout"] == "both_lose"
@@ -626,6 +630,8 @@ class MatchPoints(NoMirror):
         self.winner, self.reason, self.t, self.stop_row = None, None, None, self.n_ticks
         self.lost_by = [None, None]
         self.low_count = [0, 0]
+        self.egg_spilled = [False, False]  # match.ts eggField spilledAt (latched once the egg leaves the dish)
+        self.egg_sense = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]  # egg_dx / egg_dy / egg_off, frozen at the spill frame
 
     def height_above_stage(self, qpos, i: int) -> float:
         """sim match.ts heightAboveStage: slot i's trunk centre above the stage top (the same sums, in the same order)."""
@@ -690,6 +696,30 @@ class MatchPoints(NoMirror):
             return [None, "reached_pond"]
         return [None, None]
 
+    def set_egg(self, egg_qadr) -> None:
+        """The per-slot egg free joint's qpos address (DuelWorld found them by name in this world's model)."""
+        self.egg_qadr = [int(a) for a in egg_qadr]
+
+    def _egg_offset(self, qpos, i: int, dish_r: float, ddx: float, ddy: float) -> tuple:
+        """match.ts eggField.offset: the egg's dish-frame offset shares (local x toward the head, local y to the
+        left, radial over the dish radius) and the egg's world z. TS projects the world offset onto the trunk
+        xmat's COLUMNS (m[0],m[3],m[6] and m[1],m[4],m[7]: the first two body axes in world coordinates), which
+        for a local-to-world rotation R is R^T v — the egg's offset in trunk-local coordinates."""
+        a, e = self.qadr[i], self.egg_qadr[i]
+        px = float(qpos[e]) - float(qpos[a])
+        py = float(qpos[e + 1]) - float(qpos[a + 1])
+        pz = float(qpos[e + 2]) - float(qpos[a + 2])
+        w, x, y, z = (float(qpos[a + 3 + j]) for j in range(4))
+        c00 = 1 - 2 * (y * y + z * z)  # xmat[0]: the trunk's +x (toward the head) in world coordinates
+        c01 = 2 * (x * y + w * z)      # xmat[3]
+        c02 = 2 * (x * z - w * y)      # xmat[6]
+        c10 = 2 * (x * y - w * z)      # xmat[1]: the trunk's +y (to the left) in world coordinates
+        c11 = 1 - 2 * (x * x + z * z)  # xmat[4]
+        c12 = 2 * (y * z + w * x)      # xmat[7]
+        lx = c00 * px + c01 * py + c02 * pz - ddx
+        ly = c10 * px + c11 * py + c12 * pz - ddy
+        return lx / dish_r, ly / dish_r, math.hypot(lx, ly) / dish_r, float(qpos[e + 2])
+
     def push(self, qpos, qvel=None, cos_tilt=(1.0, 1.0), unstable=None, touching: bool = False, heads=None,
              **_kw) -> None:
         """Row `self.row`: both slots' posture bookkeeping (match.ts observeRow), the ring radius, then (until decided) the
@@ -725,6 +755,11 @@ class MatchPoints(NoMirror):
             if self.out_kind == "fell_off":
                 out = [("fell_off" if self.z[i] < self.fell_below else "red_zone" if t > self.red_from and dist[i] > radius
                         else None) for i in (0, 1)]
+            elif self.course is not None:
+                # match.ts: a painted course with a non-fell_off out rule (Egg Run): the ring distance is not
+                # consulted; a shrunk ring could still red-zone (none of the shipped course duels shrinks)
+                rz_from = float(self.shrink["from_s"]) if self.shrink else math.inf
+                out = [("red_zone" if t > rz_from and dist[i] > radius else None) for i in (0, 1)]
             else:
                 out = ["out" if dist[i] > radius else None for i in (0, 1)]
             if self.low_h is not None:
@@ -737,6 +772,18 @@ class MatchPoints(NoMirror):
                 for i in (0, 1):
                     if out[i] is None and (abs(self.x[i] - ox) > hx or abs(self.y[i] - oy) > hy):
                         out[i] = "off_course"
+            if self.egg is not None and self.egg_qadr is not None and not self.decided:
+                dish_r, ddx, ddy, drop_z, out_at = self.egg
+                for i in (0, 1):
+                    if self.egg_spilled[i]:
+                        continue
+                    lx, ly, off, h = self._egg_offset(qpos, i, dish_r, ddx, ddy)
+                    self.egg_sense[i] = [round(lx, 4), round(ly, 4), round(off, 4)]  # match.ts toFixed(4)
+                    if off > out_at or h < drop_z:
+                        self.egg_spilled[i] = True  # latched: an egg on the rim that slides back is still in
+                for i in (0, 1):
+                    if self.egg_spilled[i]:
+                        out[i] = "cracked"  # match.ts: the crack retires before the other outs
             lim = self.limit_rows
             down = [lim is not None and self.down[i] and self.down_rows[i] > lim for i in (0, 1)]
             won = self._won(touching, out) if self.win is not None else (None, None)

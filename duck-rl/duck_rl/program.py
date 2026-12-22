@@ -824,6 +824,7 @@ class DuckProgram:
         self.node: Node | None = None
         self.node_name = self.program.start
         self.node_index, self.n_enter = 0, 0
+        self.retired = False  # match.ts MatchDuck.retired: a cracked duck's program jumps to END and stops falling
         self.fall_count, self.upright, self.cos_tilt = 0, True, 1.0
         self.events: list[tuple] = []
         self.signals: dict | None = None
@@ -871,6 +872,14 @@ class DuckProgram:
         via, rule = ("start", None) if why is None else why[1:]
         self.events.append((n / self.rt.program_hz, "node_enter", name, via, rule))
 
+    def retire(self) -> None:
+        """match.ts MatchDuck.retire (the egg cracked, kit 1.33.x): the program jumps to END — cur.name = END,
+        node = null, index = -1, layer.enter(null) — without a node_enter event; the duck keeps stepping as END."""
+        self.retired = True
+        self.node_name, self.node = self.rt.end, None
+        self.node_index = -1
+        self.layer.enter(None)
+
     def step(self, k: int, d: mujoco.MjData) -> None:
         """match.ts MatchDuck.step: the skills layer's counters, the program tick (every PROGRAM_EVERY rows), the step."""
         rt, layer = self.rt, self.layer
@@ -891,7 +900,7 @@ class DuckProgram:
             fallen = self.fall_count >= rt.fallen_ticks and not layer.suppress_fallen
             s = self.sensors.compute(d, n, self.n_enter, fallen, layer.done)
             self.signals = s
-            fall = self.falls.update(fallen, self.upright)
+            fall = None if self.retired else self.falls.update(fallen, self.upright)
             if fall is not None:
                 self.events.append((n / rt.program_hz, fall, self.node_name, None, None))
             if self.state is not None:  # duck-program/2: ProgramRunner.tick (memory every tick, any rules, BACK)

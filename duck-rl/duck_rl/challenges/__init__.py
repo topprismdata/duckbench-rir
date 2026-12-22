@@ -97,6 +97,7 @@ class HingedAdapter(GenericAdapter):
 
 
 def _registry():
+    from .egg_run import EggRunAdapter
     from .gpu_rush import GpuRushAdapter
     from .log_roll import LogRollAdapter
     from .race import RaceAdapter
@@ -116,7 +117,9 @@ def _registry():
             # arena races (DuelRules.finish): the first trunk into the finish zone wins
             "maze-race": RaceAdapter, "cliff": RaceAdapter,
             # Seesaw Race (kit 1.31.2): win "race" (a finish_x line-cross) + the ninja planks (per-seed damping)
-            "seesaw-race": SeesawAdapter}
+            "seesaw-race": SeesawAdapter,
+            # Egg Run (kit 1.33.x): win "race" + the dish egg (the judge cracks it: metrics.py rules.egg)
+            "egg-run": EggRunAdapter}
 
 
 def make_adapter(env):
