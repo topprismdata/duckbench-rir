@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""R5 final-freeze verification (READ-ONLY): generates evidence/r5_*.json|txt.
+"""R5 final-freeze verification (read-only by default; evidence output is opt-in).
+
+Default mode writes NOTHING: it only prints PASS/FAIL lines and a summary.
+Passing --write (or --out-dir DIR) generates the evidence artifacts. The
+previous READ-ONLY docstring was inaccurate because the script overwrote
+evidence/r5_*.json|txt unconditionally; this revision separates the read-only
+verification from evidence generation (R5 verdict non-blocking finding
+R5-VERIFIER-WRITE-SEMANTICS).
 
 Covers the R4g verdict §七 R5-01..R5-08 minimum submission contents:
   R5-01 R4g approved payload identity + production-script correspondence
@@ -21,6 +28,7 @@ EXP = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(EXP, '..', '..'))
 KIT = os.path.join(ROOT, 'duck-rl')
 EV = os.path.join(EXP, 'evidence')
+OUT_DIR = None  # set by --write / --out-dir; no file is written by default
 R4G_ZIP = '/tmp/SUMO-HE-R4g.zip'
 R4G_VERDICT_SHA = '26e131cf1ee563908979a83cc77cccf18cba8d688ad6ead45186f40f685197c7'
 R4G_VERDICT_COMMIT = 'ef1adff'
@@ -49,12 +57,25 @@ def jload(path):
     return json.load(open(path))
 
 
+def emit(name, obj):
+    """Write an evidence artifact only when an output dir was requested."""
+    if OUT_DIR is None:
+        return
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(os.path.join(OUT_DIR, name), 'w') as f:
+        json.dump(obj, f, indent=1)
+
+
 def git(*args):
     return subprocess.run(['git', '-C', KIT] + list(args), capture_output=True, text=True).stdout.strip()
 
 
 def main():
-    os.makedirs(EV, exist_ok=True)
+    global OUT_DIR
+    if '--write' in sys.argv:
+        OUT_DIR = EV
+    if '--out-dir' in sys.argv:
+        OUT_DIR = sys.argv[sys.argv.index('--out-dir') + 1]
 
     # ---------- R5-01: R4g approved payload + production correspondence ----------
     import zipfile
@@ -105,8 +126,15 @@ def main():
         r4g_verdict_commit=R4G_VERDICT_COMMIT,
         r4g_verdict_raw_sha256=R4G_VERDICT_SHA,
         note='R5 packet adds new files only; every R4g member is byte-identical to the approved payload.',
+        external_dependencies=dict(
+            r4g_zip=R4G_ZIP,
+            r4g_zip_sha256='5011bc2c7767bb753ccbb613c489abd0d7195c3ec962ef89bde0a9a38dd8e076',
+            cli=CLI, venv_python=VENV_PY, session_transcript=SESSION,
+            note='exit 0 is a production-host verification result; these are absolute local paths and are '
+                 'not bundled inside the R5 ZIP. A reviewer on another machine must supply the R4g ZIP '
+                 '(sha 5011bc2c…) and the same paths or adjust the module constants.'),
     )
-    json.dump(r501, open(os.path.join(EV, 'r5_r4g_payload_correspondence.json'), 'w'), indent=1)
+    emit('r5_r4g_payload_correspondence.json', r501)
 
     # ---------- R5-02: experiment contracts ----------
     contracts = {}
@@ -143,7 +171,7 @@ def main():
                 final_roster_total=ft['total'], final_roster_unique=len(set(ft['keys'])),
                 pools={k: v.get('seeds') or v.get('size') for k, v in sr['pools'].items()},
                 check_identity=ident.stdout.strip(), check_seed_registry=seedchk.stdout.strip())
-    json.dump(r502, open(os.path.join(EV, 'r5_contract_identity.json'), 'w'), indent=1)
+    emit('r5_contract_identity.json', r502)
 
     # ---------- R5-03: production runtime environment ----------
     kitcfg = jload(os.path.join(KIT, 'duckbench-kit.json'))
@@ -246,7 +274,7 @@ def main():
                         'are unchanged; later experiment commits (de6ec9f..ef1adff) do not touch '
                         'them. Untracked kit files are outside the runtime-source set.'),
     )
-    json.dump(r503, open(os.path.join(EV, 'r5_runtime_environment.json'), 'w'), indent=1)
+    emit('r5_runtime_environment.json', r503)
 
     # ---------- R5-04: formal run record ----------
     base = jload(os.path.join(EXP, 'contracts/opponents_frozen.json'))['opponents']['h2h']
@@ -285,7 +313,7 @@ def main():
                        'existing formal record). frozen_at remains the authoritative freeze timestamp.'),
         note='CTRL/R1 formal exports do not exist (zero training authorized); the frozen gate '
              'baseline identity is the ba60 export dir above.')
-    json.dump(r504, open(os.path.join(EV, 'r5_formal_run_record.json'), 'w'), indent=1)
+    emit('r5_formal_run_record.json', r504)
 
     # ---------- R5-05: production initial state ----------
     absent = ['attempts', 'contracts/final_task.json', 'contracts/selection_result.json',
@@ -321,6 +349,24 @@ def main():
     check('R5-05 this-round sumo training is only the two disclosed smokes (<=300s)', not over_smoke, over_smoke)
     check('R5-05 exactly the two disclosed sumo smokes present', len(sumo_round_train) == 2, sumo_round_train)
     check('R5-05 launch lock not held', not os.path.exists(os.path.join(EXP, '.launch.lock')))
+    # P1-R5-UNAUTHORIZED-SMOKE: formal deviation disposition for r1-smoke
+    dev_path = os.path.join(EXP, 'contracts/r5_deviation_disposition_r1_smoke.json')
+    dev = jload(dev_path) if os.path.exists(dev_path) else None
+    check('R5-05 r1-smoke deviation disposition present', dev is not None)
+    if dev:
+        check('R5-05 deviation: acknowledges not covered by SMOKE-01',
+              dev.get('acknowledgement', {}).get('acknowledged') is True
+              and dev.get('acknowledgement', {}).get('not_covered_by_smoke_01') is True)
+        check('R5-05 deviation: ledger record retained (not deleted)',
+              dev.get('ledger_record_retained', {}).get('retained_not_deleted') is True)
+        check('R5-05 deviation: DEV-only exposure, no SELECTION/FINAL consumption',
+              dev.get('classification_as_dev_exposure_history', {}).get('pool') == 'DEV 100-131 (declared-exposed by design)'
+              and dev.get('classification_as_dev_exposure_history', {}).get('selection_and_final_disjoint_from_conservative_exposure') is True
+              and dev.get('confirmations', {}).get('no_selection_data_consumed') is True
+              and dev.get('confirmations', {}).get('no_final_data_consumed') is True)
+        check('R5-05 deviation: no checkpoint reused as formal CTRL/R1 start',
+              dev.get('confirmations', {}).get('checkpoint_not_used_as_formal_start') is True
+              and dev.get('confirmations', {}).get('no_formal_checkpoint_reuse') is True)
     r505 = dict(absent_paths_checked=absent, present_bad=present_bad,
                 formal_run_dirs=formal_runs,
                 this_round_train_entries_all=round_train,
@@ -331,6 +377,7 @@ def main():
                 launch_lock_held=os.path.exists(os.path.join(EXP, '.launch.lock')),
                 launch_done_marker=os.path.exists(os.path.join(EXP, '.launch.lock.done')),
                 preview_record=os.path.exists(os.path.join(EXP, 'run_record.preview.json')),
+                deviation_disposition=dev,
                 smoke_disclosure=dict(
                     r1_smoke=dict(
                         ledger=r1, config='configs/sumo/raw_host.py',
@@ -339,8 +386,8 @@ def main():
                         export_preserved=False,
                         authorization='NOT covered by SMOKE-01 (which authorized only sumo-r1-smoke). '
                                       'Occurred 2026-12-20T06:53:36 local, before the 2026-12-19T23:26Z '
-                                      'owner sign-off. Charge (175.1 s) retained in ledger; referenced at '
-                                      'PLAN.md:79. Reviewer to adjudicate its authorization status.'),
+                                      'owner sign-off. Formal deviation disposition: '
+                                      'contracts/r5_deviation_disposition_r1_smoke.json (R5-DEV-01).'),
                     sumo_r1_smoke=dict(
                         ledger=s1, config='configs/sumo/raw_host_smoke.py',
                         ts_eval='disabled (no DEV pool access); seeds 0-7 only',
@@ -357,7 +404,7 @@ def main():
                      'round and are disclosed, not consumed here. .launch.lock.done is a mock-evidence '
                      'marker (R4 mock harness); run_record.preview.json is the isolated dry-run preview; '
                      'neither is a formal consumption.')
-    json.dump(r505, open(os.path.join(EV, 'r5_initial_state.json'), 'w'), indent=1)
+    emit('r5_initial_state.json', r505)
 
     # ---------- R5-06: real asset identity ----------
     froz = jload(os.path.join(EXP, 'contracts/opponents_frozen.json'))['opponents']
@@ -371,7 +418,7 @@ def main():
                 ba60=dict(source=froz['h2h']['source'], kind=froz['h2h']['kind'], canonical_sha256=canon,
                           frozen=froz['h2h']['sha256'], members=members, frozen_members=froz['h2h']['members'],
                           ok=canon == froz['h2h']['sha256'] and all(members[k] == v for k, v in froz['h2h']['members'].items())))
-    json.dump(r506, open(os.path.join(EV, 'r5_asset_identity.json'), 'w'), indent=1)
+    emit('r5_asset_identity.json', r506)
 
     # ---------- R5-07: owner authorization source ----------
     oas_path = os.path.join(EXP, 'contracts/owner_authorization_source.json')
@@ -387,10 +434,43 @@ def main():
         check('R5-07 owner record: submit_auth default-vs-answer delta recorded',
               bool(oas.get('original_source', {}).get('default_vs_answer_delta')))
         check('R5-07 DESIGN.md sha matches record', oas.get('design_md_sha256') == sha(os.path.join(EXP, 'DESIGN.md')))
+    # P0-R5-OWNER-PROVENANCE: independent verification from the frozen RAW
+    # session records (not from the derived JSON above).
+    prov_ver = subprocess.run([sys.executable, os.path.join(HERE, 'r5_owner_provenance_verify.py')],
+                              capture_output=True, text=True)
+    pv = None
+    for line in prov_ver.stdout.splitlines():
+        if line.startswith('RESULT_JSON: '):
+            try:
+                pv = json.loads(line[len('RESULT_JSON: '):])
+            except Exception:
+                pv = None
+    check('R5-07 independent provenance verifier exit 0', prov_ver.returncode == 0, prov_ver.returncode)
+    check('R5-07 raw records byte-freeze + linkage closure',
+          pv is not None and bool(pv.get('raw_record_sha256_ok'))
+          and all(pv.get('raw_record_sha256_ok', {}).values()))
+    check('R5-07 independent: default submit_auth=gated -> answer auto',
+          pv is not None
+          and pv.get('form_defaults', {}).get('submit_auth') == 'gated'
+          and pv.get('user_answer', {}).get('submit_auth') == 'auto'
+          and pv.get('delta', {}).get('submit_auth_changed') is True)
+    check('R5-07 independent: route=A and seed=1201 unchanged from defaults',
+          pv is not None
+          and pv.get('form_defaults', {}).get('route') == 'A'
+          and pv.get('user_answer', {}).get('route') == 'A'
+          and pv.get('form_defaults', {}).get('seed_s1') == 1201
+          and pv.get('user_answer', {}).get('seed_s1') == 1201)
+    check('R5-07 independent: ask->event->answer->confirmation chain + toolCallId',
+          pv is not None
+          and pv.get('linkage', {}).get('ask_tool_call_id') == 'call_19a43353077b44dea6bc975d'
+          and pv.get('linkage', {}).get('answer_tool_call_id') == 'call_19a43353077b44dea6bc975d'
+          and pv.get('linkage', {}).get('answer_parent') == pv.get('linkage', {}).get('event_record')
+          and pv.get('linkage', {}).get('event_parent') == pv.get('linkage', {}).get('ask_record'))
     r507 = dict(owner_authorization_source=oas,
                 design_md_sha256=sha(os.path.join(EXP, 'DESIGN.md')),
-                session_transcript=SESSION)
-    json.dump(r507, open(os.path.join(EV, 'r5_owner_authorization.json'), 'w'), indent=1)
+                session_transcript=SESSION,
+                provenance_verification=pv)
+    emit('r5_owner_authorization.json', r507)
 
     # ---------- R5-08: final execution contract ----------
     exec_path = os.path.join(EXP, 'contracts/r5_execution_contract.json')
@@ -404,19 +484,22 @@ def main():
         check('R5-08 failure termination + holdout + submission conditions frozen',
               exc.get('failure_termination') and exc.get('holdout_discipline') and exc.get('submission_conditions'))
     r508 = dict(execution_contract=exc)
-    json.dump(r508, open(os.path.join(EV, 'r5_execution_contract.json'), 'w'), indent=1)
+    emit('r5_execution_contract.json', r508)
 
     # ---------- summary ----------
     summary = dict(
-        generated_by='scripts/r5_freeze_verify.py (read-only)',
+        generated_by='scripts/r5_freeze_verify.py (read-only by default; --write generates evidence)',
+        write_mode=(OUT_DIR is not None),
         fails=FAILS,
         items={k: 'PASS' for k in ['R5-01', 'R5-02', 'R5-03', 'R5-04', 'R5-05', 'R5-06', 'R5-07', 'R5-08'] if k not in FAILS},
     )
-    with open(os.path.join(EV, 'r5_freeze_checks.txt'), 'w') as f:
-        f.write('R5 freeze verification summary\n')
-        f.write('fails: %d %s\n' % (len(FAILS), FAILS))
-        for k, v in summary['items'].items():
-            f.write('%s %s\n' % (k, v))
+    if OUT_DIR is not None:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        with open(os.path.join(OUT_DIR, 'r5_freeze_checks.txt'), 'w') as f:
+            f.write('R5 freeze verification summary\n')
+            f.write('fails: %d %s\n' % (len(FAILS), FAILS))
+            for k, v in summary['items'].items():
+                f.write('%s %s\n' % (k, v))
     print('FAILS:', FAILS)
     return 2 if FAILS else 0
 

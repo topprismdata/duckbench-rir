@@ -1,0 +1,2015 @@
+{
+ "format": "duck-run/1",
+ "kind": "match",
+ "run_id": "20261220-094339-0a12f6",
+ "created_at": "2026-12-20T09:43:39.845Z",
+ "author": {
+  "kind": "hand"
+ },
+ "challenge": {
+  "id": "sumo",
+  "version": 3,
+  "title": "Sumo",
+  "metric": "match_points",
+  "lower_is_better": false,
+  "metric_unit": "pts"
+ },
+ "plant_digest": "c4ac6247f57ec47c04790e8dea9bb9665cdfb3cad54899f3460e59dd37f65725",
+ "sim_version": "duck-arena-sim/0.5.0",
+ "world_sha256": "d4238e52c83a266bc6b6f3febb549d15d109b0a804699d5e506dddfacabae8af",
+ "program": {
+  "format": "duck-program/2",
+  "start": "open",
+  "let": {
+   "wx": "sum(forward_speed * cos(heading) - side_speed * sin(heading))",
+   "wy": "sum(forward_speed * sin(heading) + side_speed * cos(heading))",
+   "h0": "last(heading, t < 0.15)",
+   "cx": "0.25 * cos(h0)",
+   "cy": "0.25 * sin(h0)",
+   "cd": "hypot(cx - wx, cy - wy)",
+   "cb": "wrap(atan2(cy - wy, cx - wx) - heading)",
+   "felt": "since(touching) < since(target_seen)",
+   "fresh": "min(since(touching), since(target_seen))",
+   "ox": "choose(felt, last(wx + 0.12 * cos(heading + touch_bearing), touching), last(wx + (target_dist + 0.05) * cos(heading + target_bearing), target_seen))",
+   "oy": "choose(felt, last(wy + 0.12 * sin(heading + touch_bearing), touching), last(wy + (target_dist + 0.05) * sin(heading + target_bearing), target_seen))",
+   "ob": "wrap(atan2(oy - wy, ox - wx) - heading)",
+   "od": "hypot(ox - cx, oy - cy)",
+   "outward": "od > cd + 0.03 and (cd < 0.08 or abs(wrap(ob - cb - 3.1416)) < 3.2)",
+   "ring": "0.5 - 0.04 * max(t - 15, 0)"
+  },
+  "nodes": {
+   "open": {
+    "skill": "walk",
+    "feed": {
+     "vx": "0.7"
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "cd < 0.13 or touching",
+      "go": "settle"
+     }
+    ],
+    "max_time": {
+     "s": 0.8,
+     "go": "settle"
+    }
+   },
+   "settle": {
+    "skill": "stand",
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     }
+    ],
+    "max_time": {
+     "s": 0.3,
+     "go": "home"
+    }
+   },
+   "home": {
+    "skill": "walk",
+    "params": {
+     "vx": 0.19,
+     "head_pitch": 0.5
+    },
+    "feed": {
+     "vx": "choose(abs(cb) < 0.8, 0.19, choose(abs(cb) > 2.2, -0.16, 0))",
+     "wz": "clamp(2.5 * choose(abs(cb) < 1.57, cb, wrap(cb + 3.1416)), -0.6, 0.6)"
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "cd < 0.07",
+      "go": "face"
+     },
+     {
+      "if": "t < 14.0 and fresh < 0.5 and abs(ob) < 0.5 and outward and cd < min(0.22, ring - 0.2)",
+      "go": "push"
+     }
+    ]
+   },
+   "face": {
+    "skill": "walk",
+    "params": {
+     "vx": 0,
+     "wz": 0.6,
+     "head_pitch": 0.5
+    },
+    "feed": {
+     "vx": "0",
+     "wz": "choose(fresh < 3, clamp(3 * ob, -0.6, 0.6), 0.6)"
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "cd > 0.07 + 0.05",
+      "go": "home"
+     },
+     {
+      "if": "t < 14.0 and fresh < 0.5 and abs(ob) < 0.5 and outward and cd < min(0.22, ring - 0.2)",
+      "go": "push"
+     },
+     {
+      "if": "ob > 0.9",
+      "go": "spin_l"
+     },
+     {
+      "if": "ob < -0.9",
+      "go": "spin_r"
+     }
+    ]
+   },
+   "push": {
+    "skill": "walk",
+    "params": {
+     "vx": 0.19,
+     "head_pitch": 0.5
+    },
+    "feed": {
+     "wz": "clamp(2 * ob, -0.6, 0.6)"
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "cd > min(0.3, ring - 0.14)",
+      "go": "home"
+     },
+     {
+      "if": "fresh > 1.0",
+      "go": "find"
+     },
+     {
+      "if": "abs(ob) > 1.0 or (not outward and cd > 0.1)",
+      "go": "home"
+     }
+    ],
+    "max_time": {
+     "s": 3,
+     "go": "home"
+    }
+   },
+   "find": {
+    "skill": "walk",
+    "params": {
+     "vx": 0,
+     "wz": 0.6,
+     "head_pitch": 0.5
+    },
+    "feed": {
+     "vx": "0",
+     "wz": "choose(ob < 0, -0.6, 0.6)"
+    },
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "fresh < 0.2",
+      "go": "home"
+     },
+     {
+      "if": "cd > 0.15",
+      "go": "home"
+     }
+    ],
+    "max_time": {
+     "s": 3,
+     "go": "home"
+    }
+   },
+   "recover": {
+    "skill": "get_up",
+    "until": [
+     {
+      "if": "done",
+      "go": "home"
+     }
+    ]
+   },
+   "spin_l": {
+    "skill": "walk",
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "ob < 0.3",
+      "go": "face"
+     },
+     {
+      "if": "cd > 0.07 + 0.1",
+      "go": "home"
+     }
+    ],
+    "max_time": {
+     "s": 2.5,
+     "go": "face"
+    }
+   },
+   "spin_r": {
+    "skill": "walk",
+    "until": [
+     {
+      "if": "fallen",
+      "go": "recover"
+     },
+     {
+      "if": "ob > -0.3",
+      "go": "face"
+     },
+     {
+      "if": "cd > 0.07 + 0.1",
+      "go": "home"
+     }
+    ],
+    "max_time": {
+     "s": 2.5,
+     "go": "face"
+    }
+   }
+  },
+  "meta": {
+   "title": "Sumo start: a map and moves in roles",
+   "idea": "dead-reckons the centre from heading and odometry; a run move dashes to the centre, a stand move catches it, turn moves face the opponent, the stock walk pushes from the centre outward and walks home by the map"
+  }
+ },
+ "strategy": {
+  "format": "duck-strategy/1",
+  "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sumo-2026-12-20/exports/CTRL.final/submission.json",
+  "challenge": {
+   "id": "sumo",
+   "version": 3
+  },
+  "moves": [
+   {
+    "nodes": [
+     "home",
+     "face",
+     "push",
+     "find"
+    ],
+    "move": "policy.mlp.json",
+    "id": "mv_9270b2009a3b"
+   },
+   {
+    "nodes": [
+     "open"
+    ],
+    "move": "base-run-forward@3",
+    "id": "mv_73b46082d686",
+    "alias": "base-run-forward@3",
+    "host": "raw",
+    "command": {
+     "open": {
+      "vx": 0.7
+     }
+    }
+   },
+   {
+    "nodes": [
+     "settle"
+    ],
+    "move": "base-stand-still@2",
+    "id": "mv_1ecfe3edffcb",
+    "alias": "base-stand-still@2",
+    "host": "raw",
+    "command": {
+     "settle": {}
+    }
+   },
+   {
+    "nodes": [
+     "spin_l"
+    ],
+    "move": "base-turn-left@2",
+    "id": "mv_e3ef50da734f",
+    "alias": "base-turn-left@2",
+    "host": "raw",
+    "command": {
+     "spin_l": {
+      "wz": 1.5
+     }
+    }
+   },
+   {
+    "nodes": [
+     "spin_r"
+    ],
+    "move": "base-turn-right@2",
+    "id": "mv_f4a8b352378d",
+    "alias": "base-turn-right@2",
+    "host": "raw",
+    "command": {
+     "spin_r": {
+      "wz": -1.5
+     }
+    }
+   }
+  ]
+ },
+ "node_order": [
+  "open",
+  "recover",
+  "settle",
+  "home",
+  "face",
+  "push",
+  "spin_l",
+  "spin_r",
+  "find"
+ ],
+ "valid": true,
+ "score": null,
+ "worst_seed": null,
+ "flags": [],
+ "seeds": [],
+ "match": {
+  "sides": {
+   "a": {
+    "name": "submission",
+    "kind": "self",
+    "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sumo-2026-12-20/exports/CTRL.final/submission.json",
+    "strategy": {
+     "format": "duck-strategy/1",
+     "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sumo-2026-12-20/exports/CTRL.final/submission.json",
+     "challenge": {
+      "id": "sumo",
+      "version": 3
+     },
+     "moves": [
+      {
+       "nodes": [
+        "home",
+        "face",
+        "push",
+        "find"
+       ],
+       "move": "policy.mlp.json",
+       "id": "mv_9270b2009a3b"
+      },
+      {
+       "nodes": [
+        "open"
+       ],
+       "move": "base-run-forward@3",
+       "id": "mv_73b46082d686",
+       "alias": "base-run-forward@3",
+       "host": "raw",
+       "command": {
+        "open": {
+         "vx": 0.7
+        }
+       }
+      },
+      {
+       "nodes": [
+        "settle"
+       ],
+       "move": "base-stand-still@2",
+       "id": "mv_1ecfe3edffcb",
+       "alias": "base-stand-still@2",
+       "host": "raw",
+       "command": {
+        "settle": {}
+       }
+      },
+      {
+       "nodes": [
+        "spin_l"
+       ],
+       "move": "base-turn-left@2",
+       "id": "mv_e3ef50da734f",
+       "alias": "base-turn-left@2",
+       "host": "raw",
+       "command": {
+        "spin_l": {
+         "wz": 1.5
+        }
+       }
+      },
+      {
+       "nodes": [
+        "spin_r"
+       ],
+       "move": "base-turn-right@2",
+       "id": "mv_f4a8b352378d",
+       "alias": "base-turn-right@2",
+       "host": "raw",
+       "command": {
+        "spin_r": {
+         "wz": -1.5
+        }
+       }
+      }
+     ]
+    },
+    "node_order": [
+     "open",
+     "recover",
+     "settle",
+     "home",
+     "face",
+     "push",
+     "spin_l",
+     "spin_r",
+     "find"
+    ]
+   },
+   "b": {
+    "name": "sumo camper gate",
+    "kind": "file",
+    "ref": "experiments/sumo-2026-12-16/camper.json",
+    "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/sumo-2026-12-16/camper.json",
+    "program": {
+     "format": "duck-program/2",
+     "start": "go_centre",
+     "let": {
+      "wx": "sum(forward_speed * cos(heading) - side_speed * sin(heading))",
+      "wy": "sum(forward_speed * sin(heading) + side_speed * cos(heading))",
+      "h0": "last(heading, t < 0.15)",
+      "cx": "0.25 * cos(h0)",
+      "cy": "0.25 * sin(h0)",
+      "cd": "hypot(cx - wx, cy - wy)",
+      "cb": "wrap(atan2(cy - wy, cx - wx) - heading)"
+     },
+     "nodes": {
+      "go_centre": {
+       "skill": "walk",
+       "params": {
+        "vx": 0.19,
+        "head_pitch": 0.5
+       },
+       "feed": {
+        "vx": "choose(abs(cb) < 0.8, 0.19, choose(abs(cb) > 2.2, -0.16, 0))",
+        "wz": "clamp(2.5 * choose(abs(cb) < 1.57, cb, wrap(cb + 3.1416)), -0.6, 0.6)"
+       },
+       "until": [
+        {
+         "if": "fallen",
+         "go": "recover"
+        },
+        {
+         "if": "cd < 0.03",
+         "go": "hold"
+        }
+       ],
+       "max_time": {
+        "s": 8,
+        "go": "hold"
+       }
+      },
+      "hold": {
+       "skill": "stand",
+       "until": [
+        {
+         "if": "fallen",
+         "go": "recover"
+        },
+        {
+         "if": "cd > 0.06",
+         "go": "go_centre"
+        }
+       ]
+      },
+      "recover": {
+       "skill": "get_up",
+       "until": [
+        {
+         "if": "done",
+         "go": "go_centre"
+        }
+       ]
+      }
+     },
+     "meta": {
+      "title": "sumo camper gate",
+      "idea": "walk to the ring centre and stand there: local gate for the board's timeout-centre loss mode"
+     }
+    },
+    "node_order": [
+     "go_centre",
+     "recover",
+     "hold"
+    ]
+   }
+  },
+  "seeds": [
+   7002,
+   7003
+  ],
+  "points": {
+   "a": 3,
+   "b": 1
+  },
+  "record": {
+   "wins": 3,
+   "losses": 1,
+   "draws": 0,
+   "invalid": 0
+  },
+  "frames": {
+   "nq": 42,
+   "extra": 5,
+   "duck_qpos_adr": [
+    0,
+    21
+   ]
+  },
+  "episodes": [
+   {
+    "ordinal": 0,
+    "seed": 7002,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "fell_off",
+     "t": 3.26
+    },
+    "lost_by": {
+     "a": null,
+     "b": "fell_off"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 1
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "open",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.4,
+       "node": "settle",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "touching": false,
+        "heading": -1.8487,
+        "t": 0.4,
+        "forward_speed": 0.5888,
+        "side_speed": 0.0211
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.7,
+       "node": "home",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.472,
+        "t": 0.8,
+        "forward_speed": -0.1014,
+        "side_speed": -0.0115
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 1.5,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 1.5,
+        "touching": true,
+        "target_seen": false,
+        "heading": -1.4923,
+        "touch_bearing": -0.1139,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": 0.1237,
+        "side_speed": -0.1033
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 3,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.967,
+        "t": 3,
+        "forward_speed": 0.2225,
+        "side_speed": 0.0985
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 4.5,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 4.5,
+        "touching": false,
+        "target_seen": true,
+        "heading": -1.6924,
+        "touch_bearing": 0,
+        "target_dist": 0.4894,
+        "target_bearing": 0.1263,
+        "forward_speed": -0.2071,
+        "side_speed": 0.0694
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "fall",
+       "t": 4.1
+      },
+      {
+       "type": "node_enter",
+       "t": 4.1,
+       "node": "recover",
+       "skill": "get_up",
+       "via": "until",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      },
+      {
+       "type": "recovered",
+       "t": 4.8
+      }
+     ]
+    },
+    "traj_file": "episode-0.traj",
+    "traj_sha256": "1d4a056b172a2295c10defa2240051948b21cb1ca96653d10c26cb72e65f9ea1"
+   },
+   {
+    "ordinal": 1,
+    "seed": 7002,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "timeout",
+     "t": 20
+    },
+    "lost_by": {
+     "a": null,
+     "b": "timeout"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "open",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.4,
+       "node": "settle",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "touching": false,
+        "heading": 1.3655,
+        "t": 0.4,
+        "forward_speed": 0.5989,
+        "side_speed": 0.0077
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.7,
+       "node": "home",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 1.1497,
+        "t": 0.8,
+        "forward_speed": 0.0542,
+        "side_speed": 0.0524
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.9,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 0.9,
+        "touching": true,
+        "target_seen": true,
+        "heading": 1.1033,
+        "touch_bearing": -0.5872,
+        "target_dist": 0.1123,
+        "target_bearing": -0.4039,
+        "forward_speed": -0.0447,
+        "side_speed": 0.0453
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 3.1,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": 0.6535,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.3419,
+        "side_speed": 0.114,
+        "t": 3.1
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 5.1,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.8527,
+        "t": 5.1,
+        "forward_speed": -0.2699,
+        "side_speed": 0.1714
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 5.2,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": 0.855,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0094,
+        "side_speed": -0.1132
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 6,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -0.2026,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0156,
+        "side_speed": -0.0035
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 7.4,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -0.0795,
+        "t": 7.4,
+        "forward_speed": 0.1404,
+        "side_speed": 0.0267
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 8.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -0.5697,
+        "t": 8.8,
+        "forward_speed": -0.1197,
+        "side_speed": -0.056
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 10,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.3774,
+        "t": 10,
+        "forward_speed": 0.066,
+        "side_speed": -0.1186
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 15.7,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -0.6489,
+        "t": 15.7,
+        "forward_speed": -0.1729,
+        "side_speed": -0.1577
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 15.8,
+       "node": "spin_l",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": -0.6635,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0989,
+        "side_speed": -0.0156
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 17.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 3.0807,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.007,
+        "side_speed": -0.0014
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 17.9,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -3.0679,
+        "t": 17.9,
+        "forward_speed": 0.0028,
+        "side_speed": -0.0594
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 19.3,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.2179,
+        "t": 19.3,
+        "forward_speed": 0.0889,
+        "side_speed": -0.1396
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 8,
+       "node": "hold",
+       "skill": "stand",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 8.1,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.1692,
+        "t": 8.1,
+        "forward_speed": -0.0075,
+        "side_speed": 0.0035
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 12.2,
+       "node": "hold",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.2917,
+        "t": 12.2,
+        "forward_speed": -0.0603,
+        "side_speed": -0.2088
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 15.6,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -0.8,
+        "t": 15.6,
+        "forward_speed": -0.1991,
+        "side_speed": 0.0487
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 17,
+       "node": "hold",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -0.7522,
+        "t": 17,
+        "forward_speed": 0.0593,
+        "side_speed": -0.1878
+       }
+      }
+     ]
+    },
+    "traj_file": "episode-1.traj",
+    "traj_sha256": "9e34afd76e5497b4d7f804ffe9d74f4df8335ac59a57f5791479ebebea9492d0"
+   },
+   {
+    "ordinal": 2,
+    "seed": 7003,
+    "swapped": false,
+    "winner": "b",
+    "end": {
+     "reason": "timeout",
+     "t": 20
+    },
+    "lost_by": {
+     "a": "timeout",
+     "b": null
+    },
+    "points": {
+     "a": 0,
+     "b": 1
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "open",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.4,
+       "node": "settle",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "touching": false,
+        "heading": 0.6829,
+        "t": 0.4,
+        "forward_speed": 0.5949,
+        "side_speed": 0.0294
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.7,
+       "node": "home",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.9726,
+        "t": 0.8,
+        "forward_speed": -0.1126,
+        "side_speed": -0.0472
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.9,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 0.9,
+        "touching": true,
+        "target_seen": false,
+        "heading": 1.091,
+        "touch_bearing": -0.4192,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": -0.0396,
+        "side_speed": -0.1138
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 2,
+       "node": "find",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "touching": false,
+        "target_seen": false
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 2.3,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "heading": 0.955,
+        "t": 2.3,
+        "forward_speed": 0.2618,
+        "side_speed": 0.1852
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 4.1,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 1.2801,
+        "t": 4.1,
+        "forward_speed": -0.0069,
+        "side_speed": 0.0548
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 4.2,
+       "node": "spin_l",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": 1.3069,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.1199,
+        "side_speed": -0.1335
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 5.9,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.7396,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0146,
+        "side_speed": -0.0048
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 7.6,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 7.6,
+        "touching": true,
+        "target_seen": false,
+        "heading": -1.9369,
+        "touch_bearing": -0.0894,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": 0.0682,
+        "side_speed": 0.1206
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 8.5,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": -1.7348,
+        "touch_bearing": -1.0004,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.041,
+        "side_speed": -0.0791,
+        "t": 8.5
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 8.6,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.8142,
+        "t": 8.6,
+        "forward_speed": -0.0092,
+        "side_speed": -0.0559
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 8.7,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 8.7,
+        "touching": true,
+        "target_seen": false,
+        "heading": -1.8398,
+        "touch_bearing": 0.3165,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": 0.0693,
+        "side_speed": 0.0744
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 9.6,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": -1.5431,
+        "touch_bearing": -1.0257,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0049,
+        "side_speed": -0.0934,
+        "t": 9.6
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 9.7,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.5039,
+        "t": 9.7,
+        "forward_speed": -0.0984,
+        "side_speed": 0.055
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 9.8,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": -1.3169,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0388,
+        "side_speed": -0.0005
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 9.9,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.3844,
+        "touch_bearing": -0.2349,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0393,
+        "side_speed": 0.0192
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 10,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 10,
+        "touching": false,
+        "target_seen": false,
+        "heading": -1.4405,
+        "touch_bearing": 0,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": 0.0368,
+        "side_speed": 0.1952
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 10.9,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": -1.6082,
+        "touch_bearing": -1.0363,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0588,
+        "side_speed": -0.0511,
+        "t": 10.9
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.5908,
+        "t": 11,
+        "forward_speed": -0.0682,
+        "side_speed": 0.0723
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11.1,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": -1.6298,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0347,
+        "side_speed": 0.1118
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11.5,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.0283,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": 0.1258,
+        "target_bearing": -0.1858,
+        "target_seen": true,
+        "forward_speed": -0.0654,
+        "side_speed": -0.0552
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11.6,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 11.6,
+        "touching": false,
+        "target_seen": true,
+        "heading": -2.171,
+        "touch_bearing": 0,
+        "target_dist": 0.1045,
+        "target_bearing": -0.0318,
+        "forward_speed": -0.0603,
+        "side_speed": -0.0022
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 14.6,
+       "node": "home",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 14.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.2419,
+        "t": 14.8,
+        "forward_speed": -0.0075,
+        "side_speed": 0.0617
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 16,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -1.0716,
+        "t": 16,
+        "forward_speed": 0.07,
+        "side_speed": -0.1684
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 17.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.3491,
+        "t": 17.8,
+        "forward_speed": -0.1655,
+        "side_speed": -0.0708
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 17.9,
+       "node": "spin_l",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": -2.3601,
+        "touch_bearing": 1.1813,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0442,
+        "side_speed": 0.0554
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 19.9,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.2148,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": 0.0712,
+        "target_bearing": 0.2869,
+        "target_seen": true,
+        "forward_speed": -0.0755,
+        "side_speed": -0.0319
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 3.1,
+       "node": "hold",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.7374,
+        "t": 3.1,
+        "forward_speed": 0.2031,
+        "side_speed": 0.2407
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11.2,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.0414,
+        "t": 11.2,
+        "forward_speed": 0.1039,
+        "side_speed": -0.0277
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11.9,
+       "node": "hold",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.2607,
+        "t": 11.9,
+        "forward_speed": -0.1947,
+        "side_speed": -0.128
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 13,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.5414,
+        "t": 13,
+        "forward_speed": 0.1183,
+        "side_speed": 0.1392
+       }
+      }
+     ]
+    },
+    "traj_file": "episode-2.traj",
+    "traj_sha256": "b59c9fe75a8e24096eb6804c6d45418d5d13102e7ae1b178e9ebe26a79d3b83a"
+   },
+   {
+    "ordinal": 3,
+    "seed": 7003,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "fell_off",
+     "t": 11.72
+    },
+    "lost_by": {
+     "a": null,
+     "b": "fell_off"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 1
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "open",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.4,
+       "node": "settle",
+       "skill": "stand",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "touching": false,
+        "heading": -2.3816,
+        "t": 0.4,
+        "forward_speed": 0.5985,
+        "side_speed": 0.026
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.7,
+       "node": "home",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.3513,
+        "t": 0.8,
+        "forward_speed": 0.0258,
+        "side_speed": 0.0393
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 0.9,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": -2.2911,
+        "touch_bearing": -1.3717,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.1874,
+        "side_speed": -0.0886
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 1.3,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -3.0203,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0605,
+        "side_speed": -0.0463
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 1.4,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 1.4,
+        "touching": false,
+        "target_seen": false,
+        "heading": 3.0713,
+        "touch_bearing": 0,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": 0.0026,
+        "side_speed": -0.0148
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 2,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 3,
+       "saw": {
+        "heading": -2.8689,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.0266,
+        "side_speed": 0.0151,
+        "t": 2
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 2.1,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.8427,
+        "t": 2.1,
+        "forward_speed": 0.109,
+        "side_speed": 0.0518
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 2.6,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": 2.7232,
+        "touch_bearing": -1.7188,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": 0.3322,
+        "side_speed": 0.0971
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 3,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "heading": 1.7181,
+        "t": 3,
+        "forward_speed": 0.057,
+        "side_speed": 0.0486
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 5.1,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 2.742,
+        "t": 5.1,
+        "forward_speed": -0.1443,
+        "side_speed": -0.1445
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 5.2,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": 2.6827,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.1078,
+        "side_speed": -0.0017
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 5.8,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 1.7084,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0071,
+        "side_speed": -0.0084
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 6.1,
+       "node": "spin_r",
+       "skill": "walk",
+       "via": "until",
+       "rule": 4,
+       "saw": {
+        "heading": 1.5373,
+        "touch_bearing": -1.5118,
+        "touching": true,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0163,
+        "side_speed": -0.0519
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 7.3,
+       "node": "face",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.1059,
+        "touch_bearing": 0,
+        "touching": false,
+        "target_dist": null,
+        "target_bearing": 0,
+        "target_seen": false,
+        "forward_speed": -0.0095,
+        "side_speed": 0.0014
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 9.1,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 9.1,
+        "touching": true,
+        "target_seen": false,
+        "heading": 0.1627,
+        "touch_bearing": -0.2296,
+        "target_dist": null,
+        "target_bearing": 0,
+        "forward_speed": -0.0085,
+        "side_speed": 0.0555
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 11.2,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.3949,
+        "t": 11.2,
+        "forward_speed": 0.1471,
+        "side_speed": -0.1719
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 12.9,
+       "node": "push",
+       "skill": "walk",
+       "via": "until",
+       "rule": 2,
+       "saw": {
+        "t": 12.9,
+        "touching": false,
+        "target_seen": true,
+        "heading": 0.1355,
+        "touch_bearing": 0,
+        "target_dist": 0.4891,
+        "target_bearing": 0.1314,
+        "forward_speed": -0.1988,
+        "side_speed": 0.0096
+       }
+      },
+      {
+       "type": "node_enter",
+       "t": 13.6,
+       "node": "home",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": 0.644,
+        "t": 13.6,
+        "forward_speed": 0.3047,
+        "side_speed": -0.1629
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 8,
+       "node": "hold",
+       "skill": "stand",
+       "via": "max_time"
+      },
+      {
+       "type": "node_enter",
+       "t": 8.1,
+       "node": "go_centre",
+       "skill": "walk",
+       "via": "until",
+       "rule": 1,
+       "saw": {
+        "heading": -2.6046,
+        "t": 8.1,
+        "forward_speed": -0.2081,
+        "side_speed": 0.1507
+       }
+      },
+      {
+       "type": "fall",
+       "t": 12.7
+      },
+      {
+       "type": "node_enter",
+       "t": 12.7,
+       "node": "recover",
+       "skill": "get_up",
+       "via": "until",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      },
+      {
+       "type": "recovered",
+       "t": 13.6
+      }
+     ]
+    },
+    "traj_file": "episode-3.traj",
+    "traj_sha256": "6f4753f58c194ae6a046038ee70ef47229f2a3353b6d5f4458fd746114b900a8"
+   }
+  ]
+ },
+ "cpu_s": 2.135
+}

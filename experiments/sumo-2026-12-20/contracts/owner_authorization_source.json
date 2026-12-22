@@ -37,7 +37,25 @@
    "seed_s1": "1201"
   },
   "default_vs_answer_delta": "The owner actively switched submit_auth from the form default 'gated' (double-sign) to 'auto' (irreversible auto-submit when all gates green). route=A and seed_s1=1201 kept their defaults. This is the only deliberate deviation from the form defaults and is the strongest provenance fact: the owner explicitly chose irreversible auto-submit over the safe double-sign default.",
-  "form_defaults_evidence": "ask toolCall call_19a43353077b44dea6bc975d html contains <input type=\"radio\" name=\"submit_auth\" value=\"gated\" checked>; the answer record 5c9e1473 returns submit_auth=auto"
+  "form_defaults_evidence": "ask toolCall call_19a43353077b44dea6bc975d html contains <input type=\"radio\" name=\"submit_auth\" value=\"gated\" checked>; the answer record 5c9e1473 returns submit_auth=auto",
+  "raw_provenance_freeze": {
+   "dir": "evidence/r5_owner_provenance/",
+   "provenance_json": "evidence/r5_owner_provenance/PROVENANCE.json",
+   "transcript_sha256_at_extraction": "d66ec12c15114b9562f24f9433faa329810cc025be2139365e05baf110da9a7b",
+   "records": [
+    {"file": "01_ask_message_record.jsonl", "line": 86739, "bytes": 10807, "sha256": "bac2e7d47ec385fd4b96cdf598f16eade07c85ff089bd9e9446c2074b1294613", "id": "1efd749d", "parentId": "38d43695", "timestamp": "2026-12-19T23:26:02.791Z"},
+    {"file": "02_ask_event.jsonl", "line": 86740, "bytes": 328, "sha256": "aff6b3ca93b5d1b190479b58813856871d4d1efc65541c0a98e9f8b9e2b5b90c", "id": "bb3fa81b", "parentId": "1efd749d", "timestamp": "2026-12-19T23:26:02.813Z", "toolCallId": "call_19a43353077b44dea6bc975d"},
+    {"file": "03_user_answer_record.jsonl", "line": 86741, "bytes": 839, "sha256": "1c10eaaeec787d9328cd85ee87f539a127c03d45b401065e6ab9a83543e2fd23", "id": "5c9e1473", "parentId": "bb3fa81b", "timestamp": "2026-12-19T23:26:14.358Z", "toolCallId": "call_19a43353077b44dea6bc975d"},
+    {"file": "04_assistant_confirmation.jsonl", "line": 86742, "bytes": 5483, "sha256": "8fde804befd4a6f4118ee73e1509415b7488b1fc5d9fd7914933d7819cd45a94", "id": "6c9d4894", "parentId": "5c9e1473", "timestamp": "2026-12-19T23:26:25.463Z"}
+   ],
+   "ask_form_html_file": "evidence/r5_owner_provenance/ask_form.html (1307 bytes, sha256 6f1b5dce…)",
+   "linkage_chain": "ask message 1efd749d -> ask event bb3fa81b (parent=1efd749d, toolCallId=call_19a433…) -> user answer 5c9e1473 (parent=bb3fa81b, toolCallId=call_19a433…) -> assistant confirmation 6c9d4894 (parent=5c9e1473)"
+  },
+  "independent_verifier": {
+   "script": "scripts/r5_owner_provenance_verify.py",
+   "result": "evidence/r5_owner_provenance_verification.json",
+   "parses": "raw ask record HTML (radio defaults) + raw user answer record (route/submit_auth/seed_s1) + record sha256 + linkage chain, independent of this derived JSON"
+  }
  },
  "design_md_sha256": "ec334ba88c711a87e1d2dd05a006fc3e4f1b1d23c8d6a5b73b2c84dc3c6d82b9",
  "binding_mechanism_after_r5": {
