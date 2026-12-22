@@ -59,6 +59,7 @@
 
 | 轮次 | 日期 | 主题 | 预注册判据 | 裁决 | 入册位置 |
 |---|---|---|---|---|---|
+| **独立审计 GOV-FULL（K120，INDEPENDENT-AUDIT-GOV-FULL-1，2026-12-22）** | 2026-12-22 | GOV-01/02 授权-SHA 绑定+调用次数+种子账+恢复证明+数字抽查全口径；GPT 6.2 Sol sealed（判决腿）+本仓证据腿（命令+输出可复核） | 每条三态（VERIFIED/DISCREPANCY/NOT_VERIFIABLE）+总裁决 GREEN/GREEN_WITH_NOTES/FAIL；R2 唯一回执 | R1 **GREEN_WITH_NOTES 阶段性**（gen-A 权威 f3b4b560：A-10 VERIFIED、15 NV 无仓字节；0 实质偏差；两线收口维持）；R2 已交付（ZIP sha 5d14a189：逐轮 64/64 零差异、v13 直算 24-39-1、mv pin 字节级、git 单亲链、submit 降级口径）；**终裁 PENDING**（couldn't load×2+Reload×3 上限，零新消息锁）；errata-01..09 入 K120 §4 | `kb/K120…`、`docs/specs/…audit-gov-full-design.md`、`duck-rl/docs/…audit-gov-full-{packet,verdict,r2-receipt}…`（ZIP sha 5d14a189 登记不入库，MANIFEST 可复建） |
 | R1–R3 | 2026-12-10/11 | 杠杆映射、Sprint 网络侧知识、多相位干预确认 | 各自包内登记 | CONFIRM/REVISE/FALSIFY 混合 | `kb/K58`、`kb/K63`、`kb/external/gpt-*-r3*.raw.md` |
 | R4 | 2026-12-12 | DG-14 归因框架（刹车/节奏/盆地） | 因果识别分级 | 刹车 A2 NOT IDENTIFIED；节奏 A3 HYPOTHESIS；盆地 A3 NOT ESTABLISHED | `kb/K73 §4c`、`kb/external/gpt-dg14-review-r1.raw.md` |
 | NBPLAN-1 | 2026-12-12 | NotebookLM 接入定位与门禁 | GO_WITH_GATES 四问 | GO_WITH_GATES（发现层定位；选 (b) 精选包；12 探针门槛；四条 DEAD_END） | `duck-rl/docs/notebooklm-plan-gpt-verdict-v1-2026-12-12.md` |
