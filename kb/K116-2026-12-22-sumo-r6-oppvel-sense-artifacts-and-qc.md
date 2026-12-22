@@ -49,3 +49,12 @@
 - 解读：MAE lift 一位数百分比量级；`min(fresh,0.8)` 放大后位移噪声 ~0.07 m ≈ 2× 门余量 0.03 m。
 - 干跑：practice seeds 0-7 vs camper 16 episodes W7-L7-D2 无崩溃，sense 绑定生效（practice 池复用惯例）。
 - 工具补记：`diag_ext_holdout.py` 为本次新增（外部 holdout 需要训练区间外种子，复用 ref.py 推理链）。
+
+## 4. 大文件处置（2026-12-22 追记）
+
+- `sense-oppvel/*/picture.f32`（ray-palette 调色板张量）共 4 件 54-118M（合计 ~172M）：
+  **train_a 118M `8742163b6abf39b1`、train_b 54M `44889c51ad228f14`、probe 1.5M `d62bdc655dba5af5`、
+  qc_ext 3.2M `3bb4ee7f0937726a`**。opp_vel05 输入仅 body+cam（`picture` 非模型输入），
+  已 `git rm --cached` 退出现在树 + `.gitignore` 规则防再入；**sha256 以本节为准**。
+  注意：blob 仍在 git 历史（commit 199b76d），克隆体积不变；要真正瘦身需 history rewrite，**须 owner 单独决定**。
+- `body/cam .f32`（<5M 合计）保留入库。

@@ -62,3 +62,11 @@
 
 R4g 全部 95 个成员（逐字节不变）+ 本 R5 修订版新增 25 个文件：首轮 16 个（R5-FREEZE.md、owner_authorization_source、r5_execution_contract、3 个待填写模板、r5_freeze_verify.py、9 个 evidence/r5_*）+ 修订版新增 9 个（contracts/r5_deviation_disposition_r1_smoke.json、evidence/r5_owner_provenance/{01,02,03,04,PROVENANCE.json,ask_form.html}、evidence/r5_owner_provenance_verification.json、scripts/r5_owner_provenance_verify.py）。MANIFEST 格式 `SUMO-HE-R5-manifest/1`（120 成员）；ZIP 121 成员（120 payload + MANIFEST.json），双向闭包 0 mismatch。
 **外部依赖披露（P2）**：`scripts/r5_freeze_verify.py` 的 exit 0 是生产主机上的结果；它依赖外部绝对路径（R4g ZIP `/tmp/SUMO-HE-R4g.zip` sha `5011bc2c…`、CLI、venv python、session transcript），这些不在 R5 ZIP 内，已写入 `evidence/r5_r4g_payload_correspondence.json` 的 `external_dependencies`。R4g 原始 ZIP 未随本包再次提供。
+
+## 追记（2026-12-22，REVISION 1 入库时复算记录）
+
+入库前用修好的 `scripts/r5_freeze_verify.py`（默认只读，写操作已剥离为 --write/--out-dir）复算：
+**R5-01..03、R5-06（ba60 identity 47077ffa…）、R5-07（owner provenance 全链 10 项 PASS）、R5-08 全 PASS**；
+R5-04/05 三条「尚无正式导出/attempt/run 目录」缺席断言在**当前树为 FAIL——属预期漂移**：
+这三条写于 R5 时点（当时 CTRL/R1 未导出），R6 已产生 exports/（含 v13 提交源 CTRL.final）、
+panel_runs/、attempts/，缺席前提不再成立。证据 JSON 的 sha256 与 MANIFEST-R5 REVISION 1 一致。
