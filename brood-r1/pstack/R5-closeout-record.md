@@ -35,3 +35,10 @@ max_submit_calls=1；retry_authorized=false；retroactive_reclassification=FORBI
 ## 文件
 R1..R5 reply（brood-r1/pstack/R*-reply.md + prompt 文件）；M1M4 诊断（R2-M1M4-diagnostics.md）；
 R1 条件与冻结（R1-conditions-and-freeze.md）；合同（SUBMISSION-CONTRACT-FROZEN.md）。
+
+## 追记（2026-12-22，提交后）
+
+本文件为**提交前快照**：上文「已向用户单独请示，未提交」自此过期。owner 批准解除 P1-R5-01/02 后，
+2026-12-22 11:28 CST 提交 `x15_seekraid_08` → entry `u8872m104rom`（@topprism v4）；配额回执实测
+remaining_today=24；v3 `x6wq7yg2msam` 提交前已归档 `entry-v3-archive/`。收口记录见
+`kb/K115-2026-12-22-brood-r1-closeout-and-bprime-exhausted.md`。
