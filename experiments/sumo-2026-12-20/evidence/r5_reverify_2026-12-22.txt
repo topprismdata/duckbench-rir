@@ -1,0 +1,64 @@
+# r5_freeze_verify.py 复算凭据（入库追记补档，advisory 2026-12-22）
+date: 2026-12-22T08:46:24Z
+cmd: python3 experiments/sumo-2026-12-20/scripts/r5_freeze_verify.py（无参数，默认只读）
+
+PASS R5-01 zip sha == approved 5011bc2c…  | 5011bc2c7767bb753ccbb613c489abd0d7195c3ec962ef89bde0a9a38dd8e076
+PASS R5-01 zip members == 96 (95 payload + MANIFEST)  | 96
+PASS R5-01 payload members all present in live tree
+PASS R5-01 payload members byte-identical to live tree
+PASS R5-01 zip MANIFEST.json == live MANIFEST.json
+PASS R5-01 R4g manifest members all exist
+PASS R5-01 R4g manifest hashes all match live
+PASS R5-01 R4g verdict raw archived (sha)
+PASS R5-01 R4g verdict commit present
+PASS R5-02 run_record S1 == 1201  | 1201
+PASS R5-02 run_record frozen_at formal  | 2026-12-20T00:13:26Z
+PASS R5-02 run_record config hashes match live
+PASS R5-02 run_record contract hashes match live
+PASS R5-02 FINAL roster 320 unique keys  | 320
+PASS R5-02 pools DEV/SELECTION/FINAL/EXCLUDED sizes
+PASS R5-02 check_identity identity_ok  | {"identity_ok": true}
+PASS R5-02 check_seed_registry exit 0  | ok: DEV 32 (declared-exposed), SELECTION 36, FINAL 32
+conservative-exposed union = 96 seeds: EXCLUDED covers 64 of them,
+PASS R5-03 kit_version 1.31.2  | 1.31.2
+PASS R5-03 cli_version 0.3.87
+PASS R5-03 runtime source hashes match frozen
+FAIL R5-03 frozen tracked patch reproduces as diff(freeze_head..HEAD)  | f736b137d0cd2fcf0f8ac1c8ffbb76c52aceb5cd405ac29d2d0bf560f3fe9e11
+PASS R5-03 runtime sources clean vs current HEAD
+PASS R5-03 only 4d89bf0 touched runtime sources since freeze head  | ['4d89bf0b campaign catch-up + KB: seesaw 12-19, K92/K101 registrations, T1 preflight, fact-layer hygiene']
+PASS R5-03 world sha recorded in frozen ba60 submission  | sha256:53340ff10b27ab7781ccb7cbab16af691140af387c4c97f7929606243aa908a4
+PASS R5-03 kit files touched by 4d89bf0 outside pinned 8 = __init__.py + budget-ledger  | ['duck-rl/budget-ledger.jsonl', 'duck-rl/duck_rl/challenges/__init__.py']
+PASS R5-03 __init__.py delta registers seesaw only (sumo adapter registration intact)  | {'seesaw_added': True, 'sumo_removed': False}
+PASS R5-04 ba60 canonical identity == frozen  | 47077ffa7e4774da189ec54c477341be20fb7ca147189a1466cc10d0d25cc065
+PASS R5-04 ba60 members == frozen
+FAIL R5-04 no formal CTRL/R1 export exists yet
+PASS R5-04 run_record byte-identical to committed original (de6ec9f)  | {'live': 'e0271d04e8fd1e425622a54f3df1369c1f6216f05280fb914510ff372004abe1', 'committed': 'e0271d04e8fd1e425622a54f3df1369c1f6216f05280fb914510ff372004abe1'}
+FAIL R5-05 no consumed attempt / claim / selection artifacts  | ['attempts', 'contracts/selection_result.json', 'contracts/r5_authorization.json', 'contracts/authorization_anchor.json', 'contracts/r5_approval_receipt.json']
+FAIL R5-05 no formal sumo-ctrl/sumo-r1 run dirs  | ['sumo-r1', 'sumo-ctrl']
+PASS R5-05 no formal sumo arm (sumo-ctrl/sumo-r1) in budget ledger
+PASS R5-05 this-round sumo training is only the two disclosed smokes (<=300s)
+PASS R5-05 exactly the two disclosed sumo smokes present  | [{'kind': 'train', 'label': 'r1-smoke', 'start': '2026-12-20T06:53:36', 'seconds': 175.1, 'run': '52374-1797720816526', 'end': 'exit'}, {'kind': 'train', 'label': 'sumo-r1-smoke', 'start': '2026-12-20
+PASS R5-05 launch lock not held
+PASS R5-05 r1-smoke deviation disposition present
+PASS R5-05 deviation: acknowledges not covered by SMOKE-01
+PASS R5-05 deviation: ledger record retained (not deleted)
+PASS R5-05 deviation: DEV-only exposure, no SELECTION/FINAL consumption
+PASS R5-05 deviation: no checkpoint reused as formal CTRL/R1 start
+PASS R5-06 camper identity == frozen  | 30e379d99c05e8014030f23f17db2d4064bf9994bcf952cf2c79b5a71e05876d
+PASS R5-06 house:hard identity == frozen  | 398d3abaa318c3fe15f746d360611918e06d16667e072ac4969750e6ea4fb761
+PASS R5-06 ba60 identity == frozen  | 47077ffa7e4774da189ec54c477341be20fb7ca147189a1466cc10d0d25cc065
+PASS R5-07 owner authorization source record present
+PASS R5-07 owner record: auto-submit + candidate set + scope
+PASS R5-07 owner record: NOT a pre-fabricated R5 grant
+PASS R5-07 owner record: submit_auth default-vs-answer delta recorded
+PASS R5-07 DESIGN.md sha matches record
+PASS R5-07 independent provenance verifier exit 0
+PASS R5-07 raw records byte-freeze + linkage closure
+PASS R5-07 independent: default submit_auth=gated -> answer auto
+PASS R5-07 independent: route=A and seed=1201 unchanged from defaults
+PASS R5-07 independent: ask->event->answer->confirmation chain + toolCallId
+PASS R5-08 execution contract present
+PASS R5-08 budgets 2x60min serial + 1328 rounds
+PASS R5-08 failure termination + holdout + submission conditions frozen
+FAILS: ['R5-03 frozen tracked patch reproduces as diff(freeze_head..HEAD)', 'R5-04 no formal CTRL/R1 export exists yet', 'R5-05 no consumed attempt / claim / selection artifacts', 'R5-05 no formal sumo-ctrl/sumo-r1 run dirs']
+exit_code: 2

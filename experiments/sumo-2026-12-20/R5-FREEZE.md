@@ -65,8 +65,25 @@ R4g 全部 95 个成员（逐字节不变）+ 本 R5 修订版新增 25 个文�
 
 ## 追记（2026-12-22，REVISION 1 入库时复算记录）
 
-入库前用修好的 `scripts/r5_freeze_verify.py`（默认只读，写操作已剥离为 --write/--out-dir）复算：
-**R5-01..03、R5-06（ba60 identity 47077ffa…）、R5-07（owner provenance 全链 10 项 PASS）、R5-08 全 PASS**；
-R5-04/05 三条「尚无正式导出/attempt/run 目录」缺席断言在**当前树为 FAIL——属预期漂移**：
-这三条写于 R5 时点（当时 CTRL/R1 未导出），R6 已产生 exports/（含 v13 提交源 CTRL.final）、
-panel_runs/、attempts/，缺席前提不再成立。证据 JSON 的 sha256 与 MANIFEST-R5 REVISION 1 一致。
+入库前用 `scripts/r5_freeze_verify.py`（默认只读）复算一次，逐条输出原样落盘为可复算凭据：
+**`evidence/r5_reverify_2026-12-22.txt`**（含命令、UTC 时间戳、全部 PASS/FAIL 行、exit code）。
+
+实测 **53 PASS / 4 FAIL，exit 2**，逐项分布：
+
+| 项 | PASS/总 | FAIL 条目 |
+|---|---|---|
+| R5-01 | 9/9 | — |
+| R5-02 | 8/8 | — |
+| R5-03 | 8/9 | frozen tracked patch reproduces as diff(freeze_head..HEAD) 哈希不匹配 |
+| R5-04 | 3/4 | no formal CTRL/R1 export exists yet |
+| R5-05 | 9/11 | no consumed attempt/claim/selection artifacts；no formal sumo-ctrl/sumo-r1 run dirs |
+| R5-06 | 3/3 | — |
+| R5-07 | 10/10 | — |
+| R5-08 | 3/3 | — |
+
+四条 FAIL 均为**时点性断言的预期漂移**，非冻结内容损坏：R5-03 的 FAIL 按构造随 HEAD 前进失效
+（R5 冻结后 R6 各 commit 使 `diff(freeze_head..HEAD)` 增长），而冻结内容本身完好——R5-01 payload
+逐字节一致、R4g manifest 哈希全 match、R5-03 runtime sources 哈希 match frozen 全部 PASS；
+R5-04/05 三条「尚无正式导出/attempt/run 目录」写于 R5 时点，R6 已产生 exports/（含 v13 提交源
+CTRL.final）、panel_runs/、attempts/，缺席前提不再成立。
+（初版追记曾写「R5-01..03 全 PASS」，与落盘实测不符，已按输出修正——2026-12-22 advisory。）
