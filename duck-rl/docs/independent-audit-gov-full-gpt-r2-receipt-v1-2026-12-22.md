@@ -1,7 +1,7 @@
 # R2 回执（INDEPENDENT-AUDIT-GOV-FULL-1，唯一回执，OFFLINE_EVIDENCE_AND_ERRATA_ONLY）
 
 - audited_head: `a5d6319b`（送审包声明基准，不变）
-- audit_evidence_commit: `67cb27cb`（回执 v1.1 入库 commit，与审计基准分列；v1.1 为发送版：机器尾判定字段改 SUPPLIED_PENDING_FINAL、新增 R2-01..08 对照）
+- audit_evidence_commit: `67cb27cb`（回执 v1.0 入库）→ `9e35afea`（v1.1 发送版：机器尾判定字段改 SUPPLIED_PENDING_FINAL、新增 R2-01..08 对照）。**已发版勘误（K120 errata-07）**：已发文本头部误标 `67cb27cb` 为「v1.1 入库 commit」，实为 v1.0；v1.1 入库=9e35afea。commit 链以 K120 登记为准。
 - 裁决 raw 捕获注记：gen-A raw 首部 27 字符经 DOM 切片截损后回填重建（`# INDEPENDENT-AUDIT-GOV-FUL`），其余逐字节；重建事实登记于 K120。
 - R2 证据载荷：`independent-audit-gov-full-r2-evidence-2026-12-22.zip`（sha256 `5d14a189621fdd0742c4586f18578d2db1049387c9b5847023160f956fb06766`，30 文件，内含 MANIFEST.txt 与逐文件 SHA256SUMS.txt；因仓内 `*.zip` ignore 政策不入库，可由 MANIFEST 从在库文件逐字节复建）
 - 审计者档位披露：本轮 R1 判决生成于 GPT 6.2 Sol（Default/Instant 档，UI 因 Usage limit 未能切换高档）；与收口评审 gpt-6-2 系同族，档位差异如实登记。
