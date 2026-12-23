@@ -53,18 +53,34 @@ HILL_SIGNALS = ("hill_bearing", "hill_dist")  # sensors.ts options.hill: here on
 LOG_SIGNALS = ("log_off", "log_spin")  # Log Roll (sensors.ts)
 CRUMB_SIGNALS = ("crumb_bearing", "crumb_dist", "crumb_rival_dist", "crumbs", "crumb2_bearing", "crumb2_dist",
                  "crumb2_rival_dist", "rival_crumbs")  # Bread Fight (sensors.ts options.crumbs)
+BROOD_SIGNALS = ("brood", "brood_home", "rival_brood", "stray_bearing", "stray_dist", "nest_bearing", "nest_dist",
+                 "tail_bearing", "tail_dist")  # Mama's Brood (sensors.ts BROOD_SIGNALS, match.ts createBrood)
 HILL_PROPS = ("raft", "sweeper", "log")  # match.ts raftAt's kinds the Python match runs (gust_pier, roomba: refused)
 PLANK_SIGNALS = ("plank_tilt", "plank_rate", "plank_dx")  # the ninja planks (Seesaw Race, match.ts createNinja)
 KNOWN_SIGNALS = ("t", "t_state", "tilt", "upright", "fallen", "done", "speed", "yaw_rate", "height", "progress",
                  "obstacle_dist", *TARGET_SIGNALS, *GOAL_SIGNALS, "heading", "forward_speed", "side_speed", "touching",
                  "touch_bearing", *RIVAL_SIGNALS, *HILL_SIGNALS, *LOG_SIGNALS, *CRUMB_SIGNALS,
-                 *PLANK_SIGNALS, "course_y")
+                 *BROOD_SIGNALS, *PLANK_SIGNALS, "course_y")
 TOUCH_SIGNALS = ("touching", "touch_bearing")
 
 
 def wrap_pi(b: float) -> float:
     """b - 2 pi round(b / 2 pi) (sensors.ts, Math.round)."""
     return b - 2 * math.pi * js_round(b / (2 * math.pi))
+
+
+def _quat_mat(q) -> np.ndarray:
+    """camera.ts quatMat's formula (vision.py _quat_mat), for HEAD_CAM_QUAT [0.707107, 0, 0, -0.707107]."""
+    w, x, y, z = (float(v) for v in q)
+    return np.array([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+    ])
+
+
+_HEAD_CAM_LOCAL = _quat_mat([0.707107, 0, 0, -0.707107])  # sensors.ts LOCAL (camera.ts HEAD_CAM_QUAT)
+_TAN_HALF = math.tan(80.0 / 2 * math.pi / 180)  # sensors.ts TAN_HALF (HEAD_CAM_FOVY = 80)
 
 
 class MatchRuntime:
@@ -536,8 +552,17 @@ class Sensors:
                  goal: dict | None, height_base: float, rival: tuple[int, int] | None = None, crumbs=None):
         used = program.signals
         self.m, self.rt, self.prng, self.duck = model, rt, prng, duck
-        self.crumbs = crumbs  # Bread Fight: crumbs.py CrumbSense of this duck's slot (None: no crumb field)
+        self.crumbs = crumbs  # Bread Fight's CrumbSense or Mama's Brood's BroodField of this duck's slot (None: no field)
         self.see_crumb = any(s in used for s in CRUMB_SIGNALS)
+        self.see_brood = any(s in used for s in BROOD_SIGNALS)
+        # sensors.ts Sight gate for the brood point groups (stray/nest/tail): head_camera pose + FOV + occlusion.
+        self._brood_cam = None
+        if self.see_brood:
+            cid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, duck.prefix + "head_camera")
+            if cid >= 0:
+                self._brood_cam = (int(cid), int(model.cam_bodyid[cid]))
+        self._brood_mem: dict = {}  # pair -> (pt or None, bearing, dist) remembered at last visible tick
+        self._brood_started = False
         self.see_plank = any(s in used for s in PLANK_SIGNALS)
         self.see_course = "course_y" in used
         self.plank_q = self.plank_v = None
@@ -645,6 +670,15 @@ class Sensors:
                     v[pre + "_rival_dist"] = cr.rival_dist_to(c)
             v["crumbs"] = 0 if cr is None else cr.mine()
             v["rival_crumbs"] = 0 if cr is None else cr.rivals()
+        if self.see_brood:  # match.ts createBrood.sense (sensors.ts options.brood): the 9 brood signals
+            bd = self.crumbs
+            role = 0 if self.rival is None else int(self.rival[1])
+            if bd is not None and hasattr(bd, "sense"):
+                v.update(bd.sense(role, x, y, heading))
+                self._brood_sight(d, v, x, y, qpos[a + 2], heading)
+            else:  # no brood field: sensors.ts defaults (0 / 5 / 0)
+                v.update({"brood": 0.0, "brood_home": 0.0, "rival_brood": 0.0, "stray_bearing": 0.0, "stray_dist": 5.0,
+                          "nest_bearing": 0.0, "nest_dist": 5.0, "tail_bearing": 0.0, "tail_dist": 5.0})
         if self.see_plank:  # match.ts createNinja.plank: the first plank whose far end is ahead of the body centre
             if self.rt.planks is None:  # sensors.ts: a program reads them where there are no planks: [0, 0, 5]
                 v["plank_tilt"], v["plank_rate"], v["plank_dx"] = 0.0, 0.0, 5.0
@@ -682,6 +716,62 @@ class Sensors:
         if n == 0:
             return False, 0.0
         return True, V2.wrap_angle(math.atan2(sy / n - y, sx / n - x) - heading)
+
+    # ---- Mama's Brood Sight gate (sensors.ts Sight.apply, point groups only) ----
+    def _head_cam_pose(self, d):
+        cid, body = self._brood_cam
+        R = np.asarray(d.xmat[body], dtype=float).reshape(3, 3)
+        pos = np.asarray(d.xpos[body], dtype=float) + R @ np.asarray(self.m.cam_pos[cid], dtype=float)
+        return pos, R @ _HEAD_CAM_LOCAL
+
+    def _sees_point(self, d, px, py, pz, range=2.0) -> bool:
+        pos, rot = self._head_cam_pose(d)
+        dx, dy, dz = px - pos[0], py - pos[1], pz - pos[2]
+        horiz = js_hypot2(dx, dy)
+        if horiz > range:
+            return False
+        d3 = js_hypot2(horiz, dz)
+        if d3 < 1e-6:
+            return True
+        qz = rot[0, 2] * dx + rot[1, 2] * dy + rot[2, 2] * dz
+        if qz >= 0:
+            return False
+        if abs((rot[0, 0] * dx + rot[1, 0] * dy + rot[2, 0] * dz) / -qz) > _TAN_HALF:
+            return False
+        if abs((rot[0, 1] * dx + rot[1, 1] * dy + rot[2, 1] * dz) / -qz) > _TAN_HALF:
+            return False
+        hit = self._cast(d, pos, dx / d3, dy / d3, dz / d3, self._brood_cam[1])
+        return hit < 0 or hit >= d3 - 0.03
+
+    def _brood_gate(self, d, v, x, y, z, heading, key, bk, dk, keep, start, reach) -> None:
+        b, dd = v[bk], v[dk]
+        fz = max(0.02, z - 0.1)
+        vis = math.isfinite(dd) and self._sees_point(d, x + dd * math.cos(heading + b), y + dd * math.sin(heading + b), fz)
+        if vis or (not self._brood_started and start):
+            self._brood_mem[key] = (([x + dd * math.cos(heading + b), y + dd * math.sin(heading + b)] if math.isfinite(dd) else None), b, dd)
+            return
+        mem = self._brood_mem.get(key)
+        if mem is not None and mem[0] is not None:
+            if not keep and self._sees_point(d, mem[0][0], mem[0][1], fz):
+                mem = None
+                self._brood_mem.pop(key, None)
+            elif reach and js_hypot2(mem[0][0] - x, mem[0][1] - y) < 0.1:
+                mem = None
+                self._brood_mem.pop(key, None)
+        if mem is None or mem[0] is None:
+            v[bk] = 0.0 if mem is None else mem[1]
+            v[dk] = 5.0 if mem is None else mem[2]
+        else:
+            v[bk] = wrap_pi(math.atan2(mem[0][1] - y, mem[0][0] - x) - heading)
+            v[dk] = js_hypot2(mem[0][0] - x, mem[0][1] - y)
+
+    def _brood_sight(self, d, v, x, y, z, heading) -> None:
+        if self._brood_cam is None:
+            return
+        self._brood_gate(d, v, x, y, z, heading, "stray", "stray_bearing", "stray_dist", False, False, True)
+        self._brood_gate(d, v, x, y, z, heading, "nest", "nest_bearing", "nest_dist", True, True, False)
+        self._brood_gate(d, v, x, y, z, heading, "tail", "tail_bearing", "tail_dist", False, False, False)
+        self._brood_started = True
 
     def _cast(self, d, frm, dx, dy, dz, exclude: int) -> float:
         p, u = self._pnt, self._vec

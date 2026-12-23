@@ -72,6 +72,7 @@ import numpy as np
 from numba import njit
 
 from . import PLANT, bridge, ensure_scene, load_info
+from .brood import BroodField
 from .crumbs import CrumbField, CrumbSense, crumb_ids
 from .metrics import MatchPoints
 from .program import EXTERNAL, CompiledProgram, DuckProgram, MatchRuntime, bind_moves
@@ -92,7 +93,7 @@ PORTED_RULES = ("spawns", "rotate_spawns", "ring", "platform", "out", "down_lose
                 "race", "ninja",
                 "egg")  # egg-run: win "race" + the dish egg per trunk (the judge cracks it; kit 1.33.x)
 PORTED_WINS = (None, "goose_chase", "bread", "race")
-BREAD_REFUSED = ("flee", "cells", "goose", "brood")  # crumbs.py REFUSED: Laser Dot, Duck-Man, Mama's Brood
+BREAD_REFUSED = ("flee", "cells", "goose")  # crumbs.py REFUSED: Laser Dot, Duck-Man (brood: duck_rl/brood.py)
 # scene props the TS match drives or senses with its own runtime (match.ts: sweep, wall sweep, cannons, gusts,
 # roomba); a raft and a log are ported (their swell), passive props need nothing
 DRIVEN_PROPS = ("sweeper", "wall_sweep", "cannons", "gust_pier", "roomba")
@@ -395,11 +396,21 @@ class DuelWorld:
                               period=float(fp.get("swell_period_s", 0 if hinge else 12)), phase=0.0, sense=1.0)
         # Bread Fight (kit 1.10.0): each crumb prop's free joint (match.ts: prop-drive.ts writes it every tick)
         bread = self.rules.get("bread") if self.rules.get("win") == "bread" else None
-        self.bread, self.crumb_q, self.crumb_v, self.crumbs = bread, [], [], None
-        for cid in crumb_ids(bread) if bread else []:
+        self.bread = bread
+        self.brood = None if bread is None else bread.get("brood")
+        self.is_brood = self.brood is not None
+        self.crumb_q, self.crumb_v, self.crumbs = [], [], None
+        prop_ids = []
+        if self.is_brood:
+            # Mama's Brood (match.ts createBrood): the ducklings, nests and collars, in the prop-drive order
+            prop_ids = list(self.brood["ducklings"]) + list(self.brood["nests"]) + \
+                [cid for grp in (self.brood.get("collars") or []) for cid in grp]
+        elif bread:
+            prop_ids = crumb_ids(bread)
+        for cid in prop_ids:
             j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"{cid}_free")
             if j < 0 or m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE:
-                raise ValueError(f"duel challenge {challenge}: no free joint {cid}_free for the crumb {cid}")
+                raise ValueError(f"duel challenge {challenge}: no free joint {cid}_free for the prop {cid}")
             self.crumb_q.append(int(m.jnt_qposadr[j]))
             self.crumb_v.append(int(m.jnt_dofadr[j]))
         # Seesaw Race's ninja planks (match.ts createNinja): three hinged planks over the water; the match draws each
@@ -548,7 +559,14 @@ class DuelWorld:
             self.swell["sense"] = -1.0 if pm.uniform(0.0, 1.0) < 0.5 else 1.0
         cx, cy = float(rules["ring"]["x"]), float(rules["ring"]["y"])
         # Bread Fight: the crumb field on the shared stream (match.ts makes it after the rotation; it draws when placing)
-        self.crumbs = None if self.bread is None else CrumbField(self.bread, 2, (cx, cy), pm)
+        # Mama's Brood: createBrood instead (same interface: update -> delivered slot, counts, to_win, pose)
+        if self.bread is None:
+            self.crumbs = None
+        elif self.is_brood:
+            scene_xy = {p["id"]: (p["x"], p["y"]) for p in (self.duel.get("scene") or [])}
+            self.crumbs = BroodField(self.bread, 2, (cx, cy), pm, scene_xy)
+        else:
+            self.crumbs = CrumbField(self.bread, 2, (cx, cy), pm)
         ct, st = math.cos(theta), math.sin(theta)
         self.draws, self.theta, self.starts = dr, theta, []
         for slot, k in enumerate(self.ducks):
@@ -588,7 +606,8 @@ class DuelWorld:
         for slot, k in enumerate(self.ducks):
             self.programs[slot].reset(m, k, prngs[slot], self.ducks[1 - slot].head_body, self.goal, self.base,
                                       rival=(self.ducks[1 - slot].trunk, slot),  # match.ts rivalOf (1v1: role = slot)
-                                      crumbs=None if self.crumbs is None else CrumbSense(self.crumbs, self.judge, slot))
+                                      crumbs=None if self.crumbs is None else (
+                                          self.crumbs if self.is_brood else CrumbSense(self.crumbs, self.judge, slot)))
         self.judge.reset(self.crumbs)
         self.k = 0
         self.record = record
@@ -659,10 +678,11 @@ class DuelWorld:
         row.winner = None if judge.winner is None else self.side_of[judge.winner]
         cf = self.crumbs
         if cf is not None:
-            row.spots = cf.spots
+            row.spots = getattr(cf, "spots", [])  # brood: no crumb spots list (the ducklings are the field's own)
             for side in (0, 1):
                 slot = self.slot_of[side]
-                row.crumbs[side], row.ate[side] = cf.counts[slot], judge.ate == slot
+                row.crumbs[side] = cf.counts[slot]
+                row.ate[side] = judge.ate == slot  # crumb sentinel is -1 most rows (an eat is a one-row event)
         pts = judge.points
         for side in (0, 1):
             slot = self.slot_of[side]
