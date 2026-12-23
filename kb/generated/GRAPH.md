@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 1003 · relations: 983 · types: 35
+Entities: 1050 · relations: 1029 · types: 35
 
 ## Claims and their evidence
 
@@ -174,6 +174,20 @@ Entities: 1003 · relations: 983 · types: 35
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
+- **CLM:audit:gov-full-r1-green-with-notes-pending-final-2026-12-22** — Independent audit INDEPENDENT-AUDIT-GOV-FULL-1 R1: GREEN_WITH_NOTES stage (1V/15NV per gen-A), material_discrepancy=0, historical verdicts maintained; R2 receipt delivered with evidence ZIP; final ruling PENDING_FINAL_RULING_NOT_OBTAINED *(CROSS_SESSION_AUDITED_SAME_FAMILY)*
+  - ← ART:K120-2026-12-22-independent-audit-gov-full-settlement (EvidenceArtifact: raw evidence: raw evidence: K120 - independent audit (INDEPENDENT-AUDIT-GOV-FULL-1) settlement and governance errata (R1 GREEN_WITH_NOTES stage per gen-A; R2 receipt delivered; final ruling PENDING; errata-01..09))
+  - ← ART:independent-audit-gov-full-verdict-raw-gen-a-2026-12-22 (EvidenceArtifact: raw evidence: R1 verdict authoritative gen-A (f3b4b560; 1V[A-10]/15NV; GREEN_WITH_NOTES stage; head 27 chars backfill-rebuilt))
+  - ← ART:independent-audit-gov-full-packet-v1-2026-12-22 (EvidenceArtifact: raw evidence: audit consult packet v1 (frozen 090b1732; A-01..A-16; delivered conv 6b2a49c8))
+  - ← ART:independent-audit-gov-full-r2-receipt-v1-1-2026-12-22 (EvidenceArtifact: raw evidence: R2 receipt v1.1 delivered text + post-delivery errata-07 (single receipt; AUD-R1-01..10 responses; R2-01..08 ZIP index; SUPPLIED_PENDING_FINAL wording))
+- **CLM:brood:r1-a-prime-submitted** — Brood A' executed: entry u8872m104rom (x15_seekraid_08) live with honest gate table *(MEASURED)*
+  - ← ART:K115-2026-12-22-brood-r1-closeout-and-bprime-exhausted (EvidenceArtifact: raw evidence: K115 - Brood R1 closeout: A' entry u8872m104rom live (gates honest), B' exhausted, line CLOSED)
+- **CLM:brood:r1-bprime-exhausted** — Brood B' two-round cap exhausted; no arm promoted (r19 falsified, r20 tie-at-threshold) *(MEASURED)*
+  - ← ART:K115-2026-12-22-brood-r1-closeout-and-bprime-exhausted (EvidenceArtifact: raw evidence: K115 - Brood R1 closeout: A' entry u8872m104rom live (gates honest), B' exhausted, line CLOSED)
+- **CLM:brood:r1-gpt-verdict-closed-with-open-hypotheses-2026-12-22** — GPT verdict BROOD-R1-CLOSE-1: brood R1 execution line CLOSED_WITH_OPEN_HYPOTHESES; A' submission governance APPROVE_WITH_CONDITIONS; new training/experiments/submissions NOT_AUTHORIZED *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:K118-2026-12-22-brood-r1-gpt-closeout-settlement (EvidenceArtifact: raw evidence: K118 - brood R1 GPT closeout settlement (BROOD-R1-CLOSE-1: CLOSED_WITH_OPEN_HYPOTHESES; CLOSE-01..09 dispositions; GOV-01..05; OBS-R1-LADDER-01))
+  - ← ART:brood-r1-closeout-gpt-verdict-raw-2026-12-22 (EvidenceArtifact: raw evidence: GPT verdict verbatim (BROOD-R1-CLOSE-1, session 6b2a3a86-dc20-83e8-9245-e7fe633690ea, gpt-6-2))
+  - ← ART:brood-r1-closeout-gpt-verdict-md-2026-12-22 (EvidenceArtifact: raw evidence: GPT verdict md (provenance header + verbatim body copy))
+  - ← ART:brood-r1-closeout-gpt-consult-packet-2026-12-22 (EvidenceArtifact: raw evidence: consult packet (sent bytes, frozen): brood R1 closeout SOP v2 consultation)
 - **CLM:campaign:2026-12-16-rounds-gpt-debt** — 2026-12-15/16 cliff/wobbly/wheel/sumo 各轮有实测读数但尚未做 SOP 要求的 GPT 总结讨论（欠账） *(ANECDOTAL)*
   - ← OBS:gpu-rush:baseline-blocked-2026-12-15 (Observation: gpu-rush 基线探针被缺失 house bots 阻断（安装 CLI 无 gpu-rush-1v1 baselines）)
 - **CLM:campaign:2026-12-16-rounds-gpt-verdict** — CAMPAIGN1216-1 ruling: CLOSE_WITH_OPEN_HYPOTHESIS; cliff CONFIRM, wobbly REVISE, wheel CONFIRM, sumo FALSIFY, gpu-rush CLOSE_WITH_OPEN_HYPOTHESIS *(CROSS_MODEL_CHALLENGED)*
@@ -414,6 +428,17 @@ Entities: 1003 · relations: 983 · types: 35
 - **CLM:sumo:r5-research-not-evaluable-2026-12-20** — Sumo R5 research verdict is NOT_EVALUABLE per frozen G_research rule (anomalies), not raw-host degradation *(MEASURED)*
   - ← ART:K104-2026-12-20-sumo-r5-closeout (EvidenceArtifact: raw evidence: K104 - sumo HE R5 closeout: no eligible arm, NOT_EVALUABLE, FINAL UNOPENED (2026-12-20))
   - ← CLM:sumo:r5-offline-diagnostics-2026-12-20 (Claim: Sumo R5 offline diagnostics complete without changing the frozen NOT_EVALUABLE verdict: OPEN-03 mislabel corrected, OPEN-02 parser over-strictness documented, descriptive results show R1 more conservative (fewer falls, more timeouts, more centre-distance advantage at end) but far fewer wins)
+- **CLM:sumo:r6-gpt-verdict-closed-with-open-hypotheses-2026-12-22** — GPT verdict SUMO-R6-CLOSE-1: sumo R6 execution CLOSED_WITH_OPEN_HYPOTHESES; ba60-sense FAIL maintained; fresh arbitration screen NOT_AUTHORIZED; v13 RETAIN_INCUMBENT *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:K119-2026-12-22-sumo-r6-gpt-closeout-settlement (EvidenceArtifact: raw evidence: K119 - sumo R6 GPT closeout settlement (SUMO-R6-CLOSE-1: CLOSED_WITH_OPEN_HYPOTHESES; R6-C01..C08; route roster; SOP extension clauses))
+  - ← ART:sumo-r6-closeout-gpt-verdict-raw-2026-12-22 (EvidenceArtifact: raw evidence: GPT verdict verbatim (SUMO-R6-CLOSE-1, session 6b2a3adb-004c-83e8-ac38-ed089657d436, gpt-6-2))
+  - ← ART:sumo-r6-closeout-gpt-verdict-md-2026-12-22 (EvidenceArtifact: raw evidence: GPT verdict md (provenance header + verbatim body copy))
+  - ← ART:sumo-r6-closeout-gpt-consult-packet-2026-12-22 (EvidenceArtifact: raw evidence: consult packet (sent bytes, frozen): sumo R6 closeout SOP v2 consultation)
+  - ← ART:K108-2026-12-21-sumo-r6-literature-synthesis-and-anchor-signal (EvidenceArtifact: raw evidence: K108 - Sumo R6 literature synthesis and anchor signal (registration-debt backfill))
+  - ← ART:K109-2026-12-21-sumo-r6-promotion-null-and-sensing-correction (EvidenceArtifact: raw evidence: K109 - Sumo R6 promotion null and sensing correction (registration-debt backfill))
+  - ← ART:K110-2026-12-21-sumo-r6-scoring-bug-erratum-and-corrected-screens (EvidenceArtifact: raw evidence: K110 - Sumo R6 scoring bug erratum and corrected screens (registration-debt backfill))
+  - ← ART:K111-2026-12-21-sumo-r6-goal-clause-screens-and-v12-state (EvidenceArtifact: raw evidence: K111 - Sumo R6 goal-clause screens and v12 state (registration-debt backfill))
+  - ← ART:K112-2026-12-21-sumo-r6-velocity-extrap-camper-fast-and-probe (EvidenceArtifact: raw evidence: K112 - Sumo R6 velocity extrapolation camper-fast and probe (registration-debt backfill))
+  - ← ART:K113-2026-12-21-sumo-r6-literature-top4-fingerprint-and-rawfix-prereg (EvidenceArtifact: raw evidence: K113 - Sumo R6 literature top-4 fingerprint and rawfix prereg (registration-debt backfill))
 - **CLM:sumo:race-win-does-not-hold** — 赢抢中心≠赢在持守：冲刺到场的 face 旋转基座不稳被推出，超时败 14→25 *(SUPPORTED)*
   - ← ART:K76-sumo-opponent-blind-camper-archetype-2026-12-16.md (EvidenceArtifact: raw evidence: K76 - the 2026-12-16 sumo round in the knowledge base)
   - ← ART:sumo-traced-camper-run-20261216-100203-34fe4e (EvidenceArtifact: raw evidence: the traced 32-round ba60-vs-camper match run (per-node event timelines))
@@ -442,6 +467,10 @@ Entities: 1003 · relations: 983 · types: 35
 - **CLM:wheel:r37:gpt-verdict** — WHEELR37-1 ruling: CLOSE_WITH_OPEN_HYPOTHESIS; G2 PASS confirmed, G3-F FAIL, mechanism OPEN, chain STOP, no new training *(CROSS_MODEL_CHALLENGED)*
   - ← ART:wheelr37-consult-packet-v1-2026-12-17 (EvidenceArtifact: raw evidence: WHEELR37-1 consult packet v1 (wheel r37 closeout, 2026-12-17))
   - ← OBS:wheel:r37:gpt-disposition (Observation: our disposition on WHEELR37-1: GPT debt closed, r37 chain STOP, G1 stays NOT_RUN, P1 decomposition executed, SOP v2 written)
+- **CLM:wheel:raw-feed-new-command-space-not-supported-2026-12-24** — Wheel W-RF two-arm negative: raw-host + phase-feed new command space not supported at 60 min (A +1.546 s, B 0/32 finished; both pre-registered gates FAIL; C pool unopened; zero submissions) *(MEASURED)*
+  - ← ART:K122-2026-12-24-wheel-raw-feed-two-arms-negative (EvidenceArtifact: raw evidence: K122 - wheel W-RF two-arm negative (raw host + phase feed; stock init / sol@1 init; zero submissions))
+  - ← OBS:wheel:rf-arm-a-s2-2026-12-24 (Observation: W-RF arm A (stock alpha_walking, raw+feed): S2 320-351 6.722 s best-16/32, 32/32 finished; steady theta 19.18 deg / rim 0.520 m/s (mechanism prediction 28 deg / 0.78 not met))
+  - ← OBS:wheel:rf-arm-b-s2-2026-12-24 (Observation: W-RF arm B (warm wheel-runner-sol@1, raw+feed): S2 320-351 15.0 s, 0/32 finished; sol@1 in raw host is OOD (0.34 s fall) though native walk-stand 6.62 s)
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
@@ -459,6 +488,8 @@ Entities: 1003 · relations: 983 · types: 35
 
 - HYP:A2 [PARTIAL] 接触半径/力矩臂可提升 saucer rpm
 - HYP:A2b [FALSIFIED] 冠军的 'exact clones' 来自在三节点结构内训练的 base：单策略绑全部三节点（TRAINED_NODE 列表）训练 10 min，若 ≤2.38 则结构成本可被适应抵消，之后专门化才有 fair base；若 >2.38 则冠军 base 来自结构外配方
+- HYP:B1 [OPEN] v7(全速race/凑队拖线0.18/稳定状态机) 在 G4 duel 对现役 house-hard baseline(win-rate>=60%) 与 G1 8/8 过门
+- HYP:B2 [OPEN] 对手利用 20cm 偷尾机制构成主要失分来源
 - HYP:H1 [SUPPORTED] 奖励的参考节奏约束是 Hurdles 瓶颈
 - HYP:K37:01 [OPEN] 在多比赛上，--resume（保留 Adam/critic/LR）优于 --init（新开 optimizer）的续训收益
 - HYP:K37:02 [OPEN] --resume 保留 Adam 二阶矩 + critic 状态使续训收益提升的机制是优化器状态的因果效应，而非训练步数或学习率
@@ -490,7 +521,9 @@ Entities: 1003 · relations: 983 · types: 35
 - HYP:sprint:p15-continuation [TESTABLE] More PPO steps on the same p14 finish recipe reduce finish-segment inconsistency and beat deployed p14 on paired best-half panels 8-39 and 40-71
 - HYP:sprint:smooth-brake-zero [TESTABLE] The smooth brake (smooth = -w_smooth * sum((action - prev)^2)) is the largest single penalty term in telemetry (-0.57/step at it2670, 1.6x the sum of the two DG-10 leakage terms). The dose-response ladder is mapped: 0.2 (baseline stock) -> 0.1 (S-N1, paired -0.009 s, CI [-0.0199,-0.0036], 24/32 improved) -> 0.05 (dg11r, current best: 2.236 s on band 8-39, EXPLOIT+EXPLORE vs r48solo 2.270). The untested last point is 0.0.
 - HYP:sumo:odometry-drift [TESTABLE, untested] cd/cb 由 heading 里程外推（program let h0=last(heading,t<0.15)）；接触/旋转/摔倒后的里程漂移会让 home 指向幻影中心，解释部分 timeout 败（ba60 对 home 的 103 个 timeout 负轮）
+- HYP:sumo:r6-contact-distribution-2026-12-21 [PROPOSED] 对中心锚定 camper 的败因在接触分布而非路由：训练场注入 camper 型对手（静锚+移动靶）改变接触物理分布，是 R6 主假设；奖励层 priv 距离整形为辅；程序层 prog1-5+pu1 已全证伪不再投入
 - HYP:wheel:phase-aware-structure-2026-12-20 [FALSIFIED] With the standing 5.08 wheel move (mv_d1c7ce1fb098) and the same vx=0.19 program, adding quacker's wz heading-hold feed on the run node improves the best-half finish time on the 8-39 panel.
+- HYP:wheel:raw-feed-new-command-space-2026-12-24 [FALSIFIED] The 5.08 champion's bottleneck is the walk-stand command space + uphill-runner gait basin locking steady theta ~23 deg; a raw-host move trained with the public phase feed (wz heading hold + body_0..4 time phases) reaches steady theta >= 28 deg (rim >= 0.78 m/s) and S2 paired delta <= -0.084 s.
 - HYP:wobbly:a1-dose-completion [INCONCLUSIVE] r63 (the live wobbly lineage) was killed by SIGTERM at 950 s charged of the 40-min plan (stats.json stopped=sigterm); its full dose never happened. Training the SAME recipe on the A1 program shape (hold entered at hill_dist<0.15 x3 walk nodes, seek command wz 0.05 - the edits already live on ladder entry er10ycl5woty), continued from r63's own last.pt, delivers that dose and adapts the policy to the program it now deploys with.
 
 ## Exclusions (do not repeat without reopening condition)
@@ -505,30 +538,30 @@ Entities: 1003 · relations: 983 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 166
+- Claim: 172
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
 - CompetitionAttempt: 38
-- Counterexample: 19
+- Counterexample: 20
 - Decision: 54
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 191
+- EvidenceArtifact: 219
 - Exclusion: 5
-- Experiment: 42
+- Experiment: 43
 - HostContract: 2
-- Hypothesis: 35
+- Hypothesis: 39
 - LeaderboardSnapshot: 35
 - Learner: 1
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 16
-- LiteratureSource: 36
+- LiteratureSource: 39
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 128
+- Observation: 132
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
