@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 1070 · relations: 1056 · types: 35
+Entities: 1076 · relations: 1065 · types: 35
 
 ## Claims and their evidence
 
@@ -209,6 +209,8 @@ Entities: 1070 · relations: 1056 · types: 35
 - **CLM:egg-run:r1-variable-not-executed-feed-corrected-2026-12-24** — Egg Run R1's single variable was not executed (feed.vx override; 32/32 identical trajectories); with no weight change, correcting feed.vx to 0.38 lifts house:hard from 12.5/32 to 29/32 and a dynamic egg_off feed to 60/64 on fresh seeds; zero training, zero submission *(MEASURED)*
   - ← ART:K126-2026-12-24-egg-run-feed-override (EvidenceArtifact: raw evidence: K126 - Egg Run zero-training diagnosis, R1 variable overridden by go.feed.vx, feed corrected -> hard 12.5/32 to 29/32, zero submission)
   - ← OBS:egg-run:feed-override-2026-12-24 (Observation: Egg Run zero-training: command.vx 0.30..0.65 leaves 32/32 traj identical and obs[48]=0.30 (program feed overrides raw command); feed.vx 0.38 -> hard 29/32 (0.906) on 200-215 and 58.5/64 on 0-31; dynamic egg feed -> 60/64 on 0-31; feed.vx 0.65 -> 0/32 (32 cracked))
+- **CLM:egg-run:round-closeout-revise-2026-12-24** — Egg Run round closeout (EGG-RUN-CLOSE-1, REVISE): K126 feed-override root cause CONFIRMED; original R1 invalid intervention (speed-training hypothesis UNTESTED); house:hard downgraded from standalone promotion/submission gate; ladder comparison INCONCLUSIVE; platform state discrepancy recorded; research line OPEN; new training / third submission NOT_AUTHORIZED; next = zero-training E0-E2 calibration *(CROSS_MODEL_CHALLENGED)*
+  - ← ART:K127-2026-12-24-egg-run-round-closeout (EvidenceArtifact: raw evidence: K127 - Egg Run round closeout (EGG-RUN-CLOSE-1 REVISE), GPT verdict verbatim + ladder episode recount + K127 record)
 - **CLM:f1:f1b-lite-rehearsal-2026-12-18** — F1b-lite: the prospective audit harness is validated, and in a synthetic unseen-task rehearsal (red-light) the framework and no-framework arms both deferred while differing on preflight, measurement design and experiment selection; F1b itself is not closed *(MEASURED)*
   - ← ART:f1b-rehearsal-2026-12-18-result (EvidenceArtifact: raw evidence: F1b synthetic rehearsal result (red-light, two isolated arms, both DEFER, BEHAVIOR_DIFFERENCE, blind judge 16 vs 12))
 - **CLM:f1:hidden-sop-recheck-2026-12-18** — F1 hidden-SOP re-evaluation: 4/5 scenarios changed behavior (SOP arm DEFER/BLOCKED, no-SOP arm proceeds), driven by missing brief envelope; F1a audit 5/5 decisions recorded at decision time with no hindsight contamination *(MEASURED)*
@@ -524,6 +526,7 @@ Entities: 1070 · relations: 1056 · types: 35
 - HYP:e09:launch-timing:timing-shift [FALSIFIED] A single-leg action-phase shift of 20-40 ms applied at launch changes the start-zone timing enough to cut the first-metre time without destroying the gait
 - HYP:e10:first-metre:braking-dominance [PROPOSED] 起步区（0-1 m）的净前向冲量里，制动份额足够大，使减少制动成为一个值得立项的物理侧候选
 - HYP:e10:first-metre:launch-reward-deficit [PROPOSED] 在 sprint 的起步区（0-1 m，占时间赤字 86%），每米进度拿到的奖励显著少于 cruise 区 ⇒ 策略没有足够动机缩短起步
+- HYP:egg-run:next-open-hypotheses-2026-12-24 [OPEN] H-E01 R1 weights retain unused effective-vx potential (dense local scan); H-E02 high-speed instability mainly from egg offset control; H-E03 competitive gap mainly start phase (segmented timing); H-E04 dyn improves velocity-stability frontier; H-E05 continued training advances frontier (UNTESTED); H-E06 house retains partial predictive power over candidates; H-E07 platform has auto-replace/rollback mechanism.
 - HYP:egg-run:speed-cap-hypothesis-untested-2026-12-24 [SUPPORTED] At the submitted weights (steer-walk@1 warm start + R1 60 min), the effective vx command is 0.30 because of the program feed; hard opponent wins are mostly rival_finished at ~5 s, consistent with a speed ceiling. Raising effective vx to 0.38 should beat hard, and very high vx (>=0.52) should crack the egg.
 - HYP:sprint:c-arm-hinge [OPEN] 在固定阈值 hinge 奖励（q=2.35, w_fast=40，工作点付 2.6）下，同配方同种子可把本地 best-8/16 压到 <2.2699
 - HYP:sprint:clip-ceiling-28 [TESTABLE] Two arms, identical in every field except the progress clip upper bound, warm started from the incumbent's own drive weights (dd1af460, byte-identical to the deployed r7_dg11r_finish/base-0 move): A = clip 2.5 (continuation-cost control), B = clip 2.8. Both 30 min, seed 1209, learner cpu, TS 100-115/best. The invocation blocks differ only in config_sha256/config_effective_sha256.
@@ -554,7 +557,7 @@ Entities: 1070 · relations: 1056 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 176
+- Claim: 177
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -564,11 +567,11 @@ Entities: 1070 · relations: 1056 · types: 35
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 223
+- EvidenceArtifact: 224
 - Exclusion: 5
-- Experiment: 47
+- Experiment: 48
 - HostContract: 2
-- Hypothesis: 43
+- Hypothesis: 44
 - LeaderboardSnapshot: 35
 - Learner: 1
 - LearningActivity: 10
@@ -577,7 +580,7 @@ Entities: 1070 · relations: 1056 · types: 35
 - LiteratureSource: 39
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 136
+- Observation: 138
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
