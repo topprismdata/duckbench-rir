@@ -26,6 +26,8 @@
 5. 时间约定：新行 `recorded_at`/`sent_at` 用带偏移的 ISO 时间（`+08:00`）；历史行是 +08:00 本地墙钟误标 `Z`，在同一约定内字符串序可比，跨约定比较须先换算（误标行 = UTC+8 墙钟）。`source_refs[].note` 里的 digest 只写历史前缀链、不嵌当前 sha 前缀，文档再编辑时只重锚 `sha256` 字段。
 
 ## 当前规模
+2026-12-24（K125 登记后）：**1065 实体 / 1050 关系**（+5 实体、+7 关系：L2 实验 `EXP:wheel:cmd-2026-12-24`、工件 `ART:K125-2026-12-24-wheel-cmd-result`、OBS `OBS:wheel:cmd-s5-2026-12-24`、假设 `HYP:wheel:cmd-distribution-lifts-basin-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:cmd-not-supported-line-closed-2026-12-24`；validate errors=20 基线持平；前一步 1060/1043）。
+
 2026-12-24（K124 登记后）：**1060 实体 / 1043 关系**（+5 实体、+7 关系：L1 实验 `EXP:wheel:ks-2026-12-24`、工件 `ART:K124-2026-12-24-wheel-ks-result`、OBS `OBS:wheel:ks-s4-2026-12-24`、假设 `HYP:wheel:ks-anchor-carries-feed-gain-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:ks-anchor-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1055/1036）。
 
 2026-12-24（K123 登记后）：**1055 实体 / 1036 关系**（+5 实体、+7 关系：W-B 实验 `EXP:wheel:wbf-2026-12-24`、工件 `ART:K123-2026-12-24-wheel-wbf-result`、OBS `OBS:wheel:wbf-s3-2026-12-24`、假设 `HYP:wheel:wbf-feed-in-training-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:wbf-feed-in-training-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1050/1029）。
@@ -51,6 +53,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [K125](K125-2026-12-24-wheel-cmd-result.md) | **Wheel L2 阴性 + 训练线关闭（12-24）**：W-B 配方 + 训练期命令分布（每 episode 抽签 vx∈{0.10,0.19}，eval 钉 0.19，零代码 CMD_SCHEDULE），60 min、seed 1214、预注册门 S5 608-639 配对 Δ≤−0.084 s 且 CI upper<0、零提交。候选 mv_485b1a28f147 5.1650 s（31/32）vs 冠军 5.1125 s（31/32），Δ+0.2919 CI [−0.5769,+1.1606] FAIL；机制 θ 23.35°/rim 0.659 vs 同池冠军 23.80°/0.671（盆地未抬，杀伤判据触发，23.4° 阈值池敏感已披露）。C5 704-767 未开；家族三连负（K123 +0.28/K124 +0.37/K125 +0.29）⇒ wheel 训练线关闭，L3 复开须 L3-G01..07；含零训练轨迹分解（起步 26%/巡航 74%）与 GPT 五轮评审存档；勘误：K124「同配方」措辞（L1 另加 KL 锚） |
 | [K123](K123-2026-12-24-wheel-wbf-result.md) | **Wheel W-B 阴性（12-24）**：5.08 冠军暖启（mv_d1c7ce1fb098）+ 训练期 wz 航向保持 feed（walk-stand host，reward = baseline 逐字），60 min、seed 1212、预注册门 S3 416-447 配对 Δ≤−0.084 s 且 CI upper<0、零提交。候选 mv_c88991aa7ace 5.2538 s（31/32）vs 冠军 5.1362 s（32/32），Δ+0.2819 CI [−0.6211,+1.1849] FAIL；机制 θ 22.63°/rim 0.649 vs 冠军 24.17°/0.681。C3 448-511 未开 |
 | [K122](K122-2026-12-24-wheel-raw-feed-two-arms-negative.md) | **Wheel W-RF 双臂阴性（12-24）**：raw-host 13 槽 + 公开相位 feed（wz/body_0..4）新命令空间，两臂各 60 min、各 1 seed、预注册门 S2 320-351 配对 Δ≤−0.084 s 且 CI upper<0、零提交。arm A（stock alpha_walking，mv_f856820c6071）6.722 s 32/32 vs 5.08 冠军 5.107 s，Δ+1.5456 [+1.4491,+1.6422] FAIL，机制稳态 θ 19.18°（预测 ≥28° 未达；冠军 23.4°）；arm B（WARM_MLP `wheel-runner-sol@1`，mv_e1324b241702）15.0 s 0/32 完赛 FAIL——同权重原生 walk-stand 6.62 s，进 raw-host env 0.34 s 跌倒（obs 掩码 55/56 与 yaw 闭环差异 ⇒ warm start OOD）。C 池 352-415 未开，S2 已消费 |
 | [K106](K106-2026-12-20-sumo-r5-offline-diagnostics.md) | **Sumo R5 存量离线诊断（12-20）**：OPEN-03 = ordinal 误称（实际 seed 151/152/156/146，均 ∈132–167）；OPEN-02 官方允许 t∈(15,20] red_zone（4 条 hard anomaly 轨迹首超圈帧==end.t），冻结 parser 反向蕴含过严但裁决仍 NOT_EVALUABLE；camper 转移矩阵 W→D 17/W→L 17、R1 timeout 结束 67/72、轨迹 push 3.30→6.07 s、末帧 d 0.218→0.096、Δd −0.141→+0.007、曲线 CTRL best 0.9336 vs R1 0.8242、bootstrap R1−CTRL CI [−56,−8] |

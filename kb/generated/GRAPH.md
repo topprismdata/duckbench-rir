@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 1060 · relations: 1043 · types: 35
+Entities: 1065 · relations: 1050 · types: 35
 
 ## Claims and their evidence
 
@@ -445,6 +445,9 @@ Entities: 1060 · relations: 1043 · types: 35
 - **CLM:wheel:508-s839-diagnostic-2026-12-20** — 5.08 champion weights measured in S 8-39 for the first time (diagnostic): best-16 5.15875, 31/32 finished *(MEASURED)*
   - ← ART:K102-2026-12-20-wheel-508-errata-and-wz-feed-probe (EvidenceArtifact: raw evidence: K102 - wheel 5.08 attribution errata and zero-training wz-feed probe (2026-12-20))
   - ← OBS:wheel:508-weights-rebuild-2026-12-20 (Observation: 5.08 standing attempt weights mv_d1c7ce1fb098 rebuild deterministically from current-tree ckpt-44007424.onnx via to_mlp.py)
+- **CLM:wheel:cmd-not-supported-line-closed-2026-12-24** — Wheel L2 negative + line closure: command-distribution training not supported at 60 min (S5 +0.292 s CI upper +1.161, 31/32 finished; theta basin not lifted, 23.35 vs 23.80 deg); the feed+warm-start family (W-B / L1 / L2) is falsified at this dose; wheel training line closed, zero submissions *(MEASURED)*
+  - ← ART:K125-2026-12-24-wheel-cmd-result (EvidenceArtifact: raw evidence: K125 - wheel L2 champion warm-start + wz feed + training-time command distribution, S5 gate FAIL + mechanism kill criterion, wheel training line closed, zero submissions)
+  - ← OBS:wheel:cmd-s5-2026-12-24 (Observation: L2 (champion warm start + training-period wz feed + per-episode vx draw {0.10,0.19}): S5 608-639 5.1650 s best-16/32, 31/32 finished; paired delta +0.2919 s CI95 [-0.5769,+1.1606] FAIL; mechanism theta 23.35 deg vs same-pool champion 23.80 deg)
 - **CLM:wheel:ks-anchor-not-supported-2026-12-24** — Wheel L1 negative: champion warm-start + training-period wz feed + Kickstarting KL anchor not supported at 60 min (S4 +0.374 s CI upper +0.992, 30/32 finished; C4 unopened; zero submissions) *(MEASURED)*
   - ← ART:K124-2026-12-24-wheel-ks-result (EvidenceArtifact: raw evidence: K124 - wheel L1 champion warm-start + training-period wz feed + Kickstarting KL anchor, S4 gate FAIL, zero submissions)
   - ← OBS:wheel:ks-s4-2026-12-24 (Observation: L1 (champion warm start + training-period wz feed + KS KL anchor): S4 512-543 5.2062 s best-16/32, 30/32 finished; paired delta +0.3737 s CI95 [-0.2449,+0.9924] FAIL; mechanism theta 22.44 deg / rim 0.639)
@@ -528,6 +531,7 @@ Entities: 1060 · relations: 1043 · types: 35
 - HYP:sprint:smooth-brake-zero [TESTABLE] The smooth brake (smooth = -w_smooth * sum((action - prev)^2)) is the largest single penalty term in telemetry (-0.57/step at it2670, 1.6x the sum of the two DG-10 leakage terms). The dose-response ladder is mapped: 0.2 (baseline stock) -> 0.1 (S-N1, paired -0.009 s, CI [-0.0199,-0.0036], 24/32 improved) -> 0.05 (dg11r, current best: 2.236 s on band 8-39, EXPLOIT+EXPLORE vs r48solo 2.270). The untested last point is 0.0.
 - HYP:sumo:odometry-drift [TESTABLE, untested] cd/cb 由 heading 里程外推（program let h0=last(heading,t<0.15)）；接触/旋转/摔倒后的里程漂移会让 home 指向幻影中心，解释部分 timeout 败（ba60 对 home 的 103 个 timeout 负轮）
 - HYP:sumo:r6-contact-distribution-2026-12-21 [PROPOSED] 对中心锚定 camper 的败因在接触分布而非路由：训练场注入 camper 型对手（静锚+移动靶）改变接触物理分布，是 R6 主假设；奖励层 priv 距离整形为辅；程序层 prog1-5+pu1 已全证伪不再投入
+- HYP:wheel:cmd-distribution-lifts-basin-2026-12-24 [FALSIFIED] K123/K124 falsified the feed+warm-start pair as-is on two seeds; the frozen lever map ordered L2 (command-distribution coverage) next: single-point command training is brittle out of distribution (Cassie/CHRL), so covering vx {0.10, 0.19} in training should lift the balance-angle basin and carry to the official single-point evaluation.
 - HYP:wheel:ks-anchor-carries-feed-gain-2026-12-24 [FALSIFIED] K123 showed the W-B recipe without an anchor fails on fresh S3; a KL anchor to the champion teacher keeps the student close to the champion while it adapts to the wz feed, carrying the training-period gain to fresh S4 seeds 512-543.
 - HYP:wheel:phase-aware-structure-2026-12-20 [FALSIFIED] With the standing 5.08 wheel move (mv_d1c7ce1fb098) and the same vx=0.19 program, adding quacker's wz heading-hold feed on the run node improves the best-half finish time on the 8-39 panel.
 - HYP:wheel:raw-feed-new-command-space-2026-12-24 [FALSIFIED] The 5.08 champion's bottleneck is the walk-stand command space + uphill-runner gait basin locking steady theta ~23 deg; a raw-host move trained with the public phase feed (wz heading hold + body_0..4 time phases) reaches steady theta >= 28 deg (rim >= 0.78 m/s) and S2 paired delta <= -0.084 s.
@@ -546,7 +550,7 @@ Entities: 1060 · relations: 1043 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 174
+- Claim: 175
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -556,11 +560,11 @@ Entities: 1060 · relations: 1043 · types: 35
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 221
+- EvidenceArtifact: 222
 - Exclusion: 5
-- Experiment: 45
+- Experiment: 46
 - HostContract: 2
-- Hypothesis: 41
+- Hypothesis: 42
 - LeaderboardSnapshot: 35
 - Learner: 1
 - LearningActivity: 10
@@ -569,7 +573,7 @@ Entities: 1060 · relations: 1043 · types: 35
 - LiteratureSource: 39
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 134
+- Observation: 135
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
