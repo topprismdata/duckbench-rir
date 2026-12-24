@@ -1,7 +1,7 @@
 # K126 — Egg Run 零训练诊断：R1 单变量被 `feed.vx` 覆盖；修正后零训练 hard 12.5/32 → 29/32（2026-12-24）
 
 **条目类型**：零训练诊断 + 根因订正。**依据**：`experiments/egg-run-2026-12-24/DIAGNOSIS.md`（含 16 份 eval summary 与 4 个候选副本）；
-上一手记录 `4a50e264`（kit port + CTRL/R1 60 min + 提交 `2pwuitaczs52`）。**零训练、零提交**。
+上一手记录 `4a50e264`（kit port + CTRL/R1 60 min + 提交 `2pwuitaczs52`）。**诊断阶段零训练、零提交**；其后 owner 授权两次零训练提交（候选 B feed038、候选 A dyn），见下「提交记录」。
 
 ## 结论
 
@@ -34,6 +34,11 @@
 4. **config/program 文档的前提是错的**：`baseline.py` / `r1_vx45.py` docstring 都写「the go feed … is inert on a raw move
    (the command block pins it)」——实际相反（feed 覆盖 raw command）。同样问题影响所有 raw-host + program feed 的配置。
 
+## 提交记录（2026-12-24，owner 授权；零训练）
+
+- **候选 B（feed038，`go.feed.vx="0.38"`，权重不变）** → `duck-rl/submissions/egg-feed038/submission.json` 提交，entry `j1n4jo4rzuwq`（@topprism v5），首 4 局 rating **1397**（1–3–0：胜 Arena medium 5–1；负 @emil-lio 2–4、@quacker-yyc 0–6、@scrooge 2½–3½）。回执 `experiments/egg-run-2026-12-24/submit-receipt-feed038-20261224.json`。
+- **候选 A（dyn，`go.feed.vx="clamp(0.60 - 0.5 * egg_off, 0.28, 0.60)"`，权重不变）** → `duck-rl/submissions/egg-dyn/submission.json` 提交，entry `zujkg2v9sifx`（@topprism v6），首 4 局 rating **1382**（1–3–0：胜 Arena medium 5–1；负 @scrooge 1–5、@emil-lio 2–4、@quacker-yyc 1–5）。回执 `experiments/egg-run-2026-12-24/submit-receipt-dyn-20261224.json`。
+- **平台状态异常（2026-12-24 12:1x UTC 复核 `/api/entries/*` 与 `/api/pvp/egg-run/leaderboard`）**：`zujkg2v9sifx`（dyn）与 `j1n4jo4rzuwq`（feed038）均为 `retired`（status_note: replaced by a newer entry），而榜单与被 /api/players/topprism 标为 `current` 的却是旧 entry **`njz57x89dwxu`（@topprism v3，sprint-raw@1，rating 1239，3–525–15，543 场）**，它自 08:46 UTC 起恢复每小时 daily 对局（08:46/09:46/10:46/11:46）。两次提交的 placement（4 场各）已入 rating，但当前无活跃新 entry；无公开 API 可把 v5/v6 重新置为 current（activate/promote 路由 404）。**未第三次提交**（避免盲重试；如需强制新 active entry，再提交一次会生成新 version，但是否又被 v3 回退未知，需 owner 决定）。
 ## 建议（诊断阶段；候选 B 其后已由 owner 授权提交）
 
 - **立即可用的零训练候选**（仅 owner 授权 C9 + 新 entry 替换 `2pwuitaczs52`）：
