@@ -62,28 +62,3 @@
 
 R4g 全部 95 个成员（逐字节不变）+ 本 R5 修订版新增 25 个文件：首轮 16 个（R5-FREEZE.md、owner_authorization_source、r5_execution_contract、3 个待填写模板、r5_freeze_verify.py、9 个 evidence/r5_*）+ 修订版新增 9 个（contracts/r5_deviation_disposition_r1_smoke.json、evidence/r5_owner_provenance/{01,02,03,04,PROVENANCE.json,ask_form.html}、evidence/r5_owner_provenance_verification.json、scripts/r5_owner_provenance_verify.py）。MANIFEST 格式 `SUMO-HE-R5-manifest/1`（120 成员）；ZIP 121 成员（120 payload + MANIFEST.json），双向闭包 0 mismatch。
 **外部依赖披露（P2）**：`scripts/r5_freeze_verify.py` 的 exit 0 是生产主机上的结果；它依赖外部绝对路径（R4g ZIP `/tmp/SUMO-HE-R4g.zip` sha `5011bc2c…`、CLI、venv python、session transcript），这些不在 R5 ZIP 内，已写入 `evidence/r5_r4g_payload_correspondence.json` 的 `external_dependencies`。R4g 原始 ZIP 未随本包再次提供。
-
-## 追记（2026-12-22，REVISION 1 入库时复算记录）
-
-入库前用 `scripts/r5_freeze_verify.py`（默认只读）复算一次，逐条输出原样落盘为可复算凭据：
-**`evidence/r5_reverify_2026-12-22.txt`**（含命令、UTC 时间戳、全部 PASS/FAIL 行、exit code）。
-
-实测 **53 PASS / 4 FAIL，exit 2**，逐项分布：
-
-| 项 | PASS/总 | FAIL 条目 |
-|---|---|---|
-| R5-01 | 9/9 | — |
-| R5-02 | 8/8 | — |
-| R5-03 | 8/9 | frozen tracked patch reproduces as diff(freeze_head..HEAD) 哈希不匹配 |
-| R5-04 | 3/4 | no formal CTRL/R1 export exists yet |
-| R5-05 | 9/11 | no consumed attempt/claim/selection artifacts；no formal sumo-ctrl/sumo-r1 run dirs |
-| R5-06 | 3/3 | — |
-| R5-07 | 10/10 | — |
-| R5-08 | 3/3 | — |
-
-四条 FAIL 均为**时点性断言的预期漂移**，非冻结内容损坏：R5-03 的 FAIL 按构造随 HEAD 前进失效
-（R5 冻结后 R6 各 commit 使 `diff(freeze_head..HEAD)` 增长），而冻结内容本身完好——R5-01 payload
-逐字节一致、R4g manifest 哈希全 match、R5-03 runtime sources 哈希 match frozen 全部 PASS；
-R5-04/05 三条「尚无正式导出/attempt/run 目录」写于 R5 时点，R6 已产生 exports/（含 v13 提交源
-CTRL.final）、panel_runs/、attempts/，缺席前提不再成立。
-（初版追记曾写「R5-01..03 全 PASS」，与落盘实测不符，已按输出修正——2026-12-22 advisory。）
