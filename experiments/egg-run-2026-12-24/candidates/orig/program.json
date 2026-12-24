@@ -1,0 +1,44 @@
+{
+ "format": "duck-program/2",
+ "start": "init",
+ "any": [
+  {
+   "if": "fallen",
+   "go": "up",
+   "except": [
+    "up"
+   ]
+  }
+ ],
+ "nodes": {
+  "init": {
+   "skill": "stand",
+   "max_time": {
+    "s": 0.1,
+    "go": "go"
+   }
+  },
+  "go": {
+   "skill": "walk",
+   "feed": {
+    "vx": "0.3",
+    "wz": "clamp(2 * (choose(course_y > 0, 0.17, -0.17) - heading), -0.6, 0.6)"
+   },
+   "until": [],
+   "params": {}
+  },
+  "up": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "go"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "Egg Run learner: steer-walk through the fence gap",
+  "idea": "0.1 s settle, then the trained node go (EXTERNAL for RL). The go feed aims at the gap on the duck's own side of the fence (goal y +0.17 / -0.17); it is inert on a raw move (the command block pins it) and guides the stock-walk fallback only."
+ }
+}

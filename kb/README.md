@@ -26,6 +26,8 @@
 5. 时间约定：新行 `recorded_at`/`sent_at` 用带偏移的 ISO 时间（`+08:00`）；历史行是 +08:00 本地墙钟误标 `Z`，在同一约定内字符串序可比，跨约定比较须先换算（误标行 = UTC+8 墙钟）。`source_refs[].note` 里的 digest 只写历史前缀链、不嵌当前 sha 前缀，文档再编辑时只重锚 `sha256` 字段。
 
 ## 当前规模
+2026-12-24（K126 登记后）：**1070 实体 / 1056 关系**（+5 实体、+6 关系：Egg Run 零训练诊断 `EXP:egg-run:feed-override-2026-12-24`、工件 `ART:K126-2026-12-24-egg-run-feed-override`、OBS `OBS:egg-run:feed-override-2026-12-24`、假设 `HYP:egg-run:speed-cap-hypothesis-untested-2026-12-24`（SUPPORTED）、结论 `CLM:egg-run:r1-variable-not-executed-feed-corrected-2026-12-24`；validate errors=20 基线持平；前一步 1065/1050）。
+
 2026-12-24（K125 登记后）：**1065 实体 / 1050 关系**（+5 实体、+7 关系：L2 实验 `EXP:wheel:cmd-2026-12-24`、工件 `ART:K125-2026-12-24-wheel-cmd-result`、OBS `OBS:wheel:cmd-s5-2026-12-24`、假设 `HYP:wheel:cmd-distribution-lifts-basin-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:cmd-not-supported-line-closed-2026-12-24`；validate errors=20 基线持平；前一步 1060/1043）。
 
 2026-12-24（K124 登记后）：**1060 实体 / 1043 关系**（+5 实体、+7 关系：L1 实验 `EXP:wheel:ks-2026-12-24`、工件 `ART:K124-2026-12-24-wheel-ks-result`、OBS `OBS:wheel:ks-s4-2026-12-24`、假设 `HYP:wheel:ks-anchor-carries-feed-gain-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:ks-anchor-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1055/1036）。
@@ -53,6 +55,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [K126](K126-2026-12-24-egg-run-feed-override-diagnosis.md) | **Egg Run 零训练诊断（12-24）**：R1 单变量 `RAW_COMMAND vx 0.45` 被 `programs/egg-run.json` `go.feed.vx="0.3"` 覆盖（`SkillLayer.feed`，obs[48] 恒 0.30），改 command 0.30–0.65 32/32 traj 逐字节相同 → 提交 `2pwuitaczs52` 实为 0.30 档，TS 1.000/64 只测 easy+medium。零训练修正 feed（权重不变）：hard 200-215 12.5/32 → **29/32**（feed 0.38）、25/32（0.45）、动态护蛋 26/32；0-31 fresh 动态 60/64；0.65 0/32 全蛋碎。零提交，等 owner |
 | [K125](K125-2026-12-24-wheel-cmd-result.md) | **Wheel L2 阴性 + 训练线关闭（12-24）**：W-B 配方 + 训练期命令分布（每 episode 抽签 vx∈{0.10,0.19}，eval 钉 0.19，零代码 CMD_SCHEDULE），60 min、seed 1214、预注册门 S5 608-639 配对 Δ≤−0.084 s 且 CI upper<0、零提交。候选 mv_485b1a28f147 5.1650 s（31/32）vs 冠军 5.1125 s（31/32），Δ+0.2919 CI [−0.5769,+1.1606] FAIL；机制 θ 23.35°/rim 0.659 vs 同池冠军 23.80°/0.671（盆地未抬，杀伤判据触发，23.4° 阈值池敏感已披露）。C5 704-767 未开；家族三连负（K123 +0.28/K124 +0.37/K125 +0.29）⇒ wheel 训练线关闭，L3 复开须 L3-G01..07；含零训练轨迹分解（起步 26%/巡航 74%）与 GPT 五轮评审存档；勘误：K124「同配方」措辞（L1 另加 KL 锚） |
 | [K124](K124-2026-12-24-wheel-ks-result.md) | **Wheel L1 阴性（12-24）**：W-B 配方 + Kickstarting KL 锚（教师=冠军初始 actor，系数 1.0 线性衰减 2000 updates，需改 `lab/mlx_ppo.py` 代码），60 min、seed 1213、预注册门 S4 512-543 配对 Δ≤−0.084 s 且 CI upper<0、零提交。候选 mv_f1c90030a629 5.2062 s（30/32）vs 冠军 5.1562 s（31/32），Δ+0.3737 CI [−0.2449,+0.9924] FAIL；机制 θ 22.44°/rim 0.639 vs 冠军 22.97°/0.644（S4 池读数）。`ks_kl` 训练内确实生效（update 7–1901，峰值 0.324）但 fresh 池不成立。C4 544-607 未开 |
 | [K123](K123-2026-12-24-wheel-wbf-result.md) | **Wheel W-B 阴性（12-24）**：5.08 冠军暖启（mv_d1c7ce1fb098）+ 训练期 wz 航向保持 feed（walk-stand host，reward = baseline 逐字），60 min、seed 1212、预注册门 S3 416-447 配对 Δ≤−0.084 s 且 CI upper<0、零提交。候选 mv_c88991aa7ace 5.2538 s（31/32）vs 冠军 5.1362 s（32/32），Δ+0.2819 CI [−0.6211,+1.1849] FAIL；机制 θ 22.63°/rim 0.649 vs 冠军 24.17°/0.681。C3 448-511 未开 |
