@@ -40,7 +40,7 @@ entities = [
          "raw evidence: K126 - Egg Run zero-training diagnosis, R1 variable overridden by go.feed.vx, feed corrected -> hard 12.5/32 to 29/32, zero submission",
          [ref(K126), ref(DIAG)], 
          {"path": K126, "sha256": sha(K126), "verification": "VERIFIED",
-          "verification_note": "zero-training TS eval only (tools/eval_ts.py, official seed pools 200-215 and 0-31); no training, no submission; 16 eval summaries + 4 candidate copies in experiments/egg-run-2026-12-24/"}),
+          "verification_note": "zero-training TS eval (tools/eval_ts.py, official seed pools 200-215 and 0-31) + zero-training submission of candidate B feed.vx=0.38 (entry j1n4jo4rzuwq, rating 1397, 1-3-0, replaces 2pwuitaczs52); 16 eval summaries + 4 candidate copies + submit receipt in experiments/egg-run-2026-12-24/"}),
     base("EXP:egg-run:feed-override-2026-12-24", "Experiment",
          "Egg Run zero-training diagnosis: replay/trace of submission egg-r1vx45 (entry 2pwuitaczs52) against house:easy/medium/hard; command.vx sweep (0.30..0.65, feed fixed 0.3); feed.vx sweep (0.15..0.65); dynamic egg_off feed; delete-feed control",
          [ref(DIAG), ref(f"{EXP}/variants/feed0.38.program.json"), ref(f"{EXP}/variants/dyn-best.program.json"),

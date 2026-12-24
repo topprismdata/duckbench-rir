@@ -34,7 +34,7 @@
 4. **config/program 文档的前提是错的**：`baseline.py` / `r1_vx45.py` docstring 都写「the go feed … is inert on a raw move
    (the command block pins it)」——实际相反（feed 覆盖 raw command）。同样问题影响所有 raw-host + program feed 的配置。
 
-## 建议（不启动训练/提交，等 owner）
+## 建议（诊断阶段；候选 B 其后已由 owner 授权提交）
 
 - **立即可用的零训练候选**（仅 owner 授权 C9 + 新 entry 替换 `2pwuitaczs52`）：
   - 候选 A（dyn）：`program.json` `go.feed.vx = "clamp(0.60 - 0.5 * egg_off, 0.28, 0.60)"`，权重不变。0-31 hard 60/64、200-215 hard 26/32，easy/medium ~0.93。
@@ -42,7 +42,7 @@
   - 风险：`house:hard` 是本地代理，官方 ladder 对手池未知；提交即替换 entry。
 - **若开训练**：先修 feed/command 语义（避免空变量），`EVAL_OPPONENTS` 加 `house:hard`（否则选带测不出好坏），
   以修正后的 program 为基做单臂 60 min（预注册门，fresh 池三档），过门再提。
-- 本文不改 `2pwuitaczs52`，零提交。
+- 诊断阶段未改 `2pwuitaczs52`；其后按 owner 授权仅提候选 B（`feed.vx=0.38`），候选 A（dyn）未提。
 
 ## 局限
 
