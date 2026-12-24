@@ -1,0 +1,640 @@
+# WHEEL-L2-REVIEW-1｜独立评审
+
+**总裁决：REVISE（允许现有 L2 按冻结方案完成，不追加预算，不授权 L3）。**
+
+我认可 L2 作为一次低成本、具有一定信息增益的探索实验，但不认可目前赋予它的因果解释强度。尤其需要区分三个命题：
+
+- 命令分布随机化能否改善泛化；
+- 命令分布随机化能否抬升稳态平衡角；
+- 稳态平衡角抬升是否是突破冠军成绩的必要条件。
+
+这三个命题目前均未得到独立证明，不能将其串联成已经成立的机制链。
+
+本次评审依据你提供的 K123、K124、机制回放摘要及 L2 冻结方案进行，属于**方案级独立评审**。未直接读取仓库源码、逐 seed 成绩、训练日志及回放轨迹，也未独立复核所引论文原文，因此不将执行方声明冒充独立实测结果。以下五轮分别收敛一个决策层。
+
+---
+
+# R1｜前提检验：究竟是什么导致 fresh 池失败？
+
+**裁决：REVISE——保留命令分布假设，撤销其优先因果解释地位。**
+
+## 1.1 已有证据究竟支持什么
+
+<card gap={3}>
+  <caption>相对冠军的 fresh 池平均耗时差 Δ（越低越好）</caption>
+  <svg viewBox="0 0 340 176" width="100%">
+    <rect x="30" y="25" width="54" height="121" fill="#16a34a" opacity=".08"/>
+    <line x1="84" y1="22" x2="84" y2="146" stroke="#16a34a" strokeDasharray="4 3"/>
+    <line x1="100" y1="22" x2="100" y2="146" stroke="currentColor" opacity=".45"/>
+    <text x="80" y="13" fontSize="10" fill="#16a34a" textAnchor="end">−0.084 门槛</text>
+    <text x="104" y="13" fontSize="10" fill="currentColor">冠军</text>
+    <text x="30" y="43" fontSize="11" fontWeight="600" fill="currentColor">W-B · S3</text>
+    <rect x="100" y="50" width="53.56" height="13" rx="3" fill="#dc7663"/>
+    <text x="160" y="61" fontSize="11" fill="#c65c48">+0.2819 s</text>
+    <text x="30" y="90" fontSize="11" fontWeight="600" fill="currentColor">L1 · S4</text>
+    <rect x="100" y="97" width="71" height="13" rx="3" fill="#dc7663"/>
+    <text x="177" y="108" fontSize="11" fill="#c65c48">+0.3737 s</text>
+    <path d="M54.4 120 V130 M54.4 125 H288.1 M288.1 120 V130" stroke="currentColor" strokeWidth="1.5" opacity=".7" fill="none"/>
+    <circle cx="171" cy="125" r="3.5" fill="#dc7663"/>
+    <text x="171" y="140" fontSize="10" fill="currentColor" textAnchor="middle">CI [−0.24, +0.99]</text>
+    <line x1="30" y1="150" x2="310" y2="150" stroke="currentColor" opacity=".25"/>
+    {#each [-0.3,0,0.3,0.6,0.9] as t}
+      <text x={100+t*190} y="165" fontSize="10" textAnchor="middle" fill="currentColor" opacity=".7">{t>0?"+"+t:t}</text>
+    {/each}
+  </svg>
+  <caption>来源：K123、K124 送审摘要。W-B 未提供 CI，不补造；两臂使用不同 fresh 池。</caption>
+</card>
+
+| 证据命题 | 支持程度 |
+|---|---|
+| 两次微调均未通过 fresh 成绩门 | 强 |
+| 两次微调均有训练内改善 | 强 |
+| KL 锚未能使本次 L1 过门 | 强 |
+| 现有微调配方存在泛化风险 | 中等 |
+| 单点命令是失败主因 | 弱 |
+| 提高 θ 是唯一突破路径 | 未证实 |
+| 微调必然损害冠军 | 未证实 |
+
+这里有一个需要正式勘误的地方：**W-B 和 L1 不是严格意义上的同配方不同 seed 重复实验。** L1 加入了 KL 锚，同时 seed、fresh 池也发生变化。
+
+因此，两轮可以视为同一技术家族下的连续失败，但不能视为同一 treatment 的两次独立重复验证。
+
+另外，K124 的 CI 包含零，也包含超过预注册收益门槛的负值。其正确结论是未证明改善，而不是已经证明显著退化。
+
+## 1.2 更简单的竞争解释
+
+我建议将以下假设同时登记为 OPEN，而非仅保留命令分布假设。
+
+| 假设 | 解释力 | L2 是否排除 |
+|---|---|---|
+| H1：LR 1e-4 对冠军局部最优造成扰动 | 高 | 否 |
+| H2：TS best 选择产生选择偏差 | 高 | 否 |
+| H3：训练奖励与最终耗时目标不一致 | 高 | 否 |
+| H4：wz feed 与冠军原策略存在适配问题 | 中高 | 否 |
+| H5：单点 vx 导致策略脆弱 | 中 | 部分检验 |
+| H6：60 min 未达到有效收敛 | 中 | 否 |
+| H7：fresh 池方差与训练 seed 波动 | 中高 | 否 |
+
+这里尤其值得关注的是 H2。
+
+如果 TS 100–115 是反复使用的固定选择池，并从多个 checkpoint 中选 best，那么即使所有 checkpoint 的真实性能完全没有改善，也可能观察到 TS 成绩改善。
+
+这并不要求模型发生传统意义上的训练过拟合，仅靠多次选择就能产生。
+
+<card gap={2}>
+  <title size="md">目前存在两条同样能解释现象的路径</title>
+  <svg viewBox="0 0 340 236" width="100%">
+    <rect x="99" y="5" width="142" height="32" rx="6" fill="#888888" fillOpacity=".1" stroke="#888888" strokeOpacity=".5"/>
+    <text x="170" y="25" fontSize="12" fill="currentColor" textAnchor="middle">冠军暖启 + 微调</text>
+    <path d="M170 37 V50 H82 V63 M170 50 H258 V63" stroke="currentColor" opacity=".5" fill="none"/>
+    <path d="M78 58 L82 64 L86 58 M254 58 L258 64 L262 58" stroke="currentColor" opacity=".5" fill="none"/>
+    <rect x="5" y="65" width="154" height="52" rx="6" fill="#4285d4" fillOpacity=".09" stroke="#4285d4"/>
+    <rect x="181" y="65" width="154" height="52" rx="6" fill="#d5a047" fillOpacity=".1" stroke="#c59035"/>
+    <g fontSize="11.5" textAnchor="middle" fill="currentColor">
+      <text x="82" y="85">路径 A：分布过窄</text>
+      <text x="82" y="103">局部适配、泛化不足</text>
+      <text x="258" y="85">路径 B：微调扰动</text>
+      <text x="258" y="103">叠加 TS 最优选择偏差</text>
+    </g>
+    <path d="M82 117 V135 H170 V148 M258 117 V135 H170" fill="none" stroke="currentColor" opacity=".5"/>
+    <path d="M166 143 L170 149 L174 143" stroke="currentColor" opacity=".5" fill="none"/>
+    <rect x="62" y="150" width="216" height="36" rx="6" stroke="#888888" strokeOpacity=".6" fill="#888888" fillOpacity=".08"/>
+    <text x="170" y="172" textAnchor="middle" fontSize="12" fill="currentColor">TS 改善，但 fresh 成绩未过门</text>
+    <text x="170" y="208" textAnchor="middle" fontSize="11" fill="currentColor">相同观测结果，无法识别唯一原因</text>
+    <text x="170" y="226" textAnchor="middle" fontSize="11" fill="#4285d4">L2 只直接改变路径 A 的训练条件</text>
+  </svg>
+</card>
+
+## 1.3 对应行动
+
+**不改正在运行的 L2。改实验定位和结果解释。**
+
+将 L2 的研究命题修正为：
+
+> 在冠军暖启、wz feed、既有奖励和固定预算下，加入双点 episode 级命令随机化，能否产生通过独立成绩门及指定机制门的候选策略？
+
+不得预先声明 L2 是对 W-B/L1 失败根因的确认实验。
+
+---
+
+# R2｜设计效力：双点命令随机化能否抬升 θ？
+
+**裁决：REVISE——作为泛化探索合理，作为定向抬升 θ 的干预偏弱。**
+
+## 2.1 双点方案的实际作用
+
+<card gap={3}>
+  <title size="md">训练命令分布与官方评测分布</title>
+  <svg viewBox="0 0 340 205" width="100%">
+    {#each [0,0.5,1] as p}
+      <line x1="43" y1={166-p*124} x2="325" y2={166-p*124} stroke="currentColor" opacity=".12"/>
+      <text x="35" y={170-p*124} fill="currentColor" fontSize="10" textAnchor="end">{p*100}%</text>
+    {/each}
+    <rect x="78" y="104" width="36" height="62" rx="3" fill="#4b91d1"/>
+    <rect x="210" y="104" width="36" height="62" rx="3" fill="#4b91d1"/>
+    <rect x="251" y="42" width="36" height="124" rx="3" fill="#37a17c"/>
+    <text x="96" y="97" fill="#4b91d1" textAnchor="middle" fontSize="11">50%</text>
+    <text x="228" y="97" fill="#4b91d1" textAnchor="middle" fontSize="11">50%</text>
+    <text x="269" y="35" fill="#37a17c" textAnchor="middle" fontSize="11">100%</text>
+    <text x="116" y="183" fill="currentColor" textAnchor="middle" fontSize="12">vx = 0.10</text>
+    <text x="249" y="183" fill="currentColor" textAnchor="middle" fontSize="12">vx = 0.19</text>
+    <rect x="77" y="3" width="9" height="9" rx="2" fill="#4b91d1"/>
+    <text x="91" y="12" fontSize="10" fill="currentColor">L2 训练（episode）</text>
+    <rect x="211" y="3" width="9" height="9" rx="2" fill="#37a17c"/>
+    <text x="225" y="12" fontSize="10" fill="currentColor">官方评测</text>
+  </svg>
+  <grid columns={2}>
+    <grid-item>
+      <caption>训练命令期望值</caption>
+      <title size="xl" color="default">0.145</title>
+    </grid-item>
+    <grid-item>
+      <caption>相对单点命令均值下降</caption>
+      <title size="xl">23.68%</title>
+    </grid-item>
+  </grid>
+  <caption>按 episode 抽签概率计算，不代表实际 tick 占比或梯度贡献。</caption>
+</card>
+
+这一设计有一个结构性问题：**它向低速方向增加了探索，但没有向更高需求方向增加探索。**
+
+可能产生的正向效果是改善低速稳定性、扩大可恢复状态集合、减少对特定速度轨迹的依赖，以及学习更好的命令条件化控制。
+
+可能产生的反向效果则是使策略偏向保守控制，在低速区强化较小的平衡角，并压缩 0.19 档的专项优化资源。
+
+究竟哪一种占主导，不能从随机化原则本身推出。
+
+## 2.2 两点分布是否足够？
+
+| 设计 | 泛化探索 | 定向抬 θ | 当前建议 |
+|---|---|---|---|
+| 单点 0.19 | 弱 | 基线 | 已有基线 |
+| 双点 0.10/0.19 | 中 | 不确定 | 保持现状 |
+| 连续 [0.10,0.19] | 覆盖更广 | 不确定 | 不追加实验 |
+| 双点 0.16/0.19 | 更靠近目标域 | 不确定 | 仅保留假设 |
+| 包含 >0.19 | 可能增加高需求探索 | 未证实 | 本轮拒绝 |
+
+双点本身不是缺陷。对于预算仅 60 min 的实验，两个离散支撑点甚至比连续分布更容易保持目标命令曝光、解释实验结果。
+
+真正的问题是低速端 0.10 的选择依据和 50% 权重缺少针对 wheel 机制的直接证据。
+
+此外，固定的 50/50 随机采样属于 task randomization，**不是严格意义上的自适应课程学习**。Cassie 与 CHRL 可以提供研究动机，但不能直接证明当前两个取值及权重最优。
+
+## 2.3 是否需要加入超过 0.19 的探索？
+
+**REJECT。**
+
+stock 上限已经明确为 0.19。在没有确认命令裁剪、观测归一化、策略输入支持域以及官方兼容性之前，不应通过修改上限来追求更大的角度。
+
+这会从单变量配置实验变成涉及环境合同变化的新实验，破坏 L2 现有可解释性。
+
+## 2.4 50% 曝光会不会稀释 rim 奖励？
+
+**会有实质风险，但不能直接判定为稀释 50%。**
+
+假设两个命令档的平均 episode 长度分别为 \(T_L,T_H\)，在完整 episode 等概率采样的近似下，高速档实际 tick 占比为：
+
+\[
+p_H=\frac{T_H}{T_L+T_H}
+\]
+
+{@body const [ratio,setRatio]=DIL.useState(1.5)}
+<card gap={3}>
+  <title size="md">命令曝光敏感性分析</title>
+  <caption>假设 0.10 档平均 episode 长度为 0.19 档的倍数</caption>
+  <row align="center">
+    <box flex={1}>
+      <slider min={0.5} max={3} step={0.1} value={ratio} onChange={setRatio}/>
+    </box>
+    <title size="lg" tabularNums={true}>{ratio.toFixed(1)}×</title>
+  </row>
+  <row align="center">
+    <caption>0.19 档实际 tick 占比</caption>
+    <spacer/>
+    <title size="2xl" color="#4285d4" tabularNums={true}>{(100/(1+ratio)).toFixed(1)}%</title>
+  </row>
+  <box direction="row" height={23} radius="md" clip={true} gap={0}>
+    <box background="#4285d4" width={`${100/(1+ratio)}%`}/>
+    <box background="#a1a1aa" flex={1}/>
+  </box>
+  <row>
+    <row align="center" gap={1}><box size="10px" background="#4285d4" radius="sm"/><caption>0.19 档</caption></row>
+    <spacer/>
+    <row align="center" gap={1}><box size="10px" background="#a1a1aa" radius="sm"/><caption>0.10 档</caption></row>
+  </row>
+  <caption>仅为理论敏感性演示，不是本次训练实测。实际梯度贡献还取决于奖励、优势归一化及采样实现。</caption>
+</card>
+
+因此，需要关注的不是抽签比例本身，而是有效训练信号。
+
+## 2.5 对应行动
+
+不修改训练配置。若现有日志或轨迹已经包含相关字段，收口时补充以下诊断，不为补数据追加训练：
+
+| 编号 | 补充诊断 |
+|---|---|
+| R2-01 | 两档 episode 数、tick 数及实际比例 |
+| R2-02 | 分档 rim reward/tick、成功率 |
+| R2-03 | 分档稳态 θ、角速度与失稳率 |
+| R2-04 | 确认策略观测端能感知实际 vx |
+| R2-05 | 确认 eval 全程固定 0.19，训练与评测无配置串扰 |
+| R2-06 | 记录实际 updates、环境步数及吞吐量 |
+
+R2-04 尤其重要。若 vx 只改变环境控制而未进入策略有效观测，L2 就不再是标准的命令条件化学习，而更接近隐变量扰动训练。
+
+---
+
+# R3｜成绩门与机制杀伤判据
+
+**裁决：成绩门 CONFIRM；机制门 REVISE 其科学解释，保留本轮冻结停线效力。**
+
+这是本轮最重要的评审意见。
+
+## 3.1 成绩门是否合理？
+
+冻结条件：
+
+\[
+\overline{\Delta}\leq-0.084\text{ s}
+\quad\land\quad
+CI_{\mathrm{upper}}<0
+\]
+
+其中 Δ 按候选耗时减冠军耗时定义。
+
+0.084 s 相对官方 5.08 s 约为 1.65%。同时要求实际收益与统计方向成立，作为工程筛选门是合理的。
+
+但需要提醒：**32 对样本可能不足以稳定识别这一量级的收益。**
+
+根据 K124 提供的 CI，若它是常规双侧 95% paired-t CI，且 n=32，则可以反推出近似配对差标准差：
+
+\[
+s_\Delta\approx
+\frac{0.615\sqrt{32}}{2.04}
+\approx1.71\text{ s}
+\]
+
+这远大于目标收益 0.084 s。
+
+<card gap={2}>
+  <title size="md">K124 方差尺度与成绩门比较</title>
+  {#each [{name:"目标最小收益",v:0.084,c:"#37a17c"},{name:"K124 CI 半宽",v:0.615,c:"#d6a145"},{name:"推算配对差标准差",v:1.705,c:"#929bab"}] as item}
+    <row align="center">
+      <text size="sm">{item.name}</text>
+      <spacer/>
+      **{item.v.toFixed(3)} s**
+    </row>
+    <box height={13} radius="sm" background="surface-tertiary" clip={true}>
+      <box height={13} background={item.c} width={`${item.v/1.705*100}%`} radius="sm"/>
+    </box>
+  {/each}
+  <caption>以 K124 的 CI 为双侧 95% t 区间进行条件性反推，并非 S5 已知方差。</caption>
+</card>
+
+若 S5 维持相似方差，那么要使 CI upper < 0，观测平均改善需要达到约 0.615 s，而不仅是 0.084 s。
+
+这意味着当前门实际上更擅长筛选**大幅突破**，而不是识别微小但真实的改善。
+
+这是预算约束下可以接受的筛选策略，但不能把 FAIL 解释为证实零收益。
+
+本轮不建议放宽门槛，也不建议追加样本。
+
+## 3.2 θ > 23.4° 是否能作为硬杀伤指标？
+
+<card gap={2}>
+  <title size="md">稳态平衡角与名义盆地阈值</title>
+  <svg viewBox="0 0 340 167" width="100%">
+    <rect x="248" y="12" width="68" height="116" fill="#16a34a" fillOpacity=".08"/>
+    <line x1="248" y1="12" x2="248" y2="130" stroke="#16a34a" strokeWidth="1.5" strokeDasharray="4 3"/>
+    <text x="253" y="24" fill="#16a34a" fontSize="10">23.4°</text>
+    <text x="12" y="43" fontSize="11" fill="currentColor">冠军</text>
+    <line x1="72" y1="40" x2="316" y2="40" stroke="currentColor" opacity=".13"/>
+    <circle cx="195" cy="40" r="5" fill="#4285d4"/>
+    <text x="195" y="32" textAnchor="middle" fontSize="11" fill="#4285d4">22.97°</text>
+    <text x="12" y="81" fontSize="11" fill="currentColor">既往低值</text>
+    <line x1="72" y1="78" x2="316" y2="78" stroke="currentColor" opacity=".13"/>
+    <circle cx="130" cy="78" r="5" fill="#d58d43"/>
+    <text x="130" y="69" textAnchor="middle" fontSize="11" fill="#d58d43">22.44°</text>
+    <path d="M195 49 V108 H248 V49" stroke="currentColor" strokeOpacity=".5" fill="none" strokeDasharray="3 3"/>
+    <text x="221.5" y="101" textAnchor="middle" fontSize="11" fill="currentColor">0.43°</text>
+    <line x1="72" y1="130" x2="316" y2="130" stroke="currentColor" opacity=".4"/>
+    {#each [22,22.5,23,23.5,24] as t}
+      <text x={72+(t-22)*122} y="146" fontSize="10" textAnchor="middle" fill="currentColor">{t}°</text>
+    {/each}
+  </svg>
+  <caption>阈值距冠军仅 0.43°，约为冠军稳态角的 1.87%。尚未提供测量误差及跨 seed 分布。</caption>
+</card>
+
+我认可它作为**资源分配层面的机制停线规则**，但不认可将它直接定义为已经证明的物理必要条件。
+
+成绩还可能通过以下途径改善：
+
+- 更快进入稳态，缩短起步阶段；
+- 在相同平均 θ 下减少摆动及能量损失；
+- 降低失稳、打滑或极端慢局概率；
+- 改善有效角速度、轨迹及控制时序。
+
+即使平均 θ 不变，上述因素也可能带来真实收益。
+
+反过来，抬高 θ 也可能增加失稳风险，导致总体成绩恶化。
+
+因此应明确区分：
+
+| 判据 | 性质 |
+|---|---|
+| θ > 23.4° | 本轮指定机制是否达到目标 |
+| Δ 与 CI | 候选竞技成绩是否达到目标 |
+| θ 未越线 | 本轮机制杠杆按纪律停止 |
+| θ 未越线 | 不等于所有潜在提速机制均被证伪 |
+
+## 3.3 四象限终局裁决
+
+<grid columns={2} gap={2}>
+  <grid-item>
+    <box border radius="lg" padding={3} gap={2}>
+      <row align="center">
+        <icon name="check-circle" color="success" size="lg"/>
+        **成绩 PASS / θ PASS**
+      </row>
+      <title size="lg" color="success">进入 C5</title>
+      成绩与指定机制均形成支持证据。
+      <caption>仍需确认池与 owner 批准，不直接提交。</caption>
+    </box>
+  </grid-item>
+  <grid-item>
+    <box border radius="lg" padding={3} gap={2}>
+      <row align="center">
+        <icon name="alert-circle" color="warning" size="lg"/>
+        **成绩 PASS / θ FAIL**
+      </row>
+      <title size="lg" color="warning">按冻结规则停线</title>
+      保留成绩突破信号，质疑机制必要性。
+      <caption>不访问 C5，不追认豁免。</caption>
+    </box>
+  </grid-item>
+  <grid-item>
+    <box border radius="lg" padding={3} gap={2}>
+      <row align="center">
+        <icon name="alert-circle" color="warning" size="lg"/>
+        **成绩 FAIL / θ PASS**
+      </row>
+      <title size="lg" color="warning">机制部分支持</title>
+      角度可移动，但尚未转化为有效收益。
+      <caption>停止 L2；允许提出 L3 设计，不授权训练。</caption>
+    </box>
+  </grid-item>
+  <grid-item>
+    <box border radius="lg" padding={3} gap={2}>
+      <row align="center">
+        <icon name="x-circle" color="danger" size="lg"/>
+        **成绩 FAIL / θ FAIL**
+      </row>
+      <title size="lg" color="danger">关闭当前路线</title>
+      两项目标均未达到。
+      <caption>封存 C5，默认不进入 L3。</caption>
+    </box>
+  </grid-item>
+</grid>
+
+这里采用的是最严格的双门串联解释，即仅两门同时 PASS 才触发 C5；若原预注册另有明确规定，应以原文为准。
+
+## 3.4 机制门仍存在测量合同风险
+
+送审摘要尚未明确以下定义。这不代表仓库一定缺失，但必须在查看 S5 结果之前核对。
+
+| 编号 | 必须确认 |
+|---|---|
+| R3-01 | 稳态窗口如何定义，是否排除起步及终止段 |
+| R3-02 | θ 是逐 tick 汇总还是先逐 seed 再等权汇总 |
+| R3-03 | 未进入稳态、摔倒、超时样本如何处理 |
+| R3-04 | 阈值使用原始精度，不使用显示值四舍五入 |
+| R3-05 | S5 冠军同池 θ 是否同步复算 |
+| R3-06 | CI 置信水平、单侧/双侧及异常值处理是否冻结 |
+
+其中 R3-03 是最高风险。只统计成功进入稳态的轨迹，有可能产生幸存者偏差，使不稳定策略反而表现出更高的 θ。
+
+建议附报逐 seed θ 差、置信区间、稳态覆盖率，但不增加事后主门。
+
+**对应行动：主门不改，解释改；测量合同若已有冻结版本则沿用，若缺失则在揭盲前补充登记，若已揭盲则不得追溯伪称预注册。**
+
+---
+
+# R4｜池纪律与证据独立性
+
+**裁决：CONFIRM（编号及封存设计通过，实际访问历史待核）。**
+
+## 4.1 池空间核查
+
+<card gap={3}>
+  <title size="md">Wheel seed namespace</title>
+  <svg viewBox="0 0 340 200" width="100%">
+    {#each [{a:352,b:415,n:"352–415",s:"未说明",c:"#a1a1aa"},{a:416,b:447,n:"S3",s:"已用",c:"#8293a6"},{a:448,b:511,n:"C3",s:"封存",c:"#bb9865"},{a:512,b:543,n:"S4",s:"已用",c:"#8293a6"},{a:544,b:607,n:"C4",s:"封存",c:"#bb9865"},{a:608,b:639,n:"S5",s:"本轮",c:"#4285d4"},{a:640,b:703,n:"640–703",s:"未说明",c:"#a1a1aa"},{a:704,b:767,n:"C5",s:"条件访问",c:"#329974"}] as p,i}
+      <text x="6" y={17+i*23} fontSize="10.5" fill="currentColor">{p.n}</text>
+      <rect x={68+(p.a-352)*.49} y={6+i*23} width={(p.b-p.a+1)*.49} height="14" rx="3" fill={p.c}/>
+      <text x="331" y={17+i*23} fontSize="10.5" fill="currentColor" textAnchor="end">{p.s}</text>
+      <line x1="68" y1={23+i*23} x2="272" y2={23+i*23} stroke="currentColor" opacity=".07"/>
+    {/each}
+    {#each [352,448,544,640,768] as t}
+      <text x={68+(t-352)*.49} y="198" textAnchor="middle" fontSize="9" fill="currentColor" opacity=".6">{t}</text>
+    {/each}
+  </svg>
+  <caption>≤351 既往已用区间未绘出。未说明区间不自动认定为 fresh。</caption>
+</card>
+
+| 池 | 区间 | 数量 | 裁决 |
+|---|---|---:|---|
+| TS | 100–115 | 16 | 仅训练选择 |
+| S3 | 416–447 | 32 | 已消费 |
+| C3 | 448–511 | 64 | 永久封存 |
+| S4 | 512–543 | 32 | 已消费 |
+| C4 | 544–607 | 64 | 永久封存 |
+| S5 | 608–639 | 32 | 允许一次正式筛选 |
+| C5 | 704–767 | 64 | 条件性访问 |
+
+从区间算术看，不存在重叠。
+
+C3/C4 即使实际上没有被访问，仍然随原实验关闭而封存，是保守但合理的治理方式，不建议回收。
+
+## 4.2 仅编号不重叠仍不足以证明独立
+
+以下五项需要在收口时确认：
+
+1. S5 未参与训练、TS 选择、回放调参及可视化挑选。
+2. 候选 checkpoint、程序参数和 SHA 在 S5 前冻结。
+3. 冠军与候选使用相同 seed、评测协议、超时处理及环境版本。
+4. S5 只评价冻结候选，不允许从多个 checkpoint 中再次择优。
+5. C5 未被启动、预跑、诊断性抽样或提前查看任何局部结果。
+
+另需确认环境是否对 seed 做了取模或内部重映射；整数区间不同是必要条件，但不天然保证随机流不同。
+
+**对应行动：不改 S5/C5，不改封存纪律，不为节约 seed 而回收 C3/C4。**
+
+如果 C5 的确认门尚未预注册，应在查看 S5 结果之前冻结，避免见到 S5 效果量后再决定确认标准。
+
+---
+
+# R5｜止损决策与 L3 授权边界
+
+**裁决：REVISE——L2 是当前微调家族最后一次默认授权实验；拒绝自动升级 L3。**
+
+## 5.1 训练预算审计
+
+<card gap={3}>
+  <caption>当前路线累计计划训练预算</caption>
+  <title size="2xl" tabularNums={true}>180 min / 3 h</title>
+  <box direction="row" height={32} radius="md" clip={true} gap={0}>
+    <box background="#8492a6" flex={1} align="center" justify="center"><text color="#ffffff" weight="medium" size="sm">W-B 60</text></box>
+    <box background="#ad8961" flex={1} align="center" justify="center"><text color="#ffffff" weight="medium" size="sm">L1 60</text></box>
+    <box background="#4285d4" flex={1} align="center" justify="center"><text color="#ffffff" weight="medium" size="sm">L2 60</text></box>
+  </box>
+  <row>
+    <caption>已完成 120 min</caption>
+    <spacer/>
+    <caption>L2 运行中</caption>
+  </row>
+  <divider/>
+  <caption>若追加 L3 最低 120 min</caption>
+  <title size="xl">≥ 300 min / 5 h</title>
+  <box direction="row" height={20} radius="md" clip={true} gap={0}>
+    <box background="#8492a6" flex={3}/>
+    <box background="#c88b43" flex={2}/>
+  </box>
+  <caption>以 L2 完成计，最低累计预算增加 66.7%；尚不含评测与开发成本。</caption>
+</card>
+
+前两轮已完成 120 min，L2 完成后才是实际 180 min。不能将尚在运行的 60 min 全部登记为已消耗。
+
+更重要的是，前三轮的投入是沉没成本，不构成继续投入 L3 的理由。
+
+## 5.2 为什么不建议直接上 raw-host 两阶段 ≥2h？
+
+因为 L3 很可能同时改变多个因素：训练时长、主机执行方式、训练阶段、采样吞吐、优化轨迹以及可能的环境交互路径。
+
+若没有独立的新证据，即使 L3 改善，也很难解释是哪个变量产生收益；若失败，则新增至少 120 min 成本，却未必消除旧假设。
+
+尤其是尚未证明当前瓶颈是训练时间。
+
+训练内 TS 改善而 fresh 池未过门，并不能推出训练时间不足。增加时间也可能进一步放大选择偏差和策略漂移。
+
+## 5.3 L3 复开必须满足的条件
+
+以下是我的新增建议，适用于未来复开审批，不追溯修改 L2。
+
+| 编号 | L3 准入条件 |
+|---|---|
+| L3-G01 | 至少一项新增机制证据，而非仅以 L2 失败为理由 |
+| L3-G02 | 明确两阶段各自目标、切换条件和可证伪预测 |
+| L3-G03 | raw-host 与现有路径完成零训练评测等价性核对 |
+| L3-G04 | 证明延长训练存在依据，或提出区别于延长训练的新机制 |
+| L3-G05 | 冻结独立的 S/C 池、候选选择规则及最大预算 |
+| L3-G06 | 预注册失败后的关闭规则，不允许默认滚入 L4 |
+| L3-G07 | owner 单独授权 |
+
+其中 L3-G01 可以来自以下任一类信号：θ 明显移动但成绩未转化；成绩显著改善但原机制解释失效；已有日志显示特定阶段存在明确的优化瓶颈；或者发现可复现的训练与评测不一致。
+
+**单纯的“再训练两个小时看看”不满足复开标准。**
+
+## 5.4 是否应该转投其他赛事？
+
+我的建议是：**若 L2 双 FAIL，关闭 wheel 当前训练路线，将增量算力转投其他赛事的高信息增益实验。**
+
+但不等于无条件重开已经关闭的赛事路线。结合此前 Sumo R6、Brood R1 均以开放假设收口的情况，其他赛事也应以新增机制证据为准入条件，而不是简单轮换消耗预算。<MemoryCite />
+
+wheel 当前已经拥有 5.08 s 的现役冠军，继续投入必须考虑边际竞技收益。与其立即增加训练预算，更值得优先做零训练成本的轨迹分解，判断可改善时间究竟存在于哪个阶段。
+
+---
+
+# 五轮总裁决
+
+| 轮次 | 评审问题 | 裁决 | 具体修正 |
+|---|---|---|---|
+| R1 | 单点分布是既往失败主因 | **REVISE** | 降为竞争假设，保留 LR、TS 选择偏差等解释 |
+| R2 | 双点 episode 随机化 | **CONFIRM** | 作为探索实验保持不变 |
+| R2 | 双点设计足以定向抬 θ | **REVISE** | 降为未经证实的机制预测 |
+| R2 | 加入 >0.19 命令 | **REJECT** | 不突破 stock 合同 |
+| R2 | 0.10 档占比 50% | **REVISE** | 本轮不改，补充分档有效曝光诊断 |
+| R3 | Δ ≤ −0.084 且 CI upper < 0 | **CONFIRM** | 保留冻结门，披露检验灵敏度限制 |
+| R3 | θ > 23.4° 本轮停线规则 | **CONFIRM** | 严格执行，不事后豁免 |
+| R3 | θ 是提速必要条件 | **REJECT** | 尚无必要性证据 |
+| R3 | θ 测量合同 | **REVISE** | 核对窗口、聚合、失败样本和精度 |
+| R4 | S5/C5 区间及 C3/C4 封存 | **CONFIRM** | 实际访问历史待核 |
+| R5 | L2 FAIL 自动进入 L3 | **REJECT** | 新证据、新预注册、新授权 |
+| R5 | L2 双 FAIL 后关闭当前路线 | **CONFIRM** | 保留研究假设，释放增量预算 |
+
+---
+
+# 正式机器可读裁决
+
+```json
+{
+  "review_id": "WHEEL-L2-REVIEW-1",
+  "review_date": "2026-12-24",
+  "review_type": "INDEPENDENT_DESIGN_REVIEW",
+  "evidence_scope": "SUPPLIED_SUMMARY_ONLY",
+  "independent_execution_verified": false,
+  "verdict": "REVISE",
+  "execution_disposition": "CONTINUE_AS_FROZEN",
+  "rounds": {
+    "R1": "REVISE",
+    "R2": "REVISE",
+    "R3": "REVISE",
+    "R4": "CONFIRM",
+    "R5": "REVISE"
+  },
+  "frozen_l2": {
+    "config_change": false,
+    "seed": 1214,
+    "max_training_minutes": 60,
+    "additional_training_minutes": 0,
+    "cmd_values": [0.10, 0.19],
+    "eval_vx": 0.19,
+    "selection_pool": [100, 115],
+    "screen_pool": [608, 639],
+    "confirmation_pool": [704, 767],
+    "mean_delta_max_seconds": -0.084,
+    "paired_t_ci_upper_strict_max": 0,
+    "theta_strict_min_degrees": 23.4,
+    "official_submit_authorized": false
+  },
+  "interpretation": {
+    "narrow_command_root_cause": "OPEN",
+    "lr_perturbation": "OPEN",
+    "checkpoint_selection_bias": "OPEN",
+    "reward_misalignment": "OPEN",
+    "theta_necessity": "NOT_ESTABLISHED",
+    "theta_gate_role": "RESOURCE_STOP_RULE",
+    "performance_fail_means": "INSUFFICIENT_EVIDENCE_OF_REQUIRED_GAIN"
+  },
+  "terminal_matrix": {
+    "performance_pass_theta_pass": "ELIGIBLE_FOR_C5",
+    "performance_pass_theta_fail": "STOP_PRESERVE_ALTERNATIVE_MECHANISM_SIGNAL",
+    "performance_fail_theta_pass": "STOP_L2_L3_DESIGN_ONLY",
+    "performance_fail_theta_fail": "CLOSE_CURRENT_TRAINING_FAMILY"
+  },
+  "pool_policy": {
+    "C3": "SEALED",
+    "C4": "SEALED",
+    "C5": "CONDITIONAL_ACCESS_ONLY",
+    "access_history_verified": false
+  },
+  "l3": {
+    "automatic_escalation": "REJECT",
+    "design_allowed": true,
+    "training_authorized": false,
+    "requires_new_mechanistic_evidence": true,
+    "requires_new_preregistration": true,
+    "requires_owner_approval": true
+  },
+  "unverified_items": [
+    "source_code_and_actual_config",
+    "seed_level_paired_results",
+    "theta_measurement_contract",
+    "ci_convention",
+    "pool_access_history",
+    "confirmation_gate_contract",
+    "literature_to_wheel_transfer"
+  ]
+}
+```
+
+**最终意见：让 L2 跑完，但不要让它成为下一次追加预算的默认理由。** 本轮真正有价值的产出不仅是能否突破 5.08 s，更是判断现有冠军暖启微调家族是否仍然值得投入。如果成绩和机制同时失败，就应以 `CLOSED_WITH_OPEN_HYPOTHESES` 收口，而不是顺延到 L3。
