@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 1050 · relations: 1029 · types: 35
+Entities: 1055 · relations: 1036 · types: 35
 
 ## Claims and their evidence
 
@@ -472,6 +472,9 @@ Entities: 1050 · relations: 1029 · types: 35
   - ← OBS:wheel:rf-arm-a-s2-2026-12-24 (Observation: W-RF arm A (stock alpha_walking, raw+feed): S2 320-351 6.722 s best-16/32, 32/32 finished; steady theta 19.18 deg / rim 0.520 m/s (mechanism prediction 28 deg / 0.78 not met))
   - ← OBS:wheel:rf-arm-b-s2-2026-12-24 (Observation: W-RF arm B (warm wheel-runner-sol@1, raw+feed): S2 320-351 15.0 s, 0/32 finished; sol@1 in raw host is OOD (0.34 s fall) though native walk-stand 6.62 s)
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
+- **CLM:wheel:wbf-feed-in-training-not-supported-2026-12-24** — Wheel W-B negative: champion warm-start + training-period wz feed not supported at 60 min (S3 +0.282 s CI upper +1.185, 31/32 finished; C3 unopened; zero submissions) *(MEASURED)*
+  - ← ART:K123-2026-12-24-wheel-wbf-result (EvidenceArtifact: raw evidence: K123 - wheel W-B champion warm-start + training-period wz feed, S3 gate FAIL, zero submissions)
+  - ← OBS:wheel:wbf-s3-2026-12-24 (Observation: W-B (champion warm start + training-period wz feed): S3 416-447 5.2538 s best-16/32, 31/32 finished; paired delta +0.2819 s CI95 [-0.6211,+1.1849] FAIL; mechanism theta 22.63 deg / rim 0.649)
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
@@ -524,6 +527,7 @@ Entities: 1050 · relations: 1029 · types: 35
 - HYP:sumo:r6-contact-distribution-2026-12-21 [PROPOSED] 对中心锚定 camper 的败因在接触分布而非路由：训练场注入 camper 型对手（静锚+移动靶）改变接触物理分布，是 R6 主假设；奖励层 priv 距离整形为辅；程序层 prog1-5+pu1 已全证伪不再投入
 - HYP:wheel:phase-aware-structure-2026-12-20 [FALSIFIED] With the standing 5.08 wheel move (mv_d1c7ce1fb098) and the same vx=0.19 program, adding quacker's wz heading-hold feed on the run node improves the best-half finish time on the 8-39 panel.
 - HYP:wheel:raw-feed-new-command-space-2026-12-24 [FALSIFIED] The 5.08 champion's bottleneck is the walk-stand command space + uphill-runner gait basin locking steady theta ~23 deg; a raw-host move trained with the public phase feed (wz heading hold + body_0..4 time phases) reaches steady theta >= 28 deg (rim >= 0.78 m/s) and S2 paired delta <= -0.084 s.
+- HYP:wheel:wbf-feed-in-training-2026-12-24 [FALSIFIED] K102 showed grafting the wz heading-hold feed onto a wz=0-trained move fails; training the feed in from the champion warm start adapts the move to the feed and beats the champion on fresh S3 seeds 416-447.
 - HYP:wobbly:a1-dose-completion [INCONCLUSIVE] r63 (the live wobbly lineage) was killed by SIGTERM at 950 s charged of the 40-min plan (stats.json stopped=sigterm); its full dose never happened. Training the SAME recipe on the A1 program shape (hold entered at hill_dist<0.15 x3 walk nodes, seek command wz 0.05 - the edits already live on ladder entry er10ycl5woty), continued from r63's own last.pt, delivers that dose and adapts the policy to the program it now deploys with.
 
 ## Exclusions (do not repeat without reopening condition)
@@ -538,7 +542,7 @@ Entities: 1050 · relations: 1029 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 172
+- Claim: 173
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -548,11 +552,11 @@ Entities: 1050 · relations: 1029 · types: 35
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 219
+- EvidenceArtifact: 220
 - Exclusion: 5
-- Experiment: 43
+- Experiment: 44
 - HostContract: 2
-- Hypothesis: 39
+- Hypothesis: 40
 - LeaderboardSnapshot: 35
 - Learner: 1
 - LearningActivity: 10
@@ -561,7 +565,7 @@ Entities: 1050 · relations: 1029 · types: 35
 - LiteratureSource: 39
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 132
+- Observation: 133
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7

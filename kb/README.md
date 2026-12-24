@@ -26,6 +26,8 @@
 5. 时间约定：新行 `recorded_at`/`sent_at` 用带偏移的 ISO 时间（`+08:00`）；历史行是 +08:00 本地墙钟误标 `Z`，在同一约定内字符串序可比，跨约定比较须先换算（误标行 = UTC+8 墙钟）。`source_refs[].note` 里的 digest 只写历史前缀链、不嵌当前 sha 前缀，文档再编辑时只重锚 `sha256` 字段。
 
 ## 当前规模
+2026-12-24（K123 登记后）：**1055 实体 / 1036 关系**（+5 实体、+7 关系：W-B 实验 `EXP:wheel:wbf-2026-12-24`、工件 `ART:K123-2026-12-24-wheel-wbf-result`、OBS `OBS:wheel:wbf-s3-2026-12-24`、假设 `HYP:wheel:wbf-feed-in-training-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:wbf-feed-in-training-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1050/1029）。
+
 2026-12-24（K122 登记后）：**1050 实体 / 1029 关系**（+6 实体、+9 关系：W-RF 双臂实验 `EXP:wheel:raw-feed-2026-12-24`、工件 `ART:K122-2026-12-24-wheel-raw-feed-two-arms-negative`、两条 OBS（arm A / arm B）、假设 `HYP:wheel:raw-feed-new-command-space-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:raw-feed-new-command-space-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1044/1020）。
 
 2026-12-22（K120 独立审计结算登记后）：**1044 实体 / 1020 关系**（+7 实体、+9 关系：K120 结算节点 + 审计工件五件 + `CLM:audit:gov-full-r1-green-with-notes-pending-final-2026-12-22`；独立审计 R1=GREEN_WITH_NOTES 阶段性、终裁 PENDING；validate errors=20 基线持平；前一步 1037/1011）。
@@ -47,6 +49,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [K123](K123-2026-12-24-wheel-wbf-result.md) | **Wheel W-B 阴性（12-24）**：5.08 冠军暖启（mv_d1c7ce1fb098）+ 训练期 wz 航向保持 feed（walk-stand host，reward = baseline 逐字），60 min、seed 1212、预注册门 S3 416-447 配对 Δ≤−0.084 s 且 CI upper<0、零提交。候选 mv_c88991aa7ace 5.2538 s（31/32）vs 冠军 5.1362 s（32/32），Δ+0.2819 CI [−0.6211,+1.1849] FAIL；机制 θ 22.63°/rim 0.649 vs 冠军 24.17°/0.681。C3 448-511 未开 |
 | [K122](K122-2026-12-24-wheel-raw-feed-two-arms-negative.md) | **Wheel W-RF 双臂阴性（12-24）**：raw-host 13 槽 + 公开相位 feed（wz/body_0..4）新命令空间，两臂各 60 min、各 1 seed、预注册门 S2 320-351 配对 Δ≤−0.084 s 且 CI upper<0、零提交。arm A（stock alpha_walking，mv_f856820c6071）6.722 s 32/32 vs 5.08 冠军 5.107 s，Δ+1.5456 [+1.4491,+1.6422] FAIL，机制稳态 θ 19.18°（预测 ≥28° 未达；冠军 23.4°）；arm B（WARM_MLP `wheel-runner-sol@1`，mv_e1324b241702）15.0 s 0/32 完赛 FAIL——同权重原生 walk-stand 6.62 s，进 raw-host env 0.34 s 跌倒（obs 掩码 55/56 与 yaw 闭环差异 ⇒ warm start OOD）。C 池 352-415 未开，S2 已消费 |
 | [K106](K106-2026-12-20-sumo-r5-offline-diagnostics.md) | **Sumo R5 存量离线诊断（12-20）**：OPEN-03 = ordinal 误称（实际 seed 151/152/156/146，均 ∈132–167）；OPEN-02 官方允许 t∈(15,20] red_zone（4 条 hard anomaly 轨迹首超圈帧==end.t），冻结 parser 反向蕴含过严但裁决仍 NOT_EVALUABLE；camper 转移矩阵 W→D 17/W→L 17、R1 timeout 结束 67/72、轨迹 push 3.30→6.07 s、末帧 d 0.218→0.096、Δd −0.141→+0.007、曲线 CTRL best 0.9336 vs R1 0.8242、bootstrap R1−CTRL CI [−56,−8] |
 | [K105](K105-2026-12-20-p0b-historical-version-bindings.md) | **P0b 历史引用漂移版本绑定（12-20）**：A 类 20 K92 实体（21 字段）→ 重建快照 sha `964da850…`（`RESULTS.md[0:33436]` 内容锚点命中；git 历史无该 blob）；B 类 9 条 K103/K104 实体（11 字段）→ git commit blobs（6ac2a18/6087cd0/8cf65e0/94ccf6b 逐 blob 复算）；不批量替换哈希 |
