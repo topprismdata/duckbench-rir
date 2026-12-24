@@ -31,7 +31,10 @@
    - `duck_rl/program.py:60-63` 的 `KNOWN_SIGNALS` 不含 `egg_dx/egg_dy/egg_off`（只有 `course_y`）。实测 `DuelEnv`（`/tmp/egg_diag.py` 路径）在对手 `house:hard`（其 feed 读 `egg_off`）构造时直接报：
      `ValueError: house:hard: reads signal(s) egg_off, which the kit's match runtime does not compute`。
    - 含义：**零训练回放 dyn / house:hard 与未来任何带 `egg_off` 动态 feed 的训练，在 Python runtime 侧目前结构性不可运行**；E0 必须先补这个信号通路（TS CLI 侧正常，是 Python runtime 缺口）。
-7. **未观测的新种子池**：对全仓 egg-run eval/artifacts 扫描（`experiments/`、`duck-rl/home/`、`submissions/`、`kb/`、`docs/`）仅发现 egg-run 用过 `0-31` 与 `200-215`；本设计新池选 `5000-5255`，与任何已记录种子无碰撞。
+7. **未观测的新种子池（含全局保留区间核查）**：
+   - egg-run 本地 eval/artifacts 扫描（`experiments/`、`duck-rl/home/`、`submissions/`、`kb/`、`docs/`，读 `per_seed[].seed` 与 `seeds[]` 数组，非文本 grep）仅发现 egg-run 已观测 `0-31`、`200-215`。
+   - 全局保留/已用种子带（`kb/PLAN.md`、`duck-rl/docs/`）：0–31、32–63、72–871（含 472–855、856–879）、100–115、128–191、256–319、320–415、1116–1147、1148+、**2002–2385（sprint 预留，未启用）**、1000–1255（历史记录）。本设计选 `5000-5255`，与以上全部无交集；且不假定其跨挑战共享——seed 是各 Challenge 的索引，但即使按全局保守口径也不冲突。
+   - 数值 grep 命中的 `5208/5139/5234/5041/5113` 等均为 KB 内比率/计数/迭代数，不是种子池（已逐条核对上下文）。
 
 ---
 
@@ -104,11 +107,11 @@ SPEED_INPUT_CONTRACT = {
   - 动态参照：`clamp(0.60 - 0.5 * egg_off, 0.28, 0.60)`（下称 dyn）
 - **对手（两个正交任务）**：
   1. **Tier2 完整测量对手：冻结 stand-still challenger**（自建合法 duckscript，零权重）：
-     `experiments/egg-run-e0-e2-2026-12-24/opponents/stand-still.json` = `duck-program/2` 单节点 `stand`。
-     用于消除「对手先到」截尾：只有我方到线/蛋裂/25 s 超时才结束；**冻结前必须验证**它 25 s 内不移动、蛋不裂、不与学习方接触（seeds 5000-5063 子样本；若蛋裂/接触则记录并按预设处置：该局标记 invalid_solo 并排除，若 >5% 则停下重设计，不得默默当完整完赛）。
+     `experiments/egg-run-e0-e2-2026-12-24/opponents/stand-still.json` = `duck-program/2` 单节点 `stand`，**以绝对路径 file opponent 传入 `--opponent`**（egg-run 没有内置 `stand.json`；不得写 `--opponent stand`，`duel_env.opponent_spec("stand")` 会因缺文件报错）。
+     用于消除「对手先到」截尾：只有我方到线/蛋裂/25 s 超时才结束；**冻结前必须验证**它 25 s 内不移动、蛋不裂、不与学习方接触（seeds 5000-5063 子样本；若蛋裂/接触则记录并按预设处置：该局标记 invalid_solo 并排除，若 >5% 则停下重设计，不得默默当完整完赛）；并做 **对手身份/确定性检查**：同一 seed 重复 2 次，对手轨迹/位置与 TS 侧 `run.json` 对手 move 卡一致、无权重（合法 duckscript 校验通过）；该文件必须在 E1 首跑前落盘并 SHA256 登记。
   2. **Tier1 回归对照：`house:hard`**（本地 Arena bot；不再承担独立晋级/提交门，仅诊断/回归）。逐局仅记录点数/结束原因，不用于 Pareto 主轴。
 - **池**：E1 全部使用 **DISCOVERY 5000-5063**（64 seeds × 双方位 = 128 局/臂/对手）。SELECTION/CONFIRMATION **不接触**。
-- **运行方式**：`duckbench simulate egg-run <strategy.json> --seeds 5000-5063 --opponent <stand-still.json>`（隔离 `DUCKBENCH_HOME`/`DUCKBENCH_RUNS_DIR`，`--json`，不提交、不上传）保存逐局 `episode-N.traj` 和 `run.json`；`house:hard` 用 `tools/eval_ts.py`（`--opponent house:hard --seeds 5000-5063`）拿官方 CLI summary。TS 结果只读一次，原样落盘；所有派生指标用独立脚本从轨迹/`run.json` 计算（可复算）。
+- **运行方式**：`duckbench simulate egg-run <strategy.json> --seeds 5000-5063 --opponent <stand-still.json 绝对路径>`（`duckbench simulate` 本身保存逐局 `episode-N.traj` 和 `run.json` 到隔离 `DUCKBENCH_HOME`/`DUCKBENCH_RUNS_DIR`；**不带 `--json`**；不提交、不上传）；`house:hard` 用 `tools/eval_ts.py`（`--opponent house:hard --seeds 5000-5063`）拿官方 CLI summary。**`eval_ts.py` 只产出 summary 级字段（per_seed 的 slot/points/winner/reason/t/falls/traj_sha256），不含 `t_25/egg_off/crack_position` 等逐 tick 遥测**——E1 的全部细粒度指标必须由**新建离线工具 `tools/egg_e1_metrics.py`**（零训练，读取 `episode-N.traj` + `run.json`，按 `tools/egg_parity.py` 的 `read_traj`/`DuelWorld.replay` 同一路径重算 program 命令、`egg_off`、分段计时、蛋裂位置、对手先到时我方剩余距离）计算；该工具开发+校验（用历史 200-215 的既有 `egg-feed0.38-hard.json` 对照 32 局身份）已计入 E0 预算，不按 10.5 s/32 局线性外推。TS 结果只读一次，原样落盘；所有派生指标由该脚本输出 JSON（含输入文件 sha256），可复算。
 
 ### 3.2 测量口径（逐指标定义写明，防口径漂移）
 从每局 TS 轨迹（`episode-N.traj` 的 `qpos` 行）+ TS `run.json` 的 `end`/`reason` + Python judge 回放（`egg_parity` 同法读同一行）得到：
@@ -182,7 +185,7 @@ SPEED_INPUT_CONTRACT = {
 
 | 阶段 | 内容 | 预算上限（计费 Mac 墙钟） | 目标估计 |
 |---|---|---:|---:|
-| E0 | 合同 validator + Python egg 信号 port + 探针/parity + 固定值/等价路径验证 | 15 min | 5–8 min |
+| E0 | 合同 validator + Python egg 信号 port + 探针/parity + 固定值/等价路径 hash + `tools/egg_e1_metrics.py` 开发与历史 200-215 复算校验（32 局对照） | 15 min | 5–8 min |
 | E1 | 11 臂 × DISCOVERY 64 × 2 侧 × (stand traj + house:hard) + Python 回放 | 45 min | 15–25 min |
 | E2 | SELECTION 64 + CONFIRMATION 128 一次确认 + bootstrap | 25 min | 8–15 min |
 | 缓冲 | 重试/试点校准/磁盘清理 | 5 min | 0–5 min |
