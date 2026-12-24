@@ -607,7 +607,8 @@ class DuelWorld:
             self.programs[slot].reset(m, k, prngs[slot], self.ducks[1 - slot].head_body, self.goal, self.base,
                                       rival=(self.ducks[1 - slot].trunk, slot),  # match.ts rivalOf (1v1: role = slot)
                                       crumbs=None if self.crumbs is None else (
-                                          self.crumbs if self.is_brood else CrumbSense(self.crumbs, self.judge, slot)))
+                                          self.crumbs if self.is_brood else CrumbSense(self.crumbs, self.judge, slot)),
+                                      egg=None if self.egg_qadr is None else (self.judge, slot))
         self.judge.reset(self.crumbs)
         self.k = 0
         self.record = record

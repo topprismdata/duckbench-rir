@@ -57,10 +57,11 @@ BROOD_SIGNALS = ("brood", "brood_home", "rival_brood", "stray_bearing", "stray_d
                  "tail_bearing", "tail_dist")  # Mama's Brood (sensors.ts BROOD_SIGNALS, match.ts createBrood)
 HILL_PROPS = ("raft", "sweeper", "log")  # match.ts raftAt's kinds the Python match runs (gust_pier, roomba: refused)
 PLANK_SIGNALS = ("plank_tilt", "plank_rate", "plank_dx")  # the ninja planks (Seesaw Race, match.ts createNinja)
+EGG_SIGNALS = ("egg_dx", "egg_dy", "egg_off")  # Egg Run (match.ts eggField.sense): dish offset shares, latched
 KNOWN_SIGNALS = ("t", "t_state", "tilt", "upright", "fallen", "done", "speed", "yaw_rate", "height", "progress",
                  "obstacle_dist", *TARGET_SIGNALS, *GOAL_SIGNALS, "heading", "forward_speed", "side_speed", "touching",
                  "touch_bearing", *RIVAL_SIGNALS, *HILL_SIGNALS, *LOG_SIGNALS, *CRUMB_SIGNALS,
-                 *BROOD_SIGNALS, *PLANK_SIGNALS, "course_y")
+                 *BROOD_SIGNALS, *PLANK_SIGNALS, *EGG_SIGNALS, "course_y")
 TOUCH_SIGNALS = ("touching", "touch_bearing")
 
 
@@ -564,6 +565,8 @@ class Sensors:
         self._brood_mem: dict = {}  # pair -> (pt or None, bearing, dist) remembered at last visible tick
         self._brood_started = False
         self.see_plank = any(s in used for s in PLANK_SIGNALS)
+        self.see_egg = any(s in used for s in EGG_SIGNALS)
+        self.egg = None  # (judge, slot) of the match's egg field, set by DuckProgram.reset when the rules have eggs
         self.see_course = "course_y" in used
         self.plank_q = self.plank_v = None
         if self.see_plank and self.rt.planks is not None:  # sensors.ts #plank: the match's ninjaField binding
@@ -693,6 +696,12 @@ class Sensors:
                 v["plank_tilt"] = js_fixed((d.qpos[self.plank_q[i]] - p["tilt"]) * 180 / math.pi)
                 v["plank_rate"] = js_fixed(d.qvel[self.plank_v[i]] * 180 / math.pi)
                 v["plank_dx"] = js_fixed(p["x"] - x)
+        if self.see_egg:  # match.ts eggField.sense: the judge's latched [egg_dx, egg_dy, egg_off] (frozen at a crack)
+            if self.egg is None:
+                v["egg_dx"], v["egg_dy"], v["egg_off"] = 0.0, 0.0, 0.0
+            else:
+                judge, slot = self.egg
+                v["egg_dx"], v["egg_dy"], v["egg_off"] = (float(x) for x in judge.egg_sense[slot])
         if self.see_course:  # sensors.ts: the body centre's sideways place (0 = the middle line, + = left)
             v["course_y"] = js_fixed(y)
         if self.log_y is not None:  # + = toward +y of the log's top line
@@ -903,12 +912,15 @@ class DuckProgram:
         self.external_nodes = {nid for nid, mv in self.moves.items() if mv.runner == EXTERNAL}
 
     def reset(self, model: mujoco.MjModel, duck, prng, target_body: int, goal: dict | None, height_base: float,
-              rival: tuple[int, int] | None = None, crumbs=None, sensors: Sensors | None = None) -> None:
+              rival: tuple[int, int] | None = None, crumbs=None, sensors: Sensors | None = None,
+              egg: tuple | None = None) -> None:
         """sensors: a solo episode's (SoloSensors); else the match's Sensors from the other arguments (rival: the other
-        duck's trunk body and this slot's role, kit 1.9.0; crumbs: Bread Fight's CrumbSense of this slot, kit 1.10.0)."""
+        duck's trunk body and this slot's role, kit 1.9.0; crumbs: Bread Fight's CrumbSense of this slot, kit 1.10.0;
+        egg: (judge, slot) of an Egg Run match, the judge's latched egg sense)."""
         self.duck = duck
         self.sensors = sensors if sensors is not None else Sensors(model, self.rt, self.program, prng, duck, target_body,
                                                                   goal, height_base, rival, crumbs)
+        self.sensors.egg = egg
         self.falls = FallEvents()
         self.layer.reset()
         self.node: Node | None = None
