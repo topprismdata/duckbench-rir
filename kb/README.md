@@ -26,6 +26,8 @@
 5. 时间约定：新行 `recorded_at`/`sent_at` 用带偏移的 ISO 时间（`+08:00`）；历史行是 +08:00 本地墙钟误标 `Z`，在同一约定内字符串序可比，跨约定比较须先换算（误标行 = UTC+8 墙钟）。`source_refs[].note` 里的 digest 只写历史前缀链、不嵌当前 sha 前缀，文档再编辑时只重锚 `sha256` 字段。
 
 ## 当前规模
+2026-12-24（K124 登记后）：**1060 实体 / 1043 关系**（+5 实体、+7 关系：L1 实验 `EXP:wheel:ks-2026-12-24`、工件 `ART:K124-2026-12-24-wheel-ks-result`、OBS `OBS:wheel:ks-s4-2026-12-24`、假设 `HYP:wheel:ks-anchor-carries-feed-gain-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:ks-anchor-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1055/1036）。
+
 2026-12-24（K123 登记后）：**1055 实体 / 1036 关系**（+5 实体、+7 关系：W-B 实验 `EXP:wheel:wbf-2026-12-24`、工件 `ART:K123-2026-12-24-wheel-wbf-result`、OBS `OBS:wheel:wbf-s3-2026-12-24`、假设 `HYP:wheel:wbf-feed-in-training-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:wbf-feed-in-training-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1050/1029）。
 
 2026-12-24（K122 登记后）：**1050 实体 / 1029 关系**（+6 实体、+9 关系：W-RF 双臂实验 `EXP:wheel:raw-feed-2026-12-24`、工件 `ART:K122-2026-12-24-wheel-raw-feed-two-arms-negative`、两条 OBS（arm A / arm B）、假设 `HYP:wheel:raw-feed-new-command-space-2026-12-24`（FALSIFIED）、结论 `CLM:wheel:raw-feed-new-command-space-not-supported-2026-12-24`；validate errors=20 基线持平；前一步 1044/1020）。

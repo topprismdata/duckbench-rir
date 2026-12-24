@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 1055 · relations: 1036 · types: 35
+Entities: 1060 · relations: 1043 · types: 35
 
 ## Claims and their evidence
 
@@ -445,6 +445,9 @@ Entities: 1055 · relations: 1036 · types: 35
 - **CLM:wheel:508-s839-diagnostic-2026-12-20** — 5.08 champion weights measured in S 8-39 for the first time (diagnostic): best-16 5.15875, 31/32 finished *(MEASURED)*
   - ← ART:K102-2026-12-20-wheel-508-errata-and-wz-feed-probe (EvidenceArtifact: raw evidence: K102 - wheel 5.08 attribution errata and zero-training wz-feed probe (2026-12-20))
   - ← OBS:wheel:508-weights-rebuild-2026-12-20 (Observation: 5.08 standing attempt weights mv_d1c7ce1fb098 rebuild deterministically from current-tree ckpt-44007424.onnx via to_mlp.py)
+- **CLM:wheel:ks-anchor-not-supported-2026-12-24** — Wheel L1 negative: champion warm-start + training-period wz feed + Kickstarting KL anchor not supported at 60 min (S4 +0.374 s CI upper +0.992, 30/32 finished; C4 unopened; zero submissions) *(MEASURED)*
+  - ← ART:K124-2026-12-24-wheel-ks-result (EvidenceArtifact: raw evidence: K124 - wheel L1 champion warm-start + training-period wz feed + Kickstarting KL anchor, S4 gate FAIL, zero submissions)
+  - ← OBS:wheel:ks-s4-2026-12-24 (Observation: L1 (champion warm start + training-period wz feed + KS KL anchor): S4 512-543 5.2062 s best-16/32, 30/32 finished; paired delta +0.3737 s CI95 [-0.2449,+0.9924] FAIL; mechanism theta 22.44 deg / rim 0.639)
 - **CLM:wheel:local-gate-vs-hidden-gap-2026-12-16** — wheel 本地 G2 改善（约 0.07–0.14 s）落在 hidden 池约 0.1 s 的跨池差/噪声内，最终裁决以官方 hidden 回执为准 *(MEASURED)*
   - ← OBS:wheel:r37c-local-gate-pass-not-on-board-2026-12-16 (Observation: wheel-r37c：本地冻结 G2 PASS（-0.1756 s），官方 hidden 5.15 s 未上板)
   - ← RES:wheel:r37c:g2-delta (MetricResult: wheel-r37c G2 paired delta vs bg_212 = -0.1756 s (t95CI [-0.2193,-0.1319]) -> PASS)
@@ -525,6 +528,7 @@ Entities: 1055 · relations: 1036 · types: 35
 - HYP:sprint:smooth-brake-zero [TESTABLE] The smooth brake (smooth = -w_smooth * sum((action - prev)^2)) is the largest single penalty term in telemetry (-0.57/step at it2670, 1.6x the sum of the two DG-10 leakage terms). The dose-response ladder is mapped: 0.2 (baseline stock) -> 0.1 (S-N1, paired -0.009 s, CI [-0.0199,-0.0036], 24/32 improved) -> 0.05 (dg11r, current best: 2.236 s on band 8-39, EXPLOIT+EXPLORE vs r48solo 2.270). The untested last point is 0.0.
 - HYP:sumo:odometry-drift [TESTABLE, untested] cd/cb 由 heading 里程外推（program let h0=last(heading,t<0.15)）；接触/旋转/摔倒后的里程漂移会让 home 指向幻影中心，解释部分 timeout 败（ba60 对 home 的 103 个 timeout 负轮）
 - HYP:sumo:r6-contact-distribution-2026-12-21 [PROPOSED] 对中心锚定 camper 的败因在接触分布而非路由：训练场注入 camper 型对手（静锚+移动靶）改变接触物理分布，是 R6 主假设；奖励层 priv 距离整形为辅；程序层 prog1-5+pu1 已全证伪不再投入
+- HYP:wheel:ks-anchor-carries-feed-gain-2026-12-24 [FALSIFIED] K123 showed the W-B recipe without an anchor fails on fresh S3; a KL anchor to the champion teacher keeps the student close to the champion while it adapts to the wz feed, carrying the training-period gain to fresh S4 seeds 512-543.
 - HYP:wheel:phase-aware-structure-2026-12-20 [FALSIFIED] With the standing 5.08 wheel move (mv_d1c7ce1fb098) and the same vx=0.19 program, adding quacker's wz heading-hold feed on the run node improves the best-half finish time on the 8-39 panel.
 - HYP:wheel:raw-feed-new-command-space-2026-12-24 [FALSIFIED] The 5.08 champion's bottleneck is the walk-stand command space + uphill-runner gait basin locking steady theta ~23 deg; a raw-host move trained with the public phase feed (wz heading hold + body_0..4 time phases) reaches steady theta >= 28 deg (rim >= 0.78 m/s) and S2 paired delta <= -0.084 s.
 - HYP:wheel:wbf-feed-in-training-2026-12-24 [FALSIFIED] K102 showed grafting the wz heading-hold feed onto a wz=0-trained move fails; training the feed in from the champion warm start adapts the move to the feed and beats the champion on fresh S3 seeds 416-447.
@@ -542,7 +546,7 @@ Entities: 1055 · relations: 1036 · types: 35
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 173
+- Claim: 174
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -552,11 +556,11 @@ Entities: 1055 · relations: 1036 · types: 35
 - Environment: 2
 - EvaluationProtocol: 9
 - EvaluationRun: 50
-- EvidenceArtifact: 220
+- EvidenceArtifact: 221
 - Exclusion: 5
-- Experiment: 44
+- Experiment: 45
 - HostContract: 2
-- Hypothesis: 40
+- Hypothesis: 41
 - LeaderboardSnapshot: 35
 - Learner: 1
 - LearningActivity: 10
@@ -565,7 +569,7 @@ Entities: 1055 · relations: 1036 · types: 35
 - LiteratureSource: 39
 - MetricDefinition: 6
 - MetricResult: 59
-- Observation: 133
+- Observation: 134
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
