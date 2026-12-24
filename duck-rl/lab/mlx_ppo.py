@@ -102,15 +102,26 @@ class Nets(nn.Module):
         self.log_std = mx.array(p["a.log_std"])
 
 
-def make_loss_fn(vclip: float | None = CLIP, L: Layout = STOCK):
+def make_loss_fn(vclip: float | None = CLIP, L: Layout = STOCK, teacher=None, ks_coef: float = 0.0):
     """The PPO loss with the value clip `vclip` (None: unclipped) on batches of layout `L`. Returns (loss, kl, surr,
-    vloss, ent, n_clamped, clip_frac, vclip_frac); only the first is differentiated."""
+    vloss, ent, n_clamped, clip_frac, vclip_frac, ks_kl); only the first is differentiated.
+
+    `teacher` (Kickstarting, Wolczyk et al. 2024): a frozen (actor, log_std) snapshot of the initial policy. When
+    `ks_coef > 0`, the loss gains `ks_coef * E_s[D_KL(pi_teacher || pi_current)]` over the batch's observations, so
+    the actor cannot drift away from the warm start early in training; the critic is untouched."""
     O, A, MU, SG, LP, ADV, VAL, RET = L.O, L.A, L.MU, L.SG, L.LP, L.ADV, L.VAL, L.RET
 
     def loss_fn(model, mb, a_sub, a_div, c_mean, c_std):
         mu = model.actor((mb[:, O] - a_sub) / a_div)
         log_std = model.log_std
         std = mx.exp(log_std)
+        if teacher is not None and ks_coef > 0.0:
+            t_actor, t_log_std = teacher
+            mu_t = mx.stop_gradient(t_actor((mb[:, O] - a_sub) / a_div))
+            std_t = mx.stop_gradient(mx.exp(t_log_std))
+            ks_kl = (mx.log(std / std_t) + (std_t ** 2 + (mu_t - mu) ** 2) / (2 * std ** 2) - 0.5).sum(-1).mean()
+        else:
+            ks_kl = mx.array(0.0, mx.float32)
         act = mb[:, A]
         logp = (-((act - mu) ** 2) / (2 * std ** 2) - log_std - 0.5 * LOG2PI).sum(-1)
         ent = (0.5 + 0.5 * LOG2PI + log_std).sum()
@@ -129,7 +140,7 @@ def make_loss_fn(vclip: float | None = CLIP, L: Layout = STOCK):
             vloss = mx.maximum((v - ret) ** 2, (vc - ret) ** 2).mean()
         clip_frac = (mx.abs(mx.stop_gradient(ratio) - 1.0) > CLIP).astype(mx.float32).mean()
         vclip_frac = (mx.abs(mx.stop_gradient(v) - vold) > (CLIP if vclip is None else vclip)).astype(mx.float32).mean()
-        return surr + VCOEF * vloss, kl, surr, vloss, ent, (log_r > LOG_RATIO_MAX).sum(), clip_frac, vclip_frac
+        return surr + VCOEF * vloss + ks_coef * ks_kl, kl, surr, vloss, ent, (log_r > LOG_RATIO_MAX).sum(), clip_frac, vclip_frac, ks_kl
     return loss_fn
 
 
@@ -165,6 +176,11 @@ class Learner:
                     raise ValueError(f"the saved {tag} Adam state does not fit this network")
                 for k, v in saved.items():
                     _assign(opt.state, k, mx.array(np.asarray(v).reshape(have[k].shape)).astype(have[k].dtype))
+        # Kickstarting teacher: a frozen snapshot of the initial actor (the warm start) taken at init; never updated
+        # by `load` (only a fresh Learner on `set` re-snapshots it, tests only).
+        self.teacher_actor = MLP(p, "a")
+        self.teacher_log_std = mx.array(p["a.log_std"])
+        self.n_updates = 0
         self.a_sub, self.a_div = mx.array(p["a.sub"]), mx.array(p["a.div"])
         self.c_mean, self.c_var, self.c_std = (mx.array(p[f"c.{k}"]) for k in ("mean", "var", "std"))
         self.c_count = int(p["c.count"])
@@ -172,18 +188,21 @@ class Learner:
         self.steps = {}
 
     def _step(self, train_actor: bool, adaptive: bool, train_critic: bool = True, own_critic_lr: bool = False,
-              dkl: float = DKL, vclip: float | None = CLIP):
+              dkl: float = DKL, vclip: float | None = CLIP, ks_coef: float = 0.0):
         """One compiled minibatch step per configuration (actor trainable, adaptive LR, critic trainable, the critic on
-        its own LR, the KL target, the value clip). Returns [kl, surr, vloss, ent, n_clamped, clip_frac, vclip_frac,
-        gn_actor, gn_critic, lr_actor, lr_critic]: the grad norms before clipping (0 for a frozen net), the LRs this
-        step used."""
-        key = (train_actor, adaptive, train_critic, own_critic_lr, dkl, vclip)
+        its own LR, the KL target, the value clip, the Kickstarting anchor coefficient). Returns [kl, surr, vloss,
+        ent, n_clamped, clip_frac, vclip_frac, gn_actor, gn_critic, lr_actor, lr_critic, ks_kl]: the grad norms
+        before clipping (0 for a frozen net), the LRs this step used, and the anchor KL diagnostic."""
+        key = (train_actor, adaptive, train_critic, own_critic_lr, dkl, vclip, ks_coef)
         if key not in self.steps:
             model, opt_a, opt_c = self.model, self.opt_a, self.opt_c
-            lvg = nn.value_and_grad(model, make_loss_fn(vclip, self.L))
+            lvg = nn.value_and_grad(model, make_loss_fn(
+                vclip, self.L,
+                teacher=(self.teacher_actor, self.teacher_log_std) if ks_coef > 0.0 else None,
+                ks_coef=ks_coef))
 
             def step(mb, a_sub, a_div, c_mean, c_std):
-                (_, kl, surr, vl, ent, nclamp, cf, vcf), g = lvg(model, mb, a_sub, a_div, c_mean, c_std)
+                (_, kl, surr, vl, ent, nclamp, cf, vcf, ks_kl), g = lvg(model, mb, a_sub, a_div, c_mean, c_std)
                 if adaptive:  # rsl_rl: from the KL before this step, one LR for every param group (own_critic_lr:
                     lr = opt_a.learning_rate  # the critic keeps its own)
                     lr = mx.where(kl > 2 * dkl, mx.maximum(lr / 1.5, 1e-5),
@@ -200,7 +219,7 @@ class Learner:
                     opt_a.update(model, ga)
                 return mx.stack([kl, surr, vl, ent, nclamp.astype(mx.float32), cf, vcf, gna.astype(mx.float32),
                                  gnc.astype(mx.float32), opt_a.learning_rate.astype(mx.float32),
-                                 opt_c.learning_rate.astype(mx.float32)])
+                                 opt_c.learning_rate.astype(mx.float32), ks_kl.astype(mx.float32)])
 
             self.steps[key] = mx.compile(step, inputs=self.state, outputs=self.state)
         return self.steps[key]
@@ -217,6 +236,13 @@ class Learner:
         vclip = None if vclip is None else float(vclip)
         critic_lr = cfg.get("critic_lr")
         c_epochs = int(cfg.get("critic_epochs") or EPOCHS)
+        # Kickstarting anchor: linear decay from ks_coef to 0 over the first ks_decay_updates updates, quantized to
+        # 0.1 so mx.compile sees only a handful of distinct coefficients.
+        ks_coef = float(cfg.get("ks_coef") or 0.0)
+        if ks_coef > 0.0:
+            decay = int(cfg.get("ks_decay_updates") or 2000)
+            ks_coef = round(ks_coef * max(0.0, 1.0 - self.n_updates / decay) * 10.0) / 10.0
+        self.n_updates += 1
         if cfg.get("lr") is not None:
             self.opt_a.learning_rate = mx.array(cfg["lr"], mx.float32)
             self.opt_c.learning_rate = mx.array(cfg["lr"], mx.float32)
@@ -234,7 +260,7 @@ class Learner:
             # the first EPOCHS epochs as before (the actor once released; the critic while e < c_epochs); later ones
             # critic-only, with no adaptive-LR change (no actor step)
             step = self._step(train_actor and e < EPOCHS, adaptive and e < EPOCHS, e < c_epochs, critic_lr is not None,
-                              dkl, vclip)
+                              dkl, vclip, ks_coef)
             for i in range(MINIBATCHES):
                 o = step(data[idx[i * mbs:(i + 1) * mbs]], self.a_sub, self.a_div, self.c_mean, self.c_std)
                 outs.append(o)
@@ -270,7 +296,8 @@ class Learner:
             return float(acc)
         kl, surr, ent = (f32sum(rows[:na, j]) / na for j in (0, 1, 3))
         vl = f32sum(rows[:nc, 2]) / nc
-        losses = dict(value=vl, surrogate=surr, entropy=ent, kl=kl, ratio_clamped=f32sum(rows[:na, 4]))  # (rows x steps)
+        losses = dict(value=vl, surrogate=surr, entropy=ent, kl=kl, ratio_clamped=f32sum(rows[:na, 4]),
+                      ks_kl=float(rows[:na, 11].mean()))  # (rows x steps)
         la, lc = rows[:na, 9].astype(np.float64), rows[:nc, 10].astype(np.float64)
         losses.update(kl_mb=kl, kl_final=float(kl_f.item()), dmu_rms=float(dmu.item()),
                       clip_frac=float(rows[:na, 5].mean()), vclip_frac=float(rows[:nc, 6].mean()),
@@ -323,7 +350,7 @@ class Learner:
         mb = mx.array(batch)
         if cfg.get("decoupled"):
             mb = self._decouple(mb, cfg.get("iw_cap"))
-        (_, _kl, surr, vl, _ent, _n, _cf, _vcf), g = nn.value_and_grad(self.model, make_loss_fn(CLIP, self.L))(
+        (_, _kl, surr, vl, _ent, _n, _cf, _vcf, _ks), g = nn.value_and_grad(self.model, make_loss_fn(CLIP, self.L))(
             self.model, mb, self.a_sub, self.a_div, self.c_mean, self.c_std)
         gc, _ = optim.clip_grad_norm(g["critic"], MAXGN)
         ga, _ = optim.clip_grad_norm({"actor": g["actor"], "log_std": g["log_std"]}, MAXGN)

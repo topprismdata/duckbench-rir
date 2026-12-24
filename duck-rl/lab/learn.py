@@ -425,7 +425,7 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
           iw_cap=3.0, ckpt_every_steps=0, probe=None, stop_on_probe=False, probe_pool=None,
           final_curriculum=False, rollout_steps=64, gamma=0.99, lam=0.95, value_clip=0.2, critic_epochs=None,
           std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0,
-          ckpt_from_start=False) -> dict:
+          ckpt_from_start=False, ks_coef=0.0, ks_decay_updates=2000) -> dict:
     """`env` = "fast" (numba env, default) | "ref" (lab/duck.py DuckEnv; bit-identical, slower). `learner` = "cpu"
     (rsl_rl, serial; with env "ref" the pre-v2 lab bit for bit) | "mlx" (lab/overlap.py Updater; `overlap` = update
     during the next collect with decoupled PPO, importance weights capped at `iw_cap`; falls back to "cpu" on failure).
@@ -461,6 +461,7 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
     assert learner == "cpu" or not log_kl, "log_kl needs the CPU learner"
     assert learner == "mlx" or (critic_epochs is None and value_clip in (None, 0.2)), \
         "critic_epochs and a value clip other than 0.2 / None need the MLX learner"
+    assert learner == "mlx" or ks_coef <= 0.0, "ks_coef (Kickstarting anchor) needs the MLX learner"
     assert lr_anneal in LR_ANNEAL_MODES and (lr_anneal is None or lr_fixed is not None), \
         f"lr_anneal {lr_anneal!r}: one of {LR_ANNEAL_MODES}, and a mode needs lr_fixed"
     if lr_anneal == "cos3" and critic_lr is None:
@@ -506,6 +507,8 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
     # the MLX update's non-default knobs (absent = mlx_ppo's constants: the pre-1.6.2 update exactly)
     knobs = {k: v for k, v in (("dkl", desired_kl), ("value_clip", value_clip), ("critic_epochs", critic_epochs),
                                ("std_floor", std_floor)) if v != {"dkl": 0.01, "value_clip": 0.2}.get(k)}
+    if ks_coef > 0.0:  # (MLX only: mlx_ppo.Learner anchors to its initial actor, decaying to 0)
+        knobs.update(ks_coef=float(ks_coef), ks_decay_updates=int(ks_decay_updates))
     released, warmup_end, last_ev, prev_bst, bias_shift, opt_state = False, None, None, None, None, None
     try:
         env = PoolVecEnv(move, workers, per_worker, seed, env_kind)
@@ -624,7 +627,7 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
                        std=round(float(alg.actor.output_std.detach().mean()), 4), lr=upd.learning_rate,
                        v_loss=round(losses["value"], 5) if losses else None,
                        surrogate=round(losses["surrogate"], 5) if losses else None,
-                       **{k: round(losses[k], 5) for k in ("w_max", "iw_capped", "ratio_clamped") if losses and k in losses})
+                       **{k: round(losses[k], 5) for k in ("w_max", "iw_capped", "ratio_clamped", "ks_kl") if losses and k in losses})
             # kit 1.6.2 diagnostics: the update's (of batch `upd_it`: it - 1 when overlapped) and the run's state
             ls = alg.actor.distribution.log_std_param.detach().exp()
             rec.update(std_min=round(float(ls.min()), 5), std_max=round(float(ls.max()), 5),

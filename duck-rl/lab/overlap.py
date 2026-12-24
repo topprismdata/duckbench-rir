@@ -321,7 +321,7 @@ class Updater:
     compute_returns; finish() before export (the final sync); close() always."""
 
     # knobs only the MLX update has (lab.learn.train refuses them with learner "cpu"; a fallback drops them, loudly)
-    MLX_ONLY = ("critic_epochs", "value_clip")
+    MLX_ONLY = ("critic_epochs", "value_clip", "ks_coef", "ks_decay_updates")
 
     def __init__(self, alg, learner: str = "cpu", overlap: bool = False, seed: int = 1, iw_cap: float | None = 3.0,
                  warn=lambda msg: print(msg, flush=True), knobs: dict | None = None, opt_state: dict | None = None):

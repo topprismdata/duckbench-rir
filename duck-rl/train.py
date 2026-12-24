@@ -410,7 +410,8 @@ DLOG_COPY = ("sps_collect", "t_collect", "t_update", "t_wait", "warmup", "surrog
 # equal on Lazy Susan, worse nowhere; untested on Sumo. Kit 1.7's (bit for bit the kit before 1.6.2): KIT17_LEARNER.
 LEARNER_KNOBS = dict(INIT_STD=0.1, LR=1e-4, LR_FIXED=None, WARMUP_ITERS=20, DESIRED_KL=0.03, CRITIC_LR=5e-4,
                      CRITIC_EPOCHS=10, VALUE_CLIP=None, ROLLOUT_STEPS=64, GAMMA=0.99, LAMBDA=0.95, STD_FLOOR=None,
-                     STAGGER_START=False, WARMUP_EV=0.7, VALUE_BIAS_INIT=True, LR_ANNEAL=None)
+                     STAGGER_START=False, WARMUP_EV=0.7, VALUE_BIAS_INIT=True, LR_ANNEAL=None,
+                     KS_COEF=0.0, KS_DECAY_UPDATES=2000)
 KIT17_LEARNER = dict(WARMUP_ITERS=10, DESIRED_KL=0.01, CRITIC_LR=None, CRITIC_EPOCHS=None, VALUE_CLIP=0.2,
                      WARMUP_EV=None, VALUE_BIAS_INIT=False)  # --set these to train as kit 1.7 did
 
@@ -444,6 +445,8 @@ def learner_knobs(cfg_mod, learner: str) -> dict:
     num("LAMBDA", -1e-12, 1)
     num("STD_FLOOR", 0, none=True)
     num("WARMUP_EV", None, 1, none=True)
+    num("KS_COEF", -1e-12)
+    num("KS_DECAY_UPDATES", 0, integer=True)
     for name in ("STAGGER_START", "VALUE_BIAS_INIT"):
         if not isinstance(k[name], bool):
             bad(name, "True or False")
@@ -457,6 +460,8 @@ def learner_knobs(cfg_mod, learner: str) -> dict:
               flush=True)
     if learner == "cpu" and (k["CRITIC_EPOCHS"] is not None or k["VALUE_CLIP"] not in (None, 0.2)):
         raise SystemExit("CRITIC_EPOCHS and a VALUE_CLIP other than 0.2 / None need the MLX learner (--learner mlx)")
+    if learner == "cpu" and k["KS_COEF"] > 0.0:
+        raise SystemExit("KS_COEF > 0 (Kickstarting KL anchor) needs the MLX learner (--learner mlx)")
     return k
 
 
@@ -2578,7 +2583,7 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
                           value_clip=k["VALUE_CLIP"], rollout_steps=k["ROLLOUT_STEPS"], gamma=k["GAMMA"],
                           lam=k["LAMBDA"], std_floor=k["STD_FLOOR"], warmup_ev=k["WARMUP_EV"],
                           value_bias_init=k["VALUE_BIAS_INIT"], lr_anneal=k["LR_ANNEAL"], resume=resume,
-                          step_offset=STEP_OFFSET)
+                          step_offset=STEP_OFFSET, ks_coef=k["KS_COEF"], ks_decay_updates=k["KS_DECAY_UPDATES"])
         last = out / "policy.onnx"
     except Exception as e:  # noqa: BLE001  (StopTraining, the pool torn down around a SIGTERM, or a crash)
         if getattr(e, "mlx_fallback", None):  # lab/learn.py _carry_fallback: the reason a raise can't return (R7-2)
