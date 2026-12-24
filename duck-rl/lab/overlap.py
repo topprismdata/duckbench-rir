@@ -450,6 +450,16 @@ class Updater:
         torch.set_num_threads(self.threads)
 
     def _fall_back(self, e: Exception) -> None:
+        if self.knobs.get("ks_coef", 0.0) > 0.0:
+            # The Kickstarting anchor lives only in the MLX learner: continuing on the CPU learner would train
+            # silently unanchored and invalidate the run. Abort instead (train.py writes stats from the checkpoints
+            # saved so far and exits 1).
+            if self.mlx:
+                self.mlx.close()
+                self.mlx = None
+            torch.set_num_threads(self.threads)
+            raise LearnerFailed(f"MLX learner failed with KS anchor enabled ({e}): aborting instead of falling back "
+                                "to the unanchored CPU learner") from e
         lr = self.mlx.learning_rate if self.mlx else self.lr
         if self.mlx:
             self.mlx.close()
