@@ -1,9 +1,10 @@
 """Egg Run E7 arm (pre-registered 2026-12-25, PREREG_E7.md): vx44 + w_egg 3.0, resumed from the E5 export.
 
-vs E5 the ONLY change: program egg-run-vx44.json sets go.feed.vx = 0.44 (E5 0.42);
-w_egg 2.0 / threshold 0.5 carried over; resume via --resume submissions/egg-e5-vx42-egg2/last.pt.
+vs E6 (K130) the ONLY change: w_egg 2.0 -> 3.0 (egg penalty dose; E6 failed the crack ceiling at
+w_egg 2.0). Program egg-run-vx44.json (feed.vx 0.44), threshold 0.5, resume via
+--resume submissions/egg-e5-vx42-egg2/last.pt (same init as E6), seed 1203 (E6's seed: clean pair).
 Warm steer-walk@1 (mv_515d077e9b30), HOST raw, RAW_COMMAND go vx 0.45 pinned (FEED_AUTHORITATIVE).
-Gate: fresh stand-still pool 6639-6702 vs E5 export (descriptive vs E6) — see PREREG_E7.md.
+Gate: fresh stand-still pool 6639-6702 vs E5 export (descriptive vs E6, seed-confound addendum) — see PREREG_E7.md.
 """
 import numpy as np
 
