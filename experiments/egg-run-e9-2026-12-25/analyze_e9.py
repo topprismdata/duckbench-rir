@@ -49,7 +49,11 @@ if a.stage=='screen':
     ARMS=['e9a','e9b']; SCREEN_SEED=20261226; ELIGIBLE_CRACK=0.025
     rows={}; eligible=[]
     for arm in ARMS:
-        eps=load('screen',arm); tm=per_seed_median_t(eps)
+        eps=load('screen',arm)
+        if not eps:
+            rows[arm]={'summary':{'n':0},'note':'not screened yet','dt_finish':None,'crack_point':None,'eligible':False}
+            continue
+        tm=per_seed_median_t(eps)
         C=seed_stat(eps, lambda e: 1.0 if e['cracked'] else 0.0)
         dt=paired_boot(tm,tm_b,SCREEN_SEED)['mean_diff']; dc=C_b and None
         cpoint=float(np.mean(list(C.values()))-np.mean(list(C_b.values())))
