@@ -1,0 +1,7810 @@
+{
+ "format": "duck-run/1",
+ "kind": "match",
+ "run_id": "20261225-074717-08bad0",
+ "created_at": "2026-12-25T07:47:17.452Z",
+ "author": {
+  "kind": "hand"
+ },
+ "challenge": {
+  "id": "egg-run",
+  "version": 1,
+  "title": "Egg Run",
+  "metric": "match_points",
+  "lower_is_better": false,
+  "metric_unit": "pts"
+ },
+ "plant_digest": "c4ac6247f57ec47c04790e8dea9bb9665cdfb3cad54899f3460e59dd37f65725",
+ "sim_version": "duck-arena-sim/0.5.0",
+ "world_sha256": "e5a1d566b812d8f2f3536378087d93dfbb4dbeedf29b1302bfe22b63943bd5f7",
+ "program": {
+  "format": "duck-program/2",
+  "start": "init",
+  "any": [
+   {
+    "if": "fallen",
+    "go": "up",
+    "except": [
+     "up"
+    ]
+   }
+  ],
+  "nodes": {
+   "init": {
+    "skill": "stand",
+    "max_time": {
+     "s": 0.1,
+     "go": "go"
+    }
+   },
+   "go": {
+    "skill": "walk",
+    "feed": {
+     "vx": "0.44",
+     "wz": "clamp(2 * (choose(course_y > 0, 0.17, -0.17) - heading), -0.6, 0.6)"
+    },
+    "until": [],
+    "params": {}
+   },
+   "up": {
+    "skill": "get_up",
+    "until": [
+     {
+      "if": "done",
+      "go": "go"
+     }
+    ]
+   }
+  },
+  "meta": {
+   "title": "Egg Run learner: steer-walk through the fence gap",
+   "idea": "0.1 s settle, then the trained node go (EXTERNAL for RL). The go feed aims at the gap on the duck's own side of the fence (goal y +0.17 / -0.17); it is inert on a raw move (the command block pins it) and guides the stock-walk fallback only."
+  }
+ },
+ "strategy": {
+  "format": "duck-strategy/1",
+  "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/egg-run-e8-2026-12-25/arms/e8-train/submission.json",
+  "challenge": {
+   "id": "egg-run",
+   "version": 1
+  },
+  "moves": [
+   {
+    "nodes": [
+     "go"
+    ],
+    "move": "policy.mlp.json",
+    "id": "mv_6e3bd333570a",
+    "host": "raw",
+    "command": {
+     "go": {
+      "vx": 0.45
+     }
+    }
+   }
+  ]
+ },
+ "node_order": [
+  "init",
+  "up",
+  "go"
+ ],
+ "valid": true,
+ "score": null,
+ "worst_seed": null,
+ "flags": [],
+ "seeds": [],
+ "match": {
+  "sides": {
+   "a": {
+    "name": "submission",
+    "kind": "self",
+    "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/egg-run-e8-2026-12-25/arms/e8-train/submission.json",
+    "strategy": {
+     "format": "duck-strategy/1",
+     "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/egg-run-e8-2026-12-25/arms/e8-train/submission.json",
+     "challenge": {
+      "id": "egg-run",
+      "version": 1
+     },
+     "moves": [
+      {
+       "nodes": [
+        "go"
+       ],
+       "move": "policy.mlp.json",
+       "id": "mv_6e3bd333570a",
+       "host": "raw",
+       "command": {
+        "go": {
+         "vx": 0.45
+        }
+       }
+      }
+     ]
+    },
+    "node_order": [
+     "init",
+     "up",
+     "go"
+    ]
+   },
+   "b": {
+    "name": "frozen stand-still challenger (E1 Tier2)",
+    "kind": "file",
+    "ref": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/egg-run-e3-2026-12-25/opponents/stand-still.json",
+    "file": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/egg-run-e3-2026-12-25/opponents/stand-still.json",
+    "program": {
+     "format": "duck-program/2",
+     "start": "stand",
+     "nodes": {
+      "stand": {
+       "skill": "stand",
+       "until": []
+      }
+     },
+     "meta": {
+      "title": "frozen stand-still challenger (E1 Tier2)",
+      "idea": "single stand node, no feed, no moves; zero-weight opponent for complete solo finish-time measurement"
+     }
+    },
+    "node_order": [
+     "stand"
+    ]
+   }
+  },
+  "seeds": [
+   6971,
+   6972,
+   6973,
+   6974,
+   6975,
+   6976,
+   6977,
+   6978,
+   6979,
+   6980,
+   6981,
+   6982,
+   6983,
+   6984,
+   6985,
+   6986,
+   6987,
+   6988,
+   6989,
+   6990,
+   6991,
+   6992,
+   6993,
+   6994,
+   6995,
+   6996,
+   6997,
+   6998,
+   6999,
+   7000,
+   7001,
+   7002,
+   7003,
+   7004,
+   7005,
+   7006,
+   7007,
+   7008,
+   7009,
+   7010,
+   7011,
+   7012,
+   7013,
+   7014,
+   7015,
+   7016,
+   7017,
+   7018,
+   7019,
+   7020,
+   7021,
+   7022,
+   7023,
+   7024,
+   7025,
+   7026,
+   7027,
+   7028,
+   7029,
+   7030,
+   7031,
+   7032,
+   7033,
+   7034
+  ],
+  "points": {
+   "a": 128,
+   "b": 0
+  },
+  "record": {
+   "wins": 128,
+   "losses": 0,
+   "draws": 0,
+   "invalid": 0
+  },
+  "frames": {
+   "nq": 56,
+   "extra": 5,
+   "duck_qpos_adr": [
+    0,
+    21
+   ]
+  },
+  "episodes": [
+   {
+    "ordinal": 0,
+    "seed": 6971,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-0.traj",
+    "traj_sha256": "aaf4abeea836241179b1b26fc51a0a0addf32d9c0e026eb240725ba4ebb5dd64"
+   },
+   {
+    "ordinal": 1,
+    "seed": 6971,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.7
+      },
+      {
+       "type": "node_enter",
+       "t": 5.7,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-1.traj",
+    "traj_sha256": "9a1b70b2e6db80a58fbfeb0440aed414d5359fc0805ff507477c269a108cb912"
+   },
+   {
+    "ordinal": 2,
+    "seed": 6972,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-2.traj",
+    "traj_sha256": "69251b75d5f7234c9572f648bc0e1c15aa6ecd0c5ed2839d7d8647ca8168a980"
+   },
+   {
+    "ordinal": 3,
+    "seed": 6972,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.3
+      },
+      {
+       "type": "node_enter",
+       "t": 6.3,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-3.traj",
+    "traj_sha256": "d8241a1da5878877796127c2b3918ce80a1475c9565415950c9052bd096b2044"
+   },
+   {
+    "ordinal": 4,
+    "seed": 6973,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.46
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.4
+      },
+      {
+       "type": "node_enter",
+       "t": 5.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-4.traj",
+    "traj_sha256": "d9aeb5891cd14cbd01460217380110188b072039e004fc1bd525904493c64d86"
+   },
+   {
+    "ordinal": 5,
+    "seed": 6973,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-5.traj",
+    "traj_sha256": "a6a680cb40cebfed01a77f6ae208bb6653ab7f9a871c3a0d309018786956e5a7"
+   },
+   {
+    "ordinal": 6,
+    "seed": 6974,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-6.traj",
+    "traj_sha256": "711efd4344bb44d9809173a4ec5d2efa67df67f6596c04ef870c34bb8f10c61a"
+   },
+   {
+    "ordinal": 7,
+    "seed": 6974,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-7.traj",
+    "traj_sha256": "6984a5b49eb9ebd9f9d0e6704e2fbf62e252f6ff10b4603fc8f3a95662a39235"
+   },
+   {
+    "ordinal": 8,
+    "seed": 6975,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-8.traj",
+    "traj_sha256": "4b68f858c026231f074211c62cbb2371019a46702b4e0055438b537f76bdfe0a"
+   },
+   {
+    "ordinal": 9,
+    "seed": 6975,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-9.traj",
+    "traj_sha256": "7a5b21db5122822f0ba72c8816fa9f1ef0c133132f9624d69ca1a0df30df7cc8"
+   },
+   {
+    "ordinal": 10,
+    "seed": 6976,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-10.traj",
+    "traj_sha256": "262174d94972d52b259567d702c9bace2ed2e760cd51cd8d3cf41e6b3c12bd29"
+   },
+   {
+    "ordinal": 11,
+    "seed": 6976,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6
+      },
+      {
+       "type": "node_enter",
+       "t": 6,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      },
+      {
+       "type": "recovered",
+       "t": 6.4
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-11.traj",
+    "traj_sha256": "3c29003e56397ca1ba41f22f7afa6c77712fb9e71fd1a718a9b6d3380e6f9267"
+   },
+   {
+    "ordinal": 12,
+    "seed": 6977,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-12.traj",
+    "traj_sha256": "e8c0547d8ff64f92bda889cd5117c9647e50d9b06439c4f56a7c4ed3c7726504"
+   },
+   {
+    "ordinal": 13,
+    "seed": 6977,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-13.traj",
+    "traj_sha256": "12fe83f4cc3964eafb123c469bc034d8094ca9538c1546db997f0d12e6295bfb"
+   },
+   {
+    "ordinal": 14,
+    "seed": 6978,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-14.traj",
+    "traj_sha256": "4356b7693bdc9bd2cd4a1dc0e7c9b8c3ff67c9b96991a4a90e3ec6373871b7dd"
+   },
+   {
+    "ordinal": 15,
+    "seed": 6978,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-15.traj",
+    "traj_sha256": "6d00fc964f9d7c80e1007ead33dc311972426d59631d20ea85255f3701cab7d4"
+   },
+   {
+    "ordinal": 16,
+    "seed": 6979,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-16.traj",
+    "traj_sha256": "1fd27a8c458e8b73aa8a1f4314320fe0154b422fe4311cc07ab66a52fc2be56b"
+   },
+   {
+    "ordinal": 17,
+    "seed": 6979,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-17.traj",
+    "traj_sha256": "e2253465d769a2f3f6d92b6e352ae901142dc71d6dc500746540e7dab11e6d9c"
+   },
+   {
+    "ordinal": 18,
+    "seed": 6980,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-18.traj",
+    "traj_sha256": "6914a1f6d454cce5d3bfe25e8914bfd2f951b456ffc665d52b91bba42c83dfa4"
+   },
+   {
+    "ordinal": 19,
+    "seed": 6980,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-19.traj",
+    "traj_sha256": "69f87081ce8baf5579781d2002a61f4cc64c275ceb643a27fa7655792773f70b"
+   },
+   {
+    "ordinal": 20,
+    "seed": 6981,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-20.traj",
+    "traj_sha256": "26dfc754be36a0fab361d6a18ad3abce48548496dfbf268c60a96ba2324e4748"
+   },
+   {
+    "ordinal": 21,
+    "seed": 6981,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-21.traj",
+    "traj_sha256": "656e46900e41a6c6bb816bd94a46cf0aacf4f7754b2a4e49162764e4ff522651"
+   },
+   {
+    "ordinal": 22,
+    "seed": 6982,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-22.traj",
+    "traj_sha256": "51363968a2d2056202d99cd3dc94ee2db20ca125e3c8661a8ef92ebc162ef265"
+   },
+   {
+    "ordinal": 23,
+    "seed": 6982,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-23.traj",
+    "traj_sha256": "d2e3fe34b82f9baa1151d81b92a711aae0c7f8e93055906912b94f2af29c6306"
+   },
+   {
+    "ordinal": 24,
+    "seed": 6983,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.76
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-24.traj",
+    "traj_sha256": "7f462aede102ab530bf23835ccbd027ba0ffe4c8d197004574d82ac20e44c341"
+   },
+   {
+    "ordinal": 25,
+    "seed": 6983,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.3
+      },
+      {
+       "type": "node_enter",
+       "t": 6.3,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-25.traj",
+    "traj_sha256": "ff2c6914f525508c5b3746ef58b24c2748d45e746ad992a7bdd96e1a23c796dc"
+   },
+   {
+    "ordinal": 26,
+    "seed": 6984,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-26.traj",
+    "traj_sha256": "0baf377a9c1f6d275b4504b1df71f5b6254301b2837e829671ed1fd92bd19db5"
+   },
+   {
+    "ordinal": 27,
+    "seed": 6984,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-27.traj",
+    "traj_sha256": "2d04ca43e1d078c65a6c7c64c4d9bef8083f7f1aded041ce0cc199c0bdf84aa1"
+   },
+   {
+    "ordinal": 28,
+    "seed": 6985,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-28.traj",
+    "traj_sha256": "5ecc75f22eb08540513476b1bcff1b18ebdccbac04ca90f6924cda76992a4609"
+   },
+   {
+    "ordinal": 29,
+    "seed": 6985,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.46
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-29.traj",
+    "traj_sha256": "2a40662f83bb61c5885115a595fd42a9376416e13d5e2f60eab6f64a686a8c1c"
+   },
+   {
+    "ordinal": 30,
+    "seed": 6986,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-30.traj",
+    "traj_sha256": "e31fa5c6ebe41279711252bab02d4f8b9619802d8e6ba6cee627b1ca6b8a2028"
+   },
+   {
+    "ordinal": 31,
+    "seed": 6986,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-31.traj",
+    "traj_sha256": "bb35664cca2919c62d1c525046390f9cc75f469ec2058e078855f224f98b8551"
+   },
+   {
+    "ordinal": 32,
+    "seed": 6987,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-32.traj",
+    "traj_sha256": "cbc569d061de7d54b66b058eaac823c2b06bfcc59b1ba2145e95aa148e87b434"
+   },
+   {
+    "ordinal": 33,
+    "seed": 6987,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6
+      },
+      {
+       "type": "node_enter",
+       "t": 6,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-33.traj",
+    "traj_sha256": "5bf94e85a7e6a08c5eabd40a50f344928edfb8e8c4dd5668acd3cb54dc9b632a"
+   },
+   {
+    "ordinal": 34,
+    "seed": 6988,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-34.traj",
+    "traj_sha256": "cdde1c6de56f8f88f16f76468926846b4e9e7e31b7be3057e6bf7089e43a0341"
+   },
+   {
+    "ordinal": 35,
+    "seed": 6988,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-35.traj",
+    "traj_sha256": "6f3ef900b1c3b114bd5b3bc76a3b8f906b6a9c12ba796dc2cddb23b74ed2ceec"
+   },
+   {
+    "ordinal": 36,
+    "seed": 6989,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-36.traj",
+    "traj_sha256": "d3a76f3bf83df6370a7ec925ca0ae24f00b02f3a832280e84655244484b6f6e7"
+   },
+   {
+    "ordinal": 37,
+    "seed": 6989,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-37.traj",
+    "traj_sha256": "a6c8d00972e7b2699ca9b9ce94b5d88469a8f22b7b028227cabd07121fec876f"
+   },
+   {
+    "ordinal": 38,
+    "seed": 6990,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-38.traj",
+    "traj_sha256": "f75d29f1b54a491a3cab02ec648de441941fa4db6c4a17c284527689bebcb363"
+   },
+   {
+    "ordinal": 39,
+    "seed": 6990,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.2
+      },
+      {
+       "type": "node_enter",
+       "t": 6.2,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-39.traj",
+    "traj_sha256": "fe46ce0b5b98c8faafaa95a70882c06a84b7074606698ac87097e005c047e188"
+   },
+   {
+    "ordinal": 40,
+    "seed": 6991,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-40.traj",
+    "traj_sha256": "c8c0fc2e8a505f86405fd167c0a8e95cebd02a868de230b2169aa68e3f359431"
+   },
+   {
+    "ordinal": 41,
+    "seed": 6991,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-41.traj",
+    "traj_sha256": "fb5a0996a735c567410f0a4bb7275b1a99267f502899a19f6af354536605e6c6"
+   },
+   {
+    "ordinal": 42,
+    "seed": 6992,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.68
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-42.traj",
+    "traj_sha256": "13518b65afad864b9e9d27a249229f04e6c7cebad9494896e6fcda8e6726a66d"
+   },
+   {
+    "ordinal": 43,
+    "seed": 6992,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-43.traj",
+    "traj_sha256": "69d811eb1520f0af15660ac2c894ec686b2d524b8210c2e95952435fc808ed29"
+   },
+   {
+    "ordinal": 44,
+    "seed": 6993,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.1
+      },
+      {
+       "type": "node_enter",
+       "t": 6.1,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-44.traj",
+    "traj_sha256": "adf269d77137f6ca422477229a85ca162de318f3f04871ea04947975528d0bcf"
+   },
+   {
+    "ordinal": 45,
+    "seed": 6993,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-45.traj",
+    "traj_sha256": "52a49c3e8e2198c28378605f917c4d176583ca3770b08667f7651af9775da9c6"
+   },
+   {
+    "ordinal": 46,
+    "seed": 6994,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.6
+      },
+      {
+       "type": "node_enter",
+       "t": 5.6,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-46.traj",
+    "traj_sha256": "f9e305716af2315747b40d4b94a5147f03f2d38dae99f3480c51c36fd8a5bc38"
+   },
+   {
+    "ordinal": 47,
+    "seed": 6994,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-47.traj",
+    "traj_sha256": "cdcd8654eeb853e6fc6b957c77c763b03e49b4dddff824fbfda8e7b3c3a85c2e"
+   },
+   {
+    "ordinal": 48,
+    "seed": 6995,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.5
+      },
+      {
+       "type": "node_enter",
+       "t": 5.5,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-48.traj",
+    "traj_sha256": "b95068d594df20d44a715879274c2b87a32ee098fbe95db6f9c3658a45eeea7d"
+   },
+   {
+    "ordinal": 49,
+    "seed": 6995,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.4
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-49.traj",
+    "traj_sha256": "85772f8dd95f4750b632504bceed79f821b079284df82d2b10ef149b78ea78f9"
+   },
+   {
+    "ordinal": 50,
+    "seed": 6996,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-50.traj",
+    "traj_sha256": "83e3417497cd03fc6bcd61254430eefca04888ec655544b7fb2eaedff713f63f"
+   },
+   {
+    "ordinal": 51,
+    "seed": 6996,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-51.traj",
+    "traj_sha256": "6e9b67f02a0e4f49e3daf2d6000fa6ddbbd96839f555f4719efc9dc0db7edfee"
+   },
+   {
+    "ordinal": 52,
+    "seed": 6997,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-52.traj",
+    "traj_sha256": "8b40243944cd25b38522c7acb5950904f54681d943fc10124f9bcad8999c345c"
+   },
+   {
+    "ordinal": 53,
+    "seed": 6997,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-53.traj",
+    "traj_sha256": "f706368a89d16024745eecdab0b6adb3db0104418620a034dd1b10bcb038d223"
+   },
+   {
+    "ordinal": 54,
+    "seed": 6998,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.72
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.9
+      },
+      {
+       "type": "node_enter",
+       "t": 5.9,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-54.traj",
+    "traj_sha256": "9c5d68c5eaf08595ff0a1293706c27aff071425ddbca213939839300e897e628"
+   },
+   {
+    "ordinal": 55,
+    "seed": 6998,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-55.traj",
+    "traj_sha256": "4a28a1e98d71c5a80d50fcc3b80f733e4e6cbb70bc3b6ffd917d1e478466c2c0"
+   },
+   {
+    "ordinal": 56,
+    "seed": 6999,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-56.traj",
+    "traj_sha256": "55bf2a578cca3cfc6fcf466d8f009caaeeaa1ef713156c7d3e4a399bf033c630"
+   },
+   {
+    "ordinal": 57,
+    "seed": 6999,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-57.traj",
+    "traj_sha256": "399057e47d8ff51550f5562cd95a62a6d7c4266f89b83b8bfb62edd26fb08176"
+   },
+   {
+    "ordinal": 58,
+    "seed": 7000,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-58.traj",
+    "traj_sha256": "158f558b19771b1338c1f536e27c1c9a89af77e19ed391989bc3f97c7cf1d24f"
+   },
+   {
+    "ordinal": 59,
+    "seed": 7000,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-59.traj",
+    "traj_sha256": "42d63fb2e87981ad29c13cd97a414b6d634cf250a93a13cfa4bbfaad7d6dbcd8"
+   },
+   {
+    "ordinal": 60,
+    "seed": 7001,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-60.traj",
+    "traj_sha256": "47cbe4c37b7ef769e031761aa3726968f8db59855d41545ea3ddef3a0b50d160"
+   },
+   {
+    "ordinal": 61,
+    "seed": 7001,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-61.traj",
+    "traj_sha256": "05e591f1aaf77a94f293474570f1c297e360239979ba9e8da317283deacd52e0"
+   },
+   {
+    "ordinal": 62,
+    "seed": 7002,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.4
+      },
+      {
+       "type": "node_enter",
+       "t": 5.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-62.traj",
+    "traj_sha256": "68f7dcada7d07b89eb3caf8bcc647a4129441f80da2acce5c0e02e70145f7919"
+   },
+   {
+    "ordinal": 63,
+    "seed": 7002,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6
+      },
+      {
+       "type": "node_enter",
+       "t": 6,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-63.traj",
+    "traj_sha256": "8e0610567caf6441f3692a43d45f5ba4b44e656deaf756c063837b92e70bb593"
+   },
+   {
+    "ordinal": 64,
+    "seed": 7003,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-64.traj",
+    "traj_sha256": "e25780458099c94f7163b2123842110d06c46bf8fc64964563d75c2ea803e08d"
+   },
+   {
+    "ordinal": 65,
+    "seed": 7003,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.3
+      },
+      {
+       "type": "node_enter",
+       "t": 6.3,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-65.traj",
+    "traj_sha256": "0b14d0337feb70678b0f43e7405de8b1da121a3d96bd3aa6662464841db1d3ac"
+   },
+   {
+    "ordinal": 66,
+    "seed": 7004,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.68
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-66.traj",
+    "traj_sha256": "bcdea6a387746bdc9c025b8146f1f36be001bdca221b18ebc824fabae72e8800"
+   },
+   {
+    "ordinal": 67,
+    "seed": 7004,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-67.traj",
+    "traj_sha256": "81ed2d1e6c2cb4cfce27b55d260552c890ab4d8e86a9f3d50ce2b32b11f97fcd"
+   },
+   {
+    "ordinal": 68,
+    "seed": 7005,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.76
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-68.traj",
+    "traj_sha256": "97b85af6f15e435db6187c5c874e08c82e3e7f81debbedde423b54419a3ec65b"
+   },
+   {
+    "ordinal": 69,
+    "seed": 7005,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-69.traj",
+    "traj_sha256": "be6a5c9cb17a6a28c02c62855b615273db5d84bc341572778aadc8cbaba946cb"
+   },
+   {
+    "ordinal": 70,
+    "seed": 7006,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-70.traj",
+    "traj_sha256": "a5ae11e2758a89d99a2d7340a566b4421caf017cff1a09aa356c6ef2dfb7aab2"
+   },
+   {
+    "ordinal": 71,
+    "seed": 7006,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-71.traj",
+    "traj_sha256": "a33d6748a6bf43d01ea70e3c0c214493cc1096947c4536e970092ae0d8af39dd"
+   },
+   {
+    "ordinal": 72,
+    "seed": 7007,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-72.traj",
+    "traj_sha256": "abe23272ff5eecaaf118b892375fb608084eeb9d0e22c6429c31c4b3c9edc9fa"
+   },
+   {
+    "ordinal": 73,
+    "seed": 7007,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-73.traj",
+    "traj_sha256": "8e8e0ac4f61cc8f25f87fe4a0c49442bb1eeb6f1e13800261278252f3833fa87"
+   },
+   {
+    "ordinal": 74,
+    "seed": 7008,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.5
+      },
+      {
+       "type": "node_enter",
+       "t": 5.5,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-74.traj",
+    "traj_sha256": "a7800600a134bc9df533d70f0c2df626387e7e7155886ec1acbfd4b1caa807c4"
+   },
+   {
+    "ordinal": 75,
+    "seed": 7008,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.72
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.4
+      },
+      {
+       "type": "node_enter",
+       "t": 6.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-75.traj",
+    "traj_sha256": "63ec56dbec184da19de57f9f655ccfb04b7d8cc842a034465061c7b5230f1b15"
+   },
+   {
+    "ordinal": 76,
+    "seed": 7009,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-76.traj",
+    "traj_sha256": "a36994aaa2191d71de1aba789dcfc215f32e588f6fc1bcaeefc30cd203fcf521"
+   },
+   {
+    "ordinal": 77,
+    "seed": 7009,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-77.traj",
+    "traj_sha256": "f3136300f63ded0727b2896acd11621b9556e7d8f2bf2ff357636b7286ad95d5"
+   },
+   {
+    "ordinal": 78,
+    "seed": 7010,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.4
+      },
+      {
+       "type": "node_enter",
+       "t": 5.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-78.traj",
+    "traj_sha256": "0f93991661e7418124496b27e0e79d5711ab2a3746e3c1544faf4a29e48cc228"
+   },
+   {
+    "ordinal": 79,
+    "seed": 7010,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.5
+      },
+      {
+       "type": "node_enter",
+       "t": 6.5,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-79.traj",
+    "traj_sha256": "27abc042f7590ae17e69581dcc927c8c2b6f7a3a8075c5465034218f1af76ebf"
+   },
+   {
+    "ordinal": 80,
+    "seed": 7011,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-80.traj",
+    "traj_sha256": "09e445573a0c4db0fdcb9f7a69a4eaabb224886e855e90819a3c3d7008a3713a"
+   },
+   {
+    "ordinal": 81,
+    "seed": 7011,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-81.traj",
+    "traj_sha256": "d006ad7d29ab33db4fd5c4a6a421913fd26f6a174875ad2911120885479d1d32"
+   },
+   {
+    "ordinal": 82,
+    "seed": 7012,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-82.traj",
+    "traj_sha256": "337869a4af6d8bf3a0660d60d2bdb25de910d6968749f5857fe5c4d58cfde459"
+   },
+   {
+    "ordinal": 83,
+    "seed": 7012,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.4
+      },
+      {
+       "type": "node_enter",
+       "t": 6.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-83.traj",
+    "traj_sha256": "2f52993d3ac36cd88d9ee104a989ba0faca2cce8257f39439c2582121af74820"
+   },
+   {
+    "ordinal": 84,
+    "seed": 7013,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.7
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-84.traj",
+    "traj_sha256": "d0685c684752fba814f0a85e475428790ee7fa45795cbce499a333fb0cad9e69"
+   },
+   {
+    "ordinal": 85,
+    "seed": 7013,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.5
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-85.traj",
+    "traj_sha256": "deee4384baa58ca876b06907319e043031235b1249231b37b83e75316688ce7c"
+   },
+   {
+    "ordinal": 86,
+    "seed": 7014,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-86.traj",
+    "traj_sha256": "ff3f886108034e7edb6123ab76e9f887f45411c1cb23a3a0a19bf81075b48849"
+   },
+   {
+    "ordinal": 87,
+    "seed": 7014,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.4
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-87.traj",
+    "traj_sha256": "fddaa2318cbb004737864452bb7d3bd17184b619b9d06cb785fe9dde83c5ed67"
+   },
+   {
+    "ordinal": 88,
+    "seed": 7015,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-88.traj",
+    "traj_sha256": "8fb45323f9d47d9acff9418f7c74e1a388d2c7b8bc4f5d7a3658b47282892f20"
+   },
+   {
+    "ordinal": 89,
+    "seed": 7015,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-89.traj",
+    "traj_sha256": "9670a895be48f494ca1d90ddd5ca851aada8879727cb8f9e10bb91bb251246ce"
+   },
+   {
+    "ordinal": 90,
+    "seed": 7016,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.68
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-90.traj",
+    "traj_sha256": "3c0b5e5ec6d9b7d38db8d3ddfb88e18fe3ed1cbb53f5f14f77fd01d545d68307"
+   },
+   {
+    "ordinal": 91,
+    "seed": 7016,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-91.traj",
+    "traj_sha256": "5b725059641aa53a8cfbc45e95e7fd77284569d97f13ce47d549a2c93d15f0ab"
+   },
+   {
+    "ordinal": 92,
+    "seed": 7017,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-92.traj",
+    "traj_sha256": "046382a3e20a3fc94871bf39f357993a5264db0cc9af5fef80916a6c9860cb69"
+   },
+   {
+    "ordinal": 93,
+    "seed": 7017,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-93.traj",
+    "traj_sha256": "ee145dd7167304267043d495484bb6e626c3f19d6fe58243c3ebd97624c79199"
+   },
+   {
+    "ordinal": 94,
+    "seed": 7018,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.2
+      },
+      {
+       "type": "node_enter",
+       "t": 6.2,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-94.traj",
+    "traj_sha256": "313a3a5916e88b0d02eb52daa8f244b119d6426602c0165a57f02d9d8509a7bd"
+   },
+   {
+    "ordinal": 95,
+    "seed": 7018,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.42
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6
+      },
+      {
+       "type": "node_enter",
+       "t": 6,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-95.traj",
+    "traj_sha256": "cc463a49b164cc65cb233c97ea66d8d7dac17ab9e1d8a0ce85e864d75fb90873"
+   },
+   {
+    "ordinal": 96,
+    "seed": 7019,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-96.traj",
+    "traj_sha256": "fd175adfffebe7dd810abe94067d90257275683188a92b80dc3d856b6146e07a"
+   },
+   {
+    "ordinal": 97,
+    "seed": 7019,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.3
+      },
+      {
+       "type": "node_enter",
+       "t": 6.3,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-97.traj",
+    "traj_sha256": "7df2715174d93aced83849c19537a55deca56b01b19b06a7c227c21b37324efd"
+   },
+   {
+    "ordinal": 98,
+    "seed": 7020,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.7
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-98.traj",
+    "traj_sha256": "6faa5b84d1d60566c0a9ede06c73b34978c886c9a81cda900f325c5b458f0564"
+   },
+   {
+    "ordinal": 99,
+    "seed": 7020,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-99.traj",
+    "traj_sha256": "368403f6e09b6ffa049e4015bbf88d7153fcd39433e60f6b3786f1a33d0f5436"
+   },
+   {
+    "ordinal": 100,
+    "seed": 7021,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.68
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-100.traj",
+    "traj_sha256": "705a9737088099862926c5fc20f9f29b773916bcd326bd60593b512319b121dd"
+   },
+   {
+    "ordinal": 101,
+    "seed": 7021,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6
+      },
+      {
+       "type": "node_enter",
+       "t": 6,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      },
+      {
+       "type": "recovered",
+       "t": 6.3
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-101.traj",
+    "traj_sha256": "3c0bff690b2edebaf89de36f9512816c7207bde3c08bc0f620fc53d11cb8bcda"
+   },
+   {
+    "ordinal": 102,
+    "seed": 7022,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-102.traj",
+    "traj_sha256": "1f10e67bd9f29dd45b5d1b2cdb21d7f8dc7f4d9486c4a0b371552e59997ed7f9"
+   },
+   {
+    "ordinal": 103,
+    "seed": 7022,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.46
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-103.traj",
+    "traj_sha256": "54f5e56d3901c7e77ced828be29ee3f00188bda17a93a5fc60fc5f5bb16510cf"
+   },
+   {
+    "ordinal": 104,
+    "seed": 7023,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-104.traj",
+    "traj_sha256": "5adcdec0591e9c764d4aa67ab539515ca5646b001e7936a4921b78935ad17a49"
+   },
+   {
+    "ordinal": 105,
+    "seed": 7023,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.46
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-105.traj",
+    "traj_sha256": "7eb5cf89aecec9c98e385e76cb84ccb125ee0c25f62d586ddb7c219ac53e8f08"
+   },
+   {
+    "ordinal": 106,
+    "seed": 7024,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.58
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.4
+      },
+      {
+       "type": "node_enter",
+       "t": 5.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-106.traj",
+    "traj_sha256": "c7e0dabf7d23072869ee7708d3a65abbb845016632c26171bfdead99cbad0918"
+   },
+   {
+    "ordinal": 107,
+    "seed": 7024,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-107.traj",
+    "traj_sha256": "dd250472fec1392123e16489a6d891e66f1aa24cbdb9dff404bab3fd05bedf8d"
+   },
+   {
+    "ordinal": 108,
+    "seed": 7025,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.7
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-108.traj",
+    "traj_sha256": "522cc10ca70d754639868a83a02927afd30493367b65d9f7ef7dacb79afa1827"
+   },
+   {
+    "ordinal": 109,
+    "seed": 7025,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.66
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-109.traj",
+    "traj_sha256": "8963e2b95733a95a65381be38e7622076ce6653c6469a46366f66613bf306614"
+   },
+   {
+    "ordinal": 110,
+    "seed": 7026,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-110.traj",
+    "traj_sha256": "63d36c67533b4c709971b767bb082856f51ba76ca2e4b7b360900273bc494570"
+   },
+   {
+    "ordinal": 111,
+    "seed": 7026,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-111.traj",
+    "traj_sha256": "d906b15da9083602ce733c703a43331c37e003e9031b673adf00fa568cedc93e"
+   },
+   {
+    "ordinal": 112,
+    "seed": 7027,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.64
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 6.5
+      },
+      {
+       "type": "node_enter",
+       "t": 6.5,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-112.traj",
+    "traj_sha256": "d290af79bf55f8531995d1570a804e55473605eaa757bebe9a0d53370e034d99"
+   },
+   {
+    "ordinal": 113,
+    "seed": 7027,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-113.traj",
+    "traj_sha256": "15a3f50fe9b783a77f8ecaa38477cdda5da94ace466a3ed17abd07a09e91389b"
+   },
+   {
+    "ordinal": 114,
+    "seed": 7028,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.6
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-114.traj",
+    "traj_sha256": "8a172c601502b287199f2c64109b7f4665c1ed0f1df8216bef14cf0e326cb6de"
+   },
+   {
+    "ordinal": 115,
+    "seed": 7028,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-115.traj",
+    "traj_sha256": "6f87aa6acf2fe3a20170aef04f9c7777f5695b707890f3df6e9fa780fb6116c3"
+   },
+   {
+    "ordinal": 116,
+    "seed": 7029,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.68
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-116.traj",
+    "traj_sha256": "d5b3056007844c95d0b902df07823a2b211cf3c32d705983e39af8823d731bc8"
+   },
+   {
+    "ordinal": 117,
+    "seed": 7029,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.52
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-117.traj",
+    "traj_sha256": "58229d2eb757640538d8f36de3da47cb072714231695db92ca708275b2412b77"
+   },
+   {
+    "ordinal": 118,
+    "seed": 7030,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.74
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-118.traj",
+    "traj_sha256": "adbb3870e46c1ce9238026a4c6bafdefc7eaf543c55ce2ed5e41279e0a2b0aa4"
+   },
+   {
+    "ordinal": 119,
+    "seed": 7030,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-119.traj",
+    "traj_sha256": "1343a3743ad861f505b762b3e70ddb3d672229d05443e0bc9a3062dc659edd3a"
+   },
+   {
+    "ordinal": 120,
+    "seed": 7031,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-120.traj",
+    "traj_sha256": "a0a6cb3f3c2c728351e0fd48f85505b8873050a151525839fcc4c3c18f0a7ff8"
+   },
+   {
+    "ordinal": 121,
+    "seed": 7031,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.48
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-121.traj",
+    "traj_sha256": "e2ce4a4c65e77421fd74d1110e02949e997052678e79340cff04e49a7d619d4a"
+   },
+   {
+    "ordinal": 122,
+    "seed": 7032,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.56
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-122.traj",
+    "traj_sha256": "a9cbe23deb0a09b7cde199af738ad15216d5ad85bf0f01e3aa2eae0b0a91b758"
+   },
+   {
+    "ordinal": 123,
+    "seed": 7032,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.32
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-123.traj",
+    "traj_sha256": "f749e29907b21af2b1bf761155cb5dfcc66b97f17d0eca0318d865b5a6e3018c"
+   },
+   {
+    "ordinal": 124,
+    "seed": 7033,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.62
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 1,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      },
+      {
+       "type": "fall",
+       "t": 5.4
+      },
+      {
+       "type": "node_enter",
+       "t": 5.4,
+       "node": "up",
+       "skill": "get_up",
+       "via": "any",
+       "rule": 0,
+       "saw": {
+        "fallen": true
+       }
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-124.traj",
+    "traj_sha256": "f3a959537941c4d2f4e4e2692e4ec91c09f87faeebf24e4a6756b4a9147b15d5"
+   },
+   {
+    "ordinal": 125,
+    "seed": 7033,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.54
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-125.traj",
+    "traj_sha256": "ce025defca4a4e655028d985d36f3931bc3dafc5f005545d97a44eb6cf14e8c6"
+   },
+   {
+    "ordinal": 126,
+    "seed": 7034,
+    "swapped": false,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.74
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-126.traj",
+    "traj_sha256": "5a60deae92f5d61e08a460ab337b71ecef0b177b503a249d593101d16ec0a1e2"
+   },
+   {
+    "ordinal": 127,
+    "seed": 7034,
+    "swapped": true,
+    "winner": "a",
+    "end": {
+     "reason": "finished_first",
+     "t": 4.42
+    },
+    "lost_by": {
+     "a": null,
+     "b": "rival_finished"
+    },
+    "points": {
+     "a": 1,
+     "b": 0
+    },
+    "fell_count": {
+     "a": 0,
+     "b": 0
+    },
+    "invalid": false,
+    "flags": {
+     "a": [],
+     "b": []
+    },
+    "events": {
+     "a": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "init",
+       "skill": "stand",
+       "via": "start"
+      },
+      {
+       "type": "node_enter",
+       "t": 0.1,
+       "node": "go",
+       "skill": "walk",
+       "via": "max_time"
+      }
+     ],
+     "b": [
+      {
+       "type": "node_enter",
+       "t": 0,
+       "node": "stand",
+       "skill": "stand",
+       "via": "start"
+      }
+     ]
+    },
+    "traj_file": "episode-127.traj",
+    "traj_sha256": "9766d0b3e38c23002b302a802103e244dd4939d0a5dad23610cf022af2ba2f8f"
+   }
+  ]
+ },
+ "cpu_s": 44.906
+}
