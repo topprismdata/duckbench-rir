@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""E6 gate: E6 export vs E5 export on fresh stand-still pool 6639-6702, paired bootstrap (RNG 20261225)."""
+"""E7 gate: E7 export (vx44 + w_egg 3.0) vs E5 export on fresh stand-still pool 6639-6702, paired bootstrap (RNG 20261225); E6 shown descriptively."""
 import json, numpy as np
 from pathlib import Path
 E7=Path(__file__).resolve().parent
 TAU=4.65; BOOT_N=10000; BOOT_SEED=20261225
 
 def load(arm, ch='6639-6702'):
-    m=json.load(open(E6/'probe'/'gate'/'metrics'/f'{arm}_{ch}.json'))
+    m=json.load(open(E7/'probe'/'gate'/'metrics'/f'{arm}_{ch}.json'))
     return m['runs'][0]['episodes']
 
 def seed_stat(eps, fn):
@@ -48,7 +48,7 @@ crit={'t_finish_le_-50ms': vs['t_finish']['mean_diff']<=-0.05,
       'crack_point_le_+2pp': vs['crack']['mean_diff']<=0.02,
       'crack_ci_upper_le_+2pp': vs['crack']['ci95'][1]<=0.02}
 out={'pool':'6639-6702','e5-ctrl':summ(base),'e6-train':e6,'e7-train':summ(cand),'vs_e5':vs,'criteria':crit,'pass':all(crit.values())}
-(E6/'probe'/'gate_analysis.json').write_text(json.dumps(out,indent=1))
+(E7/'probe'/'gate_analysis.json').write_text(json.dumps(out,indent=1))
 lines=['# E7 GATE (stand-still, fresh seeds 6639-6702) — E7 export (vx44+w_egg3) vs E5 export (vx42) — E6 shown descriptively (seed-confound addendum)','',
        '| arm | S(4.65) | fbd | crack | t_finish med | eff vx |','|---|---:|---:|---:|---:|---:|']
 for a in ('e5-ctrl','e6-train','e7-train'):
@@ -57,5 +57,5 @@ lines += ['', f"Δt_finish (paired per-seed median): {vs['t_finish']['mean_diff'
           f"ΔS vs E5: {vs['S']['mean_diff']:+.4f} [{vs['S']['ci95'][0]:+.4f},{vs['S']['ci95'][1]:+.4f}]",
           f"Δcrack vs E5: {vs['crack']['mean_diff']:+.4f} [{vs['crack']['ci95'][0]:+.4f},{vs['crack']['ci95'][1]:+.4f}]",
           '', f"**GATE: {'PASS — submit' if out['pass'] else 'FAIL — honest FAIL, no submission'}** (criteria: {crit})"]
-(E6/'probe'/'gate_report.md').write_text('\n'.join(lines)+'\n')
+(E7/'probe'/'gate_report.md').write_text('\n'.join(lines)+'\n')
 print('\n'.join(lines))
