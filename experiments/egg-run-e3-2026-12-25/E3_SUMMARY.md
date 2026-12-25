@@ -37,12 +37,15 @@ Honest FAIL; no training, no submission.
 | matchup | rounds | mean pts (first-listed) | W/D/L |
 |---|---:|---:|---|
 | feed038 self-play | 128 | 0.500 | 59/10/59 — symmetric ✓ |
-| vx042 vs feed038 | 64 | 0.6875 | 44/0/20 |
+| vx042 vs feed038 (seeds 6128–6159) | 64 | 0.6875 | 44/0/20 |
 | feed038 vs vx042 | 128 | 0.2695 | 32/5/91 |
 | vx042 vs vx046 | 128 | 0.324 | 41/1/86 |
 | feed038 vs vx046 | 128 | 0.320 | 41/0/87 |
 
-Summaries in `E3C/tier3/*/summary.json`. Self-play is symmetric; vx046 dominates both slower carriers
+Summaries in `E3C/tier3/*/summary.json`. Every eval plays each seed in both slots (2 rounds/seed).
+Caveat: `vx042 vs feed038` used seeds 6128–6159 (32 seeds) while `feed038 vs vx042` used 6128–6191 (64 seeds),
+so the two means are not complements (1 − 0.2695 = 0.7305 ≠ 0.6875); do not read them as a symmetric pair.
+Self-play is symmetric; vx046 dominates both slower carriers
 (consistent with E2: vx046 S(4.65) high, crack cost paid in stand-still only).
 
 ## E3-D — time-pressure curve (HISTORY 5000-5255, `E3D_time_pressure_curve.json`)
