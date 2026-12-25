@@ -6,8 +6,11 @@ E8=Path(__file__).resolve().parent
 TAU=4.65; BOOT_N=10000; BOOT_SEED=20261225
 
 def load(arm, ch='6843-7098'):
-    m=json.load(open(E8/'probe'/'gate'/'metrics'/f'{arm}_{ch}.json'))
-    return m['runs'][0]['episodes']
+    # chunked layout: merge all per-chunk metrics files (sorted for determinism)
+    eps=[]
+    for f in sorted((E8/'probe'/'gate'/'metrics').glob(f'{arm}_*.json')):
+        eps+=json.load(open(f))['runs'][0]['episodes']
+    return eps
 
 def seed_stat(eps, fn):
     by={}
@@ -45,9 +48,9 @@ crit={'t_finish_le_-50ms': vs['t_finish']['mean_diff']<=-0.05,
       'S_point_ge_-5pp': vs['S']['mean_diff']>=-0.05,
       'crack_point_le_+2pp': vs['crack']['mean_diff']<=0.02,
       'crack_ci_upper_le_+2pp': vs['crack']['ci95'][1]<=0.02}
-out={'pool':'6843-7098','e5-ctrl':summ(base),'e8-train':summ(cand),'vs_e5':vs,'criteria':crit,'pass':all(crit.values())}
+out={'pool':'6843-7098','candidate':'ckpt-40681472 (deepest TS=1.000 per ADDENDUM-1 guard; final ckpt TS .969)','e5-ctrl':summ(base),'e8-train':summ(cand),'vs_e5':vs,'criteria':crit,'pass':all(crit.values())}
 (E8/'probe'/'gate_analysis.json').write_text(json.dumps(out,indent=1))
-lines=['# E8 GATE (stand-still, fresh seeds 6843-7098) — E8 export (vx44+w_egg4) vs E5 export (vx42) ','',
+lines=['# E8 GATE (stand-still, fresh seeds 6843-7098) — candidate ckpt-40681472 (vx44+w_egg4) vs E5 export (vx42)','',
        '| arm | S(4.65) | fbd | crack | t_finish med | eff vx |','|---|---:|---:|---:|---:|---:|']
 for a in ('e5-ctrl','e8-train'):
     sm=out[a]; lines.append(f"| {a} | {sm['S465']:.4f} | {sm['fbd']:.4f} | {sm['crack']:.4f} | {sm['t_finish_median']:.3f} | {sm['eff_vx_mean']:.4f} |")
