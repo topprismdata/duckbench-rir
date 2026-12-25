@@ -1,0 +1,44 @@
+{
+ "format": "duck-program/2",
+ "start": "init",
+ "any": [
+  {
+   "if": "fallen",
+   "go": "up",
+   "except": [
+    "up"
+   ]
+  }
+ ],
+ "nodes": {
+  "init": {
+   "skill": "stand",
+   "max_time": {
+    "s": 0.1,
+    "go": "go"
+   }
+  },
+  "go": {
+   "skill": "walk",
+   "feed": {
+    "vx": "choose(egg_off > 0.65 or delta(egg_off, 0.2) > 0.20, 0.30, 0.42)",
+    "wz": "clamp(2 * (choose(course_y > 0, 0.17, -0.17) - heading), -0.6, 0.6)"
+   },
+   "until": [],
+   "params": {}
+  },
+  "up": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "go"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "Egg Run E3 arm d3",
+  "idea": "E3 arm d3: go.feed.vx=choose(egg_off > 0.65 or delta(egg_off, 0.2) > 0.20, 0.30, 0.42); weights mv_6e559ee516b8 unchanged"
+ }
+}
