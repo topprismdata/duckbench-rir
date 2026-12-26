@@ -59,9 +59,9 @@
 | 并行 RL / 训练方法论 | RUDIN2022、HILTON2022、andrychowicz2021 | ✅（rudin2022 与 RUDIN2022 重复→D4） |
 | 时间限制 / 部署 | pardo2018 | ✅（引文空） |
 | 奖励塑形 | ngharadarussell1999 | ✅（引文空） |
-| MuJoCo 环境论文（Todorov et al. 2012） | mujoco / todorov | ❌ **缺** |
-| Domain Randomization（Tobin et al. 2017） | tobin / domain random | ❌ **缺** |
-| Sim-to-real 综述/迁移 | zhao 2020 survey / sim-to-real survey | ❌ **缺**（有 bendavid2010 域适应理论，可作部分覆盖） |
+| MuJoCo 环境论文（Todorov et al. 2012） | mujoco / todorov | ✅ `LIT:cite:mujoco2012`（2026-12-26 补） |
+| Domain Randomization（Tobin et al. 2017） | tobin / domain random | ✅ `LIT:cite:tobin2017`（2026-12-26 补） |
+| Sim-to-real 综述/迁移 | zhao 2020 survey / sim-to-real survey | ✅ `LIT:cite:zhao2020`（2026-12-26 补；bendavid2010 作理论侧补充） |
 
 ## 5. 修复纪律
 

@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 511 · relations: 442 · types: 34
+Entities: 514 · relations: 445 · types: 34
 Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
@@ -117,10 +117,13 @@ Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← ATT:wheel:r31_wheel_fast20 (CompetitionAttempt: Wheel r31_wheel_fast20 negative result)
 - **CLM:K33:01** — DuckBench training monitoring: built-in JSONL, no wandb/tensorboard *(REPLICATED, p=0.56, u=0.67)*
   - ← OBS:kit:logging (Observation: Kit logging is built-in JSONL (status.py))
-- **CLM:K33:02** — Robot simulation knowledge system beyond DuckBench *(REPLICATED, p=0.64, u=0.47)*
+- **CLM:K33:02** — Robot simulation knowledge system beyond DuckBench *(REPLICATED, p=0.72, u=0.33)*
   - ← LIT:PPO2017 (LiteratureSource: Proximal Policy Optimization Algorithms)
   - ← LIT:RUDIN2022 (LiteratureSource: Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning)
   - ← LIT:cite:bendavid2010 (LiteratureSource: A theory of learning from different domains)
+  - ← LIT:cite:mujoco2012 (LiteratureSource: MuJoCo: A physics engine for model-based control)
+  - ← LIT:cite:tobin2017 (LiteratureSource: Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World)
+  - ← LIT:cite:zhao2020 (LiteratureSource: Sim-to-Real Transfer in Deep Reinforcement Learning for Robotics: a Survey)
 - **CLM:K34:01** — Cliff cliff1 PPO training negative result *(REPLICATED, p=0.59, u=0.57)*
   - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
 - **CLM:K34:02** — Wobbly-raft wobbly-raft1 PPO training improvement *(REPLICATED, p=0.59, u=0.57)*
@@ -296,7 +299,7 @@ Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 12
-- LiteratureSource: 34
+- LiteratureSource: 37
 - MetricDefinition: 6
 - MetricResult: 39
 - Observation: 65
