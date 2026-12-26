@@ -1,7 +1,7 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 505 · relations: 420 · types: 34
-Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
+Entities: 508 · relations: 434 · types: 34
+Belief: 81/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
 
@@ -22,7 +22,8 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← LB:steps (LeaderboardSnapshot: Steps LB)
 - **CLM:K13:01** — Cross-task weights fail *(REPLICATED, p=0.52, u=0.80)*
   - ← ART:t2p:cross (EvidenceArtifact: cross-task eval)
-- **CLM:K17:01** — Hurdles reward fix improves *(REPLICATED, p=0.50, u=1.00)*
+- **CLM:K17:01** — Hurdles reward fix improves *(REPLICATED, p=0.57, u=0.62)*
+  - ← EXP:hurdles:hfast20 (Experiment: Hurdles reward fix 20 min)
 - **CLM:K18:01** — Hurdles champion 2.03 *(STRONG, p=0.62, u=0.50)*
   - ← ATT:hurdles (CompetitionAttempt: Hurdles champion attempt)
   - ← LB:hurdles (LeaderboardSnapshot: Hurdles LB)
@@ -34,7 +35,8 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← ATT:sprint (CompetitionAttempt: Sprint 2.40 attempt)
   - ← ART:sprintf50:json (EvidenceArtifact: sprintf50 8-71 eval)
   - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
-- **CLM:K21:01** — Handoff finish no gain *(FALSIFIED, p=0.50, u=1.00)*
+- **CLM:K21:01** — Handoff finish no gain *(FALSIFIED, p=0.53, u=0.76)*
+  - ← EXP:sprint:fin18 (Experiment: Sprint handoff finish test)
 - **CLM:K24:01** — Accel penalty no gain *(FALSIFIED, p=0.56, u=0.67)*
   - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
   - ← RES:sprintf80 (MetricResult: sprint 2.41)
@@ -89,7 +91,8 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← ART:exp:m0m1m2e:v2 (EvidenceArtifact: the v2 experiment folder: protocol, anchors, materials, plans, tags and results)
   - ← EV:exp:m0m1m2e:v2 (EvaluationRun: blind scoring of the 18 v2 plans (5 tasks x M0/M1/M2 + 3 frontier-model))
 - **CLM:K26:methodology** — does this framework actually improve agent decision quality? *(UNKNOWN, p=0.50, u=1.00)*
-- **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED, p=0.50, u=1.00)*
+- **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED, p=0.59, u=0.57)*
+  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
 - **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED, p=0.65, u=0.44)*
   - ← RES:rate:floor (MetricResult: P90 floor rate of the steps training)
   - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
@@ -124,7 +127,9 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← ATT:egg-run:egg-run-hard (CompetitionAttempt: Egg-run house-hard 1299 attempt)
 - **CLM:K34:06** — Seesaw-race house-hard baseline beats v1 entry *(REPLICATED, p=0.59, u=0.57)*
   - ← ATT:seesaw-race:seesaw-race-hard (CompetitionAttempt: Seesaw-race house-hard 1265 attempt)
-- **CLM:K35:01** — PPO training knowledge: best checkpoint in first 12% of run *(REPLICATED, p=0.50, u=1.00)*
+- **CLM:K35:01** — PPO training knowledge: best checkpoint in first 12% of run *(REPLICATED, p=0.62, u=0.50)*
+  - ← EV:select:pick (EvaluationRun: does picking a checkpoint on the reporting pool help?)
+  - ← RES:select:pick (MetricResult: how much worse the 8-71-selected candidate is)
 - **CLM:K35:02** — PPO warm_start 已 100% 时不需训练 *(REPLICATED, p=0.59, u=0.57)*
   - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
 - **CLM:K35:03** — PPO best checkpoint selection *(REPLICATED, p=0.59, u=0.57)*
@@ -177,7 +182,8 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← OBS:wide:seed-flips (Observation: Widened policy fall flips)
 - **CLM:S3:03** — Capacity arm requires identical reward and start function *(ANECDOTAL, p=0.56, u=0.67)*
   - ← OBS:S3:null-test (Observation: Identical-replica net2wider is a null test)
-- **CLM:S3:04** — Capacity arm: wider net gives no gain at 10 min *(EXPLORATORY, p=0.50, u=1.00)*
+- **CLM:S3:04** — Capacity arm: wider net gives no gain at 10 min *(EXPLORATORY, p=0.53, u=0.76)*
+  - ← EXP:sprint:cap (Experiment: Sprint capacity arm A/B)
 - **CLM:SCRATCH:01** — Scratch asymptote ~2.50 at 11.6k updates *(EXPLORATORY, p=0.56, u=0.67)*
   - ← OBS:scratch-2.50-final (Observation: scratch 165min final: 2.50, flattening; campaign closed)
 - **CLM:STACK:01** — Mac arena stack is convertible but ~15x slower *(EXPLORATORY, p=0.56, u=0.67)*
@@ -186,15 +192,16 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← OBS:arena-graft (Observation: Arena graft faithful pre-training, broken by first update)
 - **CLM:STACK:03** — Arena stack matches kit score with fewer transitions *(EXPLORATORY, p=0.56, u=0.67)*
   - ← OBS:arena-vs-kit-5m (Observation: Arena 10 updates matches kit 5.6M transitions)
-- **CLM:STACK:04** — Arena 5M transitions does not beat kit 5.65M *(EXPLORATORY, p=0.50, u=1.00)*
-- **CLM:STACK:05** — Arena objective does not transfer to DuckBench TS *(EXPLORATORY, p=0.50, u=1.00)*
+- **CLM:STACK:04** — Arena 5M transitions does not beat kit 5.65M *(EXPLORATORY, p=0.56, u=0.67)*
+  - ← OBS:arena-vs-kit-5m (Observation: Arena 10 updates matches kit 5.6M transitions)
+- **CLM:STACK:05** — Arena objective does not transfer to DuckBench TS *(EXPLORATORY, p=0.56, u=0.67)*
+  - ← OBS:arena-graft (Observation: Arena graft faithful pre-training, broken by first update)
 - **CLM:T1:01** — Turntable bank is representative by construction *(ANECDOTAL, p=0.56, u=0.67)*
   - ← OBS:T1:bank (Observation: Turntable bank recorded from stock pre-roll)
 - **CLM:W1:01** — Wheel gap is sustained rim speed *(EXPLORATORY, p=0.56, u=0.67)*
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY, p=0.56, u=0.67)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
-- **CLM:raft:hard:competitiveness** — Wobbly-raft competitiveness *(ANECDOTAL, p=0.50, u=1.00)*
 - **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY, p=0.52, u=0.80)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL, p=0.50, u=1.00)*
@@ -205,18 +212,24 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← LB:saucer:2026-12-04 (LeaderboardSnapshot: Saucer LB (2026-12-04, a5 登顶))
 - **CLM:saucer:d3d1t889953h** — Saucer #1 official 65.8626 rpm (d3d1t889953h, 2026-12-08) *(STRONG, p=0.59, u=0.57)*
   - ← ATT:saucer:d3d1t889953h (CompetitionAttempt: Saucer #1 official 65.8626 rpm (d3d1t889953h))
-- **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY, p=0.50, u=1.00)*
+- **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY, p=0.56, u=0.67)*
+  - ← EV:sprint:fwdprobe (EvaluationRun: Sprint fwd-clip instrumented probe)
 - **CLM:sprint:h777dr76ypoo** — Sprint #1 official 2.1651 s (h777dr76ypoo, 2026-12-19) *(STRONG, p=0.59, u=0.57)*
   - ← ATT:sprint:h777dr76ypoo (CompetitionAttempt: Sprint #1 official 2.1651 s (h777dr76ypoo))
-- **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL, p=0.50, u=1.00)*
+- **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(SUPPORTED, p=0.65, u=0.44)*
+  - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
+  - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
+  - ← ATT:sprint:wr8xtnd9wruj (CompetitionAttempt: Sprint S-N1 official 2.2938 s (wr8xtnd9wruj))
 - **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG, p=0.52, u=0.80)*
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
 - **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG, p=0.52, u=0.80)*
   - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
 - **CLM:steps:rptnzds81vr8** — Steps #1 official 4.0831 s (rptnzds81vr8, 2026-12-06) *(STRONG, p=0.59, u=0.57)*
   - ← ATT:steps:rptnzds81vr8 (CompetitionAttempt: Steps #1 official 4.0831 s (rptnzds81vr8))
-- **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY, p=0.50, u=1.00)*
-- **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY, p=0.50, u=1.00)*
+- **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY, p=0.56, u=0.67)*
+  - ← EV:sumo:m1:local (EvaluationRun: Sumo M1 vs baseline local eval (H seeds))
+- **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY, p=0.56, u=0.67)*
+  - ← EV:wheel:w50:local (EvaluationRun: Wheel w50 local TS eval)
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL, p=0.50, u=1.00)*
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY, p=0.52, u=0.80)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
@@ -243,6 +256,7 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
+- HYP:raft:hard:competitiveness [OPEN] Wobbly-raft 是否接近冠军 1931（70-5-3）
 
 ## Exclusions (do not repeat without reopening condition)
 
@@ -254,7 +268,7 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 87
+- Claim: 86
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
@@ -263,12 +277,12 @@ Belief: 70/87 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - Decision: 11
 - Environment: 2
 - EvaluationProtocol: 8
-- EvaluationRun: 40
+- EvaluationRun: 43
 - EvidenceArtifact: 39
 - Exclusion: 3
 - Experiment: 22
 - HostContract: 2
-- Hypothesis: 18
+- Hypothesis: 19
 - LeaderboardSnapshot: 14
 - Learner: 1
 - LearningActivity: 10
