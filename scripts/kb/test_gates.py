@@ -137,5 +137,37 @@ def _rank1_attempt_id_not_in_receipt(kb):
 
 cases.append(("rank-1 attempt attempt_id with no receipt doc carrying it", _rank1_attempt_id_not_in_receipt))
 
-ok = all(run_case(n, m) for n, m in cases)
+# Belief-layer gates (kb/K33 s11, Bayesian opinion model): the belief artifact must recompute
+# deterministically, a synthetic contradiction must lower p and raise u, and the
+# epistemic-humility floor must hold for every claim.
+def _run_belief(args):
+    return subprocess.run([sys.executable, str(ROOT / "scripts" / "kb" / "belief.py")] + args,
+                          capture_output=True, text=True, cwd=ROOT)
+
+
+belief_ok = True
+
+_b = _run_belief([])  # writes kb/generated/belief.json
+print(("PASS" if _b.returncode == 0 else "FAIL") + " belief compute exits clean")
+belief_ok = belief_ok and _b.returncode == 0
+
+_c = _run_belief(["--check"])
+print(("PASS" if _c.returncode == 0 else "FAIL") + " belief recompute deterministic (--check)")
+belief_ok = belief_ok and _c.returncode == 0
+
+_bel = json.loads((ROOT / "kb" / "generated" / "belief.json").read_text())
+_zero_ev_u1 = all(abs(c["u"] - 1.0) < 1e-9 for c in _bel["claims"] if c["n_support"] + c["n_refute"] == 0)
+_floor = all(c["u"] >= 0.2 - 1e-9 for c in _bel["claims"])
+_floor_ok = _zero_ev_u1 and _floor
+print(("PASS" if _floor_ok else "FAIL") + " belief humility floor (u>=0.2; no-evidence claims u=1)")
+belief_ok = belief_ok and _floor_ok
+
+_top = max(_bel["claims"], key=lambda c: (c["w_support"], c["id"]))
+_pr = _run_belief(["--probe", _top["id"]])
+_probe = json.loads(_pr.stdout)
+_probe_ok = _probe["probe"]["p"] < _probe["base"]["p"] and _probe["probe"]["d"] > _probe["base"]["d"]
+print(("PASS" if _probe_ok else "FAIL") + f" belief contradiction lowers p / raises d ({_top['id']})")
+belief_ok = belief_ok and _probe_ok
+
+ok = belief_ok and all(run_case(n, m) for n, m in cases)
 sys.exit(0 if ok else 1)

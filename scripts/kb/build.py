@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Build kb/generated/graph.sqlite and kb/generated/GRAPH.md from kb/data/*.jsonl."""
-import json, sqlite3
+import json, sqlite3, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import belief  # noqa: E402  (same dir; renders Bayesian opinions into GRAPH.md)
 
 ROOT = Path(__file__).resolve().parents[2]
 KB = ROOT / "kb"
@@ -39,6 +42,9 @@ def main():
     hyps = [e for e in ents if e["type"] == "Hypothesis"]
     exclusions = [e for e in ents if e["type"] == "Exclusion"]
 
+    belief_doc = belief.compute(ents, rels)
+    by_belief = {c["id"]: c for c in belief_doc["claims"]}
+
     def support(cid):
         arts = [r["from"] for r in rels if r["to"] == cid and r["relation"] in ("SUPPORTS", "REFUTES")]
         names = []
@@ -48,11 +54,16 @@ def main():
                 names.append(f"{a} ({ent['type']}: {ent['label']})")
         return names
 
+    bs = belief_doc["summary"]
     L = ["# Knowledge graph (generated — do not edit)", "",
-         f"Entities: {len(ents)} · relations: {len(rels)} · types: {len(by_type)}", "",
+         f"Entities: {len(ents)} · relations: {len(rels)} · types: {len(by_type)}",
+         f"Belief: {bs['with_evidence']}/{len(claims)} claims carry SUPPORTS/REFUTES evidence · "
+         f"min u={bs['min_u']} · max p={bs['max_p']} (model: kb/K33 §11)", "",
          "## Claims and their evidence", ""]
     for c in sorted(claims, key=lambda x: x["id"]):
-        L.append(f"- **{c['id']}** — {c['label']} *({c['data'].get('evidence_level')})*")
+        op = by_belief.get(c["id"], {})
+        L.append(f"- **{c['id']}** — {c['label']} *({c['data'].get('evidence_level')}, "
+                 f"p={op.get('p', 0.5):.2f}, u={op.get('u', 1.0):.2f})*")
         for s in support(c["id"]):
             L.append(f"  - ← {s}")
     L += ["", "## Hypotheses", ""]

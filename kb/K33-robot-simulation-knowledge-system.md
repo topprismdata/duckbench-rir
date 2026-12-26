@@ -543,3 +543,58 @@ duckbench simulate steps duck-rl/submissions/<label>/submission.json --seeds 8-7
 - **过拟合 8–71**：长训练 + 大量选择时需警惕【K05】
 - **其他段配方不适用**：Wheel/Saucer 5-min 与 20-min 微调都退化（wheel 5.33→5.54、saucer 55.4→51.8）；Hurdles 5-min 无增益（2.84→2.835）；Sprint 单节点天花板 ~3.0（40 min）【r18 实测】
 - **Sprint 机制复现 ≠ Steps 冠军**：本知识库只讲 Ducky Steps，不混入 Sprint 机制复现（seed 924，固定 LR vs adaptive LR）
+
+## 11. 信念模型（2026-12-26 追记：贝叶斯不确定性层）
+
+> **出处**：所有者 2026-12-26 指示「知识库结合贝叶斯——很多知识对人类也是不确定的，但知道某件事不确定本身也有价值」。
+> **落点**：`scripts/kb/belief.py`（计算）、`kb/generated/belief.json`（产物）、`scripts/kb/build.py`（GRAPH.md 内联 p/u）、
+> `scripts/kb/test_gates.py`（4 条新门禁）。本节以上各节不受影响；纯追加，删除本节即还原前版字节。
+
+### 11.1 模型
+
+每条 Claim 赋一个**二项主观意见** ω = (b, d, u, a)，由 SUPPORTS / REFUTES 关系图确定性推导（stdlib、无随机、产物无时间戳）：
+
+```
+weight(e) = TYPE_WEIGHT[type(e)] × (证据实体无 VERIFIED source_ref 时 ×0.5)
+r = 1 + min(Σ SUPPORTS 权重, 4.0)      # 伪计数，两侧各带 1 的先验
+s = 1 + min(Σ REFUTES 权重,  4.0)
+u = 2/(r+s)                            # 不确定性质量；无证据时 u=1
+b = (1-u)·r/(r+s) ；d = (1-u)·s/(r+s)  # b+d+u=1
+p = b + 0.5·u                          # 投影概率，基率 a=0.5
+```
+
+- **TYPE_WEIGHT 冻结表**（代码与本节同步改）：CompetitionAttempt 1.5（官方回执）、Experiment 1.25、
+  EvidenceArtifact / MetricResult / EvaluationRun / Observation / TrainingRun / LeaderboardSnapshot 1.0、
+  LiteratureSource 0.75、Claim 0.5（Claim 支撑 Claim 是弱证据）、Hypothesis 0.25、未列类型 1.0。
+- **谦逊地板**：单侧证据权重封顶 4.0 ⇒ u ≥ 0.2——本库**永不宣布 100% 确定**。
+- **示例**：一条 Claim 只有 1 条已验证 Experiment SUPPORTS：r=2.25，s=1，u=0.615，b=0.266，p=0.574。
+
+### 11.2 「知道不确定本身有价值」的三处落地
+
+1. **u 是一等输出**：`belief.json` 附 `known_unknowns`（u 降序前 12）——高不确定的 Claim 可以直接查出来当待办。
+2. **证据薄时 p 被拉回基率 0.5**：两侧各 1 的先验伪计数保证单条弱证据推不 High p。
+3. **u ≥ 0.2 与 p ∈ (0,1) 是门禁断言**：违反即建库失败（fail closed），不是告警。
+
+### 11.3 文献依据与取舍
+
+| 文献 | 取什么 | 不取什么 |
+|---|---|---|
+| Knowledge Vault（Dong et al., KDD 2014, doi:10.1145/2623330.2623623；From Data Fusion to Knowledge Fusion, VLDB 2014） | 概率知识库的输出必须是**校准概率**；先验 + 证据融合出 per-fact 置信 | 其深度抽取器融合管线（本库证据是人审计过的，用不上） |
+| 主观逻辑（Jøsang 1997 论文；Jøsang 2016 专著 Subjective Logic, Springer） | opinion=(b,d,u,a) 四元组，**u 是一等公民**——「知道不确定有价值」的数学载体 | 其信任链传播与意见融合算子（本库不做信任传播） |
+| TruthFinder（Yin, Han, Yu, 2008, ieeexplore 4415269）与真值发现综述（Li et al., ACM CSUR 2016, doi:10.1145/2897350.2897352） | source-trust 与 fact-confidence 互相增强的思想 | **迭代全局耦合**——需要收敛门与全局重算，破坏逐记录确定性；本库来源可信度已由 freshness 门单独管 |
+| PSL / HL-MRF（Brocheler et al., UAI 2010；Bach et al., JMLR 2017, vol 18/15-631） | 软逻辑 + 连续变量的建模思路 | **全局凸推断**——规模与依赖超出本库需要 |
+
+### 11.4 工具与门禁
+
+- `belief.py`：默认写 `generated/belief.json`；`--check` 重算并逐字节比对（确定性证明）；`--probe CLAIM_ID`
+  打印「加一条合成 REFUTES(w=1.5) 前后」的 p/u 对照。
+- `build.py`：GRAPH.md 的 Claim 行内联 `p=…, u=…`，头行附 belief 汇总。
+- `test_gates.py` 新增 4 条：计算退出干净、`--check` 一致、谦逊地板（u ≥ 0.2 且零证据 Claim u=1）、
+  矛盾探针（p 降、**d 升**；矛盾本身是信息，故 u 收缩）——负向用例总数 13 → 17。
+- **改权重表的规则**：代码与本节同步改 + 全套门禁重跑 + 在本节下加日期化追记。
+
+### 11.5 已知局限
+
+- **独立性假设**：多条证据当作独立叠加（朴素贝叶斯式近似）；同源证据会互相高估置信。
+- **只有 SUPPORTS/REFUTES 参与计算**：DEMONSTRATED_BY 等关系不进信念（避免同一事实双计）。
+- **无校准集**：p 是模型量，未用历史判决校准——所以叫「投影概率」，不叫「正确概率」。

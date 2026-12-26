@@ -33,7 +33,10 @@
 
 - **竞赛**（8 项全上榜）：**Steps #2**（4.667 s，record 4.106；11-29 曾以 5.234 s 登顶）、**Saucer #1 官方冠军**（65.36 rpm，K43）；WC #3、Sumo #8、Wheel #5、Wobbly-raft #4。
 - **方法论**：约束 → 可审计知识账本 → 可执行规范 → 结果 → 如何知道我们错了。
-- **知识账本**：**504 实体 / 420 关系 / 0 校验错误**（2026-12-26 merge validate）；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）。
+- **知识账本**：**505 实体 / 420 关系 / 0 校验错误**（2026-12-26 merge validate）；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）。
+- **信念层（2026-12-26）**：每条 Claim 附二项主观意见 ω=(b,d,u,a) 与投影概率 p（`scripts/kb/belief.py` →
+  `kb/generated/belief.json`，GRAPH.md 内联 p/u；模型与文献依据见 [K33 §11](kb/K33-robot-simulation-knowledge-system.md)）；
+  「知道不确定」本身可查询——`known_unknowns` 给出最高不确定 Claim 排名；谦逊地板 u≥0.2（永不宣布 100% 确定）；负向门禁 13 → 17 条。
 - **两本账**：**MLflow**（`mlflow.db`，SQLite 后端）记**运行**（params/metrics/artifacts，本链 4 段已回填）；**知识账本**（`kb/data`）记**知识**（结论/证据链/适用范围/哈希）。MLflow 里不放 Claim；墙钟的权威仍是预算台账。
 - **机器化机制**：算力契约 R1–R8（8 个变异体全被拦）、运行时资源锁、诚实性 TTSR、外部建议政策 R9、主张分离 R10、引用真伪审计、全分布报告（尾部风险）。
 - **最新三篇**：
