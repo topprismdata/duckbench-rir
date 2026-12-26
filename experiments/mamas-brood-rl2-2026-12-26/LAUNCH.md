@@ -12,3 +12,7 @@
 - 退出语义：120min 到点正常退出后 launchd **不再重启**（KeepAlive=false）→ 无 wheel-p1-train 式
   无限拉起。台账行由 kit 正常收口（end=exit）。
 - 时间线：~20:37 训练结束 → `gate.py baseline / sanity60 / promote120`（官方 CLI，隔离 home）。
+- **keepalive 终证（18:41）**：完整 `launchctl print`（74 行，`launchctl-print-com.duckbench.mamas-brood-rl2.txt`）
+  全文 **0 处 keepalive 键**（对比 submit 版 wheel-p1-train：runs=3 的自动重启行为学）+ `last exit code = (never exited)`、
+  `runs = 1`。launchd 仅在 KeepAlive 请求时重启；本 job 由显式 plist 加载（KeepAlive=false，副本已提交 6ceec022），
+  launchd 不可能自行升级 KeepAlive。⇒ 120min 正常退出后**不会**重启。

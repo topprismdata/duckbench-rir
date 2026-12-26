@@ -1,0 +1,74 @@
+gui/501/com.duckbench.mamas-brood-rl2 = {
+	active count = 1
+	path = /Users/guohongbin/Library/LaunchAgents/com.duckbench.mamas-brood-rl2.plist
+	type = LaunchAgent
+	state = running
+
+	program = /bin/sh
+	arguments = {
+		/bin/sh
+		-c
+		cd '/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl' && exec .venv/bin/python train.py --config configs/mamas-brood/pbrs_r2.py --label mamas-brood-rl2-pbrs --minutes 120 --seed 1301 --init home/runs/mamas-brood-formal1/ckpt-10002432.pt
+	}
+
+	stdout path = /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/mamas-brood-rl2-2026-12-26/train.out
+	stderr path = /Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/experiments/mamas-brood-rl2-2026-12-26/train.err
+	inherited environment = {
+		SSH_AUTH_SOCK => /var/run/com.apple.launchd.jhDRhAmzNO/Listeners
+	}
+
+	default environment = {
+		PATH => /usr/bin:/bin:/usr/sbin:/sbin
+	}
+
+	environment = {
+		OSLogRateLimit => 64
+		XPC_SERVICE_NAME => com.duckbench.mamas-brood-rl2
+	}
+
+	domain = gui/501 [100024]
+	asid = 100024
+	minimum runtime = 10
+	exit timeout = 5
+	runs = 1
+	pid = 52979
+	immediate reason = non-ipc demand
+	forks = 24
+	execs = 3
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	checked allocations = 0 (queried = 1)
+	checked allocations reason = no host
+	checked allocations flags = 0x0
+	last exit code = (never exited)
+
+	resource coalition = {
+		ID = 195027
+		type = resource
+		state = active
+		active count = 1
+		name = com.duckbench.mamas-brood-rl2
+	}
+
+	jetsam coalition = {
+		ID = 195028
+		type = jetsam
+		state = active
+		active count = 1
+		name = com.duckbench.mamas-brood-rl2
+	}
+
+	spawn type = daemon (3)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+	job state = running
+	sanitizer flags = 0x0
+
+	properties = inferred program
+}
