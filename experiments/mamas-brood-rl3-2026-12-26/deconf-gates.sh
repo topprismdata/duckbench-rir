@@ -9,7 +9,7 @@ mkdir -p "$OUT"
 export DUCKBENCH_HOME=/tmp/gate-iso-home
 export DUCKBENCH_NO_UPLOAD=1
 export DUCKBENCH_SYNC_DETACHED=1
-export PATH="/Users/guohongbin/.duckbench-player/cli/node_modules/.bin:$PATH"
+export PATH="/Users/guohongbin/.duckbench-player/cli/node_modules/.bin:/Users/guohongbin/.local/bin:/opt/homebrew/bin:$PATH"
 cd "$D" || exit 1
 LOG="$E/deconf-gates.txt"
 : > "$LOG"
