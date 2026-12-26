@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 511 · relations: 445 · types: 34
+Entities: 515 · relations: 449 · types: 34
 Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
@@ -124,6 +124,10 @@ Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← LIT:cite:mujoco2012 (LiteratureSource: MuJoCo: A physics engine for model-based control)
   - ← LIT:cite:tobin2017 (LiteratureSource: Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World)
   - ← LIT:cite:zhao2020 (LiteratureSource: Sim-to-Real Transfer in Deep Reinforcement Learning for Robotics: a Survey)
+  - ← LIT:cite:trpo2015 (LiteratureSource: Trust Region Policy Optimization)
+  - ← LIT:cite:isaacgym2021 (LiteratureSource: Isaac Gym: High Performance GPU-Based Physics Simulation For Robot Learning)
+  - ← LIT:cite:mujocopg2025 (LiteratureSource: Demonstrating MuJoCo Playground)
+  - ← LIT:cite:eureka2024 (LiteratureSource: Eureka: Human-Level Reward Design via Coding Large Language Models)
 - **CLM:K34:01** — Cliff cliff1 PPO training negative result *(REPLICATED, p=0.59, u=0.57)*
   - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
 - **CLM:K34:02** — Wobbly-raft wobbly-raft1 PPO training improvement *(REPLICATED, p=0.59, u=0.57)*
@@ -299,7 +303,7 @@ Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 12
-- LiteratureSource: 34
+- LiteratureSource: 38
 - MetricDefinition: 6
 - MetricResult: 39
 - Observation: 65

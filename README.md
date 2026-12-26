@@ -33,7 +33,7 @@
 
 - **竞赛**（8 项全上榜）：**Steps #2**（4.667 s，record 4.106；11-29 曾以 5.234 s 登顶）、**Saucer #1 官方冠军**（65.36 rpm，K43）；WC #3、Sumo #8、Wheel #5、Wobbly-raft #4。
 - **方法论**：约束 → 可审计知识账本 → 可执行规范 → 结果 → 如何知道我们错了。
-- **知识账本**：**511 实体 / 445 关系 / 0 校验错误**（2026-12-26 合并 3 对大小写重复 LIT 后 validate）；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）；全库审计框架见 [K58](kb/K58-audit-protocol.md)（`python3 scripts/kb/audit.py`）。在线核验/漏论文探测：`python3 scripts/kb/lit_audit.py`（需 `OPENALEX_API_KEY`；设计 docs/specs/2026-12-26-kb-audit-v2-online-design.md，计划 docs/plans/2026-12-26-kb-audit-v2-online.md）。
+- **知识账本**：**515 实体 / 449 关系 / 0 校验错误**（2026-12-26 合并 3 对大小写重复 LIT + D8 候选入库 4 条（TRPO / Isaac Gym / MuJoCo Playground / Eureka）后 validate）；证据链可从结论一路走到被测文件（`scripts/kb/query.py support <id>`）；全库审计框架见 [K58](kb/K58-audit-protocol.md)（`python3 scripts/kb/audit.py`）。在线核验/漏论文探测：`python3 scripts/kb/lit_audit.py`（需 `OPENALEX_API_KEY`；设计 docs/specs/2026-12-26-kb-audit-v2-online-design.md，计划 docs/plans/2026-12-26-kb-audit-v2-online.md）。
 - **信念层（2026-12-26）**：每条 Claim 附二项主观意见 ω=(b,d,u,a) 与投影概率 p（`scripts/kb/belief.py` →
   `kb/generated/belief.json`，GRAPH.md 内联 p/u；模型与文献依据见 [K33 §11](kb/K33-robot-simulation-knowledge-system.md)）；
   「知道不确定」本身可查询——`known_unknowns` 给出最高不确定 Claim 排名；谦逊地板 u≥0.2（永不宣布 100% 确定）；负向门禁 13 → 17 条。
