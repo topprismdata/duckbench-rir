@@ -6,9 +6,12 @@
 ## 1. 决策
 
 - **内容**：训练机时不再设上限。`DEC:budget-no-limit-2026-12-26`（`decided_by: user`）。
-- **操作化**：`duck-rl/budget.json` `limit_minutes: 1,000,000.0`（两侧字节一致，sha `b98876ab…`）。
-  R11 硬性要求数字 cap（`null` 直接拒），故以极大数字承载"无上限"语义；台账仍在**照常计量**，
-  只是不再拦人。对任何现实剂量（当前 8,409 min）等同无限制。
+- **操作化（同日更正）**：`duck-rl/budget.json` `limit_minutes: null`（两侧字节一致，sha `cec62479…`）——
+  kit 原生"无上限"编码：计量照常、不再拦人；`validate_budget` R11 **原生接受 null**
+  （`if limit is None: return errs`；null-cap 的 df0bf802 窗口实跑数周）。
+  本件初稿曾写 `1,000,000.0` 并称"R11 硬性要求数字 cap（null 直接拒）"——该理由**不成立**，属同日自写行错误，
+  依 K131-ADDENDUM-1 先例就地更正并留此更正行；1e6 编码字节（`b98876ab…`）由 DEC 的 verification_note 与 git 历史
+  留存为前一版本锚。对任何现实剂量（当前 8,409 min），null 与 1e6 等效。
 
 ## 2. 上限谱系（终版）
 
@@ -18,7 +21,7 @@
 | 2026-11-29 | → 2050 | `DEC:K26-budget-raise` |
 | 2026-12-26 早 | → 6000 | `DEC:K26-budget-raise-6000`、K57 |
 | 2026-12-26 午 | → 8400 | `DEC:P1-budget-raise-8400`、K135/K137 |
-| **2026-12-26 晚** | **→ 1,000,000（= 不设预算）** | **`DEC:budget-no-limit-2026-12-26`、本件** |
+| **2026-12-26 晚** | **→ null（= 不设预算；初稿一度 1,000,000，见 §1 同日更正）** | **`DEC:budget-no-limit-2026-12-26`、本件** |
 
 ## 3. 影响
 
