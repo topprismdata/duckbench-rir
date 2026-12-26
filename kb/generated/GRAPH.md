@@ -151,9 +151,9 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - **CLM:K44:paired** — Steps v8 early checkpoint is slower than ranked v7 on paired checks *(EXPLORATORY, p=0.56, u=0.67)*
   - ← RES:steps:v7:paired-best-half (MetricResult: v7 best-half 4.836125 s, 31/32 finish)
   - ← RES:steps:v8:paired-best-half (MetricResult: v8 early best-half 4.9431875 s, 27/32 finish)
-- **CLM:K44:reward-units** — Fixed-distance progress cancels only under stated return conditions *(STRONG, p=0.52, u=0.80)*
+- **CLM:K44:reward-units** — Fixed-distance progress cancels only under stated return conditions *(STRONG, p=0.56, u=0.67)*
   - ← ART:K44:steps-audit (EvidenceArtifact: K44 paired finish times and reward replay)
-- **CLM:K45:failure-profile** — Steps v8 public DNF cases lost net forward progress before first fall *(EXPLORATORY, p=0.52, u=0.80)*
+- **CLM:K45:failure-profile** — Steps v8 public DNF cases lost net forward progress before first fall *(EXPLORATORY, p=0.56, u=0.67)*
   - ← ART:K45:steps-confirm (EvidenceArtifact: K45 paired gates, public replay diagnostic and official Steps result)
 - **CLM:K45:promotion** — Steps v8 late checkpoint passes frozen gates and improves official score *(STRONG, p=0.67, u=0.42)*
   - ← LB:steps:2026-12-04:late (LeaderboardSnapshot: Steps leaderboard after v8 submission)
@@ -206,10 +206,10 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY, p=0.56, u=0.67)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
-- **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY, p=0.52, u=0.80)*
+- **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY, p=0.56, u=0.67)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL, p=0.50, u=1.00)*
-- **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG, p=0.52, u=0.80)*
+- **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG, p=0.56, u=0.67)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG, p=0.65, u=0.44)*
   - ← ATT:saucer:ibsyzm3swq0w (CompetitionAttempt: Saucer a5 official 65.3576 rpm champion (ibsyzm3swq0w))
@@ -220,13 +220,13 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← EV:sprint:fwdprobe (EvaluationRun: Sprint fwd-clip instrumented probe)
 - **CLM:sprint:h777dr76ypoo** — Sprint #1 official 2.1651 s (h777dr76ypoo, 2026-12-19) *(STRONG, p=0.59, u=0.57)*
   - ← ATT:sprint:h777dr76ypoo (CompetitionAttempt: Sprint #1 official 2.1651 s (h777dr76ypoo))
-- **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(SUPPORTED, p=0.65, u=0.44)*
+- **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(SUPPORTED, p=0.70, u=0.36)*
   - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
   - ← ATT:sprint:wr8xtnd9wruj (CompetitionAttempt: Sprint S-N1 official 2.2938 s (wr8xtnd9wruj))
-- **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG, p=0.52, u=0.80)*
+- **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG, p=0.56, u=0.67)*
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
-- **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG, p=0.52, u=0.80)*
+- **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG, p=0.56, u=0.67)*
   - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
 - **CLM:steps:rptnzds81vr8** — Steps #1 official 4.0831 s (rptnzds81vr8, 2026-12-06) *(STRONG, p=0.59, u=0.57)*
   - ← ATT:steps:rptnzds81vr8 (CompetitionAttempt: Steps #1 official 4.0831 s (rptnzds81vr8))
@@ -235,9 +235,9 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY, p=0.56, u=0.67)*
   - ← EV:wheel:w50:local (EvaluationRun: Wheel w50 local TS eval)
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL, p=0.50, u=1.00)*
-- **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY, p=0.52, u=0.80)*
+- **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY, p=0.56, u=0.67)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
-- **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG, p=0.52, u=0.80)*
+- **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG, p=0.56, u=0.67)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 
 ## Hypotheses
