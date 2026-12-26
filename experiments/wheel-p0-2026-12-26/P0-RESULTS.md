@@ -23,8 +23,8 @@ representation change"；本轮 P0 是该例外通道的第 0 步取证。
 
 - 数据：`forensics/trajs/seed00-23.traj`（nq=22、751 帧、15 s）；**seed11 与本地存档
   `duck-rl/home/rivals/wheel.record.traj` 逐字节一致（sha256 `1988f745…`）**；官方 per_seed 的
-  `traj_sha256` 是另一序列化口径，与下载字节不一致（0/24），已如实记录，解析正确性由
-  turns/hinge 列与官方 finish_t 交叉验证（seed0：解析 4.66 s = 官方 4.66 s）。
+  `traj_sha256` 是另一序列化口径，与下载字节不一致（0/24），已如实记录。解析正确性已按最强
+  口径验证：**24/24 条的解析 finish_t 与官方 per_seed finish_t 全部一致（≤1 帧 / 0.02 s）**。
 - 分相（纪录程序冻结：run 0–1.2 s → drive 1.2–1.7 s → push 1.7 s→完赛；rim = R·d(hinge)/dt，
   R=0.475，DT=0.02，rim 另做 5-tick 平滑仅用于事件计数）：
 
@@ -49,16 +49,24 @@ representation change"；本轮 P0 是该例外通道的第 0 步取证。
 提交件目录 `assemblies/{ctl,a1w,a4n,a4s,a2}/`（策略文件逐字节复制，pin 复算核验：
 champion `mv_d1c7ce1fb098`、rf1 `mv_f856820c6071`）；面板 JSON 与 stderr 全存档。
 
-| 臂 | 结构 | practice 0–7（best-8） | 诊断 2000–2031（best-16/32） | mean | DNF |
-|---|---|---|---|---|---|
-| **CTL** | 冠军单节点（现役件复测） | 5.155 | **5.115** | 5.687 | 0 |
-| A4a | 单节点无 feed（结构对照） | 5.155（与 CTL 逐 seed 相同 ✓） | — | — | — |
-| A4b | 纪录 3 节点时序，无 feed | 5.240 | 5.109（但 mean **+0.63**） | 6.313 | **3** |
-| A1' | 纪录结构 + run 节点 wz feed | 5.325（2 DNF） | 5.191 | 5.814 | 1 |
-| A2 | rf1 raw launch + 冠军 drive/push | 7.265（2 DNF） | — | — | — |
-| A1 | 冠军 + body_0..4 feed | **CLI 拒绝**："a walk feeds only vx, vy and wz"——walk-stand 策略吃不到相位 feed，**相位 feed 与 raw-host move 结构上不可分** | | | |
+配对口径与战役门禁一致：**Δ = 候选 − 参照（负 = 更快）**，按 ordinal 配对。
 
-- A4b 的名义 best-half 5.109 vs 5.115 是噪声级平手，代价是 mean +0.63 s / 3 DNF（尾部损伤）。
+| 臂 | 结构 | practice 0–7（best-8） | 诊断 2000–2031（best-16/32） | mean | DNF | 配对 Δ（2000–2031） |
+|---|---|---|---|---|---|---|
+| **CTL** | 冠军单节点（现役件复测） | 5.155 | **5.115** | 5.687 | 0 | 参照 |
+| A4a | 单节点无 feed（结构对照） | 5.155（与 CTL 逐 seed 相同 ✓） | — | — | — | — |
+| A4b | 纪录 3 节点时序，无 feed | 5.240 | 5.109（噪声级平手） | **6.313（+0.626）** | **3** | **+0.626，faster 12/32** |
+| A1' | 纪录结构 + run 节点 wz feed | 5.325（2 DNF） | 5.191 | 5.814（+0.127） | 1 | +0.127，faster 11/32 |
+| A2 | rf1 raw launch + 冠军 drive/push | 7.265（2 DNF） | — | — | — | — |
+
+归因矩阵：A4b vs CTL = 纯结构/时序效应（**负**：best-half 平、mean 显著差、3 DNF 尾部损伤）；
+A1' vs A4b = feed 效应（wz feed 在结构内仍 OOD，方向一致但幅度小）；A2 = 换 run move（rf1）效应（大负）。
+
+**A1（冠军 + body_0..4 相位 feed）被 CLI 拒绝**："a walk feeds only vx, vy and wz"——walk-stand 策略
+吃不到相位 feed，**相位 feed 与 raw-host move 结构上不可分**（这正是纪录把 run 绑在 raw host 的原因）。
+
+- A4b 的名义 best-half 5.109 vs 5.115 是噪声级平手，代价是 mean +0.626 s / 3 DNF（尾部损伤）；
+  不得把 −0.006 读成正向信号。
 - **判定（预注册判据"装配组合有方向性变化"）**：不成立。现有 move 池内装配无收益；
   结构/时序/feed 单独都不产生纪录式 push 行为。
 
