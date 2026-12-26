@@ -63,3 +63,10 @@ PREREG：RLR3-PLAN-v3.2 §6.2（C0/C1）｜门禁：官方 CLI simulate winrate�
 2. wrapper 修正：C0 行改 `--config configs/mamas-brood/c0_control.py`。
 3. gate 工具用法：strategy 文件（duck-program/2 裸节点）不驱逐 raw-host move；**必须用 train.py 导出的 `submissions/<label>/submission.json`**（duck-strategy/1，带 moves/command/pin）作为 `duckbench simulate` 输入。
 4. 本表的数值来源：16 个官方 CLI run（iso-home `/tmp/gate-iso-home/runs/`），逐 seed 明细来自各 run 的 `match.episodes`。
+
+## 7. carry-init 作用域核查（2026-12-27 追加）
+
+- hook 位置：`duck_rl/duel.py` 的 `DuelWorld._begin`（经 `reset()` 调用），Python 训练 rollout 专用。
+- ts_eval 走 `node ts/eval.ts`（`bridge.py:56-70`），**不经 Python `duel.py`**；全仓 `DUCKBENCH_CARRY_INIT` 仅 Python 本地读者（patch 本身）。
+- 实证：`/tmp/c0c1-train.log` 中 `[carry-init] pre-joined` 打印 22463 次（≈ C1 训练 reset 次数，非 eval）。
+- 结论：**C1 的 ts_eval 曲线与门禁 sim 均为标准 reset**，与 C0/锚点同口径；不存在 eval 分布错配。C0 vs C1 的 easy 差异仍按 §3 属于"对手池+carry-init 两维混杂"，非评测口径问题。
