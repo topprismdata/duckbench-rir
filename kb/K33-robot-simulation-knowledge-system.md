@@ -224,7 +224,7 @@
 |---|---|---|---|
 | 练习集 | 0–7 | 只报告，不设阈值 | 8 |
 | 选择池 | 8–71 | 段间排序（至多两个候选），门禁 ≤ 上次最佳（Steps 链曾用具体阈值 ≤ 5.69） | 64 |
-| 留出池 | 8–39 | 全程不参与排序，盲测 | 32 |
+| 留出池 | 8–39 | 全程不参与排序，盲测（Steps 链曾用门禁 ≤ 5.71） | 32 |
 | TS 选择池 | 100–115 | kit 训练内 TS eval 选最优（`select="best"`） | 16 |
 | 隐藏集 | 24（服务端） | 提交后 ranked 成绩 | 24 |
 
@@ -307,7 +307,7 @@ DuckBench 训练 kit 使用内建 JSONL 日志，不使用 wandb/tensorboard：
 
 ## 10. Ducky Steps（steps v4）专用知识库（原 K31，2026-12-26 并入）
 
-> **原文件**：kb/K31-ducky-steps-competition-knowledge-base.md（2026-11-29 定稿）。**性质**：比赛语境知识库（不混入 Sprint/Wheel/Saucer 等其他任务）。**原来源**：attempt `v1bp96ckz5uw` 页面实抓（https://duckbench.app/challenges/steps/attempts/v1bp96ckz5uw，2026-11-29 抓取）+ 本仓库 `r14/STEPS.md`、`r18/PARTICIPATION.md`、`kb/K03-steps-champion-recipe.md`、`kb/K26-steps-chain-rebuilt-on-windows.md`、`.work/chain_progress.json`、`duck-rl/submissions/r14_s2*/`、`duck-rl/configs/e21/t0.py`、`duck-rl/configs/e4/steps072.py`、`duckbench get-challenge steps`（v4）
+> **原文件**：kb/K31-ducky-steps-competition-knowledge-base.md（2026-11-29 定稿）。原文 blob sha256 `5f7f48abccc4f7325b1f148d6c463e912b006c934cc803b19dc6eb29c7266b82`（登记于 kb/r7/p5-preflight.json）；2026-12-26 规范化比对复核：正文与原稿逐行一致，差异仅为标题降级重编号、§10.1.2 池表上移 §6.2 去重、三处内部 § 引用改指（§1.4→§10.1.4、§1.2→§6.2）、分节线 `---` 省略。**性质**：比赛语境知识库（不混入 Sprint/Wheel/Saucer 等其他任务）。**原来源**：attempt `v1bp96ckz5uw` 页面实抓（https://duckbench.app/challenges/steps/attempts/v1bp96ckz5uw，2026-11-29 抓取）+ 本仓库 `r14/STEPS.md`、`r18/PARTICIPATION.md`、`kb/K03-steps-champion-recipe.md`、`kb/K26-steps-chain-rebuilt-on-windows.md`、`.work/chain_progress.json`、`duck-rl/submissions/r14_s2*/`、`duck-rl/configs/e21/t0.py`、`duck-rl/configs/e4/steps072.py`、`duckbench get-challenge steps`（v4）
 
 ### 10.0 比赛对象
 
