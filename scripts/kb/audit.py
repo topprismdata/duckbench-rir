@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """audit.py -- full ontology + knowledge-base audit (protocol: kb/K58-audit-protocol.md).
 
-Six dimensions D1-D6 (structural / relation semantics / definition completeness /
-citation integrity / coverage gaps / provenance & registry cross-check). Findings
-are classified HARD (exit 1) / WARN / INFO. Deterministic output, no timestamps.
+Dimensions D1-D6 offline (structural / relation semantics / definition completeness /
+citation integrity / coverage gaps / provenance & registry cross-check); --online
+adds the D7 literature-verification and D8 missing-paper-discovery legs by running
+scripts/kb/lit_audit.py in a subprocess and merging its report. Findings are
+classified HARD (exit 1) / WARN / INFO -- D7/D8 emit only WARN/INFO, so the exit
+code still depends on HARD alone. Deterministic output, no timestamps.
 
 Usage:
   python3 scripts/kb/audit.py                      # run audit, write generated/audit-report.json
   python3 scripts/kb/audit.py --record             # also append one summary line to
                                                    # kb/generated/audit-history.jsonl
+  python3 scripts/kb/audit.py --online             # also run the online D7/D8 leg
+                                                   # (lit_audit.py; LIT_AUDIT_REPLAY=<fixture>
+                                                   # forces the offline replay path)
   python3 scripts/kb/audit.py --fix-todo-hashes    # backfill "sha256": "TODO" placeholders
                                                    # with the real hash of the referenced
                                                    # in-repo file (only when the file exists;
@@ -70,18 +76,26 @@ RANGE = {
     "EXCLUDES": {"Experiment", "RewardVersion"},
 }
 
-# D3: per-type required fields inside data (kb/K58 s3).
+# D3: per-type required fields inside data (kb/K58 s3). Synced 2026-12-26 (v2)
+# with ontology.json types[*].required: validate.py enforces the ontology
+# declaration for all 37 types, so every ontology-required field of these 10
+# types is audited as HARD; the fields that trail some lists stay WARN via the
+# soft logic in D3 (K58 s3 keeps the same annotations). rank/limitations are
+# ontology-required but predate the requirement on current records (None/''),
+# where validate only checks key presence -- audited as soft backfill fields
+# so the audit stays exit 0 / HARD 0 while still surfacing the backlog.
 REQUIRED_FIELDS = {
-    "Claim": ["statement", "scope", "evidence_level", "epistemic_status"],
+    "Claim": ["statement", "scope", "evidence_level", "limitations", "epistemic_status"],
     "Observation": ["statement", "observed_at", "source_refs"],
     "EvaluationRun": ["run_key", "evaluation_role", "sample_count", "valid_count", "execution_status"],
     "MetricResult": ["value", "unit", "n_total", "n_valid", "verification_status"],
     "EvidenceArtifact": ["path", "sha256", "verification"],
-    "LiteratureSource": ["title", "url"],
-    "CompetitionAttempt": ["challenge", "score", "unit", "submitted_at"],
-    "Decision": ["statement", "decided_by", "decided_at"],
-    "Hypothesis": ["statement", "status", "opened_at"],
-    "TrainingRun": ["run_key", "train_seed", "actual_steps"],
+    "LiteratureSource": ["title", "url", "published_at"],
+    "CompetitionAttempt": ["challenge", "score", "unit", "rank", "submitted_at"],
+    "Decision": ["statement", "authority", "decided_at", "decided_by"],
+    "Hypothesis": ["statement", "status", "prediction", "falsifier", "opened_at"],
+    "TrainingRun": ["run_key", "train_seed", "started_at", "actual_steps",
+                    "termination_reason", "effective_parameters"],
 }
 
 def parse_k58_s3():
@@ -152,8 +166,103 @@ def check_table_consistency(out):
             if table[t] != set(REQUIRED_FIELDS[t]):
                 drift.append(f"K58 s3 {t}: table-only={sorted(table[t] - set(REQUIRED_FIELDS[t]))} "
                              f"audit-only={sorted(set(REQUIRED_FIELDS[t]) - table[t])}")
+    # (d) ontology.json types[*].required must be a subset of REQUIRED_FIELDS for
+    # the audited types (2026-12-26 v2): validate.py owns the other 27 types; this
+    # table is the severity refinement and must never lose an ontology-required
+    # field. The reverse direction is deliberately unchecked -- REQUIRED_FIELDS
+    # keeps legacy soft backfill fields ontology does not require.
+    onto_req = {}
+    for name, spec in types.items():
+        if isinstance(spec, dict) and isinstance(spec.get("required"), list) \
+                and all(isinstance(f, str) and f for f in spec["required"]):
+            onto_req[name] = set(spec["required"])
+    for t in sorted(REQUIRED_FIELDS):
+        got = onto_req.get(t)
+        if got is None:
+            drift.append(f"ontology required vs REQUIRED_FIELDS ({t}): "
+                         "type missing from ontology or required malformed")
+        elif got - set(REQUIRED_FIELDS[t]):
+            drift.append(f"ontology required vs REQUIRED_FIELDS ({t}): ontology-required "
+                         f"fields not audited: {sorted(got - set(REQUIRED_FIELDS[t]))}")
     for d in drift:
         run(out, "D3", "WARN", "table-drift", d)
+
+
+# ---------- D7/D8 online leg (kb audit v2; K58 s6-s8) ----------
+
+_API_KEY_IN_TEXT = re.compile(r"api_key=[^&\s\"']+")
+
+
+def run_online_leg(out):
+    """Run scripts/kb/lit_audit.py in a subprocess and merge its report into
+    D7 (literature verification) / D8 (missing-paper discovery) findings. The
+    subprocess never changes audit's exit code: BAD_KEY / missing pyalex
+    (exit 2) and unreadable/missing reports become INFO findings, verdicts
+    become WARN/INFO per K58 s6. LIT_AUDIT_REPLAY (non-empty) drives
+    lit_audit's --offline-replay fixture mode -- the deterministic path tests
+    and CI use. Key hygiene: any api_key=... inside lit_audit's stderr is
+    redacted before it reaches a finding."""
+    report_path = GEN / "lit-audit-report.json"
+    cmd = [sys.executable, str(ROOT / "scripts" / "kb" / "lit_audit.py"),
+           "--json", str(report_path)]
+    replay = os.environ.get("LIT_AUDIT_REPLAY")
+    if replay:
+        cmd += ["--offline-replay", replay]
+    env = dict(os.environ, KB_ROOT=str(ROOT))
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              cwd=str(ROOT), env=env, timeout=1800)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        run(out, "D7", "INFO", "lit-audit-skipped",
+            f"lit_audit subprocess failed: {type(e).__name__}: {e}")
+        return
+    if proc.returncode == 2:
+        first_err = (proc.stderr.strip().splitlines() or [""])[0]
+        first_err = _API_KEY_IN_TEXT.sub("api_key=REDACTED", first_err)
+        reason = f"; {first_err}" if first_err else ""
+        run(out, "D7", "INFO", "lit-audit-skipped",
+            f"lit_audit exited 2 (BAD_KEY or pyalex missing){reason}")
+        return
+    if not report_path.exists():
+        run(out, "D7", "INFO", "lit-audit-report-missing",
+            f"lit_audit exited {proc.returncode} but wrote no report at {report_path}")
+        return
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        run(out, "D7", "INFO", "lit-audit-report-missing",
+            f"lit-audit-report.json unreadable ({report_path})")
+        return
+    for r in sorted(report.get("results") or [], key=lambda r: r.get("id") or ""):
+        verdict, rid = r.get("verdict"), r.get("id") or "?"
+        if verdict == "METADATA_MISMATCH":
+            fields = sorted(f for f, v in (r.get("field_checks") or {}).items()
+                            if v == "mismatch")
+            detail = f'{rid}: {", ".join(fields)}' if fields else f"{rid}: metadata mismatch"
+            run(out, "D7", "WARN", "lit-metadata-mismatch", detail)
+        elif verdict == "NOT_FOUND":
+            ident = (r.get("evidence") or {}).get("identifier_used")
+            run(out, "D7", "WARN", "lit-not-found",
+                f'{rid}: not found in the index ({ident or "no identifier"})')
+        elif verdict == "BLOCKED":
+            run(out, "D7", "INFO", "lit-blocked",
+                f"{rid}: fetch blocked (network/429/transport) -- not a wrong-citation signal")
+        elif verdict == "NO_INDEX":
+            run(out, "D7", "INFO", "lit-no-index",
+                f"{rid}: non-academic reference, outside the scholarly index")
+    gate = report.get("standing_gate")
+    if isinstance(gate, list):
+        for entry in sorted((g for g in gate if isinstance(g, dict)),
+                            key=lambda g: str(g.get("key") or "")):
+            if entry.get("verdict") == "NOT_FOUND":
+                run(out, "D7", "WARN", "standing-gate-not-found",
+                    f'standing gate: {entry.get("key")}: NOT_FOUND (verify_citations.py)')
+    discovery = report.get("discovery")
+    if isinstance(discovery, dict):
+        for c in (discovery.get("candidates") or [])[:20]:
+            ident = c.get("doi") or c.get("openalex_id") or "?"
+            run(out, "D8", "INFO", "lit-candidate",
+                f'{c.get("title") or "?"} ({c.get("year")}, {ident}) score {c.get("score")}')
 
 
 # D5: domain baseline checklist (kb/K58 s4): keyword -> human label.
@@ -243,7 +352,7 @@ def fix_todo_hashes():
     return 0
 
 
-def audit(record=False):
+def audit(record=False, online=False):
     ents, rels = load()
     out = []
     by_id = {e["id"]: e for e in ents}
@@ -300,9 +409,12 @@ def audit(record=False):
             run(out, "D3", "HARD", "empty-label", eid)
         for f in REQUIRED_FIELDS.get(t, []):
             if d.get(f) in (None, "", []):
-                # additive governance fields that older 0.1.0-era records predate:
-                # never fail the audit on them, surface for manual backfill (K58 s3)
-                soft = f in ("epistemic_status", "decided_by", "decided_at", "opened_at", "submitted_at")
+                # governance fields that older records predate (legacy 0.1.0-era
+                # backfill plus ontology-required rank/limitations, see
+                # REQUIRED_FIELDS above): never fail the audit on them, surface
+                # for manual backfill (K58 s3)
+                soft = f in ("epistemic_status", "decided_by", "decided_at",
+                             "opened_at", "submitted_at", "rank", "limitations")
                 run(out, "D3", "WARN" if soft else "HARD", "missing-field", f"{eid}: {t}.{f}")
         for m in STALE_MARKS:
             if m in json.dumps(d, ensure_ascii=False):
@@ -398,6 +510,9 @@ def audit(record=False):
         if rel not in referenced:
             run(out, "D6", "INFO", "orphan-kdoc", f"{rel}: no record cites it")
 
+    if online:
+        run_online_leg(out)
+
     report = {
         "schema_version": "audit-0.1.0",
         "protocol": "kb/K58-audit-protocol.md",
@@ -424,7 +539,7 @@ def record_history(report):
     2026-12-26 s5.4 历史趋势). The report itself stays timestamp-free; only the
     history carries a date."""
     by_dim = {}
-    for dim in ("D1", "D2", "D3", "D4", "D5", "D6"):
+    for dim in ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"):
         by_dim[dim] = {sev: sum(1 for f in report["findings"]
                                 if f["dim"] == dim and f["severity"] == sev)
                        for sev in ("HARD", "WARN", "INFO")}
@@ -448,12 +563,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--record", action="store_true",
                     help="after auditing, append one summary line to kb/generated/audit-history.jsonl")
+    ap.add_argument("--online", action="store_true",
+                    help="also run the online D7/D8 leg (lit_audit.py subprocess; "
+                         "LIT_AUDIT_REPLAY=<fixture> forces the offline replay path)")
     ap.add_argument("--fix-todo-hashes", action="store_true",
                     help="backfill TODO sha256 placeholders from live in-repo files, then exit")
     args = ap.parse_args()
     if args.fix_todo_hashes:
         return fix_todo_hashes()
-    return audit(record=args.record)
+    return audit(record=args.record, online=args.online)
 
 
 if __name__ == "__main__":

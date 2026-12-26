@@ -199,7 +199,7 @@ def test_record_appends_history_line(tmp_repo):
     assert rec["relations"] == rep["counts"]["relations"]
     for sev in ("HARD", "WARN", "INFO"):
         assert rec[sev] == rep["summary"].get(sev, 0)
-    assert set(rec["by_dim"]) == {"D1", "D2", "D3", "D4", "D5", "D6"}
+    assert set(rec["by_dim"]) == {"D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"}
     for dim in rec["by_dim"].values():
         assert set(dim) == {"HARD", "WARN", "INFO"}
     total = sum(rec["by_dim"][d][s] for d in rec["by_dim"] for s in ("HARD", "WARN", "INFO"))
@@ -1194,3 +1194,183 @@ def test_pyalex_missing_prints_message_exit2(tmp_repo, monkeypatch, capsys):
     rep = json.loads(out.read_text(encoding="utf-8"))
     assert rep["error"] == "pyalex not installed"
     assert rep["counts"] == {v: 0 for v in la.VERDICTS}
+
+# ---------- Task 5: audit.py --online (D7/D8 merge) + ontology-required sync ----------
+# The online leg is exercised through LIT_AUDIT_REPLAY (lit_audit.py
+# --offline-replay): fixture-driven StubTransport, zero network, zero pyalex.
+
+def _run_audit_env(root, *args, **env_extra):
+    """Run audit.py with a controlled env: KB_ROOT points at the tmp copy and
+    the online-leg hooks (LIT_AUDIT_REPLAY / LIT_AUDIT_FORCE_NO_PYALEX /
+    OPENALEX_API_KEY) are stripped from the ambient env before extras apply,
+    so tests never depend on the developer's shell."""
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("KB_ROOT", "LIT_AUDIT_REPLAY",
+                        "LIT_AUDIT_FORCE_NO_PYALEX", "OPENALEX_API_KEY")}
+    env["KB_ROOT"] = str(root)
+    env.update({k: str(v) for k, v in env_extra.items()})
+    return subprocess.run(
+        [sys.executable, str(AUDIT), *args],
+        capture_output=True, text=True, cwd=str(root), env=env)
+
+
+def _t5_raw_work(**over):
+    """Raw OpenAlex-shaped payload for the replay fixture."""
+    w = {
+        "id": "https://openalex.org/W5SEED",
+        "doi": "https://doi.org/10.1111/seed-one",
+        "title": "Seed Paper One",
+        "publication_year": 2020,
+        "authorships": [{"author": {"display_name": "A Author"}}],
+        "primary_location": {"source": {"display_name": "JMLR"}},
+        "referenced_works": [],
+        "cited_by_count": 3,
+    }
+    w.update(over)
+    return w
+
+
+def _t5_fixture():
+    """Replay fixture: one VERIFIED seed (whose referenced_works feed D8), one
+    METADATA_MISMATCH (matched work, year conflict), one NOT_FOUND (404), one
+    NO_INDEX (non-academic), one BLOCKED (wildcard transport error). The
+    wildcard '*' raise also swallows the forward/query legs so discovery sees
+    only the backward candidate."""
+    return {
+        "lits": [
+            {"id": "LIT:t5:ok", "type": "LiteratureSource",
+             "data": {"title": "Seed Paper One", "doi": "10.1111/seed-one",
+                      "authors": ["A Author"], "published_at": "2020"},
+             "source_refs": []},
+            {"id": "LIT:t5:mm", "type": "LiteratureSource",
+             "data": {"title": "Mismatched Paper", "doi": "10.9999/mm",
+                      "authors": ["B Person"], "published_at": "2020"},
+             "source_refs": []},
+            {"id": "LIT:t5:nf", "type": "LiteratureSource",
+             "data": {"title": "A Paper No Index Knows", "doi": "10.9999/nope"},
+             "source_refs": []},
+            {"id": "LIT:t5:ni", "type": "LiteratureSource",
+             "data": {"title": "PROV-DM: The PROV Data Model",
+                      "url": "https://www.w3.org/TR/prov-dm"},
+             "source_refs": []},
+            {"id": "LIT:t5:blk", "type": "LiteratureSource",
+             "data": {"title": "Blocked Paper", "doi": "10.9999/blk"},
+             "source_refs": []},
+        ],
+        "transport_responses": {
+            "https://api.openalex.org/works/https://doi.org/10.1111/seed-one":
+                {"status": 200,
+                 "body": _t5_raw_work(referenced_works=["https://openalex.org/W_OUT"])},
+            "https://api.openalex.org/works/https://doi.org/10.9999/mm":
+                {"status": 200,
+                 "body": _t5_raw_work(id="https://openalex.org/W5MM",
+                                      doi="https://doi.org/10.9999/mm",
+                                      title="Mismatched Paper", publication_year=2015,
+                                      authorships=[{"author": {"display_name": "B Person"}}])},
+            # exact 404 beats the wildcard raise: honest NOT_FOUND
+            "https://api.openalex.org/works/https://doi.org/10.9999/nope":
+                {"status": 404, "body": None},
+            # referenced_works are lowercased by the normalizer -> /works/w_out
+            "https://api.openalex.org/works/w_out":
+                {"status": 200,
+                 "body": _t5_raw_work(id="https://openalex.org/W_OUT",
+                                      doi="https://doi.org/10.9999/out",
+                                      title="Unlisted Discovery From The Citation Net",
+                                      publication_year=2021)},
+            "*": {"status": 200, "body": {"__raise__": "rate limited"}},
+        },
+    }
+
+
+def test_audit_online_merges_d7_findings(tmp_repo, tmp_path):
+    """--online with LIT_AUDIT_REPLAY: lit_audit runs offline against the
+    fixture and audit merges its verdicts into D7/D8 findings; exit stays 0
+    (WARN/INFO never fail), the online report lands in the tmp repo."""
+    fixture = _t5_fixture()
+    fpath = tmp_path / "lit-fixture.json"
+    fpath.write_text(json.dumps(fixture, ensure_ascii=False), encoding="utf-8")
+    r = _run_audit_env(tmp_repo, "--online", LIT_AUDIT_REPLAY=str(fpath))
+    assert r.returncode == 0, r.stdout + r.stderr
+    rep = _report(tmp_repo)
+    assert rep["summary"].get("HARD", 0) == 0
+    mm = _findings(tmp_repo, "lit-metadata-mismatch")
+    assert len(mm) == 1 and mm[0]["dim"] == "D7" and mm[0]["severity"] == "WARN"
+    assert "LIT:t5:mm" in mm[0]["detail"] and "year" in mm[0]["detail"]
+    nf = _findings(tmp_repo, "lit-not-found")
+    assert len(nf) == 1 and nf[0]["dim"] == "D7" and nf[0]["severity"] == "WARN"
+    assert "LIT:t5:nf" in nf[0]["detail"]
+    blk = _findings(tmp_repo, "lit-blocked")
+    assert len(blk) == 1 and blk[0]["dim"] == "D7" and blk[0]["severity"] == "INFO"
+    assert "LIT:t5:blk" in blk[0]["detail"]
+    ni = _findings(tmp_repo, "lit-no-index")
+    assert len(ni) == 1 and ni[0]["dim"] == "D7" and ni[0]["severity"] == "INFO"
+    assert "LIT:t5:ni" in ni[0]["detail"]
+    cand = _findings(tmp_repo, "lit-candidate")
+    assert len(cand) == 1 and cand[0]["dim"] == "D8" and cand[0]["severity"] == "INFO"
+    assert "Unlisted Discovery From The Citation Net" in cand[0]["detail"]
+    assert "score 1" in cand[0]["detail"]
+    # the online leg's own report is persisted next to audit-report.json
+    lit_rep = json.loads(
+        (tmp_repo / "kb" / "generated" / "lit-audit-report.json").read_text())
+    assert lit_rep["counts"]["VERIFIED"] == 1
+    assert lit_rep["counts"]["METADATA_MISMATCH"] == 1
+    assert lit_rep["counts"]["NOT_FOUND"] == 1
+
+
+def test_audit_online_skips_cleanly_without_report(tmp_repo):
+    """No replay + forced missing pyalex: lit_audit exits 2 -> one INFO
+    lit-audit-skipped finding, no D7 merge, audit exit stays 0, HARD 0."""
+    r = _run_audit_env(tmp_repo, "--online", LIT_AUDIT_FORCE_NO_PYALEX="1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rep = _report(tmp_repo)
+    assert rep["summary"].get("HARD", 0) == 0
+    skipped = _findings(tmp_repo, "lit-audit-skipped")
+    assert len(skipped) == 1
+    assert skipped[0]["dim"] == "D7" and skipped[0]["severity"] == "INFO"
+    assert "2" in skipped[0]["detail"] and "pyalex" in skipped[0]["detail"]
+    for absent in ("lit-metadata-mismatch", "lit-not-found", "lit-blocked",
+                   "lit-no-index", "lit-candidate", "lit-audit-report-missing"):
+        assert not _findings(tmp_repo, absent)
+
+
+def test_d3_ontology_required_subset_of_required_fields(tmp_repo):
+    """Leg (d) of the D3 meta-check: clean repo has no table-drift; an
+    ontology-required field absent from audit REQUIRED_FIELDS -> WARN
+    table-drift naming 'ontology required vs REQUIRED_FIELDS'."""
+    r = _run_audit(tmp_repo)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not _findings(tmp_repo, "table-drift")
+    onto_path = tmp_repo / "kb" / "ontology" / "ontology.json"
+    onto = json.loads(onto_path.read_text())
+    onto["types"]["Claim"]["required"].append("ghost_x")
+    onto_path.write_text(json.dumps(onto, ensure_ascii=False, indent=1) + "\n")
+    # keep validate.py from turning ghost_x into data errors: the meta-check
+    # (not validate) is the mechanism under test
+    vpath = tmp_repo / "scripts" / "kb" / "validate.py"
+    vtext = vpath.read_text()
+    assert 'TYPES[typ]["required"]' in vtext, "validate.py required loop moved"
+    vpath.write_text(vtext.replace('TYPES[typ]["required"]', "[]"))
+    r = _run_audit(tmp_repo)
+    assert r.returncode == 0, r.stdout + r.stderr  # WARN-only, never HARD
+    drifts = _findings(tmp_repo, "table-drift")
+    assert drifts, r.stdout
+    assert any("ontology required vs REQUIRED_FIELDS" in d["detail"] for d in drifts), r.stdout
+
+
+def test_record_history_includes_d7_d8_dims(tmp_repo, tmp_path):
+    """--online --record: the history line's by_dim covers D1..D8 (D7/D8 never
+    KeyError) and its sums equal the total findings count."""
+    fixture = _t5_fixture()
+    fpath = tmp_path / "lit-fixture.json"
+    fpath.write_text(json.dumps(fixture, ensure_ascii=False), encoding="utf-8")
+    r = _run_audit_env(tmp_repo, "--online", "--record", LIT_AUDIT_REPLAY=str(fpath))
+    assert r.returncode == 0, r.stdout + r.stderr
+    lines = (tmp_repo / "kb" / "generated" / "audit-history.jsonl").read_text().splitlines()
+    assert len(lines) == 1
+    rec = json.loads(lines[0])
+    assert {"D1", "D2", "D3", "D4", "D5", "D6"} <= set(rec["by_dim"])
+    rep = _report(tmp_repo)
+    total = sum(rec["by_dim"][d][s] for d in rec["by_dim"] for s in ("HARD", "WARN", "INFO"))
+    assert total == len(rep["findings"])
+    assert rec["by_dim"]["D7"]["WARN"] >= 1  # mismatch + not-found merged in
+    assert rec["HARD"] == 0
