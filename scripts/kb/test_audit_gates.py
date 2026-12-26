@@ -98,7 +98,9 @@ def test_validate_enforcement_drift_is_caught(tmp_repo):
     # make the injected field genuinely un-enforced: strip validate.py's per-type
     # required loop (the only mechanism that asserts types[*].required)
     vpath = tmp_repo / "scripts" / "kb" / "validate.py"
-    vpath.write_text(vpath.read_text().replace('TYPES[typ]["required"]', "[]"))
+    vtext = vpath.read_text()
+    assert 'TYPES[typ]["required"]' in vtext, "validate.py required loop moved"
+    vpath.write_text(vtext.replace('TYPES[typ]["required"]', "[]"))
     r = _run_audit(tmp_repo)
     drifts = _findings(tmp_repo, "table-drift")
     assert drifts, r.stdout + r.stderr

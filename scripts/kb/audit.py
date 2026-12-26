@@ -281,9 +281,11 @@ def audit(record=False):
     # violating pairs above are already WARNed and are not re-reported here.
     observed_pairs = Counter()
     for r in rels:
+        rel = r.get("relation")
         tb = by_id.get(r.get("to"), {}).get("type")
-        if tb is not None:
-            observed_pairs[(r.get("relation"), tb)] += 1
+        # D1 already HARD-owns edges whose relation is not declared in ontology
+        if tb is not None and rel in ONTO_RELATIONS:
+            observed_pairs[(rel, tb)] += 1
     for (rel, tb), n in sorted(observed_pairs.items()):
         if rel not in RANGE:
             run(out, "D2", "INFO", "range-table-uncovered",
