@@ -6,12 +6,13 @@
 
 | 赛事 | 已核实的官方结果 | 目前的决定 |
 |---|---|---|
-| Steps | [4.0831 s，第 1](https://duckbench.app/challenges/steps/attempts/rptnzds81vr8)，17/24 完赛，权重公开 | 停止提交，暂不继续 R1b。[K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) 对上了 12-04 榜单观察至 D3 的 6 个已知回执，另核实 4 个更早回执 |
-| Sprint | [2.2938 s，第 4](https://duckbench.app/challenges/sprint/attempts/wr8xtnd9wruj) | 下一站先做零提交诊断。S-N1 已交；S-N2a 导出同一选中 checkpoint，不能当新候选 |
-| Saucer | [65.3576 rpm，曾第 1，现第 2](https://duckbench.app/challenges/saucer/attempts/ibsyzm3swq0w) | 本轮不提交；保留角动量和接触证据。近期回执数不代表有效版本数 |
-| Wheel | [5.2483 s，第 5](https://duckbench.app/challenges/wheel/attempts/j923hn213ltn) | Sprint 后轮到 Wheel；分析持续轮缘速度与减速事件，不复跑已否证的加权方案 |
-| Sumo、Wobbly Raft、Cliff、Egg Run、Seesaw Race、Mama's Brood | 知识库记有历史参赛；本次公开榜未取到账号评级 | 按顺序核对历史 entry、版本、赛果口径及权重公开限制；不把已评分对局当新 entry |
-| Hurdles、Turntable | 不在当前赛事列表 | 保留历史证据，不排进轮询 |
+| Steps | [4.0831 s，第 1](https://duckbench.app/challenges/steps/attempts/rptnzds81vr8)，17/24 完赛，权重公开（2026-12-26 核对 live 口径：优于 34 个 attempts 中 97%，#1 of 6；提交时 12-06） | 停止提交，暂不继续 R1b。[K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) 对上了 12-04 榜单观察至 D3 的 6 个已知回执，另核实 4 个更早回执 |
+| Sprint | [2.1651 s，第 1](https://duckbench.app/challenges/sprint/attempts/h777dr76ypoo)（worst 2.2148，24/24，12-19 验证；2026-12-26 核对：优于 103 个 attempts 中 99%，#1 of 12；此前在榜回执 `wr8xtnd9wruj` 2.2938 提交时第 4 of 11，现 36%） | K55 E09：起步区是结构性速度瓶颈，launch 动力学 + reward 对齐为主 lever。**回执债**：h777dr76ypoo 的官方回执未入 KB（审计 R2 发现） |
+| Saucer | [65.8626 rpm，第 1](https://duckbench.app/challenges/saucer/attempts/d3d1t889953h)（worst 16.92，12-08 提交；2026-12-26 核对：优于 25 个 attempts 中 92%，#1 of 6；此前在榜回执 `ibsyzm3swq0w` 65.3576 12-03 登顶，现 84%） | 本轮不提交；保留角动量和接触证据。**口径 caveat**：best-12-of-24 截尾指标，record 含 worst 16.92 rpm — 不是均值意义上的最优；近期回执数不代表有效版本数 |
+| Wheel | 当前记录 [4.5317 s @quacker-yyc](https://duckbench.app/challenges/wheel/attempts/8ut9f0b6pifw)（12-03，24/24，worst 6.16，2026-12-26 核对 #1 of 5，优于 13 个 attempts 中 92%）。我们的已核实回执 `j923hn213ltn` 5.2483 s（11-27，24/24，现 15% of 13 — 已被后续回执超越）；12-25 榜面观察 5.08 #3 的权威回执 id **UNKNOWN**（未入 KB，审计 R2） | 训练线六轴关闭（L3 4cecc8ff / WANG abf30960 / MIN acf0d3c1：吸引子 ~23.5–25° 结构性）；不复跑已否证的加权方案；提交需单独授权 |
+| Sumo、Wobbly Raft、Cliff、Egg Run、Seesaw Race、Mama's Brood | 知识库记有历史参赛；本次公开榜未取到账号评级（2026-12-26 核对：API 无 record 字段；attempt/玩家数 Sumo 90/11、Raft 21/7、Cliff 22/4、Egg 12/4、Seesaw 7/3、Mama's 13/4） | 按顺序核对历史 entry、版本、赛果口径及权重公开限制；不把已评分对局当新 entry |
+| Hurdles | [2.0289 s，第 1](https://duckbench.app/challenges/hurdles/attempts/h8fglh80dclq)（topprism，11-27 验证，24/24；2026-12-26 核对：优于 5 个 attempts 中 80%，#1 of 3） | 在赛事列表内（此前误记为不在）；按 archive 保留，不排进轮询 |
+| Turntable | 在赛事列表内；记录 [12.7805 rpm @emillio](https://duckbench.app/challenges/turntable/attempts/oogbt5igx16s)（10-31）；我们非记录持有者（2026-12-26 核对） | 在赛事列表内（此前误记为不在）；保留历史证据（K14），不排进轮询 |
 
 **平台规则，以 [DuckBench 官方指南 §2、§6、§12](https://duckbench.app/guide.md) 为准。** 同时只能有一个排位尝试在途；赛事和 Google 账号均有每日限额，UTC 00:00 重置。指南列出的当日配额为普通排位 20 次、对抗赛 10 个新 entry；crowd 一次按 3 计。当前账号剩余额度未核实，不从历史回执推算，也不试投探测。Sumo 等对抗赛提交新 entry 会替换先前 entry；指南中的另一处「3」是评级显示前所需的比赛数。官方文档未规定每赛事只能提交三次或保留三个有效版本。项目可单独设版本预算，但未确认的数字不作为门槛。
 
