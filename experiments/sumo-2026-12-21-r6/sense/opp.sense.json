@@ -1,0 +1,153 @@
+{
+ "format": "duck-sense/1",
+ "name": "opp",
+ "inputs": {
+  "body": [
+   "gyro",
+   "gravity",
+   "tilt",
+   "upright",
+   "yaw_rate",
+   "forward_speed",
+   "side_speed",
+   "speed"
+  ],
+  "cam": [
+   "cam_free_left",
+   "cam_free_ahead",
+   "cam_free_right",
+   "cam_free_known",
+   "cam_duck_seen",
+   "cam_duck_bearing",
+   "cam_duck_dist",
+   "cam_drop_left",
+   "cam_drop_ahead",
+   "cam_drop_right",
+   "cam_drop_known",
+   "cam_obstacle_ahead"
+  ],
+  "prev": true,
+  "prev_out": false
+ },
+ "norm": {
+  "mean_offset": 0,
+  "std_offset": 48
+ },
+ "mlp": [
+  {
+   "in": 48,
+   "out": 32,
+   "weight_offset": 96,
+   "bias_offset": 1632,
+   "activation": "tanh"
+  },
+  {
+   "in": 32,
+   "out": 32,
+   "weight_offset": 1664,
+   "bias_offset": 2688,
+   "activation": "tanh"
+  },
+  {
+   "in": 32,
+   "out": 3,
+   "weight_offset": 2720,
+   "bias_offset": 2816,
+   "activation": "none"
+  }
+ ],
+ "outputs": [
+  {
+   "name": "dist",
+   "unit": "",
+   "min": -0.004876158528706494,
+   "max": 0.7991399044366364,
+   "none": 0.153839,
+   "activation": "linear"
+  },
+  {
+   "name": "dx",
+   "unit": "",
+   "min": -0.38201906890813697,
+   "max": 0.8285230783922292,
+   "none": 0.128602,
+   "activation": "linear"
+  },
+  {
+   "name": "dy",
+   "unit": "",
+   "min": -0.4858307342163365,
+   "max": 0.6576975598722264,
+   "none": -0.025763,
+   "activation": "linear"
+  }
+ ],
+ "definition": {
+  "label": "# Sense label: opponent trunk relative position (body frame) + opponent velocity (body frame)\n# World frame: true_x/y, true_heading for own; other0_x/y/heading for opponent.\n# Body frame: x forward, y left. Output: dx, dy (opponent pos relative to us, rotated into our heading),\n# vx, vy (opponent velocity relative to us, rotated), dist.\nimport math\n\ndef label(row):\n    w = row.world\n    dx = w[\"other0_x\"] - w[\"true_x\"]\n    dy = w[\"other0_y\"] - w[\"true_y\"]\n    h = w[\"true_heading\"]\n    c, s = math.cos(h), math.sin(h)\n    rx = c * dx + s * dy      # forward\n    ry = -s * dx + c * dy     # left\n    return {\"dx\": rx, \"dy\": ry, \"dist\": min(math.hypot(dx, dy), 3.0)}\n",
+  "collect": "duckbench sense collect sumo submission.json --seeds 100-115 --out hard_100_115 --opponent house:hard"
+ },
+ "eval": {
+  "template": "mlp-cam",
+  "metric": "held-out seeds: AUC for sigmoid outputs, MAE otherwise",
+  "test": {
+   "dist": {
+    "mae": 0.1003,
+    "mae_constant": 0.1124,
+    "n": 256
+   },
+   "dx": {
+    "mae": 0.1336,
+    "mae_constant": 0.1065,
+    "n": 256
+   },
+   "dy": {
+    "mae": 0.0657,
+    "mae_constant": 0.0707,
+    "n": 256
+   }
+  },
+  "parity": {
+   "rows": 400,
+   "max_abs_diff": 4.06e-08,
+   "tol": 1e-05,
+   "ok": true
+  },
+  "rows": {
+   "train": 1480,
+   "val": 400,
+   "test": 256,
+   "all": 4272
+  },
+  "test_seeds": [
+   "sumo:102",
+   "sumo:103",
+   "sumo:111"
+  ],
+  "fit_s": 1.55,
+  "prep_s": 0.35,
+  "epochs": 27,
+  "macs": 2656,
+  "train": {
+   "template": "mlp-cam",
+   "hidden": [
+    32,
+    32
+   ],
+   "act": "tanh",
+   "split_seed": 0,
+   "ducks": "own",
+   "data": [
+    "hard_100_115"
+   ],
+   "label_file": "label_opp.py",
+   "camera_world": [
+    "sha256:74dd849c6d8e0df70948df03ab5ab27ea0b027ae4fa664d42d285b77af4a34e6"
+   ],
+   "sim": [
+    "duck-arena-sim/0.5.0"
+   ],
+   "kit": "1.31.2",
+   "outputs_declared": false
+  }
+ }
+}
