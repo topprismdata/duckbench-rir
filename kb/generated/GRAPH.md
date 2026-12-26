@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 515 · relations: 449 · types: 34
+Entities: 516 · relations: 449 · types: 34
 Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
@@ -289,7 +289,7 @@ Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - Competition: 1
 - CompetitionAttempt: 27
 - Counterexample: 3
-- Decision: 11
+- Decision: 12
 - Environment: 2
 - EvaluationProtocol: 8
 - EvaluationRun: 43

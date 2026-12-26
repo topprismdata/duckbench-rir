@@ -134,8 +134,8 @@ MUTANTS = [
 # (name, kwargs for validate(), why the gate must reject).
 FILE_MUTANTS = [
     ("cap_without_owner",
-     {"budget_path": str(HERE / "fixtures" / "budget_cap_3100.json")},
-     "budget.json declares 3100 min; the owner's recorded cap is 2050"),
+     {"budget_path": str(HERE / "fixtures" / "budget_cap_9000.json")},
+     "budget.json declares 9000 min; the owner's recorded cap is 8400"),
 ]
 
 

@@ -28,7 +28,7 @@
 
 ## 当前规模
 
-504 实体 / 420 关系（2026-12-26 merge validate 0 errors；29 warnings 全部是 gitignore 的本地 submissions 产物引用，真机 worktree 里为 0）。
+516 实体 / 449 关系（2026-12-26 merge validate 0 errors；0 warnings）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
@@ -43,6 +43,8 @@
 | [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
 | [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
 | [K56](K56-official-receipts-2026-12-26.md) | 官方回执登记（12-26）：Sprint #1 / Saucer #1 / Hurdles #1 等 9 条 attempt 回执 + wheel 5.08 UNKNOWN 记录 |
+| [K57](K57-budget-cap-6000-2026-12-26.md) | 训练上限 2050→6000 min（DEC:K26-budget-raise-6000，12-26） |
+| [K57-ADDENDUM-1](K57-ADDENDUM-1-2026-12-26.md) | 预算追记（12-26）：6000→8400（DEC:P1-budget-raise-8400）、df0bf802 null 事件、两账合并 582 行 union 8409.37（超 8400 9.37 min）、治理修复与 kb 分叉数据见 K137（graph-decisions） |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 
