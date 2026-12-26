@@ -1,7 +1,7 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 508 · relations: 434 · types: 34
-Belief: 81/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
+Entities: 509 · relations: 438 · types: 34
+Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
 
@@ -113,8 +113,12 @@ Belief: 81/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - **CLM:K32:03** — Wheel r31_wheel_fast20 negative result *(FALSIFIED, p=0.47, u=0.44)*
   - ← OBS:wheel:dense-reward (Observation: Wheel dense reward 10min fails)
   - ← ATT:wheel:r31_wheel_fast20 (CompetitionAttempt: Wheel r31_wheel_fast20 negative result)
-- **CLM:K33:01** — DuckBench training monitoring: built-in JSONL, no wandb/tensorboard *(REPLICATED, p=0.50, u=1.00)*
-- **CLM:K33:02** — Robot simulation knowledge system beyond DuckBench *(REPLICATED, p=0.50, u=1.00)*
+- **CLM:K33:01** — DuckBench training monitoring: built-in JSONL, no wandb/tensorboard *(REPLICATED, p=0.56, u=0.67)*
+  - ← OBS:kit:logging (Observation: Kit logging is built-in JSONL (status.py))
+- **CLM:K33:02** — Robot simulation knowledge system beyond DuckBench *(REPLICATED, p=0.64, u=0.47)*
+  - ← LIT:PPO2017 (LiteratureSource: Proximal Policy Optimization Algorithms)
+  - ← LIT:RUDIN2022 (LiteratureSource: Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning)
+  - ← LIT:cite:bendavid2010 (LiteratureSource: A theory of learning from different domains)
 - **CLM:K34:01** — Cliff cliff1 PPO training negative result *(REPLICATED, p=0.59, u=0.57)*
   - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
 - **CLM:K34:02** — Wobbly-raft wobbly-raft1 PPO training improvement *(REPLICATED, p=0.59, u=0.57)*
@@ -291,7 +295,7 @@ Belief: 81/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - LiteratureSource: 34
 - MetricDefinition: 6
 - MetricResult: 39
-- Observation: 62
+- Observation: 63
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
