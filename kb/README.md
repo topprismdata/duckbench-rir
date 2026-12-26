@@ -15,7 +15,9 @@
 - `scripts/kb/validate.py`：结构 + 引用 + 闭环门禁（claim 必须有证据、closed 假设必须有 TESTED_BY、排除必须有 reason）。
 - `scripts/kb/build.py`：生成 `generated/graph.sqlite` 与 `generated/GRAPH.md`（只读生成物）。
 - `scripts/kb/query.py`：`support <id>` / `open` / `exclusions` / `chain <id>`。
-- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（11/11 通过）。
+- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（13/13 通过）。
+- `scripts/kb/freshness_check.py`：ANF 风格证据新鲜度三/四分类（source-drift / missing-source / contradicted-unresolved / archived-unavailable / unknown-freshness），零 LLM 确定性。
+- `scripts/kb/fragmentation_prefilter.py`：K 文档碎片 lexical 预筛（仅候选，requires_human_review，不自动合并）。
 
 ## 纪律
 
@@ -26,7 +28,7 @@
 
 ## 当前规模
 
-470 实体 / 390 关系；Claim 77、Observation 62、EvaluationRun 38、Hypothesis 18、Exclusion 3、Counterexample 3（2026-12-06 validate 0 errors 0 warnings）。
+479 实体 / 394 关系（2026-12-26 validate 0 errors 0 warnings）。
 当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
@@ -40,6 +42,7 @@
 | [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
 | [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
 | [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
+| [K56](K56-official-receipts-2026-12-26.md) | 官方回执登记（12-26）：Sprint #1 / Saucer #1 / Hurdles #1 等 9 条 attempt 回执 + wheel 5.08 UNKNOWN 记录 |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 

@@ -107,5 +107,27 @@ def _disputed_without_contradiction(kb):
 
 cases.append(("disputed competency without contradicting evidence",
               _disputed_without_contradiction))
+
+# R5-beta gates (kb audit 2026-12-26): fabricated rank-1 receipt must be rejected.
+def _rank1_without_attempt_id(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("type") == "CompetitionAttempt" and e.get("data", {}).get("rank") == 1:
+                e["data"].pop("attempt_id", None)
+                break
+    edit(kb / "data/knowledge.jsonl", fn)
+
+cases.append(("rank-1 attempt without attempt_id", _rank1_without_attempt_id))
+
+def _rank1_attempt_id_not_in_receipt(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("type") == "CompetitionAttempt" and e.get("data", {}).get("rank") == 1:
+                e["data"]["attempt_id"] = "fabricated0000"
+                break
+    edit(kb / "data/knowledge.jsonl", fn)
+
+cases.append(("rank-1 attempt attempt_id with no receipt doc carrying it", _rank1_attempt_id_not_in_receipt))
+
 ok = all(run_case(n, m) for n, m in cases)
 sys.exit(0 if ok else 1)

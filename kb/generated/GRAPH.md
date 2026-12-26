@@ -1,6 +1,6 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 470 · relations: 390 · types: 34
+Entities: 479 · relations: 394 · types: 34
 
 ## Claims and their evidence
 
@@ -182,12 +182,19 @@ Entities: 470 · relations: 390 · types: 34
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG)*
   - ← LB:saucer:2026-12-04 (LeaderboardSnapshot: Saucer LB (2026-12-04, a5 登顶))
+  - ← ATT:saucer:ibsyzm3swq0w (CompetitionAttempt: Saucer a5 official 65.3576 rpm champion (ibsyzm3swq0w))
+- **CLM:saucer:d3d1t889953h** — Saucer #1 official 65.8626 rpm (d3d1t889953h, 2026-12-08) *(STRONG)*
+  - ← ATT:saucer:d3d1t889953h (CompetitionAttempt: Saucer #1 official 65.8626 rpm (d3d1t889953h))
 - **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
+- **CLM:sprint:h777dr76ypoo** — Sprint #1 official 2.1651 s (h777dr76ypoo, 2026-12-19) *(STRONG)*
+  - ← ATT:sprint:h777dr76ypoo (CompetitionAttempt: Sprint #1 official 2.1651 s (h777dr76ypoo))
 - **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
 - **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG)*
   - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
 - **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG)*
   - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
+- **CLM:steps:rptnzds81vr8** — Steps #1 official 4.0831 s (rptnzds81vr8, 2026-12-06) *(STRONG)*
+  - ← ATT:steps:rptnzds81vr8 (CompetitionAttempt: Steps #1 official 4.0831 s (rptnzds81vr8))
 - **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
 - **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
@@ -227,11 +234,11 @@ Entities: 470 · relations: 390 · types: 34
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 77
+- Claim: 80
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 21
+- CompetitionAttempt: 27
 - Counterexample: 3
 - Decision: 9
 - Environment: 2

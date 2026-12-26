@@ -230,6 +230,28 @@ def main():
             if e["data"].get("rank") == 1 and not any(
                     r["from"] == e["id"] and r["relation"] == "SUPPORTS" for r in rels):
                 warnings.append(f"{e['id']}: champion attempt not linked to a claim")
+            # R5-beta (kb audit 2026-12-26): a rank-1 attempt is a headline receipt; a
+            # receipt with no platform attempt_id and no source_ref pointing at a doc that
+            # carries the id cannot be told apart from a fabricated one. Require both.
+            if e["data"].get("rank") == 1:
+                aid = e["data"].get("attempt_id")
+                if not aid:
+                    errors.append(f"{e['id']}: rank-1 attempt must carry data.attempt_id")
+                else:
+                    refs = e.get("source_refs", [])
+                    has_receipt_ref = False
+                    for s in refs:
+                        p = s.get("path")
+                        if p and (ROOT / p).is_file():
+                            try:
+                                if aid in (ROOT / p).read_text(errors="ignore"):
+                                    has_receipt_ref = True
+                            except Exception:
+                                pass
+                    if not has_receipt_ref:
+                        errors.append(
+                            f"{e['id']}: rank-1 attempt attempt_id {aid} not found in any source_ref file "
+                            f"(needs a receipt doc carrying the id)")
 
     for w in warnings:
         print("WARN", w)

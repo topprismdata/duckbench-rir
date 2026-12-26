@@ -116,3 +116,28 @@ Live 取证 `live-facts.json`（collected_at 2026-12-26T00:13:20Z，API 一手 +
 | R5-α | MED | 无支持边的 Claim 不拦（validate 只查证据 id 存在性） | 加 rule：Claim 无 SUPPORTS 入边→warn/error |
 | R5-γ | LOW | README 计数谎言无门禁 | 加 closeout 计数断言 |
 | F2 | LOW | K27-29/42 编号跳过无说明 | README 索引加说明 |
+
+## 修复单执行（2026-12-26，owner 指令「四条按这个顺序一次性做完」）
+
+按 ②→①→③→④：
+
+- **② 门禁加固**：`scripts/kb/validate.py` 新增 R5-β 规则 — rank-1 `CompetitionAttempt` 必须带
+  `data.attempt_id`，且该 id 必须出现在某条 `source_ref` 文件里（否则 ERROR）。`scripts/kb/test_gates.py`
+  增 2 条变异用例（缺 attempt_id / 编造 attempt_id）→ **13/13 PASS**。R5-β 由「编造可过门」变为「编造被拦」。
+- **F1/F7 回执修复**：新建 `kb/K56-official-receipts-2026-12-26.md`（9 条回执表）；修 4 条核心 ATT
+  （steps→v1bp96ckz5uw、hurdles→h8fglh80dclq、sprint→g9zdgr5oxnii、saucer→uc7jcpq9fdlx，带官方值/url/worst）；
+  新增 6 条 ATT（sprint:h777dr76ypoo 2.1651 #1、saucer:d3d1t889953h 65.8626 #1、steps:rptnzds81vr8 4.0831 #1、
+  sprint:wr8xtnd9wruj 2.2938、wheel:j923hn213ltn 5.2483、saucer:ibsyzm3swq0w 65.3576）+ 3 条 Claim（对应新 #1）+
+  4 条 SUPPORTS 边。wheel 5.08 权威回执 id 记 UNKNOWN（不猜）。
+- **① freshness（F5）**：`scripts/kb/freshness_check.py`（ANF 审计语义移植，零 LLM）：ok-as-of 278 /
+  source-drift 0 / missing-source 0 / contradicted-unresolved 0 / archived-unavailable 12 / unknown-freshness 189。
+  refresh_refs 实跑重锚：verified/updated **1→0**；12 条 `.work/` 历史件标 `historical_unavailable=true`+
+  `archived_note`（verification 仍 UNVERIFIED，不伪造哈希）。`FALSIFIED/REFUTED` 的已裁决矛盾不再标 unresolved。
+- **③ 回执信封**：全部 ATT 补 `protocol_version=duckbench-ranked-api/1` + `url`；无 attempt_id 的历史 ATT 标
+  `receipt_id_status=UNKNOWN`；x7e9ktpbcgk2 补 attempt_id+score。
+- **④ 碎片预筛**：`scripts/kb/fragmentation_prefilter.py`（TF-IDF 标题/heading 重叠，lexical 预筛仅候选，
+  `requires_human_review: true`，不自动合并）→ `kb/generated/fragmentation_candidates.json`
+  （threshold 0.25 得 9 对；default 0.35 得 1 对 K47<->K48）。**仅供你审阅，未合并任何文档。**
+- README：479 实体 / 394 关系 + K56 索引行 + 两个新脚本说明。
+- 终验：validate 479/394 **0 errors 0 warnings**；refresh_refs --dry upd=0（missing=12 为已标 archived-unavailable 的历史件，
+  非漂移）；build.py 重建 graph.sqlite（479/394）；test_gates 13/13 PASS；freshness 见上。
