@@ -1,0 +1,66 @@
+{
+ "format": "duck-program/2",
+ "start": "go_centre",
+ "let": {
+  "wx": "sum(forward_speed * cos(heading) - side_speed * sin(heading))",
+  "wy": "sum(forward_speed * sin(heading) + side_speed * cos(heading))",
+  "h0": "last(heading, t < 0.15)",
+  "cx": "0.25 * cos(h0)",
+  "cy": "0.25 * sin(h0)",
+  "cd": "hypot(cx - wx, cy - wy)",
+  "cb": "wrap(atan2(cy - wy, cx - wx) - heading)"
+ },
+ "nodes": {
+  "go_centre": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19,
+    "head_pitch": 0.5
+   },
+   "feed": {
+    "vx": "choose(abs(cb) < 0.8, 0.19, choose(abs(cb) > 2.2, -0.16, 0))",
+    "wz": "clamp(2.5 * choose(abs(cb) < 1.57, cb, wrap(cb + 3.1416)), -0.6, 0.6)"
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "cd < 0.03",
+     "go": "hold"
+    }
+   ],
+   "max_time": {
+    "s": 8.0,
+    "go": "hold"
+   }
+  },
+  "hold": {
+   "skill": "stand",
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    },
+    {
+     "if": "cd > 0.06",
+     "go": "go_centre"
+    }
+   ]
+  },
+  "recover": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "go_centre"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "sumo camper gate",
+  "idea": "walk to the ring centre and stand there: local gate for the board's timeout-centre loss mode"
+ }
+}

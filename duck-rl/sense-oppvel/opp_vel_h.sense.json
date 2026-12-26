@@ -1,0 +1,186 @@
+{
+ "format": "duck-sense/1",
+ "name": "opp_vel_h",
+ "inputs": {
+  "body": [
+   "gyro",
+   "gravity",
+   "tilt",
+   "upright",
+   "yaw_rate",
+   "heading",
+   "forward_speed",
+   "side_speed",
+   "speed"
+  ],
+  "cam": [
+   "cam_free_left",
+   "cam_free_ahead",
+   "cam_free_right",
+   "cam_free_known",
+   "cam_duck_seen",
+   "cam_duck_bearing",
+   "cam_duck_dist",
+   "cam_drop_left",
+   "cam_drop_ahead",
+   "cam_drop_right",
+   "cam_drop_known",
+   "cam_obstacle_ahead"
+  ],
+  "prev": true,
+  "prev_out": false
+ },
+ "norm": {
+  "mean_offset": 0,
+  "std_offset": 50
+ },
+ "mlp": [
+  {
+   "in": 50,
+   "out": 32,
+   "weight_offset": 100,
+   "bias_offset": 1700,
+   "activation": "tanh"
+  },
+  {
+   "in": 32,
+   "out": 32,
+   "weight_offset": 1732,
+   "bias_offset": 2756,
+   "activation": "tanh"
+  },
+  {
+   "in": 32,
+   "out": 2,
+   "weight_offset": 2788,
+   "bias_offset": 2852,
+   "activation": "none"
+  }
+ ],
+ "outputs": [
+  {
+   "name": "opp_vx",
+   "unit": "m/s",
+   "min": -1.5,
+   "max": 1.5,
+   "none": -0.000866,
+   "activation": "linear"
+  },
+  {
+   "name": "opp_vy",
+   "unit": "m/s",
+   "min": -1.5,
+   "max": 1.5,
+   "none": -0.000119,
+   "activation": "linear"
+  }
+ ],
+ "definition": {
+  "label": "# Opponent velocity in the WORLD frame, by finite difference of other0 position.\n#\n# duck 0 = the strategy's duck (kit convention); other0 = the opponent.\n# World frame aligns with the program's dead-reckoned frame: body.heading ==\n# world.true_heading exactly (verified on train_a), so a world-frame velocity is\n# directly usable by program.json's ox/oy (dead-reckoned) + v*dt prediction.\n#\n# The label is a forward difference over one tick (0.1 s). The sense sees the\n# current tick's camera plus the previous tick (prev=True), so it learns the\n# current+previous apparent motion -> forward velocity mapping.\nimport math\n\nDT = 0.1\n\nOUTPUTS = {\n    \"opp_vx\": {\"activation\": \"linear\", \"unit\": \"m/s\", \"min\": -1.5, \"max\": 1.5},\n    \"opp_vy\": {\"activation\": \"linear\", \"unit\": \"m/s\", \"min\": -1.5, \"max\": 1.5},\n}\n\n\ndef label(row):\n    later = row.at(DT)\n    if later is None:\n        return None\n    w0 = row.world\n    w1 = later.world\n    x0 = w0[\"other0_x\"]\n    y0 = w0[\"other0_y\"]\n    x1 = w1[\"other0_x\"]\n    y1 = w1[\"other0_y\"]\n    vx = (x1 - x0) / DT\n    vy = (y1 - y0) / DT\n    if not (math.isfinite(vx) and math.isfinite(vy)):\n        return None\n    return {\"opp_vx\": vx, \"opp_vy\": vy}",
+  "collect": "duckbench sense collect sumo submission.json --seeds 924-987 --out train_a --opponent house:medium; duckbench sense collect sumo submission.json --seeds 988-1019 --out train --opponent house:medium"
+ },
+ "eval": {
+  "template": "mlp-cam",
+  "metric": "held-out seeds: AUC for sigmoid outputs, MAE otherwise",
+  "test": {
+   "opp_vx": {
+    "mae": 0.1166,
+    "mae_constant": 0.1202,
+    "n": 2090
+   },
+   "opp_vy": {
+    "mae": 0.1155,
+    "mae_constant": 0.1182,
+    "n": 2090
+   }
+  },
+  "per_world": {
+   "sumo:train_a": {
+    "opp_vx": {
+     "mae": 0.1213,
+     "mae_constant": 0.1252,
+     "n": 1410
+    },
+    "opp_vy": {
+     "mae": 0.1155,
+     "mae_constant": 0.1183,
+     "n": 1410
+    }
+   },
+   "sumo:train_b": {
+    "opp_vx": {
+     "mae": 0.1069,
+     "mae_constant": 0.1098,
+     "n": 680
+    },
+    "opp_vy": {
+     "mae": 0.1154,
+     "mae_constant": 0.1181,
+     "n": 680
+    }
+   }
+  },
+  "parity": {
+   "rows": 400,
+   "max_abs_diff": 5.93e-08,
+   "tol": 1e-05,
+   "ok": true
+  },
+  "rows": {
+   "train": 7253,
+   "val": 1507,
+   "test": 2090,
+   "all": 21892
+  },
+  "test_seeds": [
+   "sumo:train_a:929",
+   "sumo:train_a:932",
+   "sumo:train_a:933",
+   "sumo:train_a:934",
+   "sumo:train_a:935",
+   "sumo:train_a:937",
+   "sumo:train_a:940",
+   "sumo:train_a:944",
+   "sumo:train_a:951",
+   "sumo:train_a:958",
+   "sumo:train_a:960",
+   "sumo:train_a:974",
+   "sumo:train_a:976",
+   "sumo:train_b:1006",
+   "sumo:train_b:1011",
+   "sumo:train_b:1014",
+   "sumo:train_b:1017",
+   "sumo:train_b:1018",
+   "sumo:train_b:990"
+  ],
+  "fit_s": 2.65,
+  "prep_s": 0.84,
+  "epochs": 63,
+  "macs": 2688,
+  "train": {
+   "template": "mlp-cam",
+   "hidden": [
+    32,
+    32
+   ],
+   "act": "tanh",
+   "split_seed": 0,
+   "ducks": "own",
+   "data": [
+    "train_a",
+    "train_b"
+   ],
+   "label_file": "label_opp_vel.py",
+   "camera_world": [
+    "sha256:74dd849c6d8e0df70948df03ab5ab27ea0b027ae4fa664d42d285b77af4a34e6",
+    "sha256:74dd849c6d8e0df70948df03ab5ab27ea0b027ae4fa664d42d285b77af4a34e6"
+   ],
+   "sim": [
+    "duck-arena-sim/0.5.0",
+    "duck-arena-sim/0.5.0"
+   ],
+   "kit": "1.31.2",
+   "outputs_declared": true
+  }
+ }
+}
