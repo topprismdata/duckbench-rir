@@ -7,24 +7,31 @@ are classified HARD (exit 1) / WARN / INFO. Deterministic output, no timestamps.
 
 Usage:
   python3 scripts/kb/audit.py                      # run audit, write generated/audit-report.json
+  python3 scripts/kb/audit.py --record             # also append one summary line to
+                                                   # kb/generated/audit-history.jsonl
   python3 scripts/kb/audit.py --fix-todo-hashes    # backfill "sha256": "TODO" placeholders
                                                    # with the real hash of the referenced
                                                    # in-repo file (only when the file exists;
                                                    # nothing else is touched)
 
+The repo root defaults to the checkout this file lives in; the KB_ROOT environment
+variable overrides it (used by the offline tests to audit a throwaway copy).
+
 Periodic cadence and the frozen constraint tables live in K58; changing them
 requires updating K58 in the same commit.
 """
 import argparse
+import datetime
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parents[2])
 KB = ROOT / "kb"
 GEN = KB / "generated"
 ENTITY_FILES = ("domain", "assets", "experiments", "evaluations", "knowledge", "learning")
@@ -76,6 +83,78 @@ REQUIRED_FIELDS = {
     "Hypothesis": ["statement", "status", "opened_at"],
     "TrainingRun": ["run_key", "train_seed", "actual_steps"],
 }
+
+def parse_k58_s3():
+    """Parse the K58 s3 markdown table into {type: set(field)} (annotations stripped)."""
+    path = KB / "K58-audit-protocol.md"
+    if not path.exists():
+        return {}
+    rows, in_s3 = {}, False
+    for line in path.read_text().splitlines():
+        if line.startswith("## "):
+            in_s3 = line.startswith("## 3.")
+            continue
+        if not in_s3 or not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or not cells[0] or cells[0] in ("类型", "Type") or set(cells[0]) <= set("-: "):
+            continue
+        fields = set()
+        for token in re.split(r"[；、]", cells[1]):
+            name = re.split(r"[（(]", token)[0].strip()
+            if name:
+                fields.add(name)
+        if fields:
+            rows[cells[0]] = fields
+    return rows
+
+
+def check_table_consistency(out):
+    """D3 meta-check (kb/K58 s3; design 2026-12-26 s5.4, table-consistency, not new
+    HARD coverage): the per-type required-field definition must not drift between
+    its carriers --
+      (a) ontology.json types[*].required, declared in the shape downstream code
+          consumes (mapping of type -> {prefix, required: [field, ...]}),
+      (b) validate.py actually enforcing that declaration for every type,
+      (c) the K58 s3 table staying in sync with audit.py REQUIRED_FIELDS
+          (K58 s3 header: 改表须同步 audit.py).
+    Drift is WARN table-drift for human review; this never adds HARD coverage and
+    never mutates RANGE or REQUIRED_FIELDS."""
+    drift = []
+    types = ONTO.get("types")
+    if not isinstance(types, dict):
+        drift.append("ontology.json: types is not a type->spec mapping")
+        types = {}
+    for name in sorted(types):
+        spec = types[name]
+        prefix = spec.get("prefix") if isinstance(spec, dict) else None
+        if not isinstance(prefix, str) or not prefix:
+            drift.append(f"ontology type {name}: prefix missing or not a string")
+        req = spec.get("required") if isinstance(spec, dict) else None
+        if not isinstance(req, list) or not all(isinstance(f, str) and f for f in req):
+            drift.append(f"ontology type {name}: required is not a list of field names")
+    vpath = ROOT / "scripts" / "kb" / "validate.py"
+    if not vpath.exists():
+        drift.append("validate.py missing: types[*].required enforcement unverifiable")
+    elif not re.search(r"""TYPES\s*\[\s*\w+\s*\]\s*\[\s*['"]required['"]\s*\]""", vpath.read_text()):
+        drift.append("validate.py no longer enforces ontology types[*].required "
+                     "(per-type required loop not found)")
+    table = parse_k58_s3()
+    if not table:
+        drift.append("K58 s3 required-fields table missing or unparseable")
+    else:
+        if set(table) != set(REQUIRED_FIELDS):
+            drift.append(
+                "K58 s3 table types != audit REQUIRED_FIELDS types: "
+                f"table-only={sorted(set(table) - set(REQUIRED_FIELDS))} "
+                f"audit-only={sorted(set(REQUIRED_FIELDS) - set(table))}")
+        for t in sorted(set(table) & set(REQUIRED_FIELDS)):
+            if table[t] != set(REQUIRED_FIELDS[t]):
+                drift.append(f"K58 s3 {t}: table-only={sorted(table[t] - set(REQUIRED_FIELDS[t]))} "
+                             f"audit-only={sorted(set(REQUIRED_FIELDS[t]) - table[t])}")
+    for d in drift:
+        run(out, "D3", "WARN", "table-drift", d)
+
 
 # D5: domain baseline checklist (kb/K58 s4): keyword -> human label.
 BASELINE = [
@@ -164,7 +243,7 @@ def fix_todo_hashes():
     return 0
 
 
-def audit():
+def audit(record=False):
     ents, rels = load()
     out = []
     by_id = {e["id"]: e for e in ents}
@@ -197,6 +276,19 @@ def audit():
             if tb not in allowed:
                 run(out, "D2", "WARN", "range-violation",
                     f'{r.get("from")} -{rel}-> {b} (target type {tb}, expected {sorted(allowed)})')
+    # observed (relation, to_type) pairs the frozen RANGE table says nothing about
+    # (design 2026-12-26 s5.4): INFO only, a human decides whether to widen RANGE --
+    # violating pairs above are already WARNed and are not re-reported here.
+    observed_pairs = Counter()
+    for r in rels:
+        tb = by_id.get(r.get("to"), {}).get("type")
+        if tb is not None:
+            observed_pairs[(r.get("relation"), tb)] += 1
+    for (rel, tb), n in sorted(observed_pairs.items()):
+        if rel not in RANGE:
+            run(out, "D2", "INFO", "range-table-uncovered",
+                f"relation {rel} -> {tb}: observed x{n}, not covered by the RANGE table "
+                f"(human review; not auto-added)")
 
     # ---------- D3 definition completeness ----------
     for e in ents:
@@ -219,6 +311,7 @@ def audit():
                 if not isinstance(s, dict):
                     run(out, "D3", "WARN", "non-object-source-ref",
                         f'{eid}: data.source_refs entry is {type(s).__name__}, not an object')
+    check_table_consistency(out)
 
     # ---------- D4 citation integrity ----------
     lits = [e for e in ents if e.get("type") == "LiteratureSource"]
@@ -267,6 +360,17 @@ def audit():
             run(out, "D6", "HARD", "source-missing", f"freshness_check reports {missing} missing sources")
     else:
         run(out, "D6", "HARD", "freshness-unreadable", fr.stdout[:120] + fr.stderr[:120])
+    readme = ROOT / "README.md"
+    rm = re.search(r"\*\*(\d+) 实体 / (\d+) 关系", readme.read_text()) if readme.exists() else None
+    if rm is None:
+        run(out, "D6", "WARN", "readme-count",
+            "README.md missing or its '**N 实体 / M 关系' headline pattern was not found")
+    else:
+        rn, rr = int(rm.group(1)), int(rm.group(2))
+        if (rn, rr) != (len(ents), len(rels)):
+            run(out, "D6", "WARN", "readme-count",
+                f"README.md headline says {rn} 实体 / {rr} 关系 but the build has "
+                f"{len(ents)} entities / {len(rels)} relations")
     bc = sh([sys.executable, str(ROOT / "scripts/kb/belief.py"), "--check"])
     if bc.returncode != 0:
         run(out, "D6", "HARD", "belief-check", bc.stdout.strip()[:160] or bc.stderr.strip()[:160])
@@ -308,17 +412,46 @@ def audit():
           f"INFO={report['summary'].get('INFO', 0)} -> {GEN / 'audit-report.json'}")
     for (dim, sev), n in sorted(by.items()):
         print(f"  {dim} {sev}: {n}")
+    if record:
+        record_history(report)
     return 1 if report["summary"].get("HARD", 0) else 0
+
+
+def record_history(report):
+    """Append one summary line to kb/generated/audit-history.jsonl (design
+    2026-12-26 s5.4 历史趋势). The report itself stays timestamp-free; only the
+    history carries a date."""
+    by_dim = {}
+    for dim in ("D1", "D2", "D3", "D4", "D5", "D6"):
+        by_dim[dim] = {sev: sum(1 for f in report["findings"]
+                                if f["dim"] == dim and f["severity"] == sev)
+                       for sev in ("HARD", "WARN", "INFO")}
+    line = {
+        "date": datetime.date.today().isoformat(),
+        "git_head": report.get("git_head") or "",
+        "entities": report["counts"]["entities"],
+        "relations": report["counts"]["relations"],
+        "HARD": report["summary"].get("HARD", 0),
+        "WARN": report["summary"].get("WARN", 0),
+        "INFO": report["summary"].get("INFO", 0),
+        "by_dim": by_dim,
+    }
+    path = GEN / "audit-history.jsonl"
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(line, ensure_ascii=False, sort_keys=True) + "\n")
+    print(f"recorded -> {path}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--record", action="store_true",
+                    help="after auditing, append one summary line to kb/generated/audit-history.jsonl")
     ap.add_argument("--fix-todo-hashes", action="store_true",
                     help="backfill TODO sha256 placeholders from live in-repo files, then exit")
     args = ap.parse_args()
     if args.fix_todo_hashes:
         return fix_todo_hashes()
-    return audit()
+    return audit(record=args.record)
 
 
 if __name__ == "__main__":
