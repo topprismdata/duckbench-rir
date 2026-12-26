@@ -28,4 +28,19 @@ for spec in "cal easy 400-431" "conf easy 116-179" "cal hard 400-431" "conf hard
     cp "/tmp/gate-iso-home/runs/$rid/run.json" "$OUT/run-$pool-$tier.json"
   fi
 done
+# R2 baselines (3-tier reward arm, submission exists): same pools/tiers for reward single-delta (C0-3tier vs R2)
+for spec in "cal easy 400-431" "conf easy 116-179" "cal hard 400-431" "conf hard 116-179"; do
+  set -- $spec
+  pool=$1; tier=$2; seeds=$3
+  f="$OUT/r2-$pool-$tier.json"
+  duckbench simulate mamas-brood submissions/mamas-brood-rl2-pbrs/submission.json \
+    --opponent "house:$tier" --seeds "$seeds" --json > "$f" 2> "$OUT/r2-$pool-$tier.err"
+  rc=$?
+  rid=$(python3 -c "import json;j=json.load(open('$f'));print(j.get('run_id',''))" 2>/dev/null)
+  summ=$(python3 -c "import json;j=json.load(open('$f'));print(j.get('summary',''))" 2>/dev/null)
+  echo "r2 $pool $tier rc=$rc run_id=$rid $summ" >> "$LOG"
+  if [ -n "$rid" ] && [ -f "/tmp/gate-iso-home/runs/$rid/run.json" ]; then
+    cp "/tmp/gate-iso-home/runs/$rid/run.json" "$OUT/run-r2-$pool-$tier.json"
+  fi
+done
 echo "GATES_DONE $(date)" >> "$LOG"
