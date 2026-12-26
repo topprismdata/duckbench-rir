@@ -897,6 +897,19 @@ def test_main_replay_default_output_path(tmp_repo, tmp_path, monkeypatch):
     assert rep["counts"]["NOT_FOUND"] == 1
 
 
+def test_replay_refuses_check_combination(tmp_path, capsys):
+    """--offline-replay + --check is refused with exit 2 and a stderr message:
+    --check would spawn verify_citations.py's standing gate, which fetches
+    ~17 citation URLs online -- incompatible with the zero-network replay
+    contract. The refusal fires before any fixture/network work."""
+    fixture_path = tmp_path / "fixture.json"
+    fixture_path.write_text(json.dumps(_replay_fixture(), ensure_ascii=False),
+                            encoding="utf-8")
+    assert la.main(["--offline-replay", str(fixture_path), "--check"]) == 2
+    err = capsys.readouterr().err
+    assert "--check" in err and "offline" in err
+
+
 def test_run_standing_gate_maps_verdicts(monkeypatch):
     payload = [{"key": "k", "verdict": "UNVERIFIED_BLOCKED"},
                {"key": "k2", "verdict": "VERIFIED"},
@@ -1340,6 +1353,46 @@ def test_audit_online_skips_cleanly_without_report(tmp_repo):
     for absent in ("lit-metadata-mismatch", "lit-not-found", "lit-blocked",
                    "lit-no-index", "lit-candidate", "lit-audit-report-missing"):
         assert not _findings(tmp_repo, absent)
+
+
+def test_audit_online_never_merges_stale_report_after_lit_audit_failure(tmp_repo, tmp_path):
+    """A stale lit-audit-report.json from an earlier run must not be merged
+    when this run's lit_audit fails: audit.py points the subprocess at a
+    run-unique tmp report path and only promotes it to the canonical path on
+    rc 0/1. A replay fixture that does not exist crashes lit_audit before it
+    writes anything (traceback -> exit 1, no report), so the online leg ends
+    in one lit-audit-skipped/lit-audit-report-missing INFO, audit exit stays
+    0, and no D7 verdict finding is derived from the stale content."""
+    gen = tmp_repo / "kb" / "generated"
+    stale = {
+        "schema_version": "lit-audit-0.1.0",
+        "counts": {"VERIFIED": 0, "METADATA_MISMATCH": 1, "NOT_FOUND": 0,
+                   "BLOCKED": 0, "BAD_KEY": 0, "NO_INDEX": 0},
+        "coverage": {},
+        "results": [{"id": "LIT:t5:stale", "verdict": "METADATA_MISMATCH",
+                     "matched_work": None,
+                     "field_checks": {"title": "mismatch", "authors": "unknown",
+                                      "year": "unknown"},
+                     "evidence": {"identifier_used": "10.9999/stale",
+                                  "source": "openalex"}}],
+        "discovery": {"candidates": []},
+    }
+    (gen / "lit-audit-report.json").write_text(json.dumps(stale), encoding="utf-8")
+    missing_fixture = tmp_path / "no-such-fixture.json"  # never created -> crash
+    r = _run_audit_env(tmp_repo, "--online", LIT_AUDIT_REPLAY=str(missing_fixture))
+    assert r.returncode == 0, r.stdout + r.stderr
+    rep = _report(tmp_repo)
+    assert rep["summary"].get("HARD", 0) == 0
+    # nothing from the stale report was merged
+    assert not _findings(tmp_repo, "lit-metadata-mismatch")
+    assert not _findings(tmp_repo, "lit-not-found")
+    failed = (_findings(tmp_repo, "lit-audit-skipped")
+              + _findings(tmp_repo, "lit-audit-report-missing"))
+    assert len(failed) == 1
+    # this run's tmp artifact was cleaned up; the stale canonical file was
+    # left untouched on disk (stale, but never merged into the audit report)
+    assert not (gen / "lit-audit-report.tmp.json").exists()
+    assert (gen / "lit-audit-report.json").exists()
 
 
 def test_d3_ontology_required_subset_of_required_fields(tmp_repo):

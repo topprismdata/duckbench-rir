@@ -16,7 +16,7 @@
 | OOPS! 陷阱目录（Poveda-Villalón et al.） | 常见坑清单化：多义元素（P01）、重复元素、关系方向误用 → D1/D4 的检查项 |
 | SHACL（W3C Shapes Constraint Language） | "形状约束"思想：按类型声明必填/允许值/引用目标 → D2/D3 的约束表实现方式 |
 | Noy & McGuinness《Ontology 101》Competency Questions | 完备性以"本库要回答什么问题"为准 → D5 的覆盖缺口以 scope/任务簇为分母 |
-| OpenAlex / Crossref works API | 在线腿（D7/D8）的数据源：单实体与 list 查询、`referenced_works`、`cited_by`、全文检索 |
+| OpenAlex works API（**实现的数据源**）；Crossref works API（方法论参照，未实现） | 在线腿（D7/D8）的数据源：单实体与 list 查询、`referenced_works`、`cited_by`、全文检索。实现仅接 OpenAlex——arXiv 条目经 OpenAlex 的 `10.48550/arXiv.*` DOI 过滤核验；**无 Crossref 回退**（§7） |
 | citeverify 类 bib 核验工具的判定分类模式 | D7 的诚实判定分类：FOUND/MISMATCH/NOT_FOUND，外加 BLOCKED/BAD_KEY/NO_INDEX（取不到 ≠ 伪造） |
 | Citationchaser（Haddaway et al. 2022）与 CoCites | 引文雪球（forward/backward citation chasing）→ D8 漏论文探测的方法论原型 |
 
@@ -30,7 +30,7 @@
 | D4 | 引用论文 | **离线**：LIT 无 VERIFIED 引文；大小写/标题重复 LIT；孤儿 LIT（零边）。**在线**：D7 对全部 LIT 重核 OpenAlex 元数据（verdict 分类见 §6）；`lit_audit --check` 把 `verify_citations.py` standing gate 结果并入在线报告 | WARN/INFO |
 | D5 | 覆盖缺口 | §4 领域基线清单 vs LIT 库存 → 缺哪篇；有 Claim 的 scope 簇零 LIT 支持 | INFO |
 | D6 | 时效与账实 | 重跑 freshness_check；重跑 belief --check；README 计数 vs build 实数；validate 无错误；孤儿 K-doc（无任何记录引用） | HARD/WARN |
-| D7 | 文献核验（在线） | 全部 LiteratureSource 重向 OpenAlex 核验 title/authors/year/venue，逐条诚实判定（§6）；standing gate 的 NOT_FOUND 也并入 | WARN/INFO（永不 HARD） |
+| D7 | 文献核验（在线） | 全部 LiteratureSource 重向 OpenAlex 核验 title/authors/year（venue 只随 matched_work 记录供人查，**不参与判定**：库内/索引 venue 均为自由文本，做相等比较只会误报），逐条诚实判定（§6）；standing gate 的 NOT_FOUND 也并入 | WARN/INFO（永不 HARD） |
 | D8 | 漏论文探测（在线） | 引文雪球 + 冻结查询集（§8）产出候选清单，只进报告、交 owner 裁决，不自动入库、不改 §4 | INFO（永不 HARD） |
 
 **产物**：`kb/generated/audit-report.json`（findings + 各维汇总 + git HEAD；`--online` 时含 D7/D8 findings）+ `--online` 时落 `kb/generated/lit-audit-report.json` + stdout 人读摘要。
@@ -96,7 +96,7 @@ ontology ↔ REQUIRED_FIELDS ↔ 本表三方漂移（WARN table-drift）。
 | `BAD_KEY` | API key 被拒（HTTP 403 / invalid api key）——修 key 重跑；与 BLOCKED 严格区分 |
 | `NO_INDEX` | 非学术文献（官方文档/厂商手册/ISBN 书），不适用学术索引核验；不算通过也不算失败 |
 
-**lit_audit.py 退出码**：0 = 全部 VERIFIED/NO_INDEX/BLOCKED；1 = 出现任一 METADATA_MISMATCH / NOT_FOUND（含 standing gate 的 NOT_FOUND）——可疑、需人工看；2 = BAD_KEY 或 pyalex 未安装——操作性问题（报告先落盘再退出）。`audit.py --online` 把在线 findings 并为 WARN/INFO，**其退出码仍只看 HARD**。
+**lit_audit.py 退出码**：0 = 全部 VERIFIED/NO_INDEX/BLOCKED；1 = 出现任一 METADATA_MISMATCH / NOT_FOUND（含 standing gate 的 NOT_FOUND）——可疑、需人工看；2 = BAD_KEY 或 pyalex 未安装——操作性问题（报告先落盘再退出）；`--offline-replay --check` 组合被拒（用法错误，退 2，不落报告、不联网）。`audit.py --online` 把在线 findings 并为 WARN/INFO，**其退出码仍只看 HARD**。
 
 **预算上限（冻结）**：backward 用种子响应自带的 `referenced_works`（免费），元数据解析每种子前 **10** 条；forward 每种子 1 次 list 调用取前 **50**（`cited_by_count:desc`）；查询检索每条取前 **10**；候选合并去重后按 `(-score, title)` 排序取前 **20**。**礼貌延迟**：真实传输层（stdlib / pyalex）每次 HTTP 调用前默认停 `POLITE_DELAY_S=0.15` 秒（env `LIT_AUDIT_DELAY` 覆盖，0 关闭；replay/测试不 sleep）。**有界重试**：可重试失败（HTTP 429/5xx、传输异常）最多重试 `MAX_RETRIES=2` 次（共 3 次调用），重试间隔 env `LIT_AUDIT_RETRY_BACKOFF`（默认 0 秒，测试确定性）；403/404 及其它终态**永不重试**；重试耗尽 → 该记录判 `BLOCKED`，人工择时重跑。一次全量 34 条 LIT 的请求数控制在 ~40 次，加雪球 ~60–100 次（有 key 100k/day，无压力）。
 
@@ -104,6 +104,7 @@ ontology ↔ REQUIRED_FIELDS ↔ 本表三方漂移（WARN table-drift）。
 
 - **依赖**：`python3 -m pip install pyalex==0.21`——pyalex 是默认传输层（`--transport pyalex`，key 经 `pyalex.config.api_key` 走 Bearer）；stdlib 兜底 `--transport stdlib`；离线路径（audit.py 不带 `--online`、全部测试）stdlib-only，不需要 pyalex。
 - **Key**：只读环境变量 `OPENALEX_API_KEY`（回退 `~/.config/duckbench-rir/openalex_key`，0600 权限，在仓库外）；key 值绝不打印、落盘或写进任何报告/日志。无 key 也能跑（每天 100 credits/IP，单实体 0 credits）。key 有效性只用 list 查询探测（单实体成功不能证明 key 有效）；显式 403/invalid-key → `BAD_KEY`（不是 `BLOCKED`）。
+- **数据源范围**：在线腿仅实现 OpenAlex works API（arXiv 条目经 OpenAlex 的 `10.48550/arXiv.*` DOI 过滤核验）；§0 提到的 Crossref 仅是方法论参照，**未实现 Crossref 回退**。
 - **命令**：
   - `python3 scripts/kb/lit_audit.py` —— 全量核验 + 雪球（D7+D8），报告落 `kb/generated/lit-audit-report.json`
   - `python3 scripts/kb/lit_audit.py --check` —— 只核验，并把 `verify_citations.py` standing gate 并入报告

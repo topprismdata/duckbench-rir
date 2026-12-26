@@ -206,10 +206,15 @@ def run_online_leg(out):
     become WARN/INFO per K58 s6. LIT_AUDIT_REPLAY (non-empty) drives
     lit_audit's --offline-replay fixture mode -- the deterministic path tests
     and CI use. Key hygiene: any api_key=... inside lit_audit's stderr is
-    redacted before it reaches a finding."""
-    report_path = GEN / "lit-audit-report.json"
+    redacted before it reaches a finding. Stale-report hygiene: lit_audit
+    writes to a run-unique tmp path and the report is promoted to
+    GEN/lit-audit-report.json via os.replace only on rc 0/1 -- a crashed or
+    refused run can never leave a previous run's report silently merged."""
+    final_path = GEN / "lit-audit-report.json"
+    tmp_path = GEN / "lit-audit-report.tmp.json"
+    tmp_path.unlink(missing_ok=True)  # tmp must belong to THIS run only
     cmd = [sys.executable, str(ROOT / "scripts" / "kb" / "lit_audit.py"),
-           "--json", str(report_path)]
+           "--json", str(tmp_path)]
     replay = os.environ.get("LIT_AUDIT_REPLAY")
     if replay:
         cmd += ["--offline-replay", replay]
@@ -218,26 +223,37 @@ def run_online_leg(out):
         proc = subprocess.run(cmd, capture_output=True, text=True,
                               cwd=str(ROOT), env=env, timeout=1800)
     except (OSError, subprocess.TimeoutExpired) as e:
+        tmp_path.unlink(missing_ok=True)
         run(out, "D7", "INFO", "lit-audit-skipped",
             f"lit_audit subprocess failed: {type(e).__name__}: {e}")
         return
     if proc.returncode == 2:
+        tmp_path.unlink(missing_ok=True)
         first_err = (proc.stderr.strip().splitlines() or [""])[0]
         first_err = _API_KEY_IN_TEXT.sub("api_key=REDACTED", first_err)
         reason = f"; {first_err}" if first_err else ""
         run(out, "D7", "INFO", "lit-audit-skipped",
             f"lit_audit exited 2 (BAD_KEY or pyalex missing){reason}")
         return
-    if not report_path.exists():
+    if proc.returncode not in (0, 1):
+        # crash with an exit code outside the documented 0/1/2 semantics:
+        # never merge anything, drop this run's tmp artifact
+        tmp_path.unlink(missing_ok=True)
+        run(out, "D7", "INFO", "lit-audit-skipped",
+            f"lit_audit exited {proc.returncode}; report discarded (no stale merge)")
+        return
+    if not tmp_path.exists():
         run(out, "D7", "INFO", "lit-audit-report-missing",
-            f"lit_audit exited {proc.returncode} but wrote no report at {report_path}")
+            f"lit_audit exited {proc.returncode} but wrote no report at {tmp_path}")
         return
     try:
-        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report = json.loads(tmp_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
+        tmp_path.unlink(missing_ok=True)
         run(out, "D7", "INFO", "lit-audit-report-missing",
-            f"lit-audit-report.json unreadable ({report_path})")
+            f"lit-audit report unreadable ({tmp_path})")
         return
+    os.replace(tmp_path, final_path)  # success only: promote, then merge
     for r in sorted(report.get("results") or [], key=lambda r: r.get("id") or ""):
         verdict, rid = r.get("verdict"), r.get("id") or "?"
         if verdict == "METADATA_MISMATCH":

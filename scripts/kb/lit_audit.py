@@ -1082,7 +1082,9 @@ def main(argv: list[str] | None = None) -> int:
                          "into the standing_gate section")
     ap.add_argument("--offline-replay", metavar="FIXTURE", default=None,
                     help="run the whole pipeline against a fixture "
-                         "{lits, transport_responses}; no network, no key check")
+                         "{lits, transport_responses}; no network, no key check "
+                         "(cannot be combined with --check, which fetches "
+                         "standing-gate citations online)")
     ap.add_argument("--json", metavar="PATH", default=None,
                     help="report output path (default kb/generated/lit-audit-report.json)")
     ap.add_argument("--no-snowball", action="store_true",
@@ -1093,6 +1095,15 @@ def main(argv: list[str] | None = None) -> int:
                          "fallback; --offline-replay always uses the fixture "
                          "StubTransport")
     args = ap.parse_args(argv)
+
+    if args.offline_replay and args.check:
+        # Usage error, exit 2 like a bad flag: --check merges verify_citations.py's
+        # standing gate, which fetches ~17 citation URLs from the web -- that would
+        # break the replay contract of zero network. Refuse before anything runs.
+        print("--offline-replay cannot be combined with --check: --check merges "
+              "verify_citations.py's standing gate, which fetches citations from "
+              "the web; replay mode is strictly offline.", file=sys.stderr)
+        return 2
 
     root = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parents[2])
     out_path = Path(args.json) if args.json else root / DEFAULT_REPORT
