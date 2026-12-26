@@ -5,10 +5,14 @@ discovery (D8) core (kb audit v2).
 Re-checks every LiteratureSource record against the OpenAlex index and returns
 an honest verdict per record. All HTTP goes through one injectable transport
 callable (citeverify pattern), so offline tests never touch the network.
-pyalex is never imported anywhere (controller decision: the stdlib
-http_transport speaks the OpenAlex REST API directly, with the key as a
-request param); the exit-2 "no pyalex" contract is preserved via the
-LIT_AUDIT_FORCE_NO_PYALEX gate. Stdlib only at module import.
+Online default transport = PyalexTransport (pyalex==0.21, lazily imported;
+install with `python3 -m pip install pyalex`; the key is set on pyalex.config
+per spec s3), stdlib http_transport is the explicit fallback
+(--transport stdlib), and --offline-replay drives everything through the
+fixture StubTransport. Missing pyalex prints
+"pyalex not installed: python3 -m pip install pyalex" and exits 2;
+LIT_AUDIT_FORCE_NO_PYALEX=1 forces that same path for tests. Module import
+stays stdlib-only.
 
 Verdict taxonomy (spec 5.2, honest classification -- a fetch failure is NOT
 evidence of a fabricated citation):
@@ -300,7 +304,9 @@ class TransportFetcher:
         try:
             status, body = self.transport(url, params)
         except Exception as e:  # transport may raise anything -> honest BLOCKED
-            raise FetchError(f"transport failed: {type(e).__name__}: {e}") from e
+            # redact any api_key=... the transport error text may carry
+            raise FetchError(f"transport failed: {type(e).__name__}: "
+                             f"{redact_api_key(str(e))}") from e
         blob = json.dumps(body, sort_keys=True, default=str).lower() if body else ""
         if status == 403 or "invalid api key" in blob:
             raise BadKeyError(f"API key rejected (HTTP {status or 403})", status=status or 403)
@@ -728,22 +734,75 @@ KEY_FILE = Path("~/.config/duckbench-rir/openalex_key")
 DEFAULT_REPORT = Path("kb/generated/lit-audit-report.json")
 
 
-def http_transport(url: str, params: dict, timeout: int = 30) -> tuple[int, dict | None]:
-    """Stdlib OpenAlex REST transport: GET url?urlencode(sorted(params)) with a
-    browser UA header and a 30s timeout -> (status, parsed-json-or-None).
-    HTTP error statuses come back as data (4xx/5xx are verdict inputs, not
-    crashes); genuine network failures raise and TransportFetcher._request
-    translates them into FetchError -> BLOCKED. Honors LIT_AUDIT_DELAY for
-    politeness; REQUEST_DELAY_S stays 0.0 so tests never sleep."""
-    delay = REQUEST_DELAY_S
-    raw_delay = os.environ.get("LIT_AUDIT_DELAY")
-    if raw_delay:
+DEFAULT_REPORT = Path("kb/generated/lit-audit-report.json")
+
+_API_KEY_TEXT_RE = re.compile(r"api_key=[^&\s\"']+")
+
+
+def redact_api_key(text: str) -> str:
+    """Redact any api_key=... value from exception/message text BEFORE it is
+    formatted into a FetchError or printed (key hygiene: the key value must
+    never reach stderr, logs, or reports, even inside an error string)."""
+    return _API_KEY_TEXT_RE.sub("api_key=REDACTED", text or "")
+
+
+PYALEX_MISSING_MSG = "pyalex not installed: python3 -m pip install pyalex"
+
+
+class PyalexTransport:
+    """pyalex-backed transport -- the keyed DEFAULT online transport (spec s3:
+    "pyalex 是带 key 的默认实现"). Same injectable signature
+    (url, params) -> (status, body|None); HTTP statuses come back as data like
+    http_transport, so TransportFetcher's 403/404/429-vs-operational handling
+    stays transport-agnostic. pyalex is imported lazily HERE (module import of
+    lit_audit stays stdlib-only); a configured key is set on pyalex.config and
+    travels only as the OpenAlexAuth Bearer request header -- never inside any
+    returned body and never inside an error message (redact_api_key applies)."""
+
+    def __init__(self, api_key: str | None = None):
         try:
-            delay = float(raw_delay)
+            import pyalex  # lazy: lit_audit stays importable with stdlib only
+        except ImportError as e:
+            raise ImportError(PYALEX_MISSING_MSG) from e
+        self._pyalex = pyalex
+        if api_key:
+            pyalex.config.api_key = api_key  # spec s3: the keyed default
+
+    def __call__(self, url: str, params: dict) -> tuple[int, dict | None]:
+        _politeness_delay()
+        api = self._pyalex.api
+        session = api._get_requests_session()
+        res = session.get(url, params=params,
+                          auth=api.OpenAlexAuth(self._pyalex.config))
+        try:
+            body = res.json()
         except ValueError:
-            pass
+            body = None
+        return res.status_code, body
+
+
+def _politeness_delay() -> None:
+    """Sleep only when LIT_AUDIT_DELAY is set to a positive number of seconds
+    (politeness toward the real API); REQUEST_DELAY_S = 0.0 keeps tests fast."""
+    raw_delay = os.environ.get("LIT_AUDIT_DELAY")
+    if not raw_delay:
+        return
+    try:
+        delay = float(raw_delay)
+    except ValueError:
+        return
     if delay > 0:
         time.sleep(delay)
+
+
+def http_transport(url: str, params: dict, timeout: int = 30) -> tuple[int, dict | None]:
+    """Stdlib OpenAlex REST transport (explicit fallback via --transport
+    stdlib): GET url?urlencode(sorted(params)) with a browser UA header and a
+    30s timeout -> (status, parsed-json-or-None). HTTP error statuses come back
+    as data (4xx/5xx are verdict inputs, not crashes); genuine network failures
+    raise and TransportFetcher._request translates them into
+    FetchError -> BLOCKED. Politeness delay via _politeness_delay."""
+    _politeness_delay()
     full = url + "?" + urlencode(sorted(params.items())) if params else url
     req = urllib.request.Request(full, headers={
         "User-Agent": HTTP_UA,
@@ -800,8 +859,8 @@ def check_key(transport: Transport, key: str) -> str:
         status, body = transport(f"{TransportFetcher.BASE}/works",
                                  {"per-page": "1", "api_key": key})
     except Exception as e:  # probe failure is operational, not a key verdict
-        print(f"WARNING: OpenAlex key probe failed ({type(e).__name__}: {e}); continuing",
-              file=sys.stderr)
+        print(f"WARNING: OpenAlex key probe failed ({type(e).__name__}: "
+              f"{redact_api_key(str(e))}); continuing", file=sys.stderr)
         return "error"
     blob = json.dumps(body, sort_keys=True, default=str).lower() if isinstance(body, dict) else ""
     if status == 403 or "invalid api key" in blob:
@@ -939,6 +998,21 @@ def _print_summary(report: dict, out_path: Path) -> None:
     print(f"wrote {out_path}")
 
 
+def _no_pyalex_report() -> dict:
+    """Minimal inspectable report for the pyalex-missing exit path: zero
+    counts plus an error key (the "report written before every exit" rule)."""
+    report = build_report([], [])
+    report["error"] = "pyalex not installed"
+    return report
+
+
+def _no_pyalex_exit(out_path: Path) -> int:
+    print(PYALEX_MISSING_MSG, file=sys.stderr)
+    write_report(_no_pyalex_report(), out_path)
+    print(f"wrote {out_path}")
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="lit_audit.py",
@@ -954,6 +1028,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="report output path (default kb/generated/lit-audit-report.json)")
     ap.add_argument("--no-snowball", action="store_true",
                     help="skip discover_missing (report discovery = null)")
+    ap.add_argument("--transport", choices=("pyalex", "stdlib"), default="pyalex",
+                    help="online transport: pyalex (default; keyed via "
+                         "pyalex.config per spec s3) or the stdlib urllib "
+                         "fallback; --offline-replay always uses the fixture "
+                         "StubTransport")
     args = ap.parse_args(argv)
 
     root = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parents[2])
@@ -972,15 +1051,21 @@ def main(argv: list[str] | None = None) -> int:
         return _exit_code(report)
 
     if os.environ.get("LIT_AUDIT_FORCE_NO_PYALEX") == "1":
-        # Compatibility gate for the plan-text pyalex fetcher path: keep the
-        # exit-2 contract exercisable even though the shipped online path uses
-        # the stdlib http_transport and never imports pyalex.
-        print("pyalex not installed: python3 -m pip install pyalex", file=sys.stderr)
-        return 2
+        # Test hook: exercises the same exit-2 path as a genuinely missing
+        # pyalex (exact message + minimal report + exit 2).
+        return _no_pyalex_exit(out_path)
 
     api_key = load_api_key()
+    try:
+        # spec s3: pyalex (keyed via pyalex.config) is the default online
+        # transport; stdlib http_transport is the explicit fallback; replay
+        # always uses the fixture StubTransport regardless of this flag.
+        transport = (PyalexTransport(api_key) if args.transport == "pyalex"
+                     else http_transport)
+    except ImportError:  # pyalex missing -> operational exit 2, report first
+        return _no_pyalex_exit(out_path)
     if api_key:
-        verdict = check_key(http_transport, api_key)
+        verdict = check_key(transport, api_key)
         if verdict == "bad":
             print("BAD_KEY: OpenAlex API key rejected", file=sys.stderr)
             # A rejected key means every lookup would be rejected; synthesize the

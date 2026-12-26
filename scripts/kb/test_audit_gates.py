@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import pytest
@@ -1001,7 +1002,7 @@ def test_main_bad_key_writes_report_exit2(tmp_repo, monkeypatch, capsys):
     monkeypatch.setenv("KB_ROOT", str(tmp_repo))
     monkeypatch.setenv("OPENALEX_API_KEY", "sk-SUPERSECRET")
     out = tmp_repo / "gen" / "report.json"
-    assert la.main(["--json", str(out)]) == 2
+    assert la.main(["--json", str(out), "--transport", "stdlib"]) == 2
     captured = capsys.readouterr()
     assert "BAD_KEY: OpenAlex API key rejected" in captured.err
     assert "sk-SUPERSECRET" not in captured.err and "sk-SUPERSECRET" not in captured.out
@@ -1022,3 +1023,130 @@ def test_cli_missing_pyalex_exit2_no_key_leak(tmp_path):
     assert r.returncode == 2
     assert "pyalex not installed: python3 -m pip install pyalex" in r.stderr
     assert "sk-SUPERSECRET" not in r.stdout and "sk-SUPERSECRET" not in r.stderr
+    # M2: even this exit path writes an inspectable minimal report, key-free
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert rep["error"] == "pyalex not installed"
+    assert rep["counts"] == {v: 0 for v in la.VERDICTS}
+    assert "sk-SUPERSECRET" not in out.read_text(encoding="utf-8")
+
+
+def test_transport_error_redacts_api_key():
+    """M1: api_key=... inside a transport exception text is redacted before it
+    reaches the FetchError message."""
+    def leaky(url, params):
+        raise RuntimeError(
+            "GET https://api.openalex.org/works?api_key=sk-SECRET&per-page=1 failed")
+    with pytest.raises(la.FetchError) as ei:
+        la.TransportFetcher(leaky).lookup("doi", "10.1/x")
+    assert "api_key=REDACTED" in ei.value.message
+    assert "sk-SECRET" not in ei.value.message
+
+
+def test_check_key_warning_redacts_api_key(capsys):
+    def leaky(url, params):
+        raise RuntimeError("timeout on ?api_key=sk-SECRET&per-page=1")
+    assert la.check_key(leaky, "sk-k") == "error"
+    err = capsys.readouterr().err
+    assert "api_key=REDACTED" in err and "sk-SECRET" not in err
+
+
+def test_cli_replay_deterministic_bytes(tmp_path):
+    """M3: two runs with the same fixture + output path produce byte-identical
+    report files."""
+    fixture_path = tmp_path / "fixture.json"
+    fixture_path.write_text(json.dumps(_replay_fixture(), ensure_ascii=False),
+                            encoding="utf-8")
+    out_path = tmp_path / "out" / "report.json"
+    argv = [sys.executable, str(LIT_AUDIT), "--offline-replay", str(fixture_path),
+            "--json", str(out_path)]
+    env = {k: v for k, v in os.environ.items() if k != "OPENALEX_API_KEY"}
+    r1 = subprocess.run(argv, capture_output=True, text=True, env=env)
+    assert r1.returncode == 1, r1.stdout + r1.stderr
+    first = out_path.read_bytes()
+    r2 = subprocess.run(argv, capture_output=True, text=True, env=env)
+    assert r2.returncode == 1, r2.stdout + r2.stderr
+    assert out_path.read_bytes() == first
+
+
+class _StubResponse:
+    def __init__(self, status_code, body):
+        self.status_code = status_code
+        self._body = body
+
+    def json(self):
+        if self._body is None:
+            raise ValueError("no json body")
+        return self._body
+
+
+class _StubPyalexSession:
+    calls = []
+    response = None
+
+    @classmethod
+    def get(cls, url, params=None, auth=None):
+        cls.calls.append({"url": url, "params": params, "auth": auth})
+        return cls.response
+
+
+def _install_stub_pyalex(monkeypatch):
+    """Inject a stub pyalex module into sys.modules (pyalex is not installed
+    in this env); returns (module, session class)."""
+    class _Config:
+        api_key = None
+
+    class _Api:
+        @staticmethod
+        def _get_requests_session():
+            return _StubPyalexSession
+
+        class OpenAlexAuth:
+            def __init__(self, config):
+                self.config = config
+
+    module = types.SimpleNamespace(config=_Config(), api=_Api)
+    monkeypatch.setitem(sys.modules, "pyalex", module)
+    return module, _StubPyalexSession
+
+
+def test_pyalex_transport_keyed_default(monkeypatch):
+    """A: PyalexTransport is the keyed default -- sets pyalex.config.api_key
+    and GETs the same url/params through pyalex's session+auth layer; the key
+    never reaches a returned body."""
+    module, session = _install_stub_pyalex(monkeypatch)
+    session.calls = []
+    session.response = _StubResponse(200, {"id": "W1"})
+    t = la.PyalexTransport(api_key="sk-t")
+    assert module.config.api_key == "sk-t"
+    assert t("https://api.openalex.org/works", {"per-page": "1"}) == (200, {"id": "W1"})
+    call = session.calls[-1]
+    assert call["url"] == "https://api.openalex.org/works"
+    assert call["params"] == {"per-page": "1"}
+    assert call["auth"].config is module.config  # Bearer header source
+    assert "sk-t" not in json.dumps({"id": "W1"})
+    # non-JSON body -> (status, None); unkeyed construction touches nothing
+    session.response = _StubResponse(200, None)
+    assert t("https://api.openalex.org/works", {}) == (200, None)
+    module.config.api_key = None
+    session.calls = []
+    la.PyalexTransport()
+    assert module.config.api_key is None and session.calls == []
+
+
+def test_pyalex_missing_prints_message_exit2(tmp_repo, monkeypatch, capsys):
+    """A: missing pyalex (None in sys.modules) -> PyalexTransport raises
+    ImportError with the exact message, and main()'s default path prints it,
+    writes the minimal report, and exits 2."""
+    monkeypatch.setitem(sys.modules, "pyalex", None)  # import raises ImportError
+    with pytest.raises(ImportError) as ei:
+        la.PyalexTransport()
+    assert str(ei.value) == "pyalex not installed: python3 -m pip install pyalex"
+    monkeypatch.setenv("KB_ROOT", str(tmp_repo))
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
+    out = tmp_repo / "gen" / "report.json"
+    assert la.main(["--json", str(out)]) == 2  # default --transport pyalex
+    err = capsys.readouterr().err
+    assert "pyalex not installed: python3 -m pip install pyalex" in err
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert rep["error"] == "pyalex not installed"
+    assert rep["counts"] == {v: 0 for v in la.VERDICTS}
