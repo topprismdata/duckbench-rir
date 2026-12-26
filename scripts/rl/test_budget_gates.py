@@ -19,7 +19,10 @@ Mutants (8 manifest + 2 file):
                        is the only thing that can catch it)
   new_segment_over_cap a fresh segment the ledger cannot pay for
                        -> R11: every per-segment rule holds; the plan is simply unaffordable
-  cap_without_owner    budget.json declares 9000 min against the owner's 8400
+                       (measured against the FROZEN 8400 cap fixture, not the live budget.json:
+                        the owner removed the live cap on 2026-12-26 — a mutant pinned to a live
+                        cap stops testing the gate the moment the cap moves, K131-ADDENDUM-1 precedent)
+  cap_without_owner    a fixture budget.json declares 9000 min against the FROZEN owner cap 8400
                        -> R12: an agent raised the cap it is measured against
 
 Usage: python test_budget_gates.py
@@ -92,6 +95,11 @@ def mutate_missing_purpose(m):
     return "a segment does not declare whether it tests a hypothesis or re-derives a baseline"
 
 
+# the cap-dependent mutants are measured against FROZEN fixtures so their verdicts do not flip
+# when the live owner cap moves (2026-12-26: live cap 8400 -> 1,000,000 "不设预算").
+FIX_BUDGET_8400 = str(HERE / "fixtures" / "frozen_cap_8400.json")
+FIX_KB_8400 = str(HERE / "fixtures" / "kb_decisions_frozen_cap8400.jsonl")
+
 def mutate_new_segment_over_cap(m):
     # Every per-segment rule still holds for this segment (rate from a real log, init "none",
     # purpose declared, R5 satisfied). The only thing wrong is that the shared ledger has no
@@ -126,16 +134,22 @@ MUTANTS = [
     mutate_loaded_sample,
     mutate_starved_hypothesis,
     mutate_missing_purpose,
-    mutate_new_segment_over_cap,
 ]
 
 
 # File-level mutants: these break a FILE the gate reads, not the manifest. Each entry is
-# (name, kwargs for validate(), why the gate must reject).
+# (name, manifest-mutating fn or None, kwargs for validate(), why the gate must reject).
+# Both cap mutants are pinned to the FROZEN 8400 fixtures (see FIX_BUDGET_8400 above): the
+# live owner cap is now 1,000,000 ("不设预算"), against which neither 60 min nor 9000 is a breach.
 FILE_MUTANTS = [
+    ("new_segment_over_cap",
+     mutate_new_segment_over_cap,
+     {"budget_path": FIX_BUDGET_8400, "kb_path": FIX_KB_8400},
+     "a fresh 60-min segment every per-segment rule accepts, against the frozen 8400 cap the ledger cannot pay for"),
     ("cap_without_owner",
-     {"budget_path": str(HERE / "fixtures" / "budget_cap_9000.json")},
-     "budget.json declares 9000 min; the owner's recorded cap is 8400"),
+     None,
+     {"budget_path": str(HERE / "fixtures" / "budget_cap_9000.json"), "kb_path": FIX_KB_8400},
+     "a fixture budget.json declares 9000 min against the frozen owner cap 8400"),
 ]
 
 
@@ -165,8 +179,11 @@ def main() -> int:
     total = len(MUTANTS) + len(FILE_MUTANTS)
     print(f"\n{caught}/{total} mutants rejected")
 
-    for name, kwargs, why in FILE_MUTANTS:
-        errs = validate(base, REPO, **kwargs)
+    for name, fn, kwargs, why in FILE_MUTANTS:
+        m = copy.deepcopy(base)
+        if fn is not None:
+            fn(m)
+        errs = validate(m, REPO, **kwargs)
         if errs:
             caught += 1
             print(f"ok   mutant rejected [{name}]: {why}")
