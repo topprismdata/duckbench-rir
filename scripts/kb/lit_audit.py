@@ -311,6 +311,7 @@ class TransportFetcher:
         if self.api_key:
             params = dict(params, api_key=self.api_key)
         last: FetchError | None = None
+        last_cause: Exception | None = None
         for attempt in range(1 + MAX_RETRIES):
             if attempt:
                 _retry_backoff()
@@ -320,6 +321,7 @@ class TransportFetcher:
                 # redact any api_key=... the transport error text may carry
                 last = FetchError(f"transport failed: {type(e).__name__}: "
                                   f"{redact_api_key(str(e))}")
+                last_cause = e
                 continue
             blob = json.dumps(body, sort_keys=True, default=str).lower() if body else ""
             if status == 403 or "invalid api key" in blob:
@@ -335,6 +337,8 @@ class TransportFetcher:
                 raise FetchError("OpenAlex returned an unparseable body")
             return body
         assert last is not None  # the loop only exhausts via `continue` above
+        if last_cause is not None:
+            raise last from last_cause
         raise last
 
     def lookup(self, kind: str, value: str) -> dict | None:
