@@ -45,6 +45,11 @@ def tmp_repo():
     with tempfile.TemporaryDirectory(prefix="kb-audit-gates-") as d:
         tmp = Path(d)
         shutil.copytree(ROOT / "kb", tmp / "kb")
+        # the real repo may carry generated audit products from a manual run
+        # (--record / --online smoke tests); tests must start from a clean
+        # slate, never from whatever kb/generated happens to hold
+        for f in ("audit-history.jsonl", "lit-audit-report.json"):
+            (tmp / "kb" / "generated" / f).unlink(missing_ok=True)
         shutil.copytree(ROOT / "scripts", tmp / "scripts")
         shutil.copy2(ROOT / "README.md", tmp / "README.md")
         for entry in ROOT.iterdir():
