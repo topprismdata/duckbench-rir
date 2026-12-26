@@ -54,9 +54,9 @@
 
 | 主题 | 应有文献（关键词匹配） | 库内状态（首审） |
 |---|---|---|
-| PPO / 策略梯度 | PPO2017、ENGSTROM2020、WANG2020 | ✅（ENGSTROM2020 引文空→D4） |
-| 可复现性 / 评估纪律 | henderson2018、agarwal2021、pineau2021 | ✅（agarwal2021 引文空） |
-| 并行 RL / 训练方法论 | RUDIN2022、HILTON2022、andrychowicz2021 | ✅（rudin2022 与 RUDIN2022 重复→D4） |
+| PPO / 策略梯度 | PPO2017、ENGSTROM2020、WANG2020 | ✅（2026-12-26 已合并 LIT:engstrom2020→ENGSTROM2020；WANG2020 仅 URL 引文 VERIFIED） |
+| 可复现性 / 评估纪律 | henderson2018、agarwal2021、pineau2021 | ✅（2026-12-26 已合并 LIT:AGARWAL2021→agarwal2021） |
+| 并行 RL / 训练方法论 | RUDIN2022、HILTON2022、andrychowicz2021 | ✅（2026-12-26 已合并 LIT:rudin2022→RUDIN2022；andrychowicz2021 仍缺 VERIFIED 引文→D4 WARN） |
 | 时间限制 / 部署 | pardo2018 | ✅（引文空） |
 | 奖励塑形 | ngharadarussell1999 | ✅（引文空） |
 | MuJoCo 环境论文（Todorov et al. 2012） | mujoco / todorov | ✅ `LIT:cite:mujoco2012`（2026-12-26 补） |
