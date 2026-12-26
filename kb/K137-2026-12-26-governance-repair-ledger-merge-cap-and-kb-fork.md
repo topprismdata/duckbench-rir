@@ -60,6 +60,10 @@
 | learning.jsonl | 21 | 21 | 21 | 0 | 0 | 0 |
 | relations.jsonl | 449 | 1,065 | 107 | — | 342 | 958 |
 
+（更正，2026-12-26 晚，按键 `(from, relation, to)` 复算：records 449 / 1,065；逐行字节相同 107；
+key 去重后 449 / 1,061（wt 有 4 个重复 key）；key 交集 387、仅 main 62、仅 wt 674。上表「仅 main 342 /
+仅 wt 958」是逐行字节口径，会把同 key 不同 `data` 的行算成两侧独有，故不是集合差集，勿引用。）
+
 （差异总数用集合口径：knowledge 共 301 个同 id，220 同字节 / 81 不同字节。）
 
 ### 4.2 文档与脚本
@@ -100,3 +104,34 @@ wc -l /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/budget-ledger.jsonl   #
 python3 scripts/rl/validate_budget.py --status  # 主分支：ledger 8409.37 min, cap 8400, headroom -9.37
 python3 scripts/rl/test_budget_gates.py        # 10/10 变异体 + R8-P 正控
 ```
+
+## 6. 残余与后续（2026-12-26 晚追记，owner 裁决项 / 未做项）
+
+- **主 KB 旧锚 `ab00304c` 字节不可恢复**：合并前 main 工作树 329 行台账从未入库；`git cat-file -e` 在三个 checkout
+  均失败、对象库无该 blob、`tmutil listlocalsnapshots /` 无本地快照、按 HEAD/start/结束时间重构的候选均不命中。
+  该旧锚现只剩摘要（与 593eeb66 同类）；4 条记录（ART:chain:spend / CLM:K26:budget-overrun / RES:budget:overrun /
+  DEC:K26-budget-raise-6000）已显式重锚到 `e1709a90…`，不是静默治愈。
+- **R12 的 null 例外仍合法**：R12 明文排除 `limit_minutes: null`（正是 `df0bf802` 的洞），规则未改；是否在本仓
+  禁止 null 或要求 owner 显式决定，属 owner 裁决（建议：本仓 budget.json 禁止 null；改规则不是四项 backlog 范围内的事）。
+- **第三 worktree 台账不在合并内**：`/Users/guohongbin/1-Projects/duckbench-rir-e09-launch`（分支 g0-clone-equivalence）
+  工作树台账 346 行（提交 262 + 未提交 84 行，raw 690.68 min，2026-12-10..12-12 的 sprint 行）；若并入 582 行 union
+  则 union 9,099.99 min / raw 9,106.68。未擅自并入（会再次改变已锚定字节与 cap 判定），待 owner 裁决。
+- **kit 运行时计量口径**：`duck_rl/budget.py usage()` 按行求和（8,416.00 min）≠ R11/官方并集口径（8,409.37 min）；
+  两者都 > 8400，结论不变。是否把 kit meter 对齐到并集口径，留待后续。
+- **main 仍无 R8-P**：本次只把 R11/R12 补到 worktree，未把 wt 的 R8-P/decide 链搬入 main（反向会拖入
+  decide.py/kb/decision-policy 等，main KB 无决策注册表）；记为 residual。
+- **R11/R12 yaml 与 manifest 登记**：两分支 `sop-package/manifest.yaml` 的 `compute_contract` 下新增 `budget_rules`
+  指向 R11/R12 yaml（带 sha256）；R11 yaml 的 mutation_tests 更正为 `1 of 10 covers this rule
+  (mutate_new_segment_over_cap)`（原声称的 `mutate_ledger_killed_not_counted` 在 test 中不存在）；R12 为
+  `1 of 10 covers this rule (cap_without_owner fixture: 9000 vs 8400)`。两侧 `AGENT_INSTRUCTIONS.md` 的
+  「8/10 个变异体」计数与 R12 例子（9000 vs 8400）同步更正；删除了 main 失效 fixture `budget_cap_3100.json`。
+- **R11/R12 谱系核对**：`git merge-base --is-ancestor 540038e4 HEAD` 仅在 main 为真（wt 返回 1）；
+  `git branch --contains 540038e4` 显示 main / kb-audit-v2-online；worktree 的 `validate_budget.py` 历史为
+  c7dffa9d→5c863141→048a4077，不含 540038e4 ⇒ 根因是「该线从未并入 graph-decisions」，不是「在 wt 被删」。
+- **main audit-report 修复**：3f986404 误用离线 `audit.py` 重写，剥掉了 29 条 D7/D8 findings；已用
+  `audit.py --online` 重跑恢复（HARD=0 WARN=123 INFO=86，209 findings，counts 516/449），与 `lit-audit-report.json`
+  一并提交（不混入本轮其它改动）。
+- **worktree 内他人未提交的 refresh_refs 改动**：工作树 `kb/data/knowledge.jsonl` 曾有 68 行 UNVERIFIED 刷新
+  （使 frozen DEC 记录触发 validate 21 errors）；本轮已 `git checkout` 回 HEAD（validate 20 errors 基线），
+  该刷新不是本会话产物。
+- **分支命名等价**：main K57 §4 的 R9-CUM / R9-AUTH = 现行 R11 / R12；`K57-ADDENDUM-1` 已写明。

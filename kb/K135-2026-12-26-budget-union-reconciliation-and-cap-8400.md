@@ -43,3 +43,15 @@ cap 提至 8400**（覆盖 8,260.45 union + wheel P1 ~80 min + 余量），P1 �
 - wheel P1 结果：`experiments/wheel-p1-push-2026-12-26/P1-RESULTS.md`（S 门 +0.446 FAIL /
   机制 FAIL，见 K136）；P0 取证：`experiments/wheel-p0-2026-12-26/`。
 - 账本行：P1 train 3624 s（kit 自动）+ P0/gate eval 行（手工追加）。
+
+## 6. 追记（2026-12-26 晚，治理修复执行后）
+
+- **§4 的 "未执行" 状态已被 K137 取代**：四项 backlog 均已执行（K137：两账合并 582 行 / 两侧同字节
+  sha `e1709a90…`、cap 8400 两侧统一 + 两份 KB 登记 `DEC:P1-budget-raise-8400` + worktree 补回 R11/R12、
+  main `K57-ADDENDUM-1`、kb 分叉评估）。§4 原文保留为历史。
+- 合并后现状：per-label union **8,409.37 min**（raw 8,416.00）、cap 8400、**超 9.37 min**；超支增量来自
+  P1 的三次运行（第 1 次 3624.0 s 为 owner 批准剂量；第 2/3 次 3621.7 s + 1520.2 s 为遗留 launchd KeepAlive
+  越权重启），已停止并 reap。R11 现拒绝任何新增训练段；下一次提额须 owner 决策 + 新 DEC。
+- 第三 worktree `/Users/guohongbin/1-Projects/duckbench-rir-e09-launch`（g0-clone-equivalence）工作树台账
+  另有 346 行（含未提交 84 行，raw 690.68 min，2026-12-10..12-12）不在 582 行合并台账内；未并入（待 owner 裁决），
+  若并入 union 为 9,099.99 min。见 K137 §6。
