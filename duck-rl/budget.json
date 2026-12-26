@@ -1,6 +1,15 @@
 {
  "limit_minutes": 8400.0,
  "raised_at": "2026-12-26",
- "raise_reason": "Owner decision 2026-12-26 chat ('raise_and_go'). Reconciliation found: per-label union across BOTH ledgers (main 329 + worktree 510 rows, 262 dups removed) = 8260.45 min vs the 6000 cap set on main (d9ab2644, based on main-only snapshot 5266.29); this branch's budget.json had been null since df0bf802 (12-04, no authorization record). Owner raised the cap to 8400 (covers the over-spend + wheel P1 ~80 min + margin) and ordered a governance repair (merge ledgers, unify cap) as a follow-up. No agent self-raise: this edit executes the owner's explicit instruction.",
- "governance_followup": "merge main+worktree ledgers, unify cap, reconcile per-label union (owner-approved follow-up, KB entry after wheel P1)"
+ "raise_reason": "Owner decision 2026-12-26 chat ('raise_and_go') after reconciliation of the two branch ledgers. The cap is recorded by DEC:P1-budget-raise-8400 in kb/data/knowledge.jsonl (limit_minutes=8400, decided_by=user); the json is a copy of that decision. Earlier history: 1300->1717 (11-27), 1717->2050 (11-29, DEC:K26-budget-raise), 2050->6000 (12-26, DEC:K26-budget-raise-6000, main-only snapshot 5266.29).",
+ "authority": "DEC:P1-budget-raise-8400 (owner, 2026-12-26); K137 (graph-decisions) records the governance repair; K57-ADDENDUM-1 (main) records 6000->8400 and the df0bf802 null event",
+ "ledger_snapshot": {
+  "path": "duck-rl/budget-ledger.jsonl",
+  "sha256": "e1709a908e91e78f50ac6aa35a8c47a13fa2509ca12f8cacbe60dbdd4f50e01a",
+  "rows": 582,
+  "per_label_union_minutes": 8409.37,
+  "raw_sum_minutes": 8416.0
+ },
+ "status_at_merge": "the merged ledger holds 8409.37 min per-label union against the 8400 cap: over by 9.37 min (causes: wheel P1 launched three times by a leftover launchctl keepalive job before it was stopped; third run reaped 1520.2 s). No further raise was made by an agent; new training is blocked by R11 until the owner decides.",
+ "governance_followup": "executed 2026-12-26: both branch ledgers merged into one canonical file (582 rows, identical bytes in both checkouts), budget.json unified on both branches, DEC:P1-budget-raise-8400 recorded in both KBs, K57 addendum written, fork inventory recorded in K137"
 }

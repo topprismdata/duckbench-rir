@@ -96,6 +96,28 @@ def mutate_missing_purpose(m):
     return "a segment does not declare whether it tests a hypothesis or re-derives a baseline"
 
 
+def mutate_new_segment_over_cap(m):
+    m["segments"].append({
+        "name": "s3",
+        "run_label": "omp_st_s3_never_run",
+        "target_steps": 100,
+        "wall_clock_minutes": 60.0,
+        "seed": 731,
+        "init_from": "none",
+        "gate_seed_set": "8-71 (select) + 8-39 (hold-out) + 0-7 (report only)",
+        "purpose": "TEST_HYPOTHESIS",
+        "rate_calibration": {
+            "source_log": "scripts/rl/logs/steps_s2b_saturated.log",
+            "warmup_dropped_minutes": 20,
+            "tail_dropped_events": ["ts_eval", "final_export"],
+            "sample_window_iters": 870,
+            "p90_sec_per_iter": 4.75,
+            "concurrent_load_verified": True,
+        },
+    })
+    return "a new 60-min segment that every per-segment rule accepts and the ledger cannot pay for"
+
+
 MUTANTS = [
     mutate_cold_start,
     mutate_tail_polluted,
@@ -105,6 +127,14 @@ MUTANTS = [
     mutate_loaded_sample,
     mutate_starved_hypothesis,
     mutate_missing_purpose,
+    mutate_new_segment_over_cap,
+]
+
+
+FILE_MUTANTS = [
+    ("cap_without_owner",
+     {"budget_path": str(HERE / "fixtures" / "budget_cap_9000.json")},
+     "budget.json declares 9000 min; the owner's recorded cap is 8400"),
 ]
 
 
@@ -312,8 +342,18 @@ def main() -> int:
         else:
             print(f"FAIL mutant ACCEPTED [{fn.__name__}]: {why}")
 
-    total = len(MUTANTS)
+    total = len(MUTANTS) + len(FILE_MUTANTS)
     print(f"\n{caught}/{total} mutants rejected")
+
+    for name, kwargs, why in FILE_MUTANTS:
+        errs = validate(base, REPO, **kwargs)
+        if errs:
+            caught += 1
+            print(f"ok   mutant rejected [{name}]: {why}")
+            print(f"       -> {errs[0]}")
+        else:
+            print(f"FAIL mutant ACCEPTED [{name}]: {why}")
+    print(f"\n{caught}/{total} mutants rejected (final)")
 
     # regression fixture: the plan AS EXECUTED on 2026-11-28 must be rejected (it under-allocated s2b)
     fixture = HERE / "fixtures" / "plan_as_executed.json"

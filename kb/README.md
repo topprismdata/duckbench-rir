@@ -26,6 +26,8 @@
 5. 时间约定：新行 `recorded_at`/`sent_at` 用带偏移的 ISO 时间（`+08:00`）；历史行是 +08:00 本地墙钟误标 `Z`，在同一约定内字符串序可比，跨约定比较须先换算（误标行 = UTC+8 墙钟）。`source_refs[].note` 里的 digest 只写历史前缀链、不嵌当前 sha 前缀，文档再编辑时只重锚 `sha256` 字段。
 
 ## 当前规模
+2026-12-26（K137 登记后）：**1077 实体 / 1065 关系**（+1 实体：`DEC:P1-budget-raise-8400`，`data.scheme=graph-decisions/v1`；validate errors=20 基线持平；`ART:chain:spend` 重锚合并后 ledger sha `e1709a90…`）
+
 2026-12-24（K126 登记后）：**1070 实体 / 1056 关系**（+5 实体、+6 关系：Egg Run 零训练诊断 `EXP:egg-run:feed-override-2026-12-24`、工件 `ART:K126-2026-12-24-egg-run-feed-override`、OBS `OBS:egg-run:feed-override-2026-12-24`、假设 `HYP:egg-run:speed-cap-hypothesis-untested-2026-12-24`（SUPPORTED）、结论 `CLM:egg-run:r1-variable-not-executed-feed-corrected-2026-12-24`；validate errors=20 基线持平；前一步 1065/1050）。
 
 2026-12-24（K127 登记后）：**1076 实体 / 1065 关系**（+6 实体、+9 关系：Egg Run 收口 EGG-RUN-CLOSE-1，`ART/EXP/OBS×2/CLM/HYP`；前一步 1065 / 1050）
@@ -56,6 +58,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [K137](K137-2026-12-26-governance-repair-ledger-merge-cap-and-kb-fork.md) | **治理修复四项 backlog 执行（12-26）**：两账合并（582 唯一行、两分支同字节 sha `e1709a90…`、union 8409.37 超 8400 **9.37 min**）+ cap 统一（DEC:P1-budget-raise-8400 双侧登记、补回 worktree 丢失的 R11/R12）+ K57 追记（main `K57-ADDENDUM-1`：6000→8400、df0bf802 null 事件）+ kb 分叉评估（数据/K 文档 45 编号碰撞/脚本清单与合并建议，未执行合并）；含一次遗留 launchctl KeepAlive 重复发射 P1 的事件披露 |
 | [K136](K136-2026-12-26-wheel-p1-push-specialist-fail.md) | **Wheel P1 push 专项双门 FAIL（12-26）**：P0 取证（纪录 0.55 s 优势全在 push 段）驱动的重开臂——TRAINED_NODE drive+push + 冠军 drive 入口 bank（256 states，handoff_share=1.0，无 feed）+ 暖启冠军，60 min seed 1214。S 门 1360–1487 **128 配对 Δ +0.446 s** [+0.073,+0.819] FAIL；机制（官方轨迹管线）push rim 0.595 < 同池冠军 0.632 同向 FAIL；选择退化如实披露（dev 带未超暖启 → 选中 0.25M ckpt-0253952，K79 式）。家族 4 连负 ⇒ K125 关闭裁决维持；C 池未开、零提交。预算对账与 cap 8400 见 K135 |
 | [K135](K135-2026-12-26-budget-union-reconciliation-and-cap-8400.md) | **预算 union 对账 + cap 8400（DEC:P1-budget-raise-8400，12-26）**：main 329 行/5,272.93 raw + worktree 510 行/7,031.90 raw → 去重 262 → **577 唯一行 per-label union 8,260.45 min**，击穿 6000 cap 2,260（worktree cap 自 df0bf802 12-04 起 null 无授权，从未合入 owner 的 6000）；owner 选 raise_and_go：cap→**8400**（P1 剂量内），治理 backlog（合并台账/统一 cap/K57 追记/kb 分叉合并）登记未执行 |
 | [K126](K126-2026-12-24-egg-run-feed-override-diagnosis.md) | **Egg Run 零训练诊断（12-24）**：R1 单变量 `RAW_COMMAND vx 0.45` 被 `programs/egg-run.json` `go.feed.vx="0.3"` 覆盖（`SkillLayer.feed`，obs[48] 恒 0.30），改 command 0.30–0.65 32/32 traj 逐字节相同 → 提交 `2pwuitaczs52` 实为 0.30 档，TS 1.000/64 只测 easy+medium。零训练修正 feed（权重不变）：hard 200-215 12.5/32 → **29/32**（feed 0.38）、25/32（0.45）、动态护蛋 26/32；0-31 fresh 动态 60/64；0.65 0/32 全蛋碎。后 owner 授权提交候选 B `feed.vx=0.38` → `j1n4jo4rzuwq`（1397，1–3–0）与候选 A dyn → `zujkg2v9sifx`（1382，1–3–0），但 12-24 12:1x UTC 复核平台 current 回退为旧 v3 `njz57x89dwxu`（1239，3–525–15），v5/v6 均 retired；零 API 切换；未再盲提 |
