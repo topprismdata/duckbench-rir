@@ -1,0 +1,64 @@
+{
+ "format": "duck-program/2",
+ "start": "run",
+ "nodes": {
+  "run": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19
+   },
+   "move": "/Users/guohongbin/.omp/wt/graph-decisions-duckbench-rir-e09-launch/duck-rl/submissions/r37_wheel_chain_champ/policy.mlp.json",
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ],
+   "max_time": {
+    "s": 1.2,
+    "go": "drive"
+   }
+  },
+  "drive": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ],
+   "max_time": {
+    "s": 0.5,
+    "go": "push"
+   }
+  },
+  "push": {
+   "skill": "walk",
+   "params": {
+    "vx": 0.19
+   },
+   "until": [
+    {
+     "if": "fallen",
+     "go": "recover"
+    }
+   ]
+  },
+  "recover": {
+   "skill": "get_up",
+   "until": [
+    {
+     "if": "done",
+     "go": "run"
+    }
+   ]
+  }
+ },
+ "meta": {
+  "title": "Wheel P1 drive/push specialist",
+  "idea": "record 3-node structure (run 1.2s -> drive 0.5s -> push); champion move on run (no feed), drive+push trained on the champion drive-entry handoff distribution (P0 forensics: the record's whole gain is the push segment)"
+ }
+}
