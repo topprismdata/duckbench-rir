@@ -9,10 +9,10 @@ PREREG（PREREG.md，同日冻结）三道门全未通过；easy 止损线（<45
 | 门 | 内容 | 结果 | 判定 |
 |---|---|---|---|
 | baseline | formal1 ckpt-10002432（native 导出策略）vs house:hard，seeds 8-39 | **0/64 = 0.000** | 参照基线 |
-| sanity60 | RL2 ckpt-24240128 vs house:easy，seeds 0-31 | **15/64 = 0.234** | **FAIL**（<0.70；<0.45 止损线触发） |
-| promote120 | RL2 ckpt-24240128 vs house:hard，seeds 8-39 | **4/64 = 0.063** | **FAIL**（<0.55；配对 Δ=+6.3pp < +15pp） |
+| sanity60 | RL2 TS-best 导出（=warm 相位 ckpt-0253952 权重，非训练终档）vs house:easy，seeds 0-31 | **15/64 = 0.234** | **FAIL**（<0.70；<0.45 止损线触发） |
+| promote120 | RL2 TS-best 导出（=warm 相位 ckpt-0253952 权重，非训练终档）vs house:hard，seeds 8-39 | **4/64 = 0.063** | **FAIL**（<0.55；配对 Δ=+6.3pp < +15pp） |
 
-训练自身 TS 评测旁证：ts_eval.jsonl 最后三个 ckpt（19.25M / 20.75M / 24.24M steps）result=0、mean=0——训练过程中官方评测即为零分，与门禁结果一致。
+- 训练自身 TS 评测（seeds 200-215，96 rounds，per_seed=house:easy）：ckpt-0253952（warm 相位）25W/67L/4D、mean 0.2604（=96 局 best）；此后单调下滑，自 11.75M steps（stage 8）起 **连续 8 个评测 0 分**直至训练终档 24.24M——训练终档从未通过训练内官方评测（TS 选择即否决了它）。伴随遥测（log.jsonl 首/末）：vx 0.1131→0.0063、abs_yaw_rate 0.8592→0.0849 单调塌缩（sloth 吸引子：策略学会原地不动）。ts_eval 的 result_n=None 为口径字段（未完成轮次），不影响 duel 计数。
 
 ## 运行事实
 
@@ -25,6 +25,7 @@ PREREG（PREREG.md，同日冻结）三道门全未通过；easy 止损线（<45
 
 ## 结论与后续
 
-- **reward 侧-only 的 RL-R2 在 TS 评测口径下被否证**：训练曲线内评测（TS eval）与赛后门禁一致为零分水平；PRBS 塑形未把策略带到 house:easy 之上。
+- **RL-R2 双重否证**：(a) 训练终档策略在训练内评测即崩塌（自 11.75M 起连续 8 个评测 0 分、vx 塌缩至静止）；(b) TS-best 选中导出（= warm 相位 steer-walk 权重，≈init+ε）在官方门禁亦不达标（easy 23% / hard 6%）——**RL 输出未超过其热身基线**，reward 侧 RL-R2 被否证。
+- 评测口径一致性：训练内 TS eval easy 0.260（25/96）与官方 CLI easy 0.234（15/64）相差 2.6pp（seed 集/round 结构不同），大体一致——未发现显著口径分歧；两套数字可直接对比。
 - 止损条款生效：不再沿 reward-侧续调（R2 系），下一假设需换层（程序/观测侧或课程侧），按 evidence-gated 流程另立 PREREG。
 - KB 登记：见同日 knowledge.jsonl `FND:rl-r2-falsified-gate`（含本文件 sha256 锚）。
