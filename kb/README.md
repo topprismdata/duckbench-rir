@@ -44,7 +44,7 @@
 | [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
 | [K56](K56-official-receipts-2026-12-26.md) | 官方回执登记（12-26）：Sprint #1 / Saucer #1 / Hurdles #1 等 9 条 attempt 回执 + wheel 5.08 UNKNOWN 记录 |
 | [K57](K57-budget-cap-6000-2026-12-26.md) | 训练上限 2050→6000 min（DEC:K26-budget-raise-6000，12-26） |
-| [K58b](K58b-budget-no-limit-2026-12-26.md) | **owner 裁决「不设预算」（12-26 晚）**：训练机时上限解除（DEC:budget-no-limit-2026-12-26），`budget.json` limit 1,000,000 min（与 worktree 同字节 `b98876ab…`）；R11 不再阻塞训练；人类可读主件在 worktree K138 |
+| [K58b](K58b-budget-no-limit-2026-12-26.md) | **owner 裁决「不设预算」（12-26 晚）**：训练机时上限解除（DEC:budget-no-limit-2026-12-26），`budget.json` limit_minutes **null**（与 worktree 同字节 `cec62479…`，kit 原生不设限）；R11 不再阻塞训练；人类可读主件在 worktree K138 |
 | [K57-ADDENDUM-1](K57-ADDENDUM-1-2026-12-26.md) | 预算追记（12-26）：6000→8400（DEC:P1-budget-raise-8400）、df0bf802 null 事件、两账合并 582 行 union 8409.37（超 8400 9.37 min）、治理修复与 kb 分叉数据见 K137（graph-decisions） |
 
 ## 长时资源受限任务的算力契约（本仓侧）

@@ -1,6 +1,6 @@
 {
- "limit_minutes": 1000000.0,
+ "limit_minutes": null,
  "raised_at": "2026-12-26",
- "raise_reason": "owner decision 2026-12-26 chat: '不设预算' (no budget limit) — after the merged ledger showed 8409.37 min against the 8400 cap and the wheel family closed 4-negative. Operationalized as a numeric cap of 1,000,000 min because R11 requires a number >= 0; treat as no limit. Supersedes DEC:P1-budget-raise-8400 (8400). History: 1300->1717 (11-27), ->2050 (11-29 DEC), ->6000 (12-26 DEC:K26-budget-raise-6000), ->8400 (12-26 DEC:P1-budget-raise-8400).",
- "rejected_proposal": "none — this raise is the owner's own chat decision, not an agent proposal"
+ "raise_reason": "owner decision 2026-12-26 chat: '不设预算' (no budget limit). null is the kit-native no-limit encoding: the meter keeps charging every run to the ledger, and validate_budget R11 accepts null natively (no cap declared -> meter only). Supersedes DEC:P1-budget-raise-8400 (8400); the owner decision is recorded as DEC:budget-no-limit-2026-12-26 in both KBs. History: 1300->1717 (11-27), ->2050 (11-29), ->6000 (12-26), ->8400 (12-26), ->null (12-26 晚).",
+ "same_day_correction": "an earlier same-session encoding wrote limit_minutes 1,000,000.0 justified by 'R11 requires a number >= 0' — that reason is false: validate_budget.py accepts null natively ('no cap declared: the kit meters the time but does not limit it'; the null-cap df0bf802 window ran for weeks). Corrected in-session to the kit-native null; the 1e6 bytes (b98876ab…) remain recorded in git history and in the DEC verification_note."
 }
