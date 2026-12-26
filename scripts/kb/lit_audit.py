@@ -733,9 +733,6 @@ KEY_FILE = Path("~/.config/duckbench-rir/openalex_key")
 
 DEFAULT_REPORT = Path("kb/generated/lit-audit-report.json")
 
-
-DEFAULT_REPORT = Path("kb/generated/lit-audit-report.json")
-
 _API_KEY_TEXT_RE = re.compile(r"api_key=[^&\s\"']+")
 
 
@@ -756,8 +753,10 @@ class PyalexTransport:
     http_transport, so TransportFetcher's 403/404/429-vs-operational handling
     stays transport-agnostic. pyalex is imported lazily HERE (module import of
     lit_audit stays stdlib-only); a configured key is set on pyalex.config and
-    travels only as the OpenAlexAuth Bearer request header -- never inside any
-    returned body and never inside an error message (redact_api_key applies)."""
+    travels as the OpenAlexAuth Bearer request header (check_key additionally
+    passes it as an explicit api_key query param on its single probe call) --
+    never inside any returned body and never inside an error message
+    (redact_api_key applies)."""
 
     def __init__(self, api_key: str | None = None):
         try:
@@ -998,6 +997,21 @@ def _print_summary(report: dict, out_path: Path) -> None:
     print(f"wrote {out_path}")
 
 
+def _select_transport(choice: str, api_key: str | None = None):
+    """Pure transport selector (spec s3): pyalex (keyed via pyalex.config) is
+    the DEFAULT online transport, stdlib http_transport the explicit fallback.
+    Constructed ONCE per run; the returned object serves the key probe AND the
+    verify_all/discover_missing data path. Raises ImportError when pyalex is
+    required but missing (caller converts to the exit-2 message path);
+    --offline-replay never calls this (it always builds StubTransport from the
+    fixture)."""
+    if choice == "pyalex":
+        return PyalexTransport(api_key)
+    if choice == "stdlib":
+        return http_transport
+    raise ValueError(f"unknown transport: {choice!r}")
+
+
 def _no_pyalex_report() -> dict:
     """Minimal inspectable report for the pyalex-missing exit path: zero
     counts plus an error key (the "report written before every exit" rule)."""
@@ -1057,11 +1071,10 @@ def main(argv: list[str] | None = None) -> int:
 
     api_key = load_api_key()
     try:
-        # spec s3: pyalex (keyed via pyalex.config) is the default online
-        # transport; stdlib http_transport is the explicit fallback; replay
-        # always uses the fixture StubTransport regardless of this flag.
-        transport = (PyalexTransport(api_key) if args.transport == "pyalex"
-                     else http_transport)
+        # One transport object for the key probe AND the data path (verify_all
+        # + discover_missing); replay always uses the fixture StubTransport
+        # regardless of this flag.
+        transport = _select_transport(args.transport, api_key)
     except ImportError:  # pyalex missing -> operational exit 2, report first
         return _no_pyalex_exit(out_path)
     if api_key:
@@ -1083,7 +1096,7 @@ def main(argv: list[str] | None = None) -> int:
                   "(limited credits); continuing", file=sys.stderr)
 
     lits = load_lits(root)
-    fetcher = TransportFetcher(http_transport, api_key=api_key)
+    fetcher = TransportFetcher(transport, api_key=api_key)
     results = verify_all(lits, fetcher)
     bad_key_late = False
     standing = None

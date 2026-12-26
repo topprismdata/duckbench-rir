@@ -1133,6 +1133,50 @@ def test_pyalex_transport_keyed_default(monkeypatch):
     assert module.config.api_key is None and session.calls == []
 
 
+def test_select_transport_identity(monkeypatch):
+    """Fix round 2: _select_transport is pure and returns the right object
+    without any network (identity assertions)."""
+    module, _session = _install_stub_pyalex(monkeypatch)
+    t = la._select_transport("pyalex", "sk-sel")
+    assert isinstance(t, la.PyalexTransport) and module.config.api_key == "sk-sel"
+    assert la._select_transport("stdlib") is la.http_transport
+    monkeypatch.setitem(sys.modules, "pyalex", None)
+    with pytest.raises(ImportError):
+        la._select_transport("pyalex")
+    with pytest.raises(ValueError):
+        la._select_transport("bogus")
+
+
+def test_online_data_path_uses_selected_transport(tmp_repo, tmp_path, monkeypatch):
+    """Fix round 2: verify_all's lookups go through the SELECTED transport --
+    the pyalex stub session when --transport pyalex (default), the stdlib
+    http_transport when --transport stdlib."""
+    module, session = _install_stub_pyalex(monkeypatch)
+    session.calls = []
+    session.response = _StubResponse(200, _openalex_work())
+    monkeypatch.setenv("KB_ROOT", str(tmp_repo))
+    monkeypatch.setenv("OPENALEX_API_KEY", "sk-stub")
+    out = tmp_path / "r.json"
+    code = la.main(["--json", str(out), "--no-snowball", "--transport", "pyalex"])
+    assert isinstance(code, int)
+    assert len(session.calls) > 1  # key probe + verify_all lookups via pyalex
+    assert all(c["url"].startswith("https://api.openalex.org/") for c in session.calls)
+    assert "sk-stub" not in out.read_text(encoding="utf-8")
+    # stdlib selection: lookups route through http_transport, pyalex untouched
+    seen = []
+
+    def fake_stdlib(url, params):
+        seen.append(url)
+        return 200, _openalex_work()
+
+    monkeypatch.setattr(la, "http_transport", fake_stdlib)
+    session.calls = []
+    la.main(["--json", str(tmp_path / "r2.json"), "--no-snowball",
+             "--transport", "stdlib"])
+    assert seen and all(u.startswith("https://api.openalex.org/") for u in seen)
+    assert not session.calls  # the pyalex stub was never invoked
+
+
 def test_pyalex_missing_prints_message_exit2(tmp_repo, monkeypatch, capsys):
     """A: missing pyalex (None in sys.modules) -> PyalexTransport raises
     ImportError with the exact message, and main()'s default path prints it,
