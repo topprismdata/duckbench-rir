@@ -375,13 +375,15 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
           critic_lr=None, init_from=None, init_critic=False, log_kl=False, env="fast", learner="cpu", overlap=False,
           iw_cap=3.0, ckpt_every_steps=0, probe=None, stop_on_probe=False, probe_pool=None,
           final_curriculum=False, rollout_steps=64, gamma=0.99, lam=0.95, value_clip=0.2, critic_epochs=None,
-          std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0) -> dict:
+          std_floor=None, warmup_ev=None, value_bias_init=False, lr_anneal=None, resume=False, step_offset=0,
+          ckpt_from_start=False) -> dict:
     """`env` = "fast" (numba env, default) | "ref" (lab/duck.py DuckEnv; bit-identical, slower). `learner` = "cpu"
     (rsl_rl, serial; with env "ref" the pre-v2 lab bit for bit) | "mlx" (lab/overlap.py Updater; `overlap` = update
     during the next collect with decoupled PPO, importance weights capped at `iw_cap`; falls back to "cpu" on failure).
     `ckpt_every_steps` = a full checkpoint + ONNX every N env steps the weights were trained on (overlapped, the CPU
     copy is one batch behind the collected steps; checkpoints never change the training itself), taken only once the
-    weights have trained in the final CURRICULUM stage; with `probe` (the move's primary probe) each is scored and the
+    weights have trained in the final CURRICULUM stage (`ckpt_from_start`: from the first checkpoint on instead); with
+    `probe` (the move's primary probe) each is scored and the
     round ships the best one (lab/probestop.py); `stop_on_probe` = stop after 2 consecutive passes; `probe_pool` = a
     callable returning the pool to score in, called once the env workers are up (kit.py round shares that pool with
     eval). `final_curriculum` = the final stage's weights from the first step (a continued round: move.weights(1.0)).
@@ -422,7 +424,8 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
     opt_last = [None]  # the newest checkpoint's Adam-state sidecar (the only one kept)
     last_start = max((start for start, _ in move.curriculum), default=0.0)
     final_from = 0 if final_curriculum or last_start == 0 else None  # trained steps from which the weights have seen
-    #                                                                   final-stage batches (checkpoints start there)
+    #                                                                   final-stage batches (checkpoints start there;
+    #                                                                   ckpt_from_start: from the first checkpoint on)
 
     def checkpoint(trained: int, iters: int, final: bool = False) -> bool | None:
         """Checkpoint of the CPU copy (RNG-neutral) + its ONNX, scored on the probe -> passed (None: no probe). The
@@ -601,7 +604,7 @@ def train(move: Move, out: Path, minutes: float, workers=8, per_worker=16, devic
                 final_from = total
             trained, n_trained = total - (n if upd.busy else 0), it + (0 if upd.busy else 1)  # in the CPU copy
             if ckpt_every_steps and trained >= next_ckpt:
-                if final_from is not None and trained >= final_from:
+                if ckpt_from_start or (final_from is not None and trained >= final_from):
                     rec["ckpt"], rec["ckpt_pass"] = trained, checkpoint(trained, n_trained)
                 next_ckpt = (trained // ckpt_every_steps + 1) * ckpt_every_steps
             log.write(json.dumps(rec) + "\n")

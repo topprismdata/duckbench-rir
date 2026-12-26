@@ -1,0 +1,35 @@
+{
+  "format": "duck-program/2",
+  "start": "go",
+  "nodes": {
+    "go": {
+      "skill": "walk",
+      "move": "base-hop-forward@3",
+      "command": {
+        "vx": 0.4
+      },
+      "feed": {
+        "vy": "clamp(2 * (choose(course_y > 0, 0.17, -0.17) - course_y), -0.4, 0.4)"
+      },
+      "until": [
+        {
+          "if": "fallen",
+          "go": "up"
+        }
+      ]
+    },
+    "up": {
+      "skill": "get_up",
+      "until": [
+        {
+          "if": "done",
+          "go": "go"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "title": "Hop past the fence on my side",
+    "idea": "hop-forward@3 with vy feed to steer toward the gap on my own side"
+  }
+}

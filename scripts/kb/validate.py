@@ -63,6 +63,22 @@ def main():
         if b not in ids:
             errors.append(f"relation to unknown {b}")
 
+    # G1/G3 precompute: TransferAssessments that validate a competency's transferability
+    # (VALIDATES_COMPETENCY: TRA -> SKL), and any Counterexample connected to a competency.
+    tra_records = {e["id"]: e for e in ents if e["type"] == "TransferAssessment"}
+    tra_for = {}
+    for r in rels:
+        if r.get("relation") == "VALIDATES_COMPETENCY" and r.get("from") in tra_records:
+            tra_for.setdefault(r["to"], []).append(r["from"])
+
+    def _contradictions(cid):
+        out = []
+        for r in rels:
+            if r["from"] == cid or r["to"] == cid:
+                other = r["to"] if r["from"] == cid else r["from"]
+                if other in ids and ids[other].get("type") == "Counterexample":
+                    out.append(other)
+        return out
     # closure gates
     sups = {r["to"] for r in rels if r["relation"] in ("SUPPORTS", "REFUTES")}
     tested = {r["to"] for r in rels if r["relation"] == "TESTED_BY"}
@@ -158,10 +174,84 @@ def main():
         if e["type"] == "TransferAssessment":
             if not any(r["from"] == e["id"] and r["relation"] == "TRANSFERS_ASSET" for r in rels):
                 warnings.append(f"{e['id']}: TransferAssessment without TRANSFERS_ASSET")
+        if e["type"] == "Competency":
+            d = e["data"]
+            # G2: a K-plane capability must not claim A-plane authority. authority_level is a
+            # forbidden field -- its presence is a silent K->A越权, which ADR-001 prohibits by default.
+            if d.get("authority_level") is not None:
+                errors.append(f"{e['id']}: Competency claims authority_level={d['authority_level']!r}; "
+                              f"K-plane capability must not claim authority (ADR-001 promotion matrix)")
+            status = d.get("lifecycle_status")
+            if status is None:
+                warnings.append(f"{e['id']}: lifecycle_status not set; treated as candidate "
+                              f"(set it to promote)")
+                continue
+            valid_states = ("candidate", "observed", "validated-local", "validated-transfer",
+                            "stable", "disputed", "deprecated")
+            if status not in valid_states:
+                errors.append(f"{e['id']}: invalid lifecycle_status {status!r}")
+                continue
+            if status in ("candidate", "observed"):
+                continue
+            # positive transfer targets linked to this competency (validated-transfer breadth)
+            pos_targets = {
+                tra_records[t]["data"].get("target_scope_ref")
+                for t in tra_for.get(e["id"], [])
+                if tra_records[t]["data"].get("outcome") == "POSITIVE"
+            }
+            has_assessment = any(r["from"] == e["id"] and r["relation"] == "ASSESSES_COMPETENCY"
+                                 for r in rels)
+            if status == "validated-local":
+                if not pos_targets and not has_assessment:
+                    errors.append(f"{e['id']}: validated-local requires >=1 POSITIVE transfer or a "
+                                  f"CompetencyAssessment; none linked")
+            elif status == "validated-transfer":
+                if len(pos_targets) < 2:
+                    errors.append(f"{e['id']}: validated-transfer requires >=2 distinct POSITIVE "
+                                  f"transfer targets (ADR-001/crystallization-cycle); found {sorted(pos_targets)}")
+            elif status == "stable":
+                if len(pos_targets) < 2:
+                    errors.append(f"{e['id']}: stable requires >=2 distinct POSITIVE transfer targets")
+                cex = _contradictions(e["id"])
+                if cex:
+                    errors.append(f"{e['id']}: stable competency has unresolved contradiction via {cex}")
+            elif status == "disputed":
+                cex = _contradictions(e["id"])
+                neg_tra = [t for t in tra_for.get(e["id"], [])
+                           if tra_records[t]["data"].get("outcome") == "NEGATIVE"]
+                if not cex and not neg_tra:
+                    errors.append(f"{e['id']}: disputed competency must link contradicting evidence "
+                                  f"(Counterexample or NEGATIVE transfer)")
+            elif status == "deprecated":
+                if any(r["from"] == e["id"] and r["relation"] == "DEVELOPS_COMPETENCY" for r in rels):
+                    errors.append(f"{e['id']}: deprecated competency is still the target of "
+                                  f"DEVELOPS_COMPETENCY")
         if e["type"] == "CompetitionAttempt":
             if e["data"].get("rank") == 1 and not any(
                     r["from"] == e["id"] and r["relation"] == "SUPPORTS" for r in rels):
                 warnings.append(f"{e['id']}: champion attempt not linked to a claim")
+            # R5-beta (kb audit 2026-12-26): a rank-1 attempt is a headline receipt; a
+            # receipt with no platform attempt_id and no source_ref pointing at a doc that
+            # carries the id cannot be told apart from a fabricated one. Require both.
+            if e["data"].get("rank") == 1:
+                aid = e["data"].get("attempt_id")
+                if not aid:
+                    errors.append(f"{e['id']}: rank-1 attempt must carry data.attempt_id")
+                else:
+                    refs = e.get("source_refs", [])
+                    has_receipt_ref = False
+                    for s in refs:
+                        p = s.get("path")
+                        if p and (ROOT / p).is_file():
+                            try:
+                                if aid in (ROOT / p).read_text(errors="ignore"):
+                                    has_receipt_ref = True
+                            except Exception:
+                                pass
+                    if not has_receipt_ref:
+                        errors.append(
+                            f"{e['id']}: rank-1 attempt attempt_id {aid} not found in any source_ref file "
+                            f"(needs a receipt doc carrying the id)")
 
     for w in warnings:
         print("WARN", w)

@@ -1,0 +1,24 @@
+[calib] pool seed 100: 35128 env-ticks, 128 episodes, E[den]=15.9999, λ*(30.5°)=1.0148697921241698
+[calib] pool seed 101: 35214 env-ticks, 257 episodes, E[den]=15.6506, λ*(30.5°)=0.975473537222467
+[calib] pool seed 102: 35238 env-ticks, 128 episodes, E[den]=15.9957, λ*(30.5°)=1.001979768296822
+
+## §3.1 λ 标定（P0，冻结值）
+
+- 策略：r17_w741 ckpt.pt（sha256 `23a4c1044806…`），确定性 mean 动作（eval-time actor）
+- 环境：configs/wheel/baseline.py 的训练 env（train.py env_config），ChallengePool 8×16，pool seeds 100,101,102（env seeds = pool_seed·10⁵ + w·10³ + i，与决策池不相交）
+- 样本：105,580 env-ticks（每 env 首 episode 的逐 tick 口径；auto-reset 后的 tick 不计）
+- θ 分布：mean 23.13°，std 7.56°，p5/p50/p95 = 3.98/24.28/33.28°
+- E[|r_rim| + |r_angle|] = 15.8820（std 5.2603，零值占比 0.000）
+
+| θ* | E[sat] | 短缺占比 (sat>0) | 全饱和占比 (θ*−θ≥5°) | λ_stage |
+|----|--------|------------------|------------------------|---------|
+| 26.0° | 0.30731 | 0.755 | 0.184 | 2.5840 |
+| 27.5° | 0.47966 | 0.815 | 0.255 | 1.6556 |
+| 29.0° | 0.67630 | 0.852 | 0.448 | 1.1742 |
+| 30.5° | 0.79623 | 0.884 | 0.705 | 0.9973 |
+
+- **冻结 λ（θ*=30.5°, g=1，目标比率 5%）：λ = 0.9973**
+- G0-3 等价检查（reward() rim/angle vs 手算公式，384 行/pool）：seed 100 rim|Δ|max=0.00e+00 angle|Δ|max=0.00e+00 PASS；seed 101 rim|Δ|max=0.00e+00 angle|Δ|max=0.00e+00 PASS；seed 102 rim|Δ|max=0.00e+00 angle|Δ|max=0.00e+00 PASS
+- 产物：/Users/guohongbin/1-Projects/duckbench-rir/r37_wheel_theta/calibration/lambda-calib-20261208-015340.json（含全部 per-seed 明细与脚本/配置/ckpt sha256）
+
+[calib] wrote /Users/guohongbin/1-Projects/duckbench-rir/r37_wheel_theta/calibration/lambda-calib-20261208-015340.json

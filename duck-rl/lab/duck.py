@@ -31,6 +31,8 @@ DR = dict(spawn_xy=0.03, spawn_yaw=math.radians(5.0), sole_friction=(0.7, 1.3), 
 PUSH_TRAIN = dict(first_s=(1.0, 4.0), every_s=(3.0, 6.0), speed=(0.1, 0.35))
 PUSH_PROBE = dict(first_s=(4.0, 4.0), every_s=(3.0, 5.0), speed=(0.1, 0.35))
 RESET_JOINT_NOISE = 0.03  # training only (probes use the exact Dare reset: default pose)
+ACT_CLIP = 5.0  # clamp the policy action before it is applied to the sim (lab/duck.py:step, lab/fastenv.py:step); the
+  # unbounded PlainActor output otherwise diverges to ~1e3 and overflows the reward `smooth` term (see kb/K47)
 
 
 # ---- numba BAM: the same equations as duckref BamActuator.before_substep, sums in joint order ------------------------
@@ -320,7 +322,7 @@ class DuckEnv:
 
     def step(self, action):
         duck = self.duck
-        action = np.asarray(action, np.float32)
+        action = np.clip(np.asarray(action, np.float32), -ACT_CLIP, ACT_CLIP)
         prev = duck.prev_action.copy()
         duck.substeps(duck.default_pos + 1.0 * action.astype(np.float64))
         duck.prev_action = action

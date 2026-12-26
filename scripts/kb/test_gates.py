@@ -80,5 +80,62 @@ cases.append(("methodology claim marked supported without naming any evidence",
 cases.append(("methodology claim cites evidence ids that do not exist",
               _inject_fake_methodology_claim(True)))
 
+# G1/G3: a competency promoted to validated-transfer without >=2 distinct POSITIVE transfers.
+def _promote_without_evidence(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "SKL:reward-audit":
+                e["data"]["lifecycle_status"] = "validated-transfer"
+    edit(kb / "data/learning.jsonl", fn)
+
+
+cases.append(("competency promoted to validated-transfer without >=2 positive transfers",
+              _promote_without_evidence))
+
+# G2: a K-plane competency claiming authority (authority_level) must be rejected.
+def _claim_authority(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "SKL:reward-audit":
+                e["data"]["authority_level"] = "POLICY"
+    edit(kb / "data/learning.jsonl", fn)
+
+
+cases.append(("competency claims authority_level (K-plane must not claim authority)",
+              _claim_authority))
+
+# G1: a disputed competency must carry contradicting evidence.
+def _disputed_without_contradiction(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("id") == "SKL:reward-audit":
+                e["data"]["lifecycle_status"] = "disputed"
+    edit(kb / "data/learning.jsonl", fn)
+
+
+cases.append(("disputed competency without contradicting evidence",
+              _disputed_without_contradiction))
+
+# R5-beta gates (kb audit 2026-12-26): fabricated rank-1 receipt must be rejected.
+def _rank1_without_attempt_id(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("type") == "CompetitionAttempt" and e.get("data", {}).get("rank") == 1:
+                e["data"].pop("attempt_id", None)
+                break
+    edit(kb / "data/knowledge.jsonl", fn)
+
+cases.append(("rank-1 attempt without attempt_id", _rank1_without_attempt_id))
+
+def _rank1_attempt_id_not_in_receipt(kb):
+    def fn(ls):
+        for e in ls:
+            if e.get("type") == "CompetitionAttempt" and e.get("data", {}).get("rank") == 1:
+                e["data"]["attempt_id"] = "fabricated0000"
+                break
+    edit(kb / "data/knowledge.jsonl", fn)
+
+cases.append(("rank-1 attempt attempt_id with no receipt doc carrying it", _rank1_attempt_id_not_in_receipt))
+
 ok = all(run_case(n, m) for n, m in cases)
 sys.exit(0 if ok else 1)

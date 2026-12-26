@@ -1,131 +1,88 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 360 · relations: 574 · types: 33
+Entities: 504 · relations: 420 · types: 34
 
 ## Claims and their evidence
 
 - **CLM:A2:01** — Saucer radius effect is weak *(EXPLORATORY)*
   - ← OBS:saucer:radius-drdt (Observation: Saucer radius vs rpm growth)
-  - ← OBS:saucer:radius-drdt (Observation: Saucer radius vs rpm growth)
 - **CLM:BATCH:01** — Larger PPO batch improves sprint score *(EXPLORATORY)*
-  - ← OBS:batch16k (Observation: 256 envs × 64 steps beats 128 envs)
   - ← LIT:rudin2022 (LiteratureSource: Rudin et al. 2022 Learning to Walk in Minutes)
   - ← CLM:PLATEAU:01 (Claim: Flat-start arms read null by construction)
-  - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
   - ← OBS:batch16k (Observation: 256 envs × 64 steps beats 128 envs)
-  - ← LIT:rudin2022 (LiteratureSource: Rudin et al. 2022 Learning to Walk in Minutes)
-  - ← CLM:PLATEAU:01 (Claim: Flat-start arms read null by construction)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
+- **CLM:CROSS:01** — 方法论有效：奖励隐性上限审计 + 长续训 *(STRONG)*
+  - ← LB:hurdles (LeaderboardSnapshot: Hurdles LB)
+  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
+  - ← ATT:hurdles (CompetitionAttempt: Hurdles champion attempt)
 - **CLM:K03:01** — Steps recipe *(STRONG)*
-  - ← EV:s2b:server (EvaluationRun: steps champion hidden)
   - ← ATT:steps (CompetitionAttempt: Steps champion attempt)
-  - ← LB:steps (LeaderboardSnapshot: Steps LB)
   - ← EV:s2b:server (EvaluationRun: steps champion hidden)
-  - ← ATT:steps (CompetitionAttempt: Steps champion attempt)
   - ← LB:steps (LeaderboardSnapshot: Steps LB)
 - **CLM:K13:01** — Cross-task weights fail *(REPLICATED)*
-  - ← ART:t2p:cross (EvidenceArtifact: cross-task eval)
   - ← ART:t2p:cross (EvidenceArtifact: cross-task eval)
 - **CLM:K17:01** — Hurdles reward fix improves *(REPLICATED)*
 - **CLM:K18:01** — Hurdles champion 2.03 *(STRONG)*
   - ← ATT:hurdles (CompetitionAttempt: Hurdles champion attempt)
   - ← LB:hurdles (LeaderboardSnapshot: Hurdles LB)
-  - ← ATT:hurdles (CompetitionAttempt: Hurdles champion attempt)
-  - ← LB:hurdles (LeaderboardSnapshot: Hurdles LB)
 - **CLM:K18:02** — Local-hidden consistency *(REPLICATED)*
-  - ← EV:hfast50:local (EvaluationRun: hfast50 on 8-71)
   - ← EV:hfast50:local (EvaluationRun: hfast50 on 8-71)
 - **CLM:K19:01** — Sprint clip fix *(REPLICATED)*
   - ← ART:sprintf20:json (EvidenceArtifact: sprintf20 8-71 eval)
-  - ← ART:sprintf20:json (EvidenceArtifact: sprintf20 8-71 eval)
 - **CLM:K19:02** — Sprint 2.40 *(STRONG)*
-  - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
   - ← ATT:sprint (CompetitionAttempt: Sprint 2.40 attempt)
   - ← ART:sprintf50:json (EvidenceArtifact: sprintf50 8-71 eval)
   - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
-  - ← ATT:sprint (CompetitionAttempt: Sprint 2.40 attempt)
-  - ← ART:sprintf50:json (EvidenceArtifact: sprintf50 8-71 eval)
 - **CLM:K21:01** — Handoff finish no gain *(FALSIFIED)*
 - **CLM:K24:01** — Accel penalty no gain *(FALSIFIED)*
   - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
   - ← RES:sprintf80 (MetricResult: sprint 2.41)
-  - ← EV:sprintf80:local (EvaluationRun: sprintf80 on 8-71)
-  - ← RES:sprintf80 (MetricResult: sprint 2.41)
 - **CLM:K25:iowrite** — Checkpoint write load is the main cause of the slowdown (superseded) *(FALSIFIED)*
-  - ← CEX:K26:iowrite (Counterexample: Write load amortises to nothing; agent interference dominates)
   - ← CEX:K26:iowrite (Counterexample: Write load amortises to nothing; agent interference dominates)
 - **CLM:K25:rate** — The steps step-speed discount is 18.4x (superseded) *(FALSIFIED)*
   - ← CEX:K26:rate (Counterexample: The 18.4x ratio was a polluted single sample)
-  - ← CEX:K26:rate (Counterexample: The 18.4x ratio was a polluted single sample)
 - **CLM:K26:01** — Steps 链可在 Windows 本机复现 *(SUPPORTED)*
+  - ← EV:omp_st_s2:8_71 (EvaluationRun: omp_st_s2 local 8-71)
   - ← EV:omp_st_t0:8_71 (EvaluationRun: omp_st_t0 local 8-71)
   - ← RES:omp_st_t0:8_71 (MetricResult: omp_st_t0 best-half on 8-71)
-  - ← EV:omp_st_s2:8_71 (EvaluationRun: omp_st_s2 local 8-71)
-  - ← RES:omp_st_s2:8_71 (MetricResult: omp_st_s2 best-half on 8-71)
-  - ← EV:omp_st_t0:8_71 (EvaluationRun: omp_st_t0 local 8-71)
-  - ← RES:omp_st_t0:8_71 (MetricResult: omp_st_t0 best-half on 8-71)
-  - ← EV:omp_st_s2:8_71 (EvaluationRun: omp_st_s2 local 8-71)
   - ← RES:omp_st_s2:8_71 (MetricResult: omp_st_s2 best-half on 8-71)
 - **CLM:K26:02** — Six duel challenges entered for the first time (zero training) *(SUPPORTED)*
-  - ← ATT:cliff (CompetitionAttempt: cliff duel entry (first entry))
-  - ← ATT:wobbly-raft (CompetitionAttempt: wobbly-raft duel entry (first entry))
-  - ← ATT:sumo (CompetitionAttempt: sumo duel entry (first entry))
   - ← ATT:egg-run (CompetitionAttempt: egg-run duel entry (first entry))
-  - ← ATT:seesaw-race (CompetitionAttempt: seesaw-race duel entry (first entry))
-  - ← ATT:mamas-brood (CompetitionAttempt: mamas-brood duel entry (first entry))
-  - ← ATT:saucer (CompetitionAttempt: Saucer attempt (zero-training knob sweep))
   - ← ATT:cliff (CompetitionAttempt: cliff duel entry (first entry))
-  - ← ATT:wobbly-raft (CompetitionAttempt: wobbly-raft duel entry (first entry))
-  - ← ATT:sumo (CompetitionAttempt: sumo duel entry (first entry))
-  - ← ATT:egg-run (CompetitionAttempt: egg-run duel entry (first entry))
-  - ← ATT:seesaw-race (CompetitionAttempt: seesaw-race duel entry (first entry))
   - ← ATT:mamas-brood (CompetitionAttempt: mamas-brood duel entry (first entry))
+  - ← ATT:seesaw-race (CompetitionAttempt: seesaw-race duel entry (first entry))
+  - ← ATT:sumo (CompetitionAttempt: sumo duel entry (first entry))
   - ← ATT:saucer (CompetitionAttempt: Saucer attempt (zero-training knob sweep))
+  - ← ATT:wobbly-raft (CompetitionAttempt: wobbly-raft duel entry (first entry))
 - **CLM:K26:03** — the Steps chain reproduces on Windows and the continuation keeps paying *(SUPPORTED)*
-  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
   - ← RES:omp_st_s2c:8_71 (MetricResult: omp_st_s2c best-half on 8-71)
-  - ← RES:omp_st_s2c:8_39 (MetricResult: omp_st_s2c best-half on 8-39)
-  - ← RES:omp_st_s2c:0_7 (MetricResult: omp_st_s2c best-half on 0-7)
   - ← RES:tail:s2c (MetricResult: the full distribution of the submitted policy, not its best half)
-  - ← RES:tail:s2b (MetricResult: the same full distribution for the previous stage (s2b))
-  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
-  - ← RES:omp_st_s2c:8_71 (MetricResult: omp_st_s2c best-half on 8-71)
   - ← RES:omp_st_s2c:8_39 (MetricResult: omp_st_s2c best-half on 8-39)
+  - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
   - ← RES:omp_st_s2c:0_7 (MetricResult: omp_st_s2c best-half on 0-7)
+  - ← RES:tail:s2b (MetricResult: the same full distribution for the previous stage (s2b))
 - **CLM:K26:budget** — On a slow machine, spend the budget on the hypothesis, not on re-deriving known baselines *(SUPPORTED)*
-  - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
   - ← RES:chain:spend (MetricResult: machine minutes spent on baseline reproduction vs the hypothesis)
 - **CLM:K26:budget-overrun** — the shared training ledger passed the approved cap because concurrent work was not allocated *(SUPPORTED)*
   - ← RES:budget:overrun (MetricResult: the shared training ledger exceeds the approved cap)
   - ← DEC:K26-budget-raise (Decision: raise the cumulative training cap to 2050 minutes (the user approved it on 2026-11-29))
 - **CLM:K26:citations** — the external advice's citations are real, but a quarter of its identifier strings do not resolve *(SUPPORTED)*
-  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
-  - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
-  - ← LIT:cite:bendavid2010 (LiteratureSource: A theory of learning from different domains)
-  - ← LIT:cite:saltzer1975 (LiteratureSource: The Protection of Information in Computer Systems)
-  - ← LIT:cite:meyer1992 (LiteratureSource: Applying Design by Contract)
-  - ← LIT:cite:demillo1978 (LiteratureSource: Hints on Test Data Selection: Help for the Practicing Programmer)
   - ← LIT:cite:parnas1972 (LiteratureSource: On the Criteria To Be Used in Decomposing Systems into Modules)
-  - ← LIT:cite:humble2010 (LiteratureSource: Continuous Delivery)
-  - ← LIT:cite:pythonsignal (LiteratureSource: signal — Set handlers for asynchronous events)
-  - ← LIT:cite:intel_337344 (LiteratureSource: 8th and 9th Generation Intel Core Processor Families Datasheet, Vol. 1, 337344-005, Section 5.1.2 / 5.2)
-  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
   - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
-  - ← LIT:cite:bendavid2010 (LiteratureSource: A theory of learning from different domains)
-  - ← LIT:cite:saltzer1975 (LiteratureSource: The Protection of Information in Computer Systems)
-  - ← LIT:cite:meyer1992 (LiteratureSource: Applying Design by Contract)
-  - ← LIT:cite:demillo1978 (LiteratureSource: Hints on Test Data Selection: Help for the Practicing Programmer)
-  - ← LIT:cite:parnas1972 (LiteratureSource: On the Criteria To Be Used in Decomposing Systems into Modules)
-  - ← LIT:cite:humble2010 (LiteratureSource: Continuous Delivery)
-  - ← LIT:cite:pythonsignal (LiteratureSource: signal — Set handlers for asynchronous events)
   - ← LIT:cite:intel_337344 (LiteratureSource: 8th and 9th Generation Intel Core Processor Families Datasheet, Vol. 1, 337344-005, Section 5.1.2 / 5.2)
+  - ← LIT:cite:pythonsignal (LiteratureSource: signal — Set handlers for asynchronous events)
+  - ← LIT:cite:saltzer1975 (LiteratureSource: The Protection of Information in Computer Systems)
+  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
+  - ← LIT:cite:bendavid2010 (LiteratureSource: A theory of learning from different domains)
+  - ← LIT:cite:meyer1992 (LiteratureSource: Applying Design by Contract)
+  - ← LIT:cite:humble2010 (LiteratureSource: Continuous Delivery)
+  - ← LIT:cite:demillo1978 (LiteratureSource: Hints on Test Data Selection: Help for the Practicing Programmer)
 - **CLM:K26:interference** — On this box the agent's own evaluations are the dominant source of training slowdown *(SUPPORTED)*
   - ← RES:rate:interference (MetricResult: worst per-iteration rate while evaluations ran)
-  - ← RES:rate:interference (MetricResult: worst per-iteration rate while evaluations ran)
 - **CLM:K26:knowledge-gap** — the value of executable knowledge is discipline-shaped, and the rubric that should have detected it had no range *(SUPPORTED)*
-  - ← RES:exp:m0m1m2e (MetricResult: scores and behavioural tags by condition)
   - ← ART:exp:m0m1m2e (EvidenceArtifact: the M0/M1/M2/E knowledge-injection experiment)
   - ← EV:exp:m0m1m2e (EvaluationRun: blind scoring of the eight plans)
+  - ← RES:exp:m0m1m2e (MetricResult: scores and behavioural tags by condition)
 - **CLM:K26:knowledge-gap-v2** — the v2 experiment (5 tasks, 18 plans) found no detectable increment of executable knowledge, and the experiment itself is limited by two ceilings *(SUPPORTED)*
   - ← RES:exp:m0m1m2e:v2 (MetricResult: v2: behavioural element hit rates and rubric means by condition)
   - ← ART:exp:m0m1m2e:v2 (EvidenceArtifact: the v2 experiment folder: protocol, anchors, materials, plans, tags and results)
@@ -134,26 +91,70 @@ Entities: 360 · relations: 574 · types: 33
 - **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED)*
 - **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED)*
   - ← RES:rate:floor (MetricResult: P90 floor rate of the steps training)
-  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
   - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
-  - ← RES:rate:floor (MetricResult: P90 floor rate of the steps training)
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
-  - ← LIT:cite:awac2020 (LiteratureSource: Accelerating Online Reinforcement Learning with Offline Datasets)
 - **CLM:K26:select** — Do not pick a checkpoint on the pool you report from *(SUPPORTED)*
   - ← RES:select:pick (MetricResult: how much worse the 8-71-selected candidate is)
   - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
-  - ← RES:select:pick (MetricResult: how much worse the 8-71-selected candidate is)
-  - ← LIT:cite:prechelt1998 (LiteratureSource: Early Stopping – But When?)
 - **CLM:K26:tail** — the leaderboard's best-half metric hides that the submitted policy fails about 6% of seeds *(SUPPORTED)*
-  - ← ART:tail:s2c (EvidenceArtifact: the full seed distribution of the s2c policy (64 seeds))
   - ← RES:tail:s2c (MetricResult: the full distribution of the submitted policy, not its best half)
+  - ← ART:tail:s2c (EvidenceArtifact: the full seed distribution of the s2c policy (64 seeds))
 - **CLM:K26:two-instantiations** — the method was instantiated twice, independently, and both instances produced isomorphic failures *(SUPPORTED)*
   - ← ART:r29:verdicts (EvidenceArtifact: the archived GPT verdicts of the second instantiation)
   - ← ART:r29:literature (EvidenceArtifact: the verified literature pages of the second instantiation)
+- **CLM:K32:01** — Sprint r31_L4 marginal improvement *(REPLICATED)*
+  - ← ATT:sprint:r31_L4 (CompetitionAttempt: Sprint r31_L4 2.31 attempt)
+- **CLM:K32:02** — Saucer r31_saucer30 improvement *(REPLICATED)*
+  - ← ATT:saucer:r31_saucer30 (CompetitionAttempt: Saucer r31_saucer30 57.19 attempt)
+- **CLM:K32:03** — Wheel r31_wheel_fast20 negative result *(FALSIFIED)*
+  - ← OBS:wheel:dense-reward (Observation: Wheel dense reward 10min fails)
+  - ← ATT:wheel:r31_wheel_fast20 (CompetitionAttempt: Wheel r31_wheel_fast20 negative result)
+- **CLM:K33:01** — DuckBench training monitoring: built-in JSONL, no wandb/tensorboard *(REPLICATED)*
+- **CLM:K33:02** — Robot simulation knowledge system beyond DuckBench *(REPLICATED)*
+- **CLM:K34:01** — Cliff cliff1 PPO training negative result *(REPLICATED)*
+  - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
+- **CLM:K34:02** — Wobbly-raft wobbly-raft1 PPO training improvement *(REPLICATED)*
+  - ← ATT:wobbly-raft:wobbly-raft1 (CompetitionAttempt: Wobbly-raft wobbly-raft1 1600 attempt)
+- **CLM:K34:03** — Sumo house-hard baseline beats v2 entry *(REPLICATED)*
+  - ← ATT:sumo:sumo-hard (CompetitionAttempt: Sumo house-hard 1425 attempt)
+- **CLM:K34:04** — Mamas-brood house-hard baseline beats v2 entry *(REPLICATED)*
+  - ← ATT:mamas-brood:mamas-brood-hard (CompetitionAttempt: Mamas-brood house-hard 1480 attempt)
+- **CLM:K34:05** — Egg-run house-hard baseline beats v2 entry *(REPLICATED)*
+  - ← ATT:egg-run:egg-run-hard (CompetitionAttempt: Egg-run house-hard 1299 attempt)
+- **CLM:K34:06** — Seesaw-race house-hard baseline beats v1 entry *(REPLICATED)*
+  - ← ATT:seesaw-race:seesaw-race-hard (CompetitionAttempt: Seesaw-race house-hard 1265 attempt)
+- **CLM:K35:01** — PPO training knowledge: best checkpoint in first 12% of run *(REPLICATED)*
+- **CLM:K35:02** — PPO warm_start 已 100% 时不需训练 *(REPLICATED)*
+  - ← ATT:cliff:cliff1 (CompetitionAttempt: Cliff cliff1 1618 attempt)
+- **CLM:K35:03** — PPO best checkpoint selection *(REPLICATED)*
+  - ← ATT:wobbly-raft:wobbly-raft1 (CompetitionAttempt: Wobbly-raft wobbly-raft1 1600 attempt)
+- **CLM:K37:01** — Saucer resume append breaks plateau *(STRONG)*
+  - ← RES:saucer:a2a-resume:official (MetricResult: Saucer resume append official 60.27 rpm)
+  - ← EXP:saucer:a2a-resume (Experiment: Saucer resume append 20 min)
+  - ← CLM:K37:02 (Claim: Saucer H/F improved by resume append)
+  - ← EV:saucer:a2a-resume:hf (EvaluationRun: Saucer resume append H/F eval)
+- **CLM:K37:02** — Saucer H/F improved by resume append *(STRONG)*
+  - ← EXP:saucer:a2a-resume (Experiment: Saucer resume append 20 min)
+- **CLM:K38:01** — GPT KB v3.0 verdict: keep 3-layer, add deterministic inference runtime *(EXPLORATORY)*
+  - ← LR:gpt-kb-verdict-2026-12-02 (LearningResource: GPT KB v3.0 verdict (clean text))
+  - ← LA:kb-gpt-verdict (LearningActivity: GPT review of KB v3.0 design)
+- **CLM:K44:paired** — Steps v8 early checkpoint is slower than ranked v7 on paired checks *(EXPLORATORY)*
+  - ← RES:steps:v7:paired-best-half (MetricResult: v7 best-half 4.836125 s, 31/32 finish)
+  - ← RES:steps:v8:paired-best-half (MetricResult: v8 early best-half 4.9431875 s, 27/32 finish)
+- **CLM:K44:reward-units** — Fixed-distance progress cancels only under stated return conditions *(STRONG)*
+  - ← ART:K44:steps-audit (EvidenceArtifact: K44 paired finish times and reward replay)
+- **CLM:K45:failure-profile** — Steps v8 public DNF cases lost net forward progress before first fall *(EXPLORATORY)*
+  - ← ART:K45:steps-confirm (EvidenceArtifact: K45 paired gates, public replay diagnostic and official Steps result)
+- **CLM:K45:promotion** — Steps v8 late checkpoint passes frozen gates and improves official score *(STRONG)*
+  - ← LB:steps:2026-12-04:late (LeaderboardSnapshot: Steps leaderboard after v8 submission)
+  - ← RES:steps:v8-late:confirm-delta (MetricResult: Steps v8 confirmed paired best-half delta −0.162 s)
+  - ← ATT:steps:x7e9ktpbcgk2 (CompetitionAttempt: Verified Steps v8 trained attempt x7e9ktpbcgk2)
+  - ← RES:steps:v8-late:official (MetricResult: Steps official best-half 4.6673784800 s)
+  - ← EV:steps:v8-late:screen (EvaluationRun: Steps v8 late 8–39 paired screen and local diagnostic replays)
 - **CLM:LIT-001** — 单变量实验设计受教证据支持（LIT-001） *(1)*
   - ← LIT:henderson2018 (LiteratureSource: Deep Reinforcement Learning that Matters)
 - **CLM:LIT-002** — 64 种子统计不确定性受教据支持（LIT-002） *(1)*
-  - ← LIT:agarwal2021 (LiteratureSource: Deep Reinforcement Learning at the Edge of the Statistical P)
+  - ← LIT:agarwal2021 (LiteratureSource: Deep RL at the Edge of the Statistical Precipice)
 - **CLM:LIT-003** — 复现性治理受教据支持（LIT-003） *(1)*
   - ← LIT:pineau2021 (LiteratureSource: Improving Reproducibility in Machine Learning Research (A Re)
 - **CLM:LIT-004** — 溯源模型受教据支持（LIT-004） *(1)*
@@ -161,67 +162,83 @@ Entities: 360 · relations: 574 · types: 33
 - **CLM:PLATEAU:01** — Flat-start arms read null by construction *(EXPLORATORY)*
   - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
-  - ← OBS:nofall-2.38 (Observation: no-fall-termination arm also 2.38)
-  - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
 - **CLM:PLATEAU:02** — Fine-tune plateau at 2.38 for sprintf80 family *(EXPLORATORY)*
-  - ← OBS:b64k-2.38 (Observation: 512 envs same 2.38: batch saturates at 16k)
-  - ← OBS:update-scaling (Observation: Scratch-phase update-count hypothesis (scoped))
   - ← OBS:b64k-2.38 (Observation: 512 envs same 2.38: batch saturates at 16k)
   - ← OBS:update-scaling (Observation: Scratch-phase update-count hypothesis (scoped))
 - **CLM:REP:01** — Local evaluation is deterministic per seed *(REPLICATED)*
   - ← ART:hfast50:rep1 (EvidenceArtifact: hfast50 repeat eval #1)
   - ← ART:hfast50:rep2 (EvidenceArtifact: hfast50 repeat eval #2)
-  - ← ART:hfast50:rep1 (EvidenceArtifact: hfast50 repeat eval #1)
-  - ← ART:hfast50:rep2 (EvidenceArtifact: hfast50 repeat eval #2)
 - **CLM:S3:01** — Capacity arm needs weight grafting *(EXPLORATORY)*
-  - ← OBS:S3:scratch-wide (Observation: Wide net from scratch cannot walk)
   - ← OBS:S3:scratch-wide (Observation: Wide net from scratch cannot walk)
 - **CLM:S3:02** — Net2Wider is function-preserving here *(REPLICATED)*
   - ← OBS:net2wider (Observation: Net2Wider preserves the policy function)
-  - ← OBS:wide:seed-flips (Observation: Widened policy fall flips)
   - ← OBS:wide:noisy-start (Observation: Symmetry-broken wide start keeps 2.41)
-  - ← OBS:net2wider (Observation: Net2Wider preserves the policy function)
   - ← OBS:wide:seed-flips (Observation: Widened policy fall flips)
-  - ← OBS:wide:noisy-start (Observation: Symmetry-broken wide start keeps 2.41)
 - **CLM:S3:03** — Capacity arm requires identical reward and start function *(ANECDOTAL)*
-  - ← OBS:S3:null-test (Observation: Identical-replica net2wider is a null test)
   - ← OBS:S3:null-test (Observation: Identical-replica net2wider is a null test)
 - **CLM:S3:04** — Capacity arm: wider net gives no gain at 10 min *(EXPLORATORY)*
 - **CLM:SCRATCH:01** — Scratch asymptote ~2.50 at 11.6k updates *(EXPLORATORY)*
   - ← OBS:scratch-2.50-final (Observation: scratch 165min final: 2.50, flattening; campaign closed)
-  - ← OBS:scratch-2.50-final (Observation: scratch 165min final: 2.50, flattening; campaign closed)
 - **CLM:STACK:01** — Mac arena stack is convertible but ~15x slower *(EXPLORATORY)*
-  - ← OBS:arena-mac (Observation: Arena Mac port runs here and converts to duck-mlp)
   - ← OBS:arena-mac (Observation: Arena Mac port runs here and converts to duck-mlp)
 - **CLM:STACK:02** — Arena PPO hyperparams break warm-started policies *(EXPLORATORY)*
   - ← OBS:arena-graft (Observation: Arena graft faithful pre-training, broken by first update)
-  - ← OBS:arena-graft (Observation: Arena graft faithful pre-training, broken by first update)
 - **CLM:STACK:03** — Arena stack matches kit score with fewer transitions *(EXPLORATORY)*
-  - ← OBS:arena-vs-kit-5m (Observation: Arena 10 updates matches kit 5.6M transitions)
   - ← OBS:arena-vs-kit-5m (Observation: Arena 10 updates matches kit 5.6M transitions)
 - **CLM:STACK:04** — Arena 5M transitions does not beat kit 5.65M *(EXPLORATORY)*
 - **CLM:STACK:05** — Arena objective does not transfer to DuckBench TS *(EXPLORATORY)*
 - **CLM:T1:01** — Turntable bank is representative by construction *(ANECDOTAL)*
   - ← OBS:T1:bank (Observation: Turntable bank recorded from stock pre-roll)
-  - ← OBS:T1:bank (Observation: Turntable bank recorded from stock pre-roll)
 - **CLM:W1:01** — Wheel gap is sustained rim speed *(EXPLORATORY)*
-  - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
   - ← OBS:wheel:rim-saturation (Observation: Wheel rim speed saturates at 0.66 m/s)
 - **CLM:W1:02** — Wheel bottleneck is deceleration events *(EXPLORATORY)*
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
-  - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
+- **CLM:raft:hard:competitiveness** — Wobbly-raft competitiveness *(ANECDOTAL)*
+- **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY)*
+  - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
+- **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL)*
+- **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG)*
+  - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
+- **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG)*
+  - ← ATT:saucer:ibsyzm3swq0w (CompetitionAttempt: Saucer a5 official 65.3576 rpm champion (ibsyzm3swq0w))
+  - ← LB:saucer:2026-12-04 (LeaderboardSnapshot: Saucer LB (2026-12-04, a5 登顶))
+- **CLM:saucer:d3d1t889953h** — Saucer #1 official 65.8626 rpm (d3d1t889953h, 2026-12-08) *(STRONG)*
+  - ← ATT:saucer:d3d1t889953h (CompetitionAttempt: Saucer #1 official 65.8626 rpm (d3d1t889953h))
+- **CLM:sprint:fwd-clip-binds** — Sprint fwd clip 2.5 绑定（fwd probe） *(EXPLORATORY)*
+- **CLM:sprint:h777dr76ypoo** — Sprint #1 official 2.1651 s (h777dr76ypoo, 2026-12-19) *(STRONG)*
+  - ← ATT:sprint:h777dr76ypoo (CompetitionAttempt: Sprint #1 official 2.1651 s (h777dr76ypoo))
+- **CLM:sprint:sn1:generalization** — Sprint S-N1 generalization *(ANECDOTAL)*
+- **CLM:sprint:sn1:official** — Sprint S-N1 official result *(STRONG)*
+  - ← RES:sprint:sn1:official (MetricResult: Sprint S-N1 official 2.29 s)
+- **CLM:sprint:sn1:performance** — Sprint S-N1 local performance *(STRONG)*
+  - ← EV:sprint:sn1:local (EvaluationRun: Sprint S-N1 local TS eval)
+- **CLM:steps:rptnzds81vr8** — Steps #1 official 4.0831 s (rptnzds81vr8, 2026-12-06) *(STRONG)*
+  - ← ATT:steps:rptnzds81vr8 (CompetitionAttempt: Steps #1 official 4.0831 s (rptnzds81vr8))
+- **CLM:sumo:m1-local-vs-baseline** — Sumo M1 local 显著优于 baseline（H seeds） *(EXPLORATORY)*
+- **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY)*
+- **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL)*
+- **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY)*
+  - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
+- **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG)*
+  - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 
 ## Hypotheses
 
 - HYP:A2 [PARTIAL] 接触半径/力矩臂可提升 saucer rpm
 - HYP:A2b [FALSIFIED] 冠军的 'exact clones' 来自在三节点结构内训练的 base：单策略绑全部三节点（TRAINED_NODE 列表）训练 10 min，若 ≤2.38 则结构成本可被适应抵消，之后专门化才有 fair base；若 >2.38 则冠军 base 来自结构外配方
 - HYP:H1 [SUPPORTED] 奖励的参考节奏约束是 Hurdles 瓶颈
+- HYP:K37:01 [OPEN] 在多比赛上，--resume（保留 Adam/critic/LR）优于 --init（新开 optimizer）的续训收益
+- HYP:K37:02 [OPEN] --resume 保留 Adam 二阶矩 + critic 状态使续训收益提升的机制是优化器状态的因果效应，而非训练步数或学习率
+- HYP:K37:03 [OPEN] --resume（保留 Adam/critic/LR）在 Sprint/Wheel/Steps 上也优于 --init（新开 optimizer）的续训收益
 - HYP:PPO:ADAPTIVE [TESTABLE] 固定 lr 1e-4 + clip_frac 0.325 的持续搅动构成伪平台;DKL=0.01 自适应可释放精修空间(H-P1')
 - HYP:PPO:EXPLORATION [TESTABLE] 当前 std 0.0895 探索过保守;温和恢复至 0.12(保持维度比例)改善局部搜索
 - HYP:RUN2:CEILING [TESTABLE] base-run-forward@2 的优化上限低于 hfw@1 平台(2.376)
 - HYP:S1 [FALSIFIED] 前 2 s 加速不足是 Sprint 差距主因
 - HYP:S3 [FALSIFIED] Sprint 2.40→2.17 的差距来自策略容量或训练栈，而不是奖励塑形（H-S1 已证伪）
 - HYP:S4 [FALSIFIED] finish 节点在前序状态分布上训练可提升组合
+- HYP:SAUER-ABS:01 [PROPOSED] 步态与盘体运动相位协调（正向接触功增加、反向接触功减少）比单纯增加推力更有效，官方得分提高
+- HYP:SAUER-ABS:02 [PROPOSED] 最大可行驱动力矩随转速、姿态、接触模态动态变化，存在优于固定力臂策略的控制包络
+- HYP:SAUER-ABS:03 [PROPOSED] mass-weighted peak 与官方 top-0.5-s 聚合得分存在策略排序冲突；直接优化官方聚合量可以减少偏差
 - HYP:SIM-INTEGRITY:01 [TESTABLE] 榜单 #2 penetration / #3 trunk_speed 带官方 exploit 标记,提示 sim 存在非预期物理/判分路径;研究目标是评价有效性与信任边界,不是复现利用
 - HYP:T1 [REFUTED] roll 入口状态代表性限制 turntable
 - HYP:W1 [PARTIAL] 轮缘切向加速度奖励可提升 wheel
@@ -236,34 +253,35 @@ Entities: 360 · relations: 574 · types: 33
 
 - AssessmentSpec: 3
 - BudgetAllocation: 2
-- Claim: 48
+- Claim: 87
 - Competency: 3
 - CompetencyAssessment: 3
 - Competition: 1
-- CompetitionAttempt: 11
+- CompetitionAttempt: 27
 - Counterexample: 3
-- Decision: 9
+- Decision: 10
 - Environment: 2
 - EvaluationProtocol: 8
-- EvaluationRun: 27
-- EvidenceArtifact: 37
+- EvaluationRun: 40
+- EvidenceArtifact: 39
 - Exclusion: 3
-- Experiment: 12
+- Experiment: 22
 - HostContract: 2
-- Hypothesis: 12
-- LeaderboardSnapshot: 10
+- Hypothesis: 18
+- LeaderboardSnapshot: 14
 - Learner: 1
-- LearningActivity: 8
+- LearningActivity: 10
 - LearningObjective: 1
-- LearningResource: 11
-- LiteratureSource: 30
+- LearningResource: 12
+- LiteratureSource: 34
 - MetricDefinition: 6
-- MetricResult: 29
-- Observation: 35
+- MetricResult: 39
+- Observation: 62
+- PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
 - Scope: 13
 - SeedSet: 3
 - Task: 12
-- TrainingRun: 5
+- TrainingRun: 13
 - TransferAssessment: 2

@@ -1,0 +1,179 @@
+duck-rl kit 1.31.2 · standalone · budget no limit (4110.1 min spent)
+[duck-rl] train.model: none yet (no --model, no DUCKBENCH_AGENT_MODEL, no model in /Users/guohongbin/.duckbench-player/agent.json); the export takes it from there if the CLI saves one meanwhile; else pass --model <your model>
+[duck-rl] WARNING: this machine is busy (load 7.0 on 10 cores) before training starts: expect fewer steps/s than usual and a later best checkpoint; close other heavy work, or train longer
+[duck-rl] WARM_MLP home/runs/steps_train_v8/ts_eval/ckpt-100507648/policy.mlp.json -> mv_2a5b30499382 (no alias): /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/steps_train_v8/ts_eval/ckpt-100507648/policy.mlp.json
+[duck-rl] lineage: parent mv_2a5b30499382, root stock:alpha_walking, parent cumulative {'steps': None, 'train_s': None}; the parent mv_2a5b30499382 has no card and no submission lineage (root assumed stock:alpha_walking)
+[duck-rl] rollout: fast (requested): fused substeps, pipelined halves, 4 MB pipe buffers
+[duck-rl] kit 1.31.2 steps v4 steps_hp090_diag_mlx: nodes ['run'] ({'skill': 'walk', 'params': {'vx': 0.19, 'vy': 0, 'wz': 0, 'head_pitch': 0.9, 'head_yaw': 0, 'head_roll': 0}}), warm start alpha_walking graph, weights home/runs/steps_train_v8/ts_eval/ckpt-100507648/policy.mlp.json (mv_2a5b30499382), init stock, terms ['fall', 'finish', 'heading', 'lag', 'lateral', 'progress', 'smooth'], episode 20.0 s, 60.00 min, 8x16 envs (one per performance core (8)), nice 10, seed 20, device M1 Max MacBook Pro -> /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/steps_hp090_diag_mlx
+[duck-rl] learner: the kit defaults; recipe sha256:5c540502c441bd85
+[duck-rl] in-loop TS eval: {'enabled': True, 'seeds': '100-115', 'every_s': 50.0, 'nice': 10, 'select': 'best', 'final': True, 'variants': None, 'select_key': None, 'save_runs': 'improved'}
+[duck-rl] checkpoint runs: saving only checkpoints that improve (+ the final one) to /Users/guohongbin/.duckbench-player/runs; --save-runs all saves every checkpoint for the viewer (more disk), --save-runs off none
+[duck-rl] scoring the start (mv_2a5b30499382) on the eval seeds first, for the end's start -> trained comparison
+[duck-rl] warm start from /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/steps_train_v8/ts_eval/ckpt-100507648/policy.mlp.json
+it    0 steps      8192 t      1s sps   6838 eps   1 len 45 fall 1.00 lost 0.00 metric@end 0.63 success 0.00 ret 1.43 std 0.100 lr 1.0e-03 (warm-up: critic only)
+it   10 steps     90112 t      4s sps  28186 eps  24 len 222 fall 0.42 lost 0.00 metric@end 3.57 success 0.58 ret 37.16 std 0.100 lr 1.0e-03 (warm-up: critic only)
+[duck-rl] TS eval of the start (mv_2a5b30499382): best 8 of 16 4.72 s (mean 7.74 s, finished 15/16, worst 30.00 s) (8.7 s), the same seeds and opponents as every checkpoint's
+it   20 steps    172032 t      7s sps  33057 eps  29 len 204 fall 0.38 lost 0.00 metric@end 3.18 success 0.62 ret -52709.98 std 0.100 lr 1.0e-04
+it   30 steps    253952 t     10s sps  32026 eps  36 len 215 fall 0.22 lost 0.00 metric@end 3.51 success 0.78 ret 43.66 std 0.100 lr 2.3e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it   31 steps    262144 t     10s sps  32335 eps  45 len 214 fall 0.33 lost 0.00 metric@end 3.40 success 0.67 ret 38.98 std 0.100 lr 5.1e-05 ckpt 253952
+it   40 steps    335872 t     13s sps  27698 eps  34 len 215 fall 0.35 lost 0.00 metric@end 3.41 success 0.65 ret -343.78 std 0.100 lr 1.0e-05
+it   50 steps    417792 t     16s sps  27439 eps  47 len 219 fall 0.34 lost 0.00 metric@end 3.47 success 0.66 ret -11177.72 std 0.100 lr 2.3e-05
+[duck-rl] TS eval ckpt-0253952.onnx: best 8 of 16 4.64 s (mean 5.34 s, finished 16/16, worst 13.77 s) (7.5 s) <- best run 20261204-172747-4ca3d5
+[duck-rl] one checkpoint run = 2.5 MB (16 seeds); --save-runs all would use ~3.0 MB/min of training (~178 MB/hour) at one eval every 50 s, ~178 MB over this 60-min run; improved-only usually keeps a handful
+it   60 steps    499712 t     19s sps  32182 eps  44 len 204 fall 0.39 lost 0.00 metric@end 3.18 success 0.61 ret 35.69 std 0.100 lr 1.5e-05
+it   62 steps    516096 t     19s sps  31762 eps  33 len 230 fall 0.21 lost 0.00 metric@end 3.66 success 0.79 ret -1186.69 std 0.100 lr 7.6e-05 ckpt 507904
+it   70 steps    581632 t     21s sps  32473 eps  33 len 219 fall 0.24 lost 0.00 metric@end 3.50 success 0.76 ret 42.46 std 0.100 lr 1.0e-05
+it   80 steps    663552 t     24s sps  32283 eps  34 len 214 fall 0.29 lost 0.00 metric@end 3.39 success 0.71 ret 40.03 std 0.100 lr 1.0e-05
+it   90 steps    745472 t     26s sps  32813 eps  33 len 254 fall 0.09 lost 0.00 metric@end 3.96 success 0.91 ret 49.72 std 0.100 lr 1.0e-05
+it   92 steps    761856 t     27s sps  31974 eps  35 len 219 fall 0.40 lost 0.00 metric@end 3.36 success 0.60 ret 35.99 std 0.100 lr 1.1e-04 ckpt 753664
+it  100 steps    827392 t     29s sps  32061 eps  33 len 255 fall 0.21 lost 0.00 metric@end 3.83 success 0.79 ret 44.50 std 0.100 lr 1.0e-05
+it  110 steps    909312 t     31s sps  32383 eps  28 len 244 fall 0.14 lost 0.00 metric@end 3.81 success 0.86 ret 47.26 std 0.100 lr 7.6e-05
+it  120 steps    991232 t     34s sps  30330 eps  25 len 251 fall 0.28 lost 0.00 metric@end 3.65 success 0.72 ret -1.14 std 0.100 lr 1.0e-05
+it  123 steps   1015808 t     35s sps  27985 eps  39 len 222 fall 0.26 lost 0.00 metric@end 3.47 success 0.74 ret 41.86 std 0.100 lr 7.6e-05 ckpt 1007616
+it  130 steps   1073152 t     38s sps  21204 eps  38 len 224 fall 0.29 lost 0.00 metric@end 3.47 success 0.71 ret -11014.29 std 0.100 lr 1.0e-05
+it  140 steps   1155072 t     41s sps  26449 eps  36 len 233 fall 0.28 lost 0.00 metric@end 3.55 success 0.72 ret 41.01 std 0.100 lr 5.1e-05
+it  150 steps   1236992 t     44s sps  25791 eps  45 len 230 fall 0.27 lost 0.00 metric@end 3.54 success 0.73 ret 41.64 std 0.100 lr 1.0e-05
+it  153 steps   1261568 t     45s sps  25249 eps  39 len 239 fall 0.23 lost 0.00 metric@end 3.60 success 0.77 ret 42.85 std 0.100 lr 7.6e-05 ckpt 1253376
+it  160 steps   1318912 t     47s sps  24699 eps  31 len 228 fall 0.32 lost 0.00 metric@end 3.40 success 0.68 ret 32.81 std 0.100 lr 2.3e-05
+it  170 steps   1400832 t     50s sps  25385 eps  47 len 238 fall 0.19 lost 0.00 metric@end 3.66 success 0.81 ret 44.66 std 0.100 lr 1.0e-05
+it  180 steps   1482752 t     54s sps  25976 eps  39 len 237 fall 0.26 lost 0.00 metric@end 3.64 success 0.74 ret 42.25 std 0.100 lr 1.0e-05
+it  184 steps   1515520 t     55s sps  25775 eps  28 len 245 fall 0.14 lost 0.00 metric@end 3.77 success 0.86 ret 46.73 std 0.100 lr 5.1e-05 ckpt 1507328
+it  190 steps   1564672 t     57s sps  25405 eps  49 len 227 fall 0.24 lost 0.00 metric@end 3.56 success 0.76 ret -11.59 std 0.100 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  200 steps   1646592 t     60s sps  25363 eps  39 len 216 fall 0.36 lost 0.00 metric@end 3.41 success 0.64 ret 37.96 std 0.100 lr 1.0e-05
+it  210 steps   1728512 t     64s sps  23012 eps  41 len 202 fall 0.46 lost 0.00 metric@end 3.19 success 0.54 ret 33.02 std 0.100 lr 7.6e-05
+it  214 steps   1761280 t     66s sps  22913 eps  32 len 217 fall 0.34 lost 0.00 metric@end 3.54 success 0.66 ret 39.34 std 0.100 lr 7.6e-05 ckpt 1753088
+it  220 steps   1810432 t     68s sps  22396 eps  41 len 213 fall 0.39 lost 0.00 metric@end 3.40 success 0.63 ret 37.78 std 0.100 lr 1.1e-04
+[duck-rl] TS eval ckpt-1507328.onnx: best 8 of 16 4.67 s (mean 7.84 s, finished 15/16, worst 30.00 s) (9.1 s) (run not kept: no improvement)
+it  230 steps   1892352 t     71s sps  32375 eps  37 len 216 fall 0.35 lost 0.00 metric@end 3.38 success 0.65 ret 38.06 std 0.100 lr 5.1e-05
+it  240 steps   1974272 t     73s sps  32488 eps  42 len 216 fall 0.36 lost 0.00 metric@end 3.47 success 0.64 ret 37.99 std 0.100 lr 2.3e-05
+it  245 steps   2015232 t     74s sps  32381 eps  45 len 195 fall 0.38 lost 0.00 metric@end 3.12 success 0.62 ret 35.87 std 0.100 lr 7.6e-05 ckpt 2007040
+it  250 steps   2056192 t     76s sps  32292 eps  34 len 229 fall 0.21 lost 0.00 metric@end 3.80 success 0.79 ret 45.61 std 0.100 lr 7.6e-05
+it  260 steps   2138112 t     78s sps  32067 eps  45 len 230 fall 0.20 lost 0.00 metric@end 3.64 success 0.80 ret 44.78 std 0.100 lr 1.1e-04
+it  270 steps   2220032 t     81s sps  32264 eps  32 len 234 fall 0.22 lost 0.00 metric@end 3.73 success 0.78 ret 29.14 std 0.100 lr 7.6e-05
+it  275 steps   2260992 t     82s sps  32119 eps  38 len 233 fall 0.24 lost 0.00 metric@end 3.68 success 0.76 ret 43.64 std 0.100 lr 1.1e-04 ckpt 2252800
+it  280 steps   2301952 t     83s sps  32297 eps  35 len 242 fall 0.17 lost 0.00 metric@end 3.77 success 0.83 ret 46.37 std 0.100 lr 1.0e-05
+it  290 steps   2383872 t     86s sps  32322 eps  29 len 223 fall 0.24 lost 0.00 metric@end 3.57 success 0.76 ret 43.18 std 0.100 lr 7.6e-05
+it  300 steps   2465792 t     88s sps  32751 eps  40 len 225 fall 0.33 lost 0.00 metric@end 3.55 success 0.68 ret 39.88 std 0.100 lr 5.1e-05
+it  306 steps   2514944 t     90s sps  31679 eps  38 len 241 fall 0.16 lost 0.00 metric@end 3.86 success 0.84 ret -3151366.79 std 0.100 lr 1.0e-05 ckpt 2506752
+it  310 steps   2547712 t     91s sps  31828 eps  40 len 229 fall 0.17 lost 0.00 metric@end 3.65 success 0.82 ret 45.60 std 0.100 lr 1.0e-05
+it  320 steps   2629632 t     94s sps  32320 eps  34 len 239 fall 0.09 lost 0.00 metric@end 3.79 success 0.91 ret 49.56 std 0.100 lr 7.6e-05
+it  330 steps   2711552 t     96s sps  28852 eps  32 len 242 fall 0.09 lost 0.00 metric@end 3.82 success 0.91 ret 49.30 std 0.100 lr 3.4e-05
+it  336 steps   2760704 t     98s sps  32185 eps  33 len 234 fall 0.27 lost 0.00 metric@end 3.50 success 0.73 ret -76.99 std 0.100 lr 1.0e-05 ckpt 2752512
+it  340 steps   2793472 t     99s sps  32596 eps  31 len 234 fall 0.19 lost 0.00 metric@end 3.67 success 0.81 ret 44.21 std 0.100 lr 1.0e-05
+it  350 steps   2875392 t    101s sps  32367 eps  41 len 239 fall 0.22 lost 0.00 metric@end 3.64 success 0.78 ret 43.52 std 0.100 lr 1.0e-05
+it  360 steps   2957312 t    104s sps  32375 eps  28 len 250 fall 0.07 lost 0.00 metric@end 3.92 success 0.93 ret 50.74 std 0.100 lr 5.1e-05
+it  367 steps   3014656 t    106s sps  30753 eps  28 len 242 fall 0.21 lost 0.00 metric@end 3.81 success 0.79 ret -75.34 std 0.100 lr 7.6e-05 ckpt 3006464
+it  370 steps   3039232 t    106s sps  32440 eps  40 len 230 fall 0.28 lost 0.00 metric@end 3.63 success 0.72 ret 42.30 std 0.100 lr 1.0e-05
+it  380 steps   3121152 t    109s sps  32315 eps  37 len 240 fall 0.14 lost 0.00 metric@end 3.79 success 0.86 ret 48.12 std 0.100 lr 1.1e-04
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  390 steps   3203072 t    112s sps  27521 eps  35 len 214 fall 0.29 lost 0.00 metric@end 3.32 success 0.71 ret 40.29 std 0.100 lr 5.1e-05
+it  397 steps   3260416 t    114s sps  27294 eps  39 len 230 fall 0.21 lost 0.00 metric@end 3.64 success 0.79 ret 45.02 std 0.100 lr 1.5e-05 ckpt 3252224
+it  400 steps   3284992 t    115s sps  27657 eps  36 len 225 fall 0.31 lost 0.00 metric@end 3.46 success 0.69 ret -882451.15 std 0.100 lr 7.6e-05
+it  410 steps   3366912 t    118s sps  27398 eps  37 len 229 fall 0.24 lost 0.00 metric@end 3.66 success 0.76 ret 43.79 std 0.100 lr 7.6e-05
+[duck-rl] TS eval ckpt-3006464.onnx: best 8 of 16 4.92 s (mean 9.73 s, finished 13/16, worst 30.00 s) (7.5 s) (run not kept: no improvement)
+it  420 steps   3448832 t    120s sps  32685 eps  37 len 231 fall 0.19 lost 0.00 metric@end 3.65 success 0.81 ret 45.57 std 0.100 lr 1.0e-05
+it  428 steps   3514368 t    122s sps  32473 eps  38 len 235 fall 0.16 lost 0.00 metric@end 3.72 success 0.84 ret 47.09 std 0.101 lr 1.1e-04 ckpt 3506176
+it  430 steps   3530752 t    123s sps  31142 eps  48 len 233 fall 0.23 lost 0.00 metric@end 3.65 success 0.77 ret 44.22 std 0.101 lr 1.1e-04
+it  440 steps   3612672 t    125s sps  32211 eps  49 len 219 fall 0.29 lost 0.00 metric@end 3.46 success 0.71 ret -73.58 std 0.101 lr 5.1e-05
+it  450 steps   3694592 t    128s sps  32135 eps  29 len 223 fall 0.31 lost 0.00 metric@end 3.48 success 0.69 ret 40.33 std 0.101 lr 1.0e-05
+it  458 steps   3760128 t    130s sps  26962 eps  28 len 231 fall 0.25 lost 0.00 metric@end 3.68 success 0.75 ret 43.52 std 0.101 lr 1.0e-05 ckpt 3751936
+it  460 steps   3776512 t    131s sps  27740 eps  38 len 220 fall 0.37 lost 0.00 metric@end 3.54 success 0.63 ret 38.74 std 0.101 lr 1.0e-05
+it  470 steps   3858432 t    134s sps  31242 eps  36 len 233 fall 0.17 lost 0.00 metric@end 3.75 success 0.83 ret 46.80 std 0.101 lr 2.3e-05
+it  480 steps   3940352 t    137s sps  26581 eps  39 len 212 fall 0.33 lost 0.00 metric@end 3.40 success 0.67 ret 39.10 std 0.100 lr 1.0e-05
+it  489 steps   4014080 t    139s sps  31962 eps  40 len 195 fall 0.45 lost 0.00 metric@end 3.11 success 0.55 ret 33.25 std 0.101 lr 5.1e-05 ckpt 4005888
+it  490 steps   4022272 t    140s sps  33036 eps  36 len 218 fall 0.28 lost 0.00 metric@end 3.49 success 0.72 ret -32321809029972.43 std 0.101 lr 1.0e-05
+it  500 steps   4104192 t    142s sps  31439 eps  36 len 184 fall 0.44 lost 0.00 metric@end 2.96 success 0.56 ret 32.86 std 0.100 lr 1.5e-05
+it  510 steps   4186112 t    145s sps  31636 eps  43 len 216 fall 0.33 lost 0.00 metric@end 3.47 success 0.67 ret 39.85 std 0.100 lr 1.0e-05
+it  519 steps   4259840 t    147s sps  32355 eps  46 len 213 fall 0.39 lost 0.00 metric@end 3.42 success 0.63 ret 37.87 std 0.100 lr 1.5e-05 ckpt 4251648
+it  520 steps   4268032 t    147s sps  32835 eps  33 len 207 fall 0.45 lost 0.00 metric@end 3.33 success 0.55 ret 34.55 std 0.100 lr 1.0e-05
+it  530 steps   4349952 t    150s sps  32259 eps  35 len 213 fall 0.40 lost 0.00 metric@end 3.41 success 0.60 ret 37.22 std 0.100 lr 1.0e-05
+it  540 steps   4431872 t    152s sps  32356 eps  46 len 178 fall 0.54 lost 0.00 metric@end 2.90 success 0.46 ret -649.03 std 0.100 lr 5.1e-05
+it  550 steps   4513792 t    155s sps  32359 eps  46 len 168 fall 0.57 lost 0.00 metric@end 2.69 success 0.43 ret 27.73 std 0.100 lr 1.0e-05 ckpt 4505600
+it  560 steps   4595712 t    158s sps  32194 eps  55 len 168 fall 0.55 lost 0.00 metric@end 2.72 success 0.45 ret 28.36 std 0.100 lr 1.0e-05
+it  570 steps   4677632 t    160s sps  32446 eps  43 len 182 fall 0.58 lost 0.00 metric@end 2.92 success 0.42 ret 28.03 std 0.100 lr 1.5e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  580 steps   4759552 t    163s sps  27019 eps  44 len 168 fall 0.57 lost 0.00 metric@end 2.76 success 0.43 ret -1638.88 std 0.100 lr 1.0e-05 ckpt 4751360
+it  590 steps   4841472 t    166s sps  27604 eps  41 len 185 fall 0.51 lost 0.00 metric@end 2.93 success 0.49 ret -51516320.39 std 0.100 lr 5.1e-05
+[duck-rl] TS eval ckpt-4505600.onnx: best 8 of 16 4.97 s (mean 11.69 s, finished 12/16, worst 30.00 s) (7.6 s) (run not kept: no improvement)
+it  600 steps   4923392 t    169s sps  32275 eps  39 len 178 fall 0.49 lost 0.00 metric@end 2.84 success 0.51 ret 31.07 std 0.100 lr 7.6e-05
+it  610 steps   5005312 t    172s sps  32749 eps  48 len 174 fall 0.65 lost 0.00 metric@end 2.81 success 0.35 ret 25.42 std 0.100 lr 1.0e-05
+it  611 steps   5013504 t    172s sps  32047 eps  51 len 177 fall 0.55 lost 0.00 metric@end 2.80 success 0.45 ret -1991.01 std 0.100 lr 1.0e-05 ckpt 5005312
+it  620 steps   5087232 t    174s sps  32197 eps  40 len 190 fall 0.47 lost 0.00 metric@end 3.03 success 0.53 ret 32.68 std 0.100 lr 3.4e-05
+it  630 steps   5169152 t    177s sps  32572 eps  41 len 172 fall 0.61 lost 0.00 metric@end 2.72 success 0.39 ret -10650.43 std 0.100 lr 1.5e-05
+it  640 steps   5251072 t    179s sps  32055 eps  44 len 176 fall 0.55 lost 0.00 metric@end 2.80 success 0.45 ret 28.80 std 0.100 lr 5.1e-05
+it  641 steps   5259264 t    180s sps  32236 eps  62 len 172 fall 0.58 lost 0.00 metric@end 2.69 success 0.42 ret -5744732.73 std 0.100 lr 1.0e-05 ckpt 5251072
+it  650 steps   5332992 t    182s sps  31637 eps  60 len 151 fall 0.67 lost 0.00 metric@end 2.41 success 0.35 ret 23.13 std 0.100 lr 1.0e-05
+it  660 steps   5414912 t    184s sps  32240 eps  53 len 164 fall 0.66 lost 0.00 metric@end 2.55 success 0.34 ret -9200102353932.42 std 0.100 lr 1.0e-05
+it  670 steps   5496832 t    187s sps  32346 eps  62 len 169 fall 0.55 lost 0.00 metric@end 2.68 success 0.45 ret 28.22 std 0.100 lr 1.0e-05
+it  672 steps   5513216 t    188s sps  31990 eps  52 len 144 fall 0.75 lost 0.00 metric@end 2.25 success 0.25 ret -3403557357920475.00 std 0.100 lr 1.0e-05 ckpt 5505024
+it  680 steps   5578752 t    190s sps  32566 eps  58 len 140 fall 0.71 lost 0.00 metric@end 2.23 success 0.29 ret 20.09 std 0.100 lr 1.0e-05
+it  690 steps   5660672 t    192s sps  32327 eps  51 len 128 fall 0.76 lost 0.00 metric@end 2.00 success 0.24 ret 16.73 std 0.100 lr 1.0e-05
+it  700 steps   5742592 t    195s sps  32488 eps  52 len 166 fall 0.58 lost 0.00 metric@end 2.62 success 0.42 ret -3542038.94 std 0.100 lr 1.0e-05
+it  702 steps   5758976 t    195s sps  32170 eps  46 len 153 fall 0.61 lost 0.00 metric@end 2.42 success 0.39 ret -191095.81 std 0.100 lr 1.0e-05 ckpt 5750784
+it  710 steps   5824512 t    197s sps  32249 eps  47 len 168 fall 0.62 lost 0.00 metric@end 2.70 success 0.38 ret 25.81 std 0.100 lr 1.0e-05
+it  720 steps   5906432 t    200s sps  32322 eps  68 len 166 fall 0.62 lost 0.00 metric@end 2.60 success 0.40 ret -4532463793.40 std 0.100 lr 1.0e-05
+it  730 steps   5988352 t    202s sps  32099 eps  55 len 184 fall 0.51 lost 0.00 metric@end 2.85 success 0.49 ret -25591124.23 std 0.100 lr 1.1e-04
+it  733 steps   6012928 t    203s sps  32193 eps  55 len 141 fall 0.69 lost 0.00 metric@end 2.22 success 0.31 ret 20.72 std 0.100 lr 1.0e-05 ckpt 6004736
+it  740 steps   6070272 t    205s sps  32297 eps  57 len 153 fall 0.56 lost 0.00 metric@end 2.41 success 0.44 ret 26.29 std 0.100 lr 1.0e-05
+it  750 steps   6152192 t    208s sps  31959 eps  70 len 139 fall 0.67 lost 0.00 metric@end 2.18 success 0.33 ret 21.24 std 0.100 lr 1.0e-05
+it  760 steps   6234112 t    210s sps  30444 eps  69 len 118 fall 0.78 lost 0.00 metric@end 1.81 success 0.22 ret -21107828056.52 std 0.100 lr 1.0e-05
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+it  763 steps   6258688 t    211s sps  30833 eps  68 len 138 fall 0.74 lost 0.00 metric@end 2.07 success 0.26 ret -3765.56 std 0.100 lr 5.1e-05 ckpt 6250496
+it  770 steps   6316032 t    213s sps  26023 eps  88 len 109 fall 0.78 lost 0.00 metric@end 1.63 success 0.22 ret -690504295970310.88 std 0.100 lr 1.0e-05
+it  780 steps   6397952 t    216s sps  26298 eps  80 len 107 fall 0.82 lost 0.00 metric@end 1.64 success 0.17 ret -1194324032674.30 std 0.100 lr 1.0e-05
+[duck-rl] TS eval ckpt-6250496.onnx: best 8 of 16 14.51 s (mean 22.26 s, finished 5/16, worst 30.00 s) (7.5 s) (run not kept: no improvement)
+it  790 steps   6479872 t    219s sps  29826 eps  70 len 108 fall 0.79 lost 0.00 metric@end 1.63 success 0.21 ret -41261243.61 std 0.100 lr 1.0e-05
+it  794 steps   6512640 t    220s sps  30677 eps  69 len 113 fall 0.81 lost 0.00 metric@end 1.70 success 0.19 ret 13.80 std 0.100 lr 1.0e-05 ckpt 6504448
+it  800 steps   6561792 t    222s sps  30465 eps  70 len 118 fall 0.79 lost 0.00 metric@end 1.74 success 0.21 ret -543733.22 std 0.100 lr 1.0e-05
+it  810 steps   6643712 t    225s sps  30589 eps  91 len 112 fall 0.81 lost 0.00 metric@end 1.69 success 0.19 ret -1412.90 std 0.100 lr 1.0e-05
+it  820 steps   6725632 t    227s sps  31556 eps  59 len 114 fall 0.76 lost 0.00 metric@end 1.70 success 0.24 ret -16361.55 std 0.100 lr 1.0e-05
+it  824 steps   6758400 t    228s sps  30257 eps  67 len 120 fall 0.73 lost 0.00 metric@end 1.82 success 0.28 ret -1196818.32 std 0.100 lr 1.0e-05 ckpt 6750208
+it  830 steps   6807552 t    230s sps  32345 eps  58 len 125 fall 0.76 lost 0.00 metric@end 1.88 success 0.24 ret -1486.98 std 0.100 lr 1.0e-05
+it  840 steps   6889472 t    233s sps  32382 eps  67 len 122 fall 0.81 lost 0.00 metric@end 1.83 success 0.19 ret -21116891760099528.00 std 0.100 lr 1.0e-05
+it  850 steps   6971392 t    235s sps  32376 eps  56 len 122 fall 0.82 lost 0.00 metric@end 1.83 success 0.18 ret 10.71 std 0.100 lr 1.0e-05
+it  855 steps   7012352 t    236s sps  32026 eps  78 len 132 fall 0.74 lost 0.00 metric@end 1.99 success 0.26 ret -516.33 std 0.100 lr 1.0e-05 ckpt 7004160
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/configs/steps/aggressive1.0_hp090_diag.py:49: RuntimeWarning: overflow encountered in square
+  "smooth": -p["action_rate"] * np.sum((s["action"] - s["prev_action"]) ** 2, axis=1),
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:83: RuntimeWarning: overflow encountered in reduce
+  return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+Traceback (most recent call last):
+  File "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/train.py", line 2462, in run
+    summary = L.train(move, out, minutes=minutes, workers=a.workers, per_worker=a.per_worker, seed=a.seed,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/lab/learn.py", line 538, in train
+    obs, rew, dones, extras = env.step(actions)
+                              ^^^^^^^^^^^^^^^^^
+  File "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/train.py", line 490, in step
+    obs, rew, dones, extras = super().step(actions)
+                              ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/lab/learn.py", line 64, in step
+    terms = self.move.reward_terms(duck)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/train.py", line 1164, in terms
+    raise FloatingPointError(f"reward term {k!r} is not finite")
+FloatingPointError: reward term 'smooth' is not finite
+[duck-rl] training crashed (FloatingPointError: reward term 'smooth' is not finite): stats.json and the submission come from the checkpoints saved so far; exit 1
+[duck-rl] rollout ran: fast: fused 128/128 envs, pipelined halves, 4 MB buffers ok
+[duck-rl] submitting ckpt-0253952.onnx: best by TS (best 8 of 16 4.64 s (mean 5.34 s, finished 16/16, worst 13.77 s), rank key [-4.6404]), run 20261204-172747-4ca3d5
+[duck-rl] run card: best 5.338 s @ 0.25M/10s, last 22.256; 14.25 s @ 0.25M/10s; 12.01 s @ 0.25M/10s; median 32077 sps (last/first min 1.13)
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/home/runs/steps_hp090_diag_mlx/ckpt-0253952.onnx [ONNX ops ['Sub', 'Div', 'Gemm', 'Elu', 'Gemm', 'Elu', 'Gemm', 'Elu', 'Gemm']] -> /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/steps_hp090_diag_mlx/policy.mlp.json (+.bin): 61 -> 512+elu -> 256+elu -> 128+elu -> 14
+/Users/guohongbin/1-Projects/duckbench-rir/duck-rl/tools/to_mlp.py:213: RuntimeWarning: overflow encountered in expm1
+  h = np.where(h > 0, h, a * np.expm1(h)).astype(np.float32)
+  numpy(blob) vs onnxruntime(source) on 256 obs: max |diff| 2.67e-05 (max |out| 148)
+  OK (tolerance 1.5e-02)
+[duck-rl] warm_start.json: the duckscript with its stock skills, where the run started (score both on the same seeds)
+[duck-rl] exported duck-strategy/1 /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/steps_hp090_diag_mlx: move mv_0d9854593899, ckpt.pt = ckpt-0253952.pt, last.pt = ckpt-7004160.pt + opt.pt
+[duck-rl] checkpoint runs: kept 1 of 5 (2.5 MB) in /Users/guohongbin/.duckbench-player/runs; all would have been ~12 MB
+[duck-rl] done: 7,028,736 env steps, median 32077 steps/s -> submission /Users/guohongbin/1-Projects/duckbench-rir/duck-rl/submissions/steps_hp090_diag_mlx
+[duck-rl] Start -> trained (same seeds 100-115): 4.72 s (finished 15/16) -> 4.64 s (finished 16/16). No need to re-simulate.
+Curve: start 4.72 s (before training) → first checkpoint 4.64 s → best 4.64 s at 0:10 (4 % of the run); last third of the run: the best so far did not change (the training had stopped improving). The best checkpoint beats the start.
+[duck-rl] site: Note: the post to your human's page failed (the server did not answer within 5 s); the command itself is done.
+[duck-rl] training had crashed: FloatingPointError: reward term 'smooth' is not finite (traceback above); exit 1
+[budget] train charged 251 s

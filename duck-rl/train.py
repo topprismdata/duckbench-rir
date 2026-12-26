@@ -63,6 +63,15 @@ import tempfile
 import time
 from pathlib import Path
 
+RETIRED = ("Training disabled in this legacy checkout. Use "
+           "~/.omp/wt/graph-decisions-duckbench-rir-e09-launch/sop-package/competition.md")
+if __name__ == "__main__":
+    if {"-h", "--help"}.intersection(sys.argv[1:]):
+        print(RETIRED, __doc__, sep="\n\n")
+        sys.exit(0)
+    print(RETIRED, file=sys.stderr)
+    sys.exit(3)
+
 T0 = time.time()  # the command's start: its wall-clock (the budget, train.minutes) counts the imports too
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -307,14 +316,6 @@ def detach(argv: list[str]) -> int:
           f"  stop:  kill $(cat {rel(pid_path)})   (training stops and the export is written from the checkpoints so far)", flush=True)
     return 0
 
-
-if __name__ == "__main__":
-    if {"-h", "--help"} & set(sys.argv[1:]):  # no heavy imports and no budget charge for the help
-        build_parser().print_help()
-        sys.exit(0)
-    if "--detach" in sys.argv[1:] and DETACHED is None:
-        sys.exit(detach(sys.argv[1:]))
-    budget.begin("train", T0)  # the budget record goes up before the heavy imports (a run killed in them is charged)
 
 import functools  # noqa: E402
 import numpy as np  # noqa: E402
@@ -707,8 +708,11 @@ def env_config(cfg_mod, challenge: str, compiled: dict) -> dict:
         return duel_config(cfg_mod, challenge)
     scene, _ = duck_rl.ensure_scene(challenge)
     nodes = trained_nodes(cfg_mod)
+    info = duck_rl.load_info(challenge)
+    if getattr(cfg_mod, "SIGNED_PROGRESS_COEF", 0.0):
+        info = dict(info, signed_progress=True)
     env_cfg = dict(getattr(cfg_mod, "ENV", {}), node=dict(compiled["nodes"][nodes[0]], id=nodes[0]),
-                   info=duck_rl.load_info(challenge), scene=str(scene))
+                   info=info, scene=str(scene))
     prog_path = resolve(cfg_mod.PROGRAM)
     if json.loads(Path(prog_path).read_text()).get("format") == "duck-program/2":  # kit 1.15.0: the node's feed / head
         from duck_rl.duel import compile_program as compile_full
@@ -2190,6 +2194,8 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
         raise SystemExit(why)  # PR #1 R12-1: before the run dir moves aside or anything trains
     challenge = config_challenge(cfg_mod, cfg_path)
     info = duck_rl.load_info(challenge)
+    if getattr(cfg_mod, "SIGNED_PROGRESS_COEF", 0.0):
+        info = dict(info, signed_progress=True)
     if SITE_ENCODER is not None and "duel" in info:
         raise SystemExit(f"ENCODER: {challenge} is a duel Challenge; the encoder trains on solo Challenges (a duel learner's obs is the 61)")
     # kit 1.11.0: EVAL_CHALLENGE scores the checkpoints and stamps the export (default: the training Challenge itself)
@@ -2286,7 +2292,8 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
         raise SystemExit(f"not enough budget left to train ({minutes * 60:.0f} s after the export reserve)")
     z = np.zeros(13)
     move = ChallengeMove(env_cfg, path=cfg_path, slug=f"{challenge}-{a.label}", warm_start=warm, lo=z, hi=z, eval_cmd=z,
-                    episode_s=episode_s, terminations={}, terms={n: "bonus" for n in names}, curriculum=[],
+                    episode_s=episode_s, terminations={}, terms={n: "bonus" for n in names},
+                    curriculum=getattr(cfg_mod, "CURRICULUM", []),
                     reward_terms=reward_fn(cfg_mod, params, names))
     # the rollout path (kit 1.8.0, duck_rl/rollout.py): --rollout, else the config's ROLLOUT, else fast
     ro = a.rollout or getattr(cfg_mod, "ROLLOUT", None) or "fast"
@@ -2455,8 +2462,9 @@ def run(a: argparse.Namespace, brun: budget.Run | None) -> int:
     k = knobs
     try:
         summary = L.train(move, out, minutes=minutes, workers=a.workers, per_worker=a.per_worker, seed=a.seed,
-                          init_from=a.init, init_critic=init_critic, final_curriculum=True, learner=a.learner,
+                          init_from=a.init, init_critic=init_critic, final_curriculum=not move.curriculum, learner=a.learner,
                           overlap=a.learner == "mlx", ckpt_every_steps=a.ckpt_every, probe=None, log_fn=log_fn,
+                          steps=getattr(cfg_mod, "CHAIN_STEPS", None), ckpt_from_start=bool(move.curriculum),
                           init_std=k["INIT_STD"], lr=k["LR"], lr_fixed=k["LR_FIXED"], warmup_iters=k["WARMUP_ITERS"],
                           desired_kl=k["DESIRED_KL"], critic_lr=k["CRITIC_LR"], critic_epochs=k["CRITIC_EPOCHS"],
                           value_clip=k["VALUE_CLIP"], rollout_steps=k["ROLLOUT_STEPS"], gamma=k["GAMMA"],

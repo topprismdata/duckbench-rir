@@ -15,7 +15,9 @@
 - `scripts/kb/validate.py`：结构 + 引用 + 闭环门禁（claim 必须有证据、closed 假设必须有 TESTED_BY、排除必须有 reason）。
 - `scripts/kb/build.py`：生成 `generated/graph.sqlite` 与 `generated/GRAPH.md`（只读生成物）。
 - `scripts/kb/query.py`：`support <id>` / `open` / `exclusions` / `chain <id>`。
-- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（4/4 通过）。
+- `scripts/kb/test_gates.py`：变异测试，证明门禁真的会拦（13/13 通过）。
+- `scripts/kb/freshness_check.py`：ANF 风格证据新鲜度三/四分类（source-drift / missing-source / contradicted-unresolved / archived-unavailable / unknown-freshness），零 LLM 确定性。
+- `scripts/kb/fragmentation_prefilter.py`：K 文档碎片 lexical 预筛（仅候选，requires_human_review，不自动合并）。
 
 ## 纪律
 
@@ -26,15 +28,21 @@
 
 ## 当前规模
 
-175 实体 / 155 关系；claims 19；hypotheses 7；exclusions 3；
-champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Saucer 55.70 #4、Wheel 5.25 #4、Turntable 10.27 #3。
+504 实体 / 420 关系（2026-12-26 merge validate 0 errors；29 warnings 全部是 gitignore 的本地 submissions 产物引用，真机 worktree 里为 0）。
+当前成绩、版本与回执对账、轮询与 pstack 审计见[赛事计划](PLAN.md)。Steps 榜首不代表鲁棒性通过；正式回执及本地评测证据见 [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md)。
 
 ## 最新的 K 文档
 
 | 文件 | 内容 |
 |---|---|
-| [K25](K25-windows-training-and-knob-sweep.md) | Windows 上把 duck-rl kit 跑通 + 零训练旋钮扫描拿到 Saucer 升名次 + 两条训练链的预算算术 |
-| [K26](K26-steps-chain-rebuilt-on-windows.md) | Steps 链在本机重建并跑到 s2c（t0/s2 已复现）+ **把这一类错误下沉成三层机制** |
+| [K38](K38-five-event-closeout-2026-12-02.md) | 五赛收口（12-02）：sprint/saucer/sumo/wheel/raft 官方结果 + 收敛 |
+| [K41](K41-round6-gate-results-2026-12-03.md) | Round 6 gate 结果（12-03） |
+| [K43](K43-saucer-a5-official-champion-2026-12-04.md) | Saucer a5 官方冠军 65.36 #1（12-04） |
+| [K44–K48](K48-steps-fall-count-vs-speed-tradeoff-and-gpt-strategy.md) | Steps 链（12-04/05）：reward audit / v8 / 对角步态 / 发散 clamp / fall-count vs speed |
+| [K33b](K33b-wheel-rim50-worse.md) · [K34b](K34b-sprint-clip-binds.md) · [K35b](K35b-sumo-m1-vs-baseline.md) | 孤儿改名（原 K33/K34/K35）：wheel w50 / sprint clip / sumo m1 负结果 |
+| [K49–K53](../duck-rl/kb/K53-steps-generalization-gate-v2-frozen-stratification.md) · [K54](../duck-rl/kb/K54-steps-triple-submission-chain-topk-variance-and-antistall-dose.md) | Steps 重训、配对评测、冻结 Gate、官方回执与完赛风险 |
+| [K55](K55-wheel-r5-g1e-verdict-2026-12-08.md) | Wheel C1 R5 G1E 延长窗复审裁决（12-08）：严重非比例，G2=NOT_TRIGGERED，停逐关节线性辨识路径 |
+| [K56](K56-official-receipts-2026-12-26.md) | 官方回执登记（12-26）：Sprint #1 / Saucer #1 / Hurdles #1 等 9 条 attempt 回执 + wheel 5.08 UNKNOWN 记录 |
 
 ## 长时资源受限任务的算力契约（本仓侧）
 
@@ -43,8 +51,8 @@ champions：Steps 5.70、Hurdles 2.03（赛事已下线）；Sprint 2.40 #5、Sa
 | 文件 | 作用 |
 |---|---|
 | `run_manifest.json` | 每段声明目标步数 / 墙钟 / seed / init / 门禁种子集 / **速率来源**（源日志、冷机丢弃、尾部丢弃、P90 速率） |
-| `validate_budget.py` | 九条门禁 R1–R8 + R11/R12（冷机速率、尾部污染、窗口太小、谎报速率、欠分配、init 不存在、负载下采样、饿死假设、**台账累计 vs 上限**、**上限须有主人裁决**）；`--status` 现算台账与余量 |
-| `test_budget_gates.py` | 变异测试：10 个变异体（8 个改计划 + 2 个改文件）必须全被拦，且**本轮实际执行的计划**作为回归样本也必须被拦 |
+| `validate_budget.py` | 八条门禁 R1–R8（冷机速率、尾部污染、窗口太小、谎报速率、欠分配、init 不存在、负载下采样、目的声明/假设饿死） |
+| `test_budget_gates.py` | 变异测试：8 个变异体必须全被拦，且**本轮实际执行的计划**作为回归样本也必须被拦 |
 | `run_with_lock.sh` | 运行时资源锁包装器（`~/.omp/run-locks/<pid>.json`），配合 harness 侧的 `resource-guard.ts` hook |
 
 通用部分在用户级 harness：`~/.omp/agent/extensions/resource-guard.ts`、
