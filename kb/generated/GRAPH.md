@@ -20,16 +20,16 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← ATT:steps (CompetitionAttempt: Steps champion attempt)
   - ← EV:s2b:server (EvaluationRun: steps champion hidden)
   - ← LB:steps (LeaderboardSnapshot: Steps LB)
-- **CLM:K13:01** — Cross-task weights fail *(REPLICATED, p=0.52, u=0.80)*
+- **CLM:K13:01** — Cross-task weights fail *(REPLICATED, p=0.56, u=0.67)*
   - ← ART:t2p:cross (EvidenceArtifact: cross-task eval)
 - **CLM:K17:01** — Hurdles reward fix improves *(REPLICATED, p=0.57, u=0.62)*
   - ← EXP:hurdles:hfast20 (Experiment: Hurdles reward fix 20 min)
 - **CLM:K18:01** — Hurdles champion 2.03 *(STRONG, p=0.62, u=0.50)*
   - ← ATT:hurdles (CompetitionAttempt: Hurdles champion attempt)
   - ← LB:hurdles (LeaderboardSnapshot: Hurdles LB)
-- **CLM:K18:02** — Local-hidden consistency *(REPLICATED, p=0.52, u=0.80)*
+- **CLM:K18:02** — Local-hidden consistency *(REPLICATED, p=0.56, u=0.67)*
   - ← EV:hfast50:local (EvaluationRun: hfast50 on 8-71)
-- **CLM:K19:01** — Sprint clip fix *(REPLICATED, p=0.52, u=0.80)*
+- **CLM:K19:01** — Sprint clip fix *(REPLICATED, p=0.56, u=0.67)*
   - ← ART:sprintf20:json (EvidenceArtifact: sprintf20 8-71 eval)
 - **CLM:K19:02** — Sprint 2.40 *(STRONG, p=0.65, u=0.44)*
   - ← ATT:sprint (CompetitionAttempt: Sprint 2.40 attempt)
