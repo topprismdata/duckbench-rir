@@ -19,7 +19,7 @@ Mutants (8 manifest + 2 file):
                        is the only thing that can catch it)
   new_segment_over_cap a fresh segment the ledger cannot pay for
                        -> R11: every per-segment rule holds; the plan is simply unaffordable
-  cap_without_owner    budget.json declares 3100 min with no owner decision
+  cap_without_owner    budget.json declares 9000 min against the owner's 8400
                        -> R12: an agent raised the cap it is measured against
 
 Usage: python test_budget_gates.py

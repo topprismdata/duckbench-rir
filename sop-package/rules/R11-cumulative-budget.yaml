@@ -7,10 +7,10 @@ applicability:
   excluded:
     - re-validating a plan whose segments are all already charged in the ledger
 evidence_status:
-  mutation_tests: 2 of 10 covers this rule (mutate_new_segment_over_cap, mutate_ledger_killed_not_counted)
+  mutation_tests: 1 of 10 covers this rule (mutate_new_segment_over_cap)
   observed_effects: ["the ledger held 2056.99 min against a 2050 min cap while every segment-level rule still passed"]
   not_established:
-    - the union-by-label accounting treats a killed run's wall clock as spent; that is the honest reading, but it has not been cross-checked against the kit's own meter on a run that was killed mid-write
+    - the union-by-label accounting treats a killed run's wall clock as spent; that is the honest reading, but it has not been cross-checked against the kit's own meter on a run that was killed mid-write. Known gap (K137 §6): the kit's runtime meter (duck_rl/budget.py usage()) sums rows RAW (8416.00 min at merge) while R11 uses the per-label union (8409.37 min); both exceed the 8400 cap.
 statement: >
   R1-R8 check one segment's arithmetic against its own rate. None of them can see the rest of the
   project: the ledger is shared by every line and every machine, so a plan can satisfy every

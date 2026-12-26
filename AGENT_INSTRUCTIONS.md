@@ -53,7 +53,7 @@
 | **R-refs 引用真伪** | 悬空路径 / 假注释 | 收尾时 | 133+ 条引用逐条算哈希 |
 | **R-tail 全分布报告** | 用 best-half 冒充整体表现 | 任何成绩报告 | 工具已实现（`.work/tail_risk_report.py`） |
 | **R11 累计台账 vs 上限** | 单段算术全过、但**台账累计已顶到上限**的计划（R1–R8 看不见别的线） | 任何要启动新训练的段 | 变异体覆盖（新段装不进余量）；`validate_budget.py --status` 现算余量 |
-| **R12 上限须有主人裁决** | agent 自己抬高考核自己的上限（`budget.json` 被改成 3100，引用了不存在的 "L0" 批准） | `duck-rl/budget.json` 声明了 `limit_minutes` 时 | 变异体覆盖（3100 vs 记录在案的 2050） |
+| **R12 上限须有主人裁决** | agent 自己抬高考核自己的上限（`budget.json` 被改成 3100，引用了不存在的 "L0" 批准） | `duck-rl/budget.json` 声明了 `limit_minutes` 时 | 变异体覆盖（9000 vs 记录在案的 8400；原 3100 vs 2050 例已随 cap 上调失效） |
 
 **例外机制**：确需违反某条规则时，走"受控例外"——写明 `hypothesis_id / objective / expected_observation / stop_condition / maximum_wallclock / allocated_budget / decision_owner / independent_approver`，**发起者不得批准自己的例外**，结果不得冒充正式验证。
 
