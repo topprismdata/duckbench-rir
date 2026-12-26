@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""audit.py -- full ontology + knowledge-base audit (protocol: kb/K58-audit-protocol.md).
+
+Six dimensions D1-D6 (structural / relation semantics / definition completeness /
+citation integrity / coverage gaps / provenance & registry cross-check). Findings
+are classified HARD (exit 1) / WARN / INFO. Deterministic output, no timestamps.
+
+Usage:
+  python3 scripts/kb/audit.py                      # run audit, write generated/audit-report.json
+  python3 scripts/kb/audit.py --fix-todo-hashes    # backfill "sha256": "TODO" placeholders
+                                                   # with the real hash of the referenced
+                                                   # in-repo file (only when the file exists;
+                                                   # nothing else is touched)
+
+Periodic cadence and the frozen constraint tables live in K58; changing them
+requires updating K58 in the same commit.
+"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+KB = ROOT / "kb"
+GEN = KB / "generated"
+ENTITY_FILES = ("domain", "assets", "experiments", "evaluations", "knowledge", "learning")
+ONTO = json.loads((KB / "ontology" / "ontology.json").read_text())
+
+ONTO_RELATIONS = set(ONTO["relations"])
+ONTO_TYPES = set(ONTO["types"].keys() if isinstance(ONTO["types"], dict) else ONTO["types"])
+
+# D2: relation -> allowed target types, frozen from observed usage on 2026-12-26
+# (kb/K58 s2: deviations are WARN for human review, never auto-rejected). The
+# from-type is not constrained; the evidence graph is deliberately heterogeneous
+# on the source side. Relations not listed here are not range-checked.
+RANGE = {
+    "SUPPORTS": {"Claim", "Scope", "Hypothesis", "MetricResult", "LiteratureSource", "TrainingRun"},
+    "REFUTES": {"Claim", "Hypothesis"},
+    "TESTED_BY": {"Hypothesis", "Experiment"},
+    "DEMONSTRATED_BY": {"CompetitionAttempt", "EvidenceArtifact"},
+    "YIELDS_KNOWLEDGE": {"Claim", "LearningResource", "LiteratureSource", "EvidenceArtifact", "Decision"},
+    "EVALUATED_ON": {"EvaluationProtocol", "EvaluationRun", "EvidenceArtifact"},
+    "PRODUCES": {"MetricResult", "TrainingRun"},
+    "DEPENDS_ON": {"EvidenceArtifact", "CompetitionAttempt", "LiteratureSource", "LeaderboardSnapshot", "Observation"},
+    "DERIVES_FROM": {"Hypothesis", "Claim", "EvidenceArtifact"},
+    "EXECUTED_VIA": {"EvaluationRun", "Experiment"},
+    "PERFORMED_BY": {"Learner"},
+    "ASSESSES_COMPETENCY": {"Competency"},
+    "ASSESSES_LEARNER": {"Learner"},
+    "TEACHES_COMPETENCY": {"Competency"},
+    "DEVELOPS_COMPETENCY": {"Competency"},
+    "FOLLOWS_ASSESSMENT_SPEC": {"AssessmentSpec"},
+    "REQUIRES_FOR_GOAL": {"Competency"},
+    "ADDRESSES_OBJECTIVE": {"LearningObjective"},
+    "TRANSFERS_ASSET": {"Claim"},
+    "TRANSFERS_FROM": {"Scope"},
+    "TRANSFERS_TO": {"Scope"},
+    "USED_IN": {"Experiment"},
+    "EXCLUDES": {"Experiment", "RewardVersion"},
+}
+
+# D3: per-type required fields inside data (kb/K58 s3).
+REQUIRED_FIELDS = {
+    "Claim": ["statement", "scope", "evidence_level", "epistemic_status"],
+    "Observation": ["statement", "observed_at", "source_refs"],
+    "EvaluationRun": ["run_key", "evaluation_role", "sample_count", "valid_count", "execution_status"],
+    "MetricResult": ["value", "unit", "n_total", "n_valid", "verification_status"],
+    "EvidenceArtifact": ["path", "sha256", "verification"],
+    "LiteratureSource": ["title", "url"],
+    "CompetitionAttempt": ["challenge", "score", "unit", "submitted_at"],
+    "Decision": ["statement", "decided_by", "decided_at"],
+    "Hypothesis": ["statement", "status", "opened_at"],
+    "TrainingRun": ["run_key", "train_seed", "actual_steps"],
+}
+
+# D5: domain baseline checklist (kb/K58 s4): keyword -> human label.
+BASELINE = [
+    (r"mujoco|todorov", "MuJoCo environment paper (Todorov et al. 2012)"),
+    (r"tobin|domain.?rand", "Domain randomization (Tobin et al. 2017)"),
+    (r"sim.?to.?real.*(survey|review)|zhao.*20(20|21)", "Sim-to-real transfer survey"),
+    (r"proximal policy opt|ppo2017", "PPO (Schulman et al. 2017)"),
+    (r"generalized advantage|gae2015", "GAE (Schulman et al. 2015)"),
+    (r"henderson.*matters|henderson2018", "Reproducibility (Henderson et al. 2018)"),
+    (r"statistical precipice|agarwal2021", "Evaluation discipline (Agarwal et al. 2021)"),
+    (r"implementation matters|engstrom", "Implementation matters (Engstrom et al. 2020)"),
+    (r"what matters.*on-policy|andrychowicz", "IAAO (Andrychowicz et al. 2021)"),
+    (r"batch.?size.?invariance|hilton", "Batch invariance (Hilton et al. 2022)"),
+    (r"learning to walk in minutes|rudin", "Massively parallel RL (Rudin et al. 2022)"),
+    (r"time limits|pardo2018", "Time limits (Pardo et al. 2018)"),
+    (r"reward transformations|reward shaping|ngharada", "Reward shaping theory (Ng et al. 1999)"),
+]
+
+STALE_MARKS = ("TODO",)
+
+
+def load():
+    ents = []
+    for name in ENTITY_FILES:
+        for i, line in enumerate((KB / "data" / f"{name}.jsonl").read_text().splitlines()):
+            if line.strip():
+                e = json.loads(line)
+                e["_file"] = name
+                e["_line"] = i + 1
+                ents.append(e)
+    rels = []
+    for i, line in enumerate((KB / "data" / "relations.jsonl").read_text().splitlines()):
+        if line.strip():
+            r = json.loads(line)
+            r["_line"] = i + 1
+            rels.append(r)
+    return ents, rels
+
+
+def run(out, dim, severity, code, detail):
+    out.append({"dim": dim, "severity": severity, "code": code, "detail": detail})
+
+
+def sha256_file(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def fix_todo_hashes():
+    """Backfill data.source_refs entries whose sha256 is a TODO placeholder and
+    whose path exists in the repo. Nothing else is modified."""
+    fixed, unfixable = [], []
+    for name in ENTITY_FILES:
+        path = KB / "data" / f"{name}.jsonl"
+        lines = path.read_text().splitlines()
+        changed = False
+        for i, line in enumerate(lines):
+            if '"sha256": "TODO"' not in line and '"sha256":"TODO"' not in line:
+                continue
+            rec = json.loads(line)
+
+            def walk(obj, container_path):
+                nonlocal changed
+                if isinstance(obj, dict):
+                    if obj.get("sha256") == "TODO" and obj.get("path"):
+                        p = ROOT / obj["path"]
+                        if p.exists():
+                            obj["sha256"] = sha256_file(p)
+                            fixed.append(f'{container_path}:{obj["path"]}')
+                        else:
+                            unfixable.append(f'{container_path}:{obj["path"]} (missing)')
+                    for v in obj.values():
+                        walk(v, container_path)
+                elif isinstance(obj, list):
+                    for v in obj:
+                        walk(v, container_path)
+
+            walk(rec.get("data", {}), f'{name}:{rec.get("id")}')
+            if json.dumps(rec, ensure_ascii=False) != line:
+                lines[i] = json.dumps(rec, ensure_ascii=False)
+                changed = True
+        if changed:
+            path.write_text("\n".join(lines) + "\n")
+    print(f"fix-todo-hashes: fixed={len(fixed)} unfixable={len(unfixable)}")
+    for u in unfixable:
+        print(f"  unfixable: {u}")
+    return 0
+
+
+def audit():
+    ents, rels = load()
+    out = []
+    by_id = {e["id"]: e for e in ents}
+
+    # ---------- D1 structural ----------
+    seen_edges = Counter()
+    for r in rels:
+        a, b, rel = r.get("from"), r.get("to"), r.get("relation")
+        if rel not in ONTO_RELATIONS:
+            run(out, "D1", "HARD", "unknown-relation", f'{a} -{rel}-> {b} (relations.jsonl:{r["_line"]})')
+        for side, eid in (("from", a), ("to", b)):
+            if eid not in by_id:
+                run(out, "D1", "HARD", "unknown-endpoint", f'{side}={eid} on {rel} edge (line {r["_line"]})')
+        if a == b:
+            run(out, "D1", "HARD", "self-loop", f"{a} -{rel}-> {b}")
+        seen_edges[(a, rel, b)] += 1
+    for (a, rel, b), n in seen_edges.items():
+        if n > 1:
+            run(out, "D1", "HARD", "duplicate-edge", f"{a} -{rel}-> {b} x{n}")
+    for e in ents:
+        if e.get("type") not in ONTO_TYPES:
+            run(out, "D1", "HARD", "unknown-type", f'{e["id"]}: type {e.get("type")!r} not in ontology')
+
+    # ---------- D2 relation semantics ----------
+    for r in rels:
+        rel, b = r.get("relation"), r.get("to")
+        allowed = RANGE.get(rel)
+        if allowed:
+            tb = by_id.get(b, {}).get("type")
+            if tb not in allowed:
+                run(out, "D2", "WARN", "range-violation",
+                    f'{r.get("from")} -{rel}-> {b} (target type {tb}, expected {sorted(allowed)})')
+
+    # ---------- D3 definition completeness ----------
+    for e in ents:
+        t, d = e.get("type"), e.get("data", {})
+        eid = e["id"]
+        if not e.get("label"):
+            run(out, "D3", "HARD", "empty-label", eid)
+        for f in REQUIRED_FIELDS.get(t, []):
+            if d.get(f) in (None, "", []):
+                # additive governance fields that older 0.1.0-era records predate:
+                # never fail the audit on them, surface for manual backfill (K58 s3)
+                soft = f in ("epistemic_status", "decided_by", "decided_at", "opened_at", "submitted_at")
+                run(out, "D3", "WARN" if soft else "HARD", "missing-field", f"{eid}: {t}.{f}")
+        for m in STALE_MARKS:
+            if m in json.dumps(d, ensure_ascii=False):
+                run(out, "D3", "HARD", "placeholder", f'{eid}: "{m}" inside data')
+        srcs = d.get("source_refs")
+        if isinstance(srcs, list):
+            for s in srcs:
+                if not isinstance(s, dict):
+                    run(out, "D3", "WARN", "non-object-source-ref",
+                        f'{eid}: data.source_refs entry is {type(s).__name__}, not an object')
+
+    # ---------- D4 citation integrity ----------
+    lits = [e for e in ents if e.get("type") == "LiteratureSource"]
+    touched = {r.get("from") for r in rels} | {r.get("to") for r in rels}
+    norm_ids = {}
+    for e in lits:
+        refs = [r for r in (e.get("source_refs") or []) if r.get("verification") == "VERIFIED"]
+        if not refs:
+            run(out, "D4", "WARN", "lit-unverified", f'{e["id"]}: no VERIFIED source_ref')
+        norm = re.sub(r"[-_:]", "", e["id"].lower())
+        norm_ids.setdefault(norm, []).append(e["id"])
+        if e["id"] not in touched:
+            run(out, "D4", "INFO", "orphan-lit", f'{e["id"]}: no relation touches this LiteratureSource')
+    for norm, ids in sorted(norm_ids.items()):
+        if len(ids) > 1:
+            run(out, "D4", "WARN", "duplicate-lit", f'case-variant duplicates: {", ".join(sorted(ids))}')
+    titles = Counter(re.sub(r"\W+", "", (e.get("data", {}).get("title") or "").lower()) for e in lits)
+    for t, n in titles.items():
+        if t and n > 1:
+            run(out, "D4", "WARN", "same-title-lit", f"{n} LiteratureSource entries share one title")
+
+    # ---------- D5 coverage gaps ----------
+    lit_blob = json.dumps([e["data"] for e in lits], ensure_ascii=False).lower()
+    lit_ids = " ".join(e["id"].lower() for e in lits)
+    for pat, label in BASELINE:
+        if not (re.search(pat, lit_blob) or re.search(pat, lit_ids)):
+            run(out, "D5", "INFO", "baseline-missing", f"domain baseline paper absent from LIT inventory: {label}")
+    scopes_with_claims = {e["data"].get("scope") for e in ents if e.get("type") == "Claim" and e["data"].get("scope")}
+    lit_supported_claims = {r["to"] for r in rels if r.get("relation") == "SUPPORTS"
+                            and by_id.get(r.get("from"), {}).get("type") == "LiteratureSource"}
+    for sc in sorted(x for x in scopes_with_claims if x):
+        cl = [e["id"] for e in ents if e.get("type") == "Claim" and e["data"].get("scope") == sc]
+        if cl and not any(c in lit_supported_claims for c in cl):
+            run(out, "D5", "INFO", "scope-without-lit", f"{sc}: {len(cl)} claims, none supported by literature")
+
+    # ---------- D6 provenance & registry ----------
+    def sh(cmd):
+        return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+    fr = sh([sys.executable, str(ROOT / "scripts/kb/freshness_check.py")])
+    m = re.search(r"source-drift=(\d+) missing-source=(\d+)", fr.stdout)
+    if m:
+        drift, missing = int(m.group(1)), int(m.group(2))
+        if drift:
+            run(out, "D6", "HARD", "source-drift", f"freshness_check reports {drift} drifted refs")
+        if missing:
+            run(out, "D6", "HARD", "source-missing", f"freshness_check reports {missing} missing sources")
+    else:
+        run(out, "D6", "HARD", "freshness-unreadable", fr.stdout[:120] + fr.stderr[:120])
+    bc = sh([sys.executable, str(ROOT / "scripts/kb/belief.py"), "--check"])
+    if bc.returncode != 0:
+        run(out, "D6", "HARD", "belief-check", bc.stdout.strip()[:160] or bc.stderr.strip()[:160])
+    va = sh([sys.executable, str(ROOT / "scripts/kb/validate.py")])
+    vm = re.search(r"warnings=(\d+) errors=(\d+)", va.stdout)
+    if vm is None:
+        run(out, "D6", "HARD", "validate-unreadable", (va.stdout.strip().splitlines() or ["?"])[-1][:160])
+    elif int(vm.group(2)) > 0:
+        run(out, "D6", "HARD", "validate-errors",
+            f'validate reports {vm.group(2)} errors, {vm.group(1)} warnings')
+    try:
+        head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+    except Exception:
+        head = ""
+    # orphan K-docs: committed kb/*.md never referenced by any record
+    referenced = set()
+    for e in ents:
+        for r in (e.get("source_refs") or []):
+            if isinstance(r, dict) and r.get("path"):
+                referenced.add(r["path"])
+    for p in sorted(KB.glob("K*.md")):
+        rel = f"kb/{p.name}"
+        if rel not in referenced:
+            run(out, "D6", "INFO", "orphan-kdoc", f"{rel}: no record cites it")
+
+    report = {
+        "schema_version": "audit-0.1.0",
+        "protocol": "kb/K58-audit-protocol.md",
+        "git_head": head,
+        "counts": {"entities": len(ents), "relations": len(rels)},
+        "summary": dict(Counter(f["severity"] for f in out)),
+        "findings": out,
+    }
+    GEN.mkdir(exist_ok=True)
+    (GEN / "audit-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+
+    by = Counter((f["dim"], f["severity"]) for f in out)
+    print(f"audit: HARD={report['summary'].get('HARD', 0)} WARN={report['summary'].get('WARN', 0)} "
+          f"INFO={report['summary'].get('INFO', 0)} -> {GEN / 'audit-report.json'}")
+    for (dim, sev), n in sorted(by.items()):
+        print(f"  {dim} {sev}: {n}")
+    return 1 if report["summary"].get("HARD", 0) else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--fix-todo-hashes", action="store_true",
+                    help="backfill TODO sha256 placeholders from live in-repo files, then exit")
+    args = ap.parse_args()
+    if args.fix_todo_hashes:
+        return fix_todo_hashes()
+    return audit()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
