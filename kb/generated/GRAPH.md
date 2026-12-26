@@ -1,14 +1,14 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 514 · relations: 445 · types: 34
+Entities: 511 · relations: 445 · types: 34
 Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
 
 - **CLM:A2:01** — Saucer radius effect is weak *(EXPLORATORY, p=0.56, u=0.67)*
   - ← OBS:saucer:radius-drdt (Observation: Saucer radius vs rpm growth)
-- **CLM:BATCH:01** — Larger PPO batch improves sprint score *(EXPLORATORY, p=0.61, u=0.41)*
-  - ← LIT:rudin2022 (LiteratureSource: Rudin et al. 2022 Learning to Walk in Minutes)
+- **CLM:BATCH:01** — Larger PPO batch improves sprint score *(EXPLORATORY, p=0.63, u=0.38)*
+  - ← LIT:RUDIN2022 (LiteratureSource: Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning)
   - ← CLM:PLATEAU:01 (Claim: Flat-start arms read null by construction)
   - ← OBS:batch16k (Observation: 256 envs × 64 steps beats 128 envs)
   - ← OBS:ctl128-2.41 (Observation: 128-env equal-budget control: 2.41, flat)
@@ -299,7 +299,7 @@ Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - LearningActivity: 10
 - LearningObjective: 1
 - LearningResource: 12
-- LiteratureSource: 37
+- LiteratureSource: 34
 - MetricDefinition: 6
 - MetricResult: 39
 - Observation: 65
