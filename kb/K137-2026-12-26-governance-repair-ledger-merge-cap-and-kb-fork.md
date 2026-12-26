@@ -52,7 +52,7 @@
 
 | 文件 | main | wt | 同 id 同字节 | 同 id 不同 | 仅 main | 仅 wt |
 |---|---:|---:|---:|---:|---:|---:|
-| knowledge.jsonl | 341 | 849 | 220 | 81 | 40 | 548 |
+| knowledge.jsonl | 342 | 850 | 220 | 82 | 40 | 548 |
 | evaluations.jsonl | 95 | 133 | 74 | 12 | 9 | 47 |
 | experiments.jsonl | 20 | 35 | 13 | 7 | 0 | 15 |
 | assets.jsonl | 8 | 8 | 6 | 2 | 0 | 0 |
@@ -64,26 +64,30 @@
 key 去重后 449 / 1,061（wt 有 4 个重复 key）；key 交集 387、仅 main 62、仅 wt 674。上表「仅 main 342 /
 仅 wt 958」是逐行字节口径，会把同 key 不同 `data` 的行算成两侧独有，故不是集合差集，勿引用。）
 
-（差异总数用集合口径：knowledge 共 301 个同 id，220 同字节 / 81 不同字节。）
+（差异总数用集合口径：knowledge 共 302 个同 id，220 同字节 / 82 不同字节；其中 1 条为同日新增的 `DEC:P1-budget-raise-8400`，两侧 `data.scheme` 不同故计为不同。）
 
 ### 4.2 文档与脚本
 
-- K 文档：main 60 个 `.md`、wt 134 个；共同 56 个（53 同字节，3 不同：`K33-robot-simulation-knowledge-system.md`、`PLAN.md`、`README.md`）。
-  main 独有 4 个：`K09-gentle-30min-no-gain.md`、`K56-official-receipts-2026-12-26.md`、`K57-budget-cap-6000-2026-12-26.md`、`K58-audit-protocol.md`（本轮另加 `K57-ADDENDUM-1`）；
-  wt 独有 78 个（K101–K136 新战役文档等）。**K 编号碰撞 45 个**（如 main K57 预算 vs wt K57 saucer；main K58 审计协议 vs wt K58 lever map；main K09 gentle vs wt K09 wheel gentle）——
-  合并前必须消歧编号（main 的 4 个文档需重编号或挂别名）。
+- 文档：`kb/` 顶层 `.md` main 61 个、wt 135 个；共同 56 个（53 同字节，3 不同：`K33-robot-simulation-knowledge-system.md`、`PLAN.md`、`README.md`）。
+  其中 **K 文档**（文件名 `^K\d+`）main 50 个、wt 122 个；共同 45 个（44 同字节，1 不同 `K33`）；
+  main 独有 5 个：`K09-gentle-30min-no-gain.md`、`K56-official-receipts-2026-12-26.md`、`K57-budget-cap-6000-2026-12-26.md`、`K57-ADDENDUM-1-2026-12-26.md`、`K58-audit-protocol.md`；
+  wt 独有 77 个 K 文档（K101–K136 等）加 2 个非 K `.md`（`SOP-round-close-gpt-*.md`）。
+  **同号不同文件名的真碰撞只有 3 组**：K09（main gentle vs wt wheel gentle）、K57（main 预算/追记 vs wt saucer）、K58（main 审计协议 vs wt lever map）；
+  共同 45 个 K 文档均为同号同名（共享历史文档）。合并前必须消歧的只是这 3 组（main 侧相关文档需重编号或挂别名）。
 - `scripts/kb`：main 独有 6 个（`audit.py`、`belief.py`、`freshness_check.py`、`lit_audit.py`、`fragmentation_prefilter.py`、`test_audit_gates.py`）；wt 独有约 70 个（`decide.py`、`approval.py`、`eligibility.py`、`factlayer.py`、`reasoning_rules.py`、`brief.py`、`settle.py` 及历史 register_* 脚本）。
   共同脚本 7 个字节不同：`build.py`、`growth.py`、`query.py`、`refresh_refs.py`、`test_gates.py`、`validate.py`、`verify_citations.py`（wt 版有 worktree-aware path、legacy decision registry、streaming factlayer；main 版有 R5-beta rank-1 attempt 检查等）。
 - ontology：wt 多 `Settlement` 类型 + `SETTLES/PRODUCED/RECORDED_NEGATIVE` 关系（main 无）。
 - `kb/decision-policy/`（wt 独有，legacy.json 冻结 bip 决策 + registry.jsonl）。
 - main 独有 `kb/used/generated` 线：`audit-report.json`、`lit-audit-report.json`、`belief.json`、`fragmentation_candidates.json`、`audit-history.jsonl`；wt `generated/` 只有 GRAPH.md/GROWTH.md/graph.sqlite。
-- 同 id 81 条 knowledge 记录字节不同的原因未逐条归因（多为两分支各自 append 后 main 重写/新增 ref 的差异；需按 id 对账）。
+- 同 id 82 条 knowledge 记录字节不同的原因未逐条归因（多为两分支各自 append 后 main 重写/新增 ref 的差异；需按 id 对账）。
+
+（同日更正，2026-12-26：本节曾把「共同同名 K 文档 45 个」写成「K 编号碰撞 45 个」，并把 `kb/` 顶层 `.md` 计数标成「K 文档」。复算口径：`kb/` 顶层 `.md` main 61 / wt 135，其中 K 文档 main 50 / wt 122，共同文件名 45（44 同字节、1 不同 K33）；另同号异文 3 组：K09/K57/K58；main 独有 K 5、wt 独有 K 77；wt 另有 2 个非 K `.md`。原「main 60 / wt 134」与「main 独有 4」也少计了 `K57-ADDENDUM-1` 与 1 个 `.md`。合并建议的实质不变：真正同号异文需消歧 3 组；JSONL 冲突计数见下。）
 
 ### 4.3 结论与建议
 
-- **不适合直接 git merge 这两个文件**：JSONL 按行合并在同 id 改写的 81+12+7+2+1 条上会冲突，且 K 编号 45 组碰撞会让读者误引。
+- **不适合直接 git merge 这两个文件**：JSONL 按行合并在同 id 改写的 82+12+7+2+1 条上会冲突，且 K 编号真碰撞 3 组（K09/K57/K58）会让读者误引。
 - 建议路径（未执行，待 owner 决定顺序）：
-  1. 先做**编号消歧**（main 的 K56/K57/K58/K09 与 K57-ADDENDUM 重命名或加前缀 `MAIN-`），保住两边全部 K 文档；
+  1. 先做**编号消歧**（main 的 K09 / K57 / K57-ADDENDUM-1 / K58 与 wt 同号不同文，需重命名或加前缀 `MAIN-`；K56 无同号冲突），保住两边全部 K 文档；
   2. 以 **wt 的 data 层为一侧、main 的 audit/belief 工具为另一侧**做一次性对账合并脚本：
      同 id 记录保留两边各自 `source_refs` 并集 + `data` 以时间较新（recorded_at/refresh_note）为准并记录 diff 清单；
      main-only 的 40 条（audit D7/D8 新 LIT 等）与 wt-only 的 548 条（graph-decisions 战役）都保留；
