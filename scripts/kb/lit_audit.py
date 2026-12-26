@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""lit_audit.py -- online literature verification core (kb audit v2, D7).
+"""lit_audit.py -- online literature verification (D7) and missing-paper
+discovery (D8) core (kb audit v2).
 
 Re-checks every LiteratureSource record against the OpenAlex index and returns
 an honest verdict per record. All HTTP goes through an injectable transport
@@ -22,6 +23,10 @@ evidence of a fabricated citation):
   NO_INDEX          not academic literature (official docs, vendor manuals,
                     ISBN books) -- not applicable to a scholarly index; neither
                     pass nor fail
+
+discover_missing() adds the D8 leg: citation snowball around the resolvable
+records plus a frozen topic query set (DISCOVERY_QUERIES), returning ranked
+out-of-library candidates for human adjudication.
 """
 from __future__ import annotations
 
@@ -323,6 +328,31 @@ class TransportFetcher:
             return None
         raise ValueError(f"unknown lookup kind: {kind!r}")
 
+    def cited_by(self, openalex_id: str, per_page: int = 50) -> list[dict]:
+        """Works citing openalex_id (bare or full id), strongest-cited first.
+        Same transport / api_key / 403-vs-operational semantics as _request."""
+        body = self._request(self.BASE + "/works", {
+            "filter": f"cites:{_bare_openalex_id(openalex_id)}",
+            "per-page": str(per_page),
+            "sort": "cited_by_count:desc",
+        })
+        if body is None:
+            return []
+        return [w for w in (_normalize_work(x) for x in body.get("results") or []) if w]
+
+    def search(self, query: str, per_page: int = 10) -> list[dict]:
+        """OpenAlex full-text search results as normalized works."""
+        body = self._request(self.BASE + "/works",
+                             {"search": query, "per-page": str(per_page)})
+        if body is None:
+            return []
+        return [w for w in (_normalize_work(x) for x in body.get("results") or []) if w]
+
+    def get_work(self, openalex_id: str) -> dict | None:
+        """Single work by id (bare or full); None when it does not exist (404)."""
+        body = self._request(f"{self.BASE}/works/{_bare_openalex_id(openalex_id)}", {})
+        return None if body is None else _normalize_work(body)
+
 
 def _fetch_work(fetcher, kind: str, value: str) -> dict | None:
     """Prefer fetcher.lookup(kind, value) (TransportFetcher, Task 3/4); a plain
@@ -454,3 +484,218 @@ def load_lits(root: Path) -> list[dict]:
             })
     out.sort(key=lambda r: r.get("id") or "")
     return out
+
+
+# ---------- D8 missing-paper discovery ----------
+
+# Frozen D8 query set: one English phrase per K58 s4 baseline topic (PPO /
+# reproducibility / parallel RL / sim-to-real / domain randomization / time
+# limits / reward shaping / MuJoCo). Controller decision (design s9.3): D8 only
+# searches these phrases; it never edits the K58 s4 table.
+DISCOVERY_QUERIES = [
+    "proximal policy optimization",
+    "reproducibility reinforcement learning",
+    "massively parallel deep reinforcement learning",
+    "sim-to-real transfer reinforcement learning",
+    "domain randomization",
+    "time limits reinforcement learning",
+    "reward shaping",
+    "mujoco physics engine",
+]
+
+_OPENALEX_ID_PREFIX = re.compile(r"^https?://openalex\.org/", re.IGNORECASE)
+
+# Request budget (controller decision): backward resolves at most this many
+# referenced_works per seed via get_work. The ids themselves come free in the
+# seed response; the per-work metadata does not (one production request each).
+MAX_BACKWARD_RESOLVE = 10
+
+
+def _bare_openalex_id(oid: str) -> str:
+    """'https://openalex.org/W2158782408' -> 'W2158782408'; anything else
+    (already-bare ids) passes through stripped."""
+    return _OPENALEX_ID_PREFIX.sub("", (oid or "").strip())
+
+
+def _seed_key(openalex_id: str) -> str:
+    """Case-insensitive bare id for seed-membership comparisons (Task 2's
+    normalizer lowercases referenced_works but keeps work ids verbatim)."""
+    return _bare_openalex_id(openalex_id).upper()
+
+
+def _lit_doi_keys(rec: dict) -> set[str]:
+    """Every normalized DOI key a LiteratureSource record itself carries:
+    data.doi, doi: parts of data.verified_identifier, doi.org URLs in data.url."""
+    data = rec.get("data") or {}
+    keys: set[str] = set()
+    doi = data.get("doi")
+    if isinstance(doi, str) and doi.strip():
+        keys.add(normalize_doi(doi))
+    vi = data.get("verified_identifier")
+    if isinstance(vi, str) and vi.strip():
+        for part in vi.split(";"):
+            d = _doi_from_text(part)
+            if d:
+                keys.add(d)
+    url = data.get("url")
+    if isinstance(url, str) and url.strip():
+        m = _URL_DOI.search(url)
+        if m:
+            d = normalize_doi(m.group(1).rstrip(".,;"))
+            if d:
+                keys.add(d)
+    keys.discard("")
+    return keys
+
+
+def discover_missing(lits: list[dict], fetcher,
+                     queries: list[str] = DISCOVERY_QUERIES, max_forward: int = 50,
+                     max_per_query: int = 10, max_candidates: int = 20,
+                     max_backward_resolve: int = MAX_BACKWARD_RESOLVE) -> dict:
+    """D8 citation-snowball + query discovery (design 5.1/5.3). Resolve seeds,
+    then score out-of-library works by connections: backward = the seed
+    response's referenced_works (metadata resolved via get_work, capped at
+    max_backward_resolve per seed -- request-budget decision), forward = one
+    cites:<id> page per seed (per-page min(50, max_forward)), plus hits of the
+    topic queries (max_per_query each). Candidates already in the library are
+    excluded by openalex id, normalized DOI, and normalized title (seed works
+    plus every LIT's own DOI/title keys). Deterministic: same lits + same
+    canned fetcher -> identical dict. BadKeyError propagates (operational: fix
+    the key); FetchError only costs the individual seed or leg, never the run.
+    Candidates are reported for human adjudication, never auto-inserted."""
+    queries = list(queries)
+    skipped = 0
+    seed_works: dict[str, dict] = {}  # _seed_key -> first resolved seed work
+
+    # 1. resolve seeds: any LIT whose identifier resolves to a work with an
+    #    OpenAlex id
+    for rec in lits:
+        if is_non_academic(rec):
+            skipped += 1
+            continue
+        ident = extract_identifier(rec)
+        if ident is None:
+            skipped += 1
+            continue
+        try:
+            work = _fetch_work(fetcher, ident["kind"], ident["value"])
+        except BadKeyError:
+            raise
+        except Exception:  # FetchError or anything else -> this seed is skipped
+            skipped += 1
+            continue
+        if not isinstance(work, dict) or not work.get("openalex_id"):
+            skipped += 1
+            continue
+        key = _seed_key(work["openalex_id"])
+        if key not in seed_works:
+            seed_works[key] = work
+
+    # 2. "already in library" sets: every resolved seed work plus every LIT's
+    #    own DOI/title keys (skipped/unresolvable LITs still guard the library)
+    existing_dois: set[str] = set()
+    existing_titles: set[str] = set()
+    for work in seed_works.values():
+        if work.get("doi"):
+            existing_dois.add(normalize_doi(str(work["doi"])))
+        if work.get("title"):
+            existing_titles.add(normalize_title(str(work["title"])))
+    for rec in lits:
+        existing_dois.update(_lit_doi_keys(rec))
+        t = normalize_title(str((rec.get("data") or {}).get("title") or ""))
+        if t:
+            existing_titles.add(t)
+
+    candidates: dict[str, dict] = {}  # dedupe key -> accumulator
+
+    def add_candidate(work, kind: str, value) -> None:
+        if not isinstance(work, dict):
+            return
+        doi_key = normalize_doi(str(work.get("doi") or ""))
+        title_key = normalize_title(str(work.get("title") or ""))
+        dedupe = doi_key or title_key
+        if not dedupe:
+            return  # unidentifiable work: cannot dedupe, cannot report usefully
+        if _seed_key(work.get("openalex_id") or "") in seed_works:
+            return
+        if doi_key and doi_key in existing_dois:
+            return
+        if title_key and title_key in existing_titles:
+            return
+        entry = candidates.get(dedupe)
+        if entry is None:
+            entry = {"openalex_id": str(work.get("openalex_id") or ""),
+                     "title": str(work.get("title") or ""),
+                     "year": work.get("year"),
+                     "doi": work.get("doi"),
+                     "score": 0,
+                     "_counts": {}}
+            candidates[dedupe] = entry
+        entry["score"] += 1
+        if kind == "query":
+            hits = entry["_counts"].setdefault("query", [])
+            if value not in hits:
+                hits.append(value)
+        else:
+            entry["_counts"][kind] = entry["_counts"].get(kind, 0) + 1
+
+    # 3. backward: referenced_works come free in the seed response; resolving
+    #    their metadata costs one request each, hence the cap
+    for work in seed_works.values():
+        refs = [r for r in (work.get("referenced_works") or []) if r]
+        for ref in refs[:max_backward_resolve]:
+            try:
+                rw = fetcher.get_work(ref)
+            except BadKeyError:
+                raise
+            except Exception:
+                continue
+            add_candidate(rw, "backward", 1)
+
+    # 4. forward: one cites:<id> list call per seed, page capped at max_forward
+    for work in seed_works.values():
+        try:
+            forward = fetcher.cited_by(work["openalex_id"],
+                                       per_page=min(50, max_forward))
+        except BadKeyError:
+            raise
+        except Exception:
+            forward = []
+        for w in forward:
+            add_candidate(w, "forward", 1)
+
+    # 5. topic queries (frozen DISCOVERY_QUERIES unless the caller overrides)
+    for q in queries:
+        try:
+            results = fetcher.search(q, per_page=max_per_query)
+        except BadKeyError:
+            raise
+        except Exception:
+            results = []
+        for w in results:
+            add_candidate(w, "query", q)
+
+    # 6. deterministic flatten + rank
+    out: list[dict] = []
+    for entry in candidates.values():
+        counts = entry["_counts"]
+        parts: list[str] = []
+        for kind in sorted(counts):  # backward < forward < query, fixed order
+            if kind == "query":
+                parts.extend(f"query:{q}" for q in sorted(counts[kind]))
+            else:
+                parts.append(f"{kind}:{counts[kind]}")
+        out.append({"openalex_id": entry["openalex_id"],
+                    "title": entry["title"],
+                    "year": entry["year"],
+                    "doi": entry["doi"],
+                    "reason": "; ".join(parts),
+                    "score": entry["score"]})
+    out.sort(key=lambda c: (-c["score"], normalize_title(c["title"]),
+                            c["openalex_id"]))
+    return {
+        "seed_count": len(seed_works),
+        "queries": queries,
+        "candidates": out[:max_candidates],
+        "skipped_seeds": skipped,
+    }

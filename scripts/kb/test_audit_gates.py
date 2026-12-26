@@ -597,3 +597,213 @@ def test_load_lits_reads_all_kb_jsonl(tmp_path):
     assert [r["id"] for r in lits] == ["LIT:a", "LIT:z"]  # sorted, LiteratureSource only
     assert set(lits[0]) == {"id", "data", "source_refs"}
     assert lits[1]["source_refs"] == [{"kind": "URL"}]
+
+
+# ---------- D8 missing-paper discovery (lit_audit.py) ----------
+# Still offline: the discovery fetcher is a stub object exposing
+# lookup/cited_by/search/get_work; TransportFetcher's list methods run against
+# a stub transport. No pyalex import, no network.
+
+_W_OUT = _work(openalex_id="https://openalex.org/W_OUT", doi="10.9999/out",
+               title="Unlisted Discovery From The Citation Net", year=2021)
+_W_FWD = _work(openalex_id="https://openalex.org/W_FWD", doi="10.9999/fwd",
+               title="Forward Citing Work", year=2022)
+_W_Q = _work(openalex_id="https://openalex.org/W_Q", doi="10.9999/q",
+             title="Query Hit Work", year=2023)
+_S1 = _work(openalex_id="https://openalex.org/W_SEED1", doi="10.1111/seed-one",
+            title="Seed Paper One", referenced_works=["https://openalex.org/w_out"])
+_S2 = _work(openalex_id="https://openalex.org/W_SEED2", doi=None,
+            title="Seed Paper Two")
+_W_LIB_DOI = _work(openalex_id="https://openalex.org/W_LIBDOI",
+                   doi="https://doi.org/10.2222/LIB-C",
+                   title="An Entirely Different Title")
+_W_LIB_TITLE = _work(openalex_id="https://openalex.org/W_LIBT", doi="10.9999/libt",
+                     title="Library  Paper-C!")
+
+
+class _SnowballStub:
+    """discover_missing fetcher double: lookup/cited_by/search/get_work with
+    canned results; lookup values may be exception instances (raised on hit)."""
+
+    def __init__(self, lookups=None, cited_by=None, search=None, get_work=None):
+        self.lookups = lookups or {}
+        self.cited_by_map = cited_by or {}
+        self.search_map = search or {}
+        self.get_work_map = get_work or {}
+        self.cited_by_calls = []
+        self.search_calls = []
+        self.get_work_calls = []
+
+    def lookup(self, kind, value):
+        result = self.lookups.get((kind, value))
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    def cited_by(self, openalex_id, per_page=50):
+        self.cited_by_calls.append((openalex_id, per_page))
+        return list(self.cited_by_map.get(openalex_id, []))
+
+    def search(self, query, per_page=10):
+        self.search_calls.append((query, per_page))
+        return list(self.search_map.get(query, []))
+
+    def get_work(self, openalex_id):
+        self.get_work_calls.append(openalex_id)
+        return self.get_work_map.get(openalex_id)
+
+
+def _snowball_world():
+    """2 resolvable seeds + 3 skipped records + an out-of-library candidate net."""
+    lits = [
+        _lit("LIT:seed-a", doi="10.1111/seed-one", title="Seed Paper One"),
+        _lit("LIT:seed-b", title="Seed Paper Two"),
+        # non-academic -> skipped seed, but its DOI/title still count as "in library"
+        _lit("LIT:lib-c", title="Library Paper C", doi="10.2222/LIB-C",
+             url="https://www.w3.org/TR/prov-dm"),
+        # identifier that resolves to nothing -> skipped seed
+        _lit("LIT:miss-d", doi="10.9999/missing", title="Missing Paper D"),
+        # lookup that fails operationally -> skipped seed (never a crash)
+        _lit("LIT:err-e", title="Blocked Paper E", verified_identifier="arXiv:2006.09359"),
+    ]
+    fetcher = _SnowballStub(
+        lookups={
+            ("doi", "10.1111/seed-one"): _S1,
+            ("title", "Seed Paper Two"): _S2,
+            ("arxiv", "2006.09359"): la.FetchError("rate limited", 429),
+        },
+        cited_by={"https://openalex.org/W_SEED1": [_W_FWD, _W_OUT, _S1]},
+        search={
+            "query one": [_W_Q, _W_FWD, _W_LIB_DOI, _W_LIB_TITLE],
+            "query two": [_W_FWD, _S2],
+        },
+        get_work={"https://openalex.org/w_out": _W_OUT},
+    )
+    return lits, fetcher
+
+
+def test_discovery_queries_frozen_k58_s4_topics():
+    assert isinstance(la.DISCOVERY_QUERIES, list)
+    assert len(la.DISCOVERY_QUERIES) == 8 and len(set(la.DISCOVERY_QUERIES)) == 8
+    joined = " ".join(la.DISCOVERY_QUERIES).lower()
+    for token in ("proximal policy optimization", "reproducibility", "parallel",
+                  "sim-to-real", "domain randomization", "time limits",
+                  "reward shaping", "mujoco"):
+        assert token in joined
+
+
+def test_discover_missing_candidates_exclusion_and_ranking():
+    lits, fetcher = _snowball_world()
+    r = la.discover_missing(lits, fetcher, queries=["query one", "query two"])
+    assert r["seed_count"] == 2
+    assert r["skipped_seeds"] == 3  # non-academic + not-found + fetch-error
+    assert r["queries"] == ["query one", "query two"]
+    assert set(r["candidates"][0]) == {"openalex_id", "title", "year", "doi",
+                                       "reason", "score"}
+    ids = [c["openalex_id"] for c in r["candidates"]]
+    # library works are excluded by id, by DOI (case/prefix variants) and by title
+    assert "https://openalex.org/W_SEED1" not in ids
+    assert "https://openalex.org/W_SEED2" not in ids
+    assert "https://openalex.org/W_LIBDOI" not in ids
+    assert "https://openalex.org/W_LIBT" not in ids
+    # ranking by connection count: forward+2 queries > backward+forward > 1 query
+    assert ids == ["https://openalex.org/W_FWD", "https://openalex.org/W_OUT",
+                   "https://openalex.org/W_Q"]
+    by_id = {c["openalex_id"]: c for c in r["candidates"]}
+    assert by_id["https://openalex.org/W_FWD"]["score"] == 3
+    assert by_id["https://openalex.org/W_FWD"]["reason"] == \
+        "forward:1; query:query one; query:query two"
+    out = by_id["https://openalex.org/W_OUT"]
+    assert out["score"] == 2  # backward + forward merged into one candidate
+    assert out["reason"] == "backward:1; forward:1"
+    assert out["doi"] == "10.9999/out" and out["year"] == 2021
+    assert by_id["https://openalex.org/W_Q"]["score"] == 1
+    assert by_id["https://openalex.org/W_Q"]["reason"] == "query:query one"
+    # one forward call per seed; backward resolved the referenced work
+    assert [c[0] for c in fetcher.cited_by_calls] == ["https://openalex.org/W_SEED1",
+                                                      "https://openalex.org/W_SEED2"]
+    assert fetcher.get_work_calls == ["https://openalex.org/w_out"]
+
+
+def test_discover_missing_is_deterministic():
+    r1 = la.discover_missing(*_snowball_world())
+    r2 = la.discover_missing(*_snowball_world())
+    assert r1 == r2
+    assert json.dumps(r1, sort_keys=True) == json.dumps(r2, sort_keys=True)
+
+
+def test_discover_missing_caps_and_custom_queries():
+    lits, fetcher = _snowball_world()
+    r = la.discover_missing(lits, fetcher, queries=["query one", "query two"],
+                            max_forward=7, max_per_query=3, max_candidates=2)
+    assert r["queries"] == ["query one", "query two"]
+    assert len(r["candidates"]) == 2  # max_candidates truncates
+    assert [c["score"] for c in r["candidates"]] == [3, 2]
+    assert all(p == 7 for _, p in fetcher.cited_by_calls)  # max_forward -> per-page
+    assert all(p == 3 for _, p in fetcher.search_calls)    # max_per_query -> per-page
+
+
+def test_discover_missing_defaults_use_frozen_queries():
+    lits = [_lit("LIT:seed-a", doi="10.1111/seed-one", title="Seed Paper One")]
+    fetcher = _SnowballStub(lookups={("doi", "10.1111/seed-one"): _S1})
+    r = la.discover_missing(lits, fetcher)
+    assert r["queries"] == la.DISCOVERY_QUERIES
+    assert [q for q, _ in fetcher.search_calls] == la.DISCOVERY_QUERIES
+    assert all(p == 10 for _, p in fetcher.search_calls)    # max_per_query default
+    assert all(p == 50 for _, p in fetcher.cited_by_calls)  # max_forward default
+    assert r["seed_count"] == 1 and r["skipped_seeds"] == 0 and r["candidates"] == []
+
+
+def test_discover_missing_bad_key_propagates():
+    lits = [_lit("LIT:1", doi="10.1/x", title="T")]
+    fetcher = _SnowballStub(
+        lookups={("doi", "10.1/x"): la.BadKeyError("invalid api key", 403)})
+    with pytest.raises(la.BadKeyError):
+        la.discover_missing(lits, fetcher)
+
+
+def test_transport_fetcher_cited_by_search_get_work_params():
+    calls = []
+
+    def respond(url, params):
+        calls.append((url, params))
+        if "filter" in params or "search" in params:
+            return 200, {"results": [_openalex_work()]}
+        return 200, _openalex_work()
+
+    f = la.TransportFetcher(_StubTransport(respond))
+    works = f.cited_by("https://openalex.org/W2158782408")
+    assert calls[0] == ("https://api.openalex.org/works",
+                        {"filter": "cites:W2158782408", "per-page": "50",
+                         "sort": "cited_by_count:desc"})  # full id stripped, per-page str
+    assert works[0]["openalex_id"] == "https://openalex.org/W2899090975"
+    f.search("domain randomization", per_page=3)
+    assert calls[-1] == ("https://api.openalex.org/works",
+                         {"search": "domain randomization", "per-page": "3"})
+    w = f.get_work("https://openalex.org/W123")
+    assert calls[-1] == ("https://api.openalex.org/works/W123", {})
+    assert w["title"] == "Deep Reinforcement Learning that Matters"
+    # bare ids pass through untouched
+    f.cited_by("W9", per_page=5)
+    assert calls[-1][1]["filter"] == "cites:W9" and calls[-1][1]["per-page"] == "5"
+    assert la.TransportFetcher(
+        _StubTransport(lambda u, p: (404, None))).get_work("W123") is None
+
+
+def test_transport_fetcher_list_methods_bad_key_and_api_key():
+    t403 = _StubTransport(lambda u, p: (403, {"error": "forbidden"}))
+    with pytest.raises(la.BadKeyError):
+        la.TransportFetcher(t403).cited_by("W1")
+    with pytest.raises(la.BadKeyError):
+        la.TransportFetcher(t403).search("q")
+    with pytest.raises(la.FetchError) as e429:
+        la.TransportFetcher(_StubTransport(lambda u, p: (429, None))).cited_by("W1")
+    assert e429.value.status == 429
+    holder = {}
+
+    def respond(url, params):
+        holder["params"] = params
+        return 200, {"results": []}
+
+    la.TransportFetcher(_StubTransport(respond), api_key="sk-secret").search("q")
+    assert holder["params"].get("api_key") == "sk-secret"
