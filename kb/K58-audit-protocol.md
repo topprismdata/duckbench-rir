@@ -92,13 +92,13 @@ ontology ↔ REQUIRED_FIELDS ↔ 本表三方漂移（WARN table-drift）。
 | `VERIFIED` | 索引有记录，标题归一化相等；年份差 ≤1、作者姓氏有重叠（索引缺该字段或库内该字段不可解析 → unknown，不惩罚） |
 | `METADATA_MISMATCH` | 记录存在但字段冲突（标题归一化不等、年份差 >1、作者姓氏零重叠） |
 | `NOT_FOUND` | 索引正常应答但查无此文献 |
-| `BLOCKED` | 网络失败 / 429 / 5xx / 传输错误 —— 操作性问题，**不是伪造证据** |
+| `BLOCKED` | 网络失败 / 429 / 5xx / 传输错误（有界重试耗尽后的终态）—— 操作性问题，**不是伪造证据**；择时重跑 |
 | `BAD_KEY` | API key 被拒（HTTP 403 / invalid api key）——修 key 重跑；与 BLOCKED 严格区分 |
 | `NO_INDEX` | 非学术文献（官方文档/厂商手册/ISBN 书），不适用学术索引核验；不算通过也不算失败 |
 
 **lit_audit.py 退出码**：0 = 全部 VERIFIED/NO_INDEX/BLOCKED；1 = 出现任一 METADATA_MISMATCH / NOT_FOUND（含 standing gate 的 NOT_FOUND）——可疑、需人工看；2 = BAD_KEY 或 pyalex 未安装——操作性问题（报告先落盘再退出）。`audit.py --online` 把在线 findings 并为 WARN/INFO，**其退出码仍只看 HARD**。
 
-**预算上限（冻结）**：backward 用种子响应自带的 `referenced_works`（免费），元数据解析每种子前 **10** 条；forward 每种子 1 次 list 调用取前 **50**（`cited_by_count:desc`）；查询检索每条取前 **10**；候选合并去重后按 `(-score, title)` 排序取前 **20**。礼貌延迟 + 有界重试；一次全量 34 条 LIT 的请求数控制在 ~40 次，加雪球 ~60–100 次（有 key 100k/day，无压力）。
+**预算上限（冻结）**：backward 用种子响应自带的 `referenced_works`（免费），元数据解析每种子前 **10** 条；forward 每种子 1 次 list 调用取前 **50**（`cited_by_count:desc`）；查询检索每条取前 **10**；候选合并去重后按 `(-score, title)` 排序取前 **20**。**礼貌延迟**：真实传输层（stdlib / pyalex）每次 HTTP 调用前默认停 `POLITE_DELAY_S=0.15` 秒（env `LIT_AUDIT_DELAY` 覆盖，0 关闭；replay/测试不 sleep）。**有界重试**：可重试失败（HTTP 429/5xx、传输异常）最多重试 `MAX_RETRIES=2` 次（共 3 次调用），重试间隔 env `LIT_AUDIT_RETRY_BACKOFF`（默认 0 秒，测试确定性）；403/404 及其它终态**永不重试**；重试耗尽 → 该记录判 `BLOCKED`，人工择时重跑。一次全量 34 条 LIT 的请求数控制在 ~40 次，加雪球 ~60–100 次（有 key 100k/day，无压力）。
 
 ## 7. 在线运行方式（D7/D8）
 

@@ -1117,7 +1117,9 @@ def _install_stub_pyalex(monkeypatch):
 def test_pyalex_transport_keyed_default(monkeypatch):
     """A: PyalexTransport is the keyed default -- sets pyalex.config.api_key
     and GETs the same url/params through pyalex's session+auth layer; the key
-    never reaches a returned body."""
+    never reaches a returned body. LIT_AUDIT_DELAY=0: the politeness delay
+    (real transports only, default 0.15s) must not slow tests."""
+    monkeypatch.setenv("LIT_AUDIT_DELAY", "0")
     module, session = _install_stub_pyalex(monkeypatch)
     session.calls = []
     session.response = _StubResponse(200, {"id": "W1"})
@@ -1155,7 +1157,9 @@ def test_select_transport_identity(monkeypatch):
 def test_online_data_path_uses_selected_transport(tmp_repo, tmp_path, monkeypatch):
     """Fix round 2: verify_all's lookups go through the SELECTED transport --
     the pyalex stub session when --transport pyalex (default), the stdlib
-    http_transport when --transport stdlib."""
+    http_transport when --transport stdlib. LIT_AUDIT_DELAY=0: the politeness
+    delay (real transports only) must not slow tests."""
+    monkeypatch.setenv("LIT_AUDIT_DELAY", "0")
     module, session = _install_stub_pyalex(monkeypatch)
     session.calls = []
     session.response = _StubResponse(200, _openalex_work())
@@ -1379,3 +1383,80 @@ def test_record_history_includes_d7_d8_dims(tmp_repo, tmp_path):
     assert total == len(rep["findings"])
     assert rec["by_dim"]["D7"]["WARN"] >= 1  # mismatch + not-found merged in
     assert rec["HARD"] == 0
+
+
+# ---------- Fix round 1 (review): bounded retry + politeness delay ----------
+# Retry lives in TransportFetcher._request; the stub transports here are plain
+# functions, so none of these sleep (delays live in the real transports only).
+
+def test_transport_fetcher_retry_recovers_after_one_503():
+    """One 503 then 200: the retryable failure costs exactly one extra attempt
+    and the lookup succeeds; the same holds for a transport exception."""
+    calls = {"n": 0}
+
+    def flaky(url, params):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return 503, None
+        return 200, _openalex_work()
+
+    w = la.TransportFetcher(flaky).lookup("doi", "10.1/x")
+    assert calls["n"] == 2
+    assert w["title"] == "Deep Reinforcement Learning that Matters"
+    raised = {"n": 0}
+
+    def raising_once(url, params):
+        raised["n"] += 1
+        if raised["n"] == 1:
+            raise RuntimeError("connection reset")
+        return 200, _openalex_work()
+
+    assert la.TransportFetcher(raising_once).lookup("doi", "10.1/x") is not None
+    assert raised["n"] == 2
+
+
+def test_transport_fetcher_retry_exhausts_after_max_retries():
+    """Always 503: FetchError (status 503) raised after exactly
+    1 + MAX_RETRIES calls, with the final attempt's error."""
+    calls = {"n": 0}
+
+    def always_503(url, params):
+        calls["n"] += 1
+        return 503, None
+
+    with pytest.raises(la.FetchError) as ei:
+        la.TransportFetcher(always_503).lookup("doi", "10.1/x")
+    assert calls["n"] == 1 + la.MAX_RETRIES
+    assert ei.value.status == 503
+
+
+def test_transport_fetcher_never_retries_403_or_404():
+    """403 -> BadKeyError after one call; 404 -> None after one call; neither
+    burns retry budget."""
+    calls = {"n": 0}
+
+    def forbidden(url, params):
+        calls["n"] += 1
+        return 403, {"error": "invalid api key"}
+
+    with pytest.raises(la.BadKeyError):
+        la.TransportFetcher(forbidden).lookup("doi", "10.1/x")
+    assert calls["n"] == 1
+    calls["n"] = 0
+
+    def gone(url, params):
+        calls["n"] += 1
+        return 404, None
+
+    assert la.TransportFetcher(gone).lookup("doi", "10.1/x") is None
+    assert calls["n"] == 1
+
+
+def test_politeness_delay_env_override_no_sleep(monkeypatch):
+    """LIT_AUDIT_DELAY=0 disables the default POLITE_DELAY_S sleep entirely
+    (returns immediately); the default constant is the spec-mandated 0.15s."""
+    monkeypatch.setenv("LIT_AUDIT_DELAY", "0")
+    assert la.POLITE_DELAY_S == 0.15
+    la._politeness_delay()  # must return without sleeping
+    monkeypatch.setenv("LIT_AUDIT_RETRY_BACKOFF", "0")
+    la._retry_backoff()  # same for the retry backoff

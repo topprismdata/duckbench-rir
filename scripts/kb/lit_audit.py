@@ -9,7 +9,12 @@ Online default transport = PyalexTransport (pyalex==0.21, lazily imported;
 install with `python3 -m pip install pyalex`; the key is set on pyalex.config
 per spec s3), stdlib http_transport is the explicit fallback
 (--transport stdlib), and --offline-replay drives everything through the
-fixture StubTransport. Missing pyalex prints
+fixture StubTransport. The real transports apply a politeness delay before
+each HTTP call (POLITE_DELAY_S default, env LIT_AUDIT_DELAY overrides, 0
+disables) and bounded-retry retryable failures -- HTTP 429/5xx and transport
+exceptions, MAX_RETRIES extra attempts with RETRY_BACKOFF_S between them
+(env LIT_AUDIT_RETRY_BACKOFF); 403/404 and other terminal statuses never
+retry. Missing pyalex prints
 "pyalex not installed: python3 -m pip install pyalex" and exits 2;
 LIT_AUDIT_FORCE_NO_PYALEX=1 forces that same path for tests. Module import
 stays stdlib-only.
@@ -298,27 +303,39 @@ class TransportFetcher:
 
     def _request(self, url: str, params: dict) -> dict | None:
         """-> body dict, or None only for HTTP 404. Raises BadKeyError on 403 /
-        "invalid api key" bodies, FetchError on 429/5xx/transport errors."""
+        "invalid api key" bodies, FetchError on 429/5xx/transport errors.
+        Bounded retry (design s3 有界重试): HTTP 429/5xx and transport
+        exceptions are retried up to MAX_RETRIES extra attempts (RETRY_BACKOFF_S
+        between attempts, env-overridable); 403/404 and other terminal statuses
+        raise immediately. Error messages keep their api_key redaction."""
         if self.api_key:
             params = dict(params, api_key=self.api_key)
-        try:
-            status, body = self.transport(url, params)
-        except Exception as e:  # transport may raise anything -> honest BLOCKED
-            # redact any api_key=... the transport error text may carry
-            raise FetchError(f"transport failed: {type(e).__name__}: "
-                             f"{redact_api_key(str(e))}") from e
-        blob = json.dumps(body, sort_keys=True, default=str).lower() if body else ""
-        if status == 403 or "invalid api key" in blob:
-            raise BadKeyError(f"API key rejected (HTTP {status or 403})", status=status or 403)
-        if status == 404:
-            return None
-        if status == 429 or status >= 500:
-            raise FetchError(f"HTTP {status} from OpenAlex", status=status)
-        if status != 200:
-            raise FetchError(f"unexpected HTTP {status} from OpenAlex", status=status)
-        if not isinstance(body, dict):
-            raise FetchError("OpenAlex returned an unparseable body")
-        return body
+        last: FetchError | None = None
+        for attempt in range(1 + MAX_RETRIES):
+            if attempt:
+                _retry_backoff()
+            try:
+                status, body = self.transport(url, params)
+            except Exception as e:  # transport may raise anything -> honest BLOCKED
+                # redact any api_key=... the transport error text may carry
+                last = FetchError(f"transport failed: {type(e).__name__}: "
+                                  f"{redact_api_key(str(e))}")
+                continue
+            blob = json.dumps(body, sort_keys=True, default=str).lower() if body else ""
+            if status == 403 or "invalid api key" in blob:
+                raise BadKeyError(f"API key rejected (HTTP {status or 403})", status=status or 403)
+            if status == 404:
+                return None
+            if status == 429 or status >= 500:
+                last = FetchError(f"HTTP {status} from OpenAlex", status=status)
+                continue
+            if status != 200:
+                raise FetchError(f"unexpected HTTP {status} from OpenAlex", status=status)
+            if not isinstance(body, dict):
+                raise FetchError("OpenAlex returned an unparseable body")
+            return body
+        assert last is not None  # the loop only exhausts via `continue` above
+        raise last
 
     def lookup(self, kind: str, value: str) -> dict | None:
         """-> normalized work dict or None (not found). kind in
@@ -718,9 +735,20 @@ def discover_missing(lits: list[dict], fetcher,
 
 # ---------- CLI (Task 4): real transport, key hygiene, standing gate, replay ----------
 
-# Polite-delay default: 0 (tests stay fast). Set LIT_AUDIT_DELAY=<seconds> in the
-# environment to throttle the real transport; values <= 0 mean no delay.
-REQUEST_DELAY_S = 0.0
+# Politeness delay before each REAL HTTP call (design s3 公开 API 友好): the real
+# transports (http_transport, PyalexTransport) sleep this many seconds by
+# default; env LIT_AUDIT_DELAY overrides it and 0 (or negative) disables. The
+# replay StubTransport never sleeps, and the tests that drive the real
+# transports' code paths pin LIT_AUDIT_DELAY=0.
+POLITE_DELAY_S = 0.15
+
+# Bounded retry (design s3 有界重试): retryable failures (HTTP 429/5xx, transport
+# exceptions) get MAX_RETRIES extra attempts (3 calls total); 403/404 and other
+# terminal statuses are never retried. RETRY_BACKOFF_S is the sleep between
+# attempts -- default 0.0 keeps tests deterministic; env
+# LIT_AUDIT_RETRY_BACKOFF overrides it for production runs.
+MAX_RETRIES = 2
+RETRY_BACKOFF_S = 0.0
 
 # Same UA convention as verify_citations.py.
 HTTP_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -781,13 +809,30 @@ class PyalexTransport:
 
 
 def _politeness_delay() -> None:
-    """Sleep only when LIT_AUDIT_DELAY is set to a positive number of seconds
-    (politeness toward the real API); REQUEST_DELAY_S = 0.0 keeps tests fast."""
-    raw_delay = os.environ.get("LIT_AUDIT_DELAY")
-    if not raw_delay:
+    """Sleep before a real HTTP call: POLITE_DELAY_S by default (politeness
+    toward the public API); env LIT_AUDIT_DELAY overrides it, 0/negative
+    disables. Replay/stub transports never call this; tests driving the real
+    transports pin LIT_AUDIT_DELAY=0 so nothing sleeps."""
+    raw = os.environ.get("LIT_AUDIT_DELAY")
+    delay = POLITE_DELAY_S
+    if raw:
+        try:
+            delay = float(raw)
+        except ValueError:
+            pass
+    if delay > 0:
+        time.sleep(delay)
+
+
+def _retry_backoff() -> None:
+    """Sleep between retry attempts: RETRY_BACKOFF_S by default (0.0 keeps
+    tests deterministic); env LIT_AUDIT_RETRY_BACKOFF overrides it, 0/negative
+    means no sleep."""
+    raw = os.environ.get("LIT_AUDIT_RETRY_BACKOFF")
+    if not raw:
         return
     try:
-        delay = float(raw_delay)
+        delay = float(raw)
     except ValueError:
         return
     if delay > 0:

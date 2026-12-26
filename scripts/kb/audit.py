@@ -192,6 +192,11 @@ def check_table_consistency(out):
 
 _API_KEY_IN_TEXT = re.compile(r"api_key=[^&\s\"']+")
 
+# D8 candidates merged into the report: matches lit_audit.py discover_missing's
+# max_candidates default (the online report is already capped there; this is
+# the defensive re-cap at merge time). Frozen in K58 s8.
+D8_CANDIDATE_CAP = 20
+
 
 def run_online_leg(out):
     """Run scripts/kb/lit_audit.py in a subprocess and merge its report into
@@ -259,7 +264,7 @@ def run_online_leg(out):
                     f'standing gate: {entry.get("key")}: NOT_FOUND (verify_citations.py)')
     discovery = report.get("discovery")
     if isinstance(discovery, dict):
-        for c in (discovery.get("candidates") or [])[:20]:
+        for c in (discovery.get("candidates") or [])[:D8_CANDIDATE_CAP]:
             ident = c.get("doi") or c.get("openalex_id") or "?"
             run(out, "D8", "INFO", "lit-candidate",
                 f'{c.get("title") or "?"} ({c.get("year")}, {ident}) score {c.get("score")}')
