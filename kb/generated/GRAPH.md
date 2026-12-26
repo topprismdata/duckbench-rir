@@ -1,7 +1,7 @@
 # Knowledge graph (generated — do not edit)
 
-Entities: 509 · relations: 438 · types: 34
-Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
+Entities: 511 · relations: 442 · types: 34
+Belief: 86/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.7222 (model: kb/K33 §11)
 
 ## Claims and their evidence
 
@@ -90,7 +90,9 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← RES:exp:m0m1m2e:v2 (MetricResult: v2: behavioural element hit rates and rubric means by condition)
   - ← ART:exp:m0m1m2e:v2 (EvidenceArtifact: the v2 experiment folder: protocol, anchors, materials, plans, tags and results)
   - ← EV:exp:m0m1m2e:v2 (EvaluationRun: blind scoring of the 18 v2 plans (5 tasks x M0/M1/M2 + 3 frontier-model))
-- **CLM:K26:methodology** — does this framework actually improve agent decision quality? *(UNKNOWN, p=0.50, u=1.00)*
+- **CLM:K26:methodology** — does this framework actually improve agent decision quality? *(UNKNOWN, p=0.62, u=0.50)*
+  - ← EV:exp:m0m1m2e:v2 (EvaluationRun: blind scoring of the 18 v2 plans (5 tasks x M0/M1/M2 + 3 frontier-model))
+  - ← RES:exp:m0m1m2e:v2 (MetricResult: v2: behavioural element hit rates and rubric means by condition)
 - **CLM:K26:perf** — the Steps v4 submission took first place *(SUPPORTED, p=0.59, u=0.57)*
   - ← ATT:steps:chain (CompetitionAttempt: Steps attempt from the Windows chain rebuild)
 - **CLM:K26:rate** — Size a long run by the P90 floor rate, measured on the machine that will run it *(SUPPORTED, p=0.65, u=0.44)*
@@ -208,7 +210,8 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← OBS:wheel:accel-balance (Observation: Wheel rim accel/decel balance)
 - **CLM:raft:hard:local** — Wobbly-raft local performance *(EXPLORATORY, p=0.56, u=0.67)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
-- **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL, p=0.50, u=1.00)*
+- **CLM:raft:hard:official** — Wobbly-raft official result *(ANECDOTAL, p=0.56, u=0.67)*
+  - ← OBS:raft:hard:no-official (Observation: Wobbly-raft hard has no official submission)
 - **CLM:raft:hard:rating** — Wobbly-raft official rating *(STRONG, p=0.56, u=0.67)*
   - ← EV:raft:hard:local (EvaluationRun: Wobbly-raft hard local TS eval)
 - **CLM:saucer:a5-official-champion** — Saucer a5 官方登顶（2026-12-04） *(STRONG, p=0.65, u=0.44)*
@@ -234,7 +237,8 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
   - ← EV:sumo:m1:local (EvaluationRun: Sumo M1 vs baseline local eval (H seeds))
 - **CLM:wheel:w50:no-improve** — Wheel w_rim 30→50 未改善（r35_wheel_w50） *(EXPLORATORY, p=0.56, u=0.67)*
   - ← EV:wheel:w50:local (EvaluationRun: Wheel w50 local TS eval)
-- **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL, p=0.50, u=1.00)*
+- **CLM:wheel:wn1:leaderboard** — Wheel W-N1 leaderboard *(ANECDOTAL, p=0.56, u=0.67)*
+  - ← OBS:wheel:wn1:no-official (Observation: Wheel W-N1 has no official submission)
 - **CLM:wheel:wn1:local** — Wheel W-N1 local performance *(EXPLORATORY, p=0.56, u=0.67)*
   - ← EV:wheel:wn1:local (EvaluationRun: Wheel W-N1 local TS eval)
 - **CLM:wheel:wn1:regression** — Wheel W-N1 regression *(STRONG, p=0.56, u=0.67)*
@@ -295,7 +299,7 @@ Belief: 83/86 claims carry SUPPORTS/REFUTES evidence · min u=0.3333 · max p=0.
 - LiteratureSource: 34
 - MetricDefinition: 6
 - MetricResult: 39
-- Observation: 63
+- Observation: 65
 - PolicyAsset: 1
 - ResearchSession: 1
 - RewardVersion: 7
