@@ -3,10 +3,12 @@
 discovery (D8) core (kb audit v2).
 
 Re-checks every LiteratureSource record against the OpenAlex index and returns
-an honest verdict per record. All HTTP goes through an injectable transport
-callable (citeverify pattern), so offline tests never touch the network; the
-real transport and pyalex arrive in the online-fetcher task and are never
-imported here. Stdlib only at module import.
+an honest verdict per record. All HTTP goes through one injectable transport
+callable (citeverify pattern), so offline tests never touch the network.
+pyalex is never imported anywhere (controller decision: the stdlib
+http_transport speaks the OpenAlex REST API directly, with the key as a
+request param); the exit-2 "no pyalex" contract is preserved via the
+LIT_AUDIT_FORCE_NO_PYALEX gate. Stdlib only at module import.
 
 Verdict taxonomy (spec 5.2, honest classification -- a fetch failure is NOT
 evidence of a fabricated citation):
@@ -30,11 +32,19 @@ out-of-library candidates for human adjudication.
 """
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Callable
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 SCHEMA_VERSION = "lit-audit-0.1.0"
 
@@ -699,3 +709,318 @@ def discover_missing(lits: list[dict], fetcher,
         "candidates": out[:max_candidates],
         "skipped_seeds": skipped,
     }
+
+# ---------- CLI (Task 4): real transport, key hygiene, standing gate, replay ----------
+
+# Polite-delay default: 0 (tests stay fast). Set LIT_AUDIT_DELAY=<seconds> in the
+# environment to throttle the real transport; values <= 0 mean no delay.
+REQUEST_DELAY_S = 0.0
+
+# Same UA convention as verify_citations.py.
+HTTP_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+           "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+
+# Fallback key file OUTSIDE the repo (design s3 key hygiene). Honored only with
+# owner-only permissions (mode & 0o077 == 0); the key value itself is never
+# printed, logged, or written into any report or committed file.
+KEY_FILE = Path("~/.config/duckbench-rir/openalex_key")
+
+DEFAULT_REPORT = Path("kb/generated/lit-audit-report.json")
+
+
+def http_transport(url: str, params: dict, timeout: int = 30) -> tuple[int, dict | None]:
+    """Stdlib OpenAlex REST transport: GET url?urlencode(sorted(params)) with a
+    browser UA header and a 30s timeout -> (status, parsed-json-or-None).
+    HTTP error statuses come back as data (4xx/5xx are verdict inputs, not
+    crashes); genuine network failures raise and TransportFetcher._request
+    translates them into FetchError -> BLOCKED. Honors LIT_AUDIT_DELAY for
+    politeness; REQUEST_DELAY_S stays 0.0 so tests never sleep."""
+    delay = REQUEST_DELAY_S
+    raw_delay = os.environ.get("LIT_AUDIT_DELAY")
+    if raw_delay:
+        try:
+            delay = float(raw_delay)
+        except ValueError:
+            pass
+    if delay > 0:
+        time.sleep(delay)
+    full = url + "?" + urlencode(sorted(params.items())) if params else url
+    req = urllib.request.Request(full, headers={
+        "User-Agent": HTTP_UA,
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = resp.status
+            raw = resp.read()
+    except urllib.error.HTTPError as e:  # 4xx/5xx are data, not exceptions
+        status = e.code
+        try:
+            raw = e.read()
+        except Exception:
+            raw = b""
+    try:
+        body = json.loads(raw.decode("utf-8")) if raw else None
+    except (ValueError, UnicodeDecodeError):
+        body = None
+    return status, body
+
+
+def load_api_key() -> str | None:
+    """OPENALEX_API_KEY env value, else a 600-permission key file outside the
+    repo (KEY_FILE); a loose-permission or unreadable file is ignored with a
+    warning. Returns None when unconfigured (limited free credits). The key
+    value is NEVER printed or written anywhere."""
+    env = os.environ.get("OPENALEX_API_KEY")
+    if env:
+        return env
+    path = KEY_FILE.expanduser()
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    if st.st_mode & 0o077:
+        print(f"WARNING: ignoring OpenAlex key file with group/other permissions "
+              f"({path}); fix with chmod 600", file=sys.stderr)
+        return None
+    try:
+        key = path.read_text(encoding="utf-8").strip()
+    except OSError as e:
+        print(f"WARNING: cannot read OpenAlex key file ({type(e).__name__})", file=sys.stderr)
+        return None
+    return key or None
+
+
+def check_key(transport: Transport, key: str) -> str:
+    """One list-query validity probe (design s3: single-entity lookups cannot
+    prove a key works). Returns "bad" (403 / invalid-key body -> caller exits 2),
+    "notice" (free-budget warning -> proceed), "ok", or "error" (probe failed
+    operationally -> proceed; real lookups will surface BLOCKED honestly)."""
+    try:
+        status, body = transport(f"{TransportFetcher.BASE}/works",
+                                 {"per-page": "1", "api_key": key})
+    except Exception as e:  # probe failure is operational, not a key verdict
+        print(f"WARNING: OpenAlex key probe failed ({type(e).__name__}: {e}); continuing",
+              file=sys.stderr)
+        return "error"
+    blob = json.dumps(body, sort_keys=True, default=str).lower() if isinstance(body, dict) else ""
+    if status == 403 or "invalid api key" in blob:
+        return "bad"
+    notice = ""
+    if isinstance(body, dict) and isinstance(body.get("meta"), dict):
+        notice = str(body["meta"].get("notice") or "").lower()
+    if "no api key" in notice or "free daily budget" in notice:
+        return "notice"
+    return "ok"
+
+
+class StubTransport:
+    """Offline transport for --offline-replay: fixture-driven, zero network.
+    Response lookup per call: exact url key first, then url + '?' +
+    urlencode(sorted params), then the wildcard '*'; anything else -> (404,
+    None). A body containing {"__raise__": "message"} raises FetchError (drives
+    the BLOCKED paths)."""
+
+    def __init__(self, responses: dict | None = None):
+        self.responses = responses or {}
+
+    @staticmethod
+    def _query_key(url: str, params: dict) -> str:
+        return url + "?" + urlencode(sorted(params.items())) if params else url
+
+    def __call__(self, url: str, params: dict) -> tuple[int, dict | None]:
+        resp = None
+        for key in (url, self._query_key(url, params), "*"):
+            if key in self.responses:
+                resp = self.responses[key]
+                break
+        if resp is None:
+            return 404, None
+        body = resp.get("body")
+        if isinstance(body, dict) and "__raise__" in body:
+            raise FetchError(str(body["__raise__"]))
+        try:
+            status = int(resp.get("status", 200))
+        except (TypeError, ValueError):
+            status = 200
+        return status, body
+
+
+# verify_citations.py verdict -> standing_gate verdict (design s9.4).
+_STANDING_MAP = {"VERIFIED": "VERIFIED", "NOT_FOUND": "NOT_FOUND",
+                 "UNVERIFIED_BLOCKED": "BLOCKED"}
+
+
+def run_standing_gate(root: Path) -> list | dict:
+    """Run scripts/kb/verify_citations.py --json <tmpfile> in a subprocess and
+    map its entries {key, verdict} into the standing_gate section
+    (UNVERIFIED_BLOCKED -> BLOCKED). Never raises: any failure (nonzero exit,
+    missing/unparseable output, timeout) -> {"error": "..."} so --check still
+    produces a report."""
+    script = Path(root) / "scripts" / "kb" / "verify_citations.py"
+    if not script.exists():
+        return {"error": f"verify_citations.py not found at {script}"}
+    fd, tmpname = tempfile.mkstemp(prefix="lit-audit-standing-", suffix=".json")
+    os.close(fd)
+    tmpfile = Path(tmpname)
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--json", str(tmpfile)],
+            capture_output=True, text=True, timeout=300, cwd=str(root))
+        if proc.returncode != 0:
+            return {"error": f"verify_citations.py exited {proc.returncode}"}
+        entries = json.loads(tmpfile.read_text(encoding="utf-8"))
+        if not isinstance(entries, list):
+            return {"error": "verify_citations.py --json output is not a list"}
+        gate = []
+        for e in entries:
+            if not isinstance(e, dict) or not e.get("key"):
+                continue
+            verdict = e.get("verdict")
+            gate.append({"key": str(e["key"]),
+                         "verdict": _STANDING_MAP.get(verdict, verdict)})
+        return gate
+    except Exception as e:  # timeout / bad json / anything: report, never crash
+        return {"error": f"{type(e).__name__}: {e}"}
+    finally:
+        try:
+            tmpfile.unlink()
+        except OSError:
+            pass
+
+
+def write_report(report: dict, out_path: Path) -> None:
+    """Deterministic bytes: ensure_ascii=False, indent=1, sort_keys=True, one
+    trailing newline; no timestamps anywhere in a report."""
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+        encoding="utf-8")
+
+
+def _exit_code(report: dict) -> int:
+    """BAD_KEY -> 2 (operational: fix the key); METADATA_MISMATCH / NOT_FOUND
+    in the results or the standing_gate entries -> 1 (needs human look);
+    BLOCKED / NO_INDEX never fail (design s9.1)."""
+    counts = report.get("counts") or {}
+    if counts.get("BAD_KEY"):
+        return 2
+    if counts.get("METADATA_MISMATCH") or counts.get("NOT_FOUND"):
+        return 1
+    gate = report.get("standing_gate")
+    if isinstance(gate, list):
+        for entry in gate:
+            if isinstance(entry, dict) and entry.get("verdict") == "NOT_FOUND":
+                return 1
+    return 0
+
+
+def _build_cli_report(lits: list[dict], results: list[dict], discovery, standing_gate) -> dict:
+    """build_report + the CLI-level extra sections. discovery is the
+    discover_missing dict or None (--check / --no-snowball); standing_gate is
+    included only when --check was given."""
+    report = build_report(lits, results)
+    report["discovery"] = discovery
+    if standing_gate is not None:
+        report["standing_gate"] = standing_gate
+    return report
+
+
+def _print_summary(report: dict, out_path: Path) -> None:
+    active = {k: v for k, v in report["counts"].items() if v}
+    print("counts: " + (" ".join(f"{k}={v}" for k, v in sorted(active.items()))
+                        if active else "none"))
+    if isinstance(report.get("discovery"), dict):
+        print(f"discovery: {len(report['discovery']['candidates'])} candidate(s) "
+              f"from {report['discovery']['seed_count']} seed(s)")
+    if isinstance(report.get("standing_gate"), dict):
+        print(f"standing_gate error: {report['standing_gate']['error']}")
+    print(f"wrote {out_path}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="lit_audit.py",
+        description="Online literature verification (D7) + missing-paper "
+                    "discovery (D8) for the knowledge base (kb audit v2).")
+    ap.add_argument("--check", action="store_true",
+                    help="verify only (no snowball) and merge verify_citations.py "
+                         "into the standing_gate section")
+    ap.add_argument("--offline-replay", metavar="FIXTURE", default=None,
+                    help="run the whole pipeline against a fixture "
+                         "{lits, transport_responses}; no network, no key check")
+    ap.add_argument("--json", metavar="PATH", default=None,
+                    help="report output path (default kb/generated/lit-audit-report.json)")
+    ap.add_argument("--no-snowball", action="store_true",
+                    help="skip discover_missing (report discovery = null)")
+    args = ap.parse_args(argv)
+
+    root = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parents[2])
+    out_path = Path(args.json) if args.json else root / DEFAULT_REPORT
+
+    if args.offline_replay:  # fixture-driven, zero network, key ignored entirely
+        fixture = json.loads(Path(args.offline_replay).read_text(encoding="utf-8"))
+        lits = [l for l in (fixture.get("lits") or []) if isinstance(l, dict)]
+        fetcher = TransportFetcher(StubTransport(fixture.get("transport_responses")))
+        results = verify_all(lits, fetcher)
+        discovery = None if args.no_snowball else discover_missing(lits, fetcher)
+        standing = run_standing_gate(root) if args.check else None
+        report = _build_cli_report(lits, results, discovery, standing)
+        write_report(report, out_path)
+        _print_summary(report, out_path)
+        return _exit_code(report)
+
+    if os.environ.get("LIT_AUDIT_FORCE_NO_PYALEX") == "1":
+        # Compatibility gate for the plan-text pyalex fetcher path: keep the
+        # exit-2 contract exercisable even though the shipped online path uses
+        # the stdlib http_transport and never imports pyalex.
+        print("pyalex not installed: python3 -m pip install pyalex", file=sys.stderr)
+        return 2
+
+    api_key = load_api_key()
+    if api_key:
+        verdict = check_key(http_transport, api_key)
+        if verdict == "bad":
+            print("BAD_KEY: OpenAlex API key rejected", file=sys.stderr)
+            # A rejected key means every lookup would be rejected; synthesize the
+            # honest per-record verdicts against a local 403 transport (no
+            # network) so callers still get an inspectable report before exit.
+            lits = load_lits(root)
+            results = verify_all(
+                lits, TransportFetcher(lambda u, p: (403, {"error": "invalid api key"})))
+            report = _build_cli_report(lits, results, None, None)
+            write_report(report, out_path)
+            _print_summary(report, out_path)
+            return 2
+        if verdict == "notice":
+            print("NOTICE: OpenAlex reports the free daily budget "
+                  "(limited credits); continuing", file=sys.stderr)
+
+    lits = load_lits(root)
+    fetcher = TransportFetcher(http_transport, api_key=api_key)
+    results = verify_all(lits, fetcher)
+    bad_key_late = False
+    standing = None
+    if args.check:
+        discovery = None
+        standing = run_standing_gate(root)
+    elif args.no_snowball:
+        discovery = None
+    else:
+        try:
+            discovery = discover_missing(lits, fetcher)
+        except BadKeyError:  # key revoked/budget exhausted mid-run -> operational
+            discovery = None
+            bad_key_late = True
+    report = _build_cli_report(lits, results, discovery, standing)
+    write_report(report, out_path)
+    _print_summary(report, out_path)
+    if bad_key_late:
+        print("BAD_KEY: OpenAlex API key rejected", file=sys.stderr)
+        return 2
+    return _exit_code(report)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

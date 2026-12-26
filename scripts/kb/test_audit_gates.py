@@ -807,3 +807,218 @@ def test_transport_fetcher_list_methods_bad_key_and_api_key():
 
     la.TransportFetcher(_StubTransport(respond), api_key="sk-secret").search("q")
     assert holder["params"].get("api_key") == "sk-secret"
+
+
+# ---------- Task 4: CLI, key hygiene, standing gate, offline replay ----------
+# Still offline: replay mode runs the real lit_audit.py CLI against a fixture
+# (StubTransport, zero network); key handling is unit-tested with a throwaway
+# HOME. The secret values below must never surface in any output or report.
+
+LIT_AUDIT = ROOT / "scripts" / "kb" / "lit_audit.py"
+
+
+def _replay_fixture():
+    """Minimal replay fixture: one VERIFIED (transport response provided),
+    one NOT_FOUND (its url is absent -> StubTransport answers 404), one
+    NO_INDEX (non-academic host, never fetched)."""
+    return {
+        "lits": [
+            {"id": "LIT:ok", "type": "LiteratureSource",
+             "data": {"title": "Deep Reinforcement Learning that Matters",
+                      "doi": "10.1609/aaai.v32i1.11694",
+                      "authors": ["Peter Henderson"], "published_at": "2018"},
+             "source_refs": []},
+            {"id": "LIT:missing", "type": "LiteratureSource",
+             "data": {"title": "A Paper No Index Knows", "doi": "10.9999/nope"},
+             "source_refs": []},
+            {"id": "LIT:nonacad", "type": "LiteratureSource",
+             "data": {"title": "PROV-DM: The PROV Data Model",
+                      "url": "https://www.w3.org/TR/prov-dm"},
+             "source_refs": []},
+        ],
+        "transport_responses": {
+            "https://api.openalex.org/works/https://doi.org/10.1609/aaai.v32i1.11694":
+                {"status": 200, "body": _openalex_work()},
+        },
+    }
+
+
+def test_offline_replay_end_to_end(tmp_path):
+    fixture_path = tmp_path / "fixture.json"
+    fixture_path.write_text(json.dumps(_replay_fixture(), ensure_ascii=False),
+                            encoding="utf-8")
+    out_path = tmp_path / "out" / "lit-audit-report.json"
+    env = dict(os.environ, OPENALEX_API_KEY="sk-LEAKPROBE")  # replay must ignore it
+    r = subprocess.run(
+        [sys.executable, str(LIT_AUDIT), "--offline-replay", str(fixture_path),
+         "--json", str(out_path)],
+        capture_output=True, text=True, env=env)
+    assert r.returncode == 1, r.stdout + r.stderr  # NOT_FOUND -> exit 1 (design s9.1)
+    blob = out_path.read_text(encoding="utf-8")
+    rep = json.loads(blob)
+    assert rep["schema_version"] == "lit-audit-0.1.0"
+    assert set(rep) == {"schema_version", "counts", "coverage", "results", "discovery"}
+    assert rep["counts"] == {"VERIFIED": 1, "METADATA_MISMATCH": 0, "NOT_FOUND": 1,
+                             "BLOCKED": 0, "BAD_KEY": 0, "NO_INDEX": 1}
+    assert [x["id"] for x in rep["results"]] == ["LIT:missing", "LIT:nonacad", "LIT:ok"]
+    assert rep["results"][2]["verdict"] == "VERIFIED"
+    assert rep["discovery"]["seed_count"] == 1
+    assert rep["discovery"]["candidates"] == []
+    assert rep["discovery"]["skipped_seeds"] == 2
+    # deterministic bytes + the env key never leaks into stdout/stderr/report
+    assert blob == json.dumps(rep, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+    assert "sk-LEAKPROBE" not in r.stdout and "sk-LEAKPROBE" not in r.stderr
+    assert "sk-LEAKPROBE" not in blob
+    # --no-snowball: discovery is null, exit code unchanged
+    r2 = subprocess.run(
+        [sys.executable, str(LIT_AUDIT), "--offline-replay", str(fixture_path),
+         "--json", str(out_path), "--no-snowball"],
+        capture_output=True, text=True, env=env)
+    assert r2.returncode == 1, r2.stdout + r2.stderr
+    assert json.loads(out_path.read_text(encoding="utf-8"))["discovery"] is None
+
+
+def test_main_replay_default_output_path(tmp_repo, tmp_path, monkeypatch):
+    """Without --json the report lands at KB_ROOT/kb/generated/lit-audit-report.json."""
+    fixture_path = tmp_path / "fixture.json"
+    fixture_path.write_text(json.dumps(_replay_fixture(), ensure_ascii=False),
+                            encoding="utf-8")
+    monkeypatch.setenv("KB_ROOT", str(tmp_repo))
+    assert la.main(["--offline-replay", str(fixture_path)]) == 1
+    default = tmp_repo / "kb" / "generated" / "lit-audit-report.json"
+    rep = json.loads(default.read_text(encoding="utf-8"))
+    assert rep["schema_version"] == "lit-audit-0.1.0"
+    assert rep["counts"]["NOT_FOUND"] == 1
+
+
+def test_run_standing_gate_maps_verdicts(monkeypatch):
+    payload = [{"key": "k", "verdict": "UNVERIFIED_BLOCKED"},
+               {"key": "k2", "verdict": "VERIFIED"},
+               {"key": "k3", "verdict": "NOT_FOUND"}]
+
+    def fake_run(cmd, **kwargs):
+        tmpfile = Path(cmd[cmd.index("--json") + 1])
+        tmpfile.write_text(json.dumps(payload), encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(la.subprocess, "run", fake_run)
+    assert la.run_standing_gate(ROOT) == [
+        {"key": "k", "verdict": "BLOCKED"},
+        {"key": "k2", "verdict": "VERIFIED"},
+        {"key": "k3", "verdict": "NOT_FOUND"}]
+
+
+def test_run_standing_gate_failures_become_error_entries(monkeypatch):
+    """Any subprocess failure -> {"error": ...}; --check must never crash."""
+    monkeypatch.setattr(
+        la.subprocess, "run",
+        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 3, stdout="", stderr="boom"))
+    gate = la.run_standing_gate(ROOT)
+    assert isinstance(gate, dict) and "error" in gate and "3" in gate["error"]
+    # exit 0 but no --json file written
+    monkeypatch.setattr(
+        la.subprocess, "run",
+        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, stdout="", stderr=""))
+    gate = la.run_standing_gate(ROOT)
+    assert isinstance(gate, dict) and "error" in gate
+    # subprocess raises (timeout etc.)
+    def boom(cmd, **kw):
+        raise subprocess.TimeoutExpired(cmd, 300)
+    monkeypatch.setattr(la.subprocess, "run", boom)
+    gate = la.run_standing_gate(ROOT)
+    assert isinstance(gate, dict) and "error" in gate
+
+
+def test_stub_transport_matching_and_raise():
+    resp = {
+        "https://api.openalex.org/works/W1": {"status": 200, "body": {"id": "W1"}},
+        "https://api.openalex.org/works?filter=cites%3AW9&per-page=50":
+            {"status": 200, "body": {"results": []}},
+        "*": {"status": 200, "body": {"meta": {"count": 0}}},
+    }
+    t = la.StubTransport(resp)
+    # exact url wins over any params key
+    assert t("https://api.openalex.org/works/W1", {}) == (200, {"id": "W1"})
+    # url + sorted params query string
+    assert la.StubTransport._query_key(
+        "https://api.openalex.org/works", {"per-page": "50", "filter": "cites:W9"}) == \
+        "https://api.openalex.org/works?filter=cites%3AW9&per-page=50"
+    assert t("https://api.openalex.org/works",
+             {"per-page": "50", "filter": "cites:W9"}) == (200, {"results": []})
+    # wildcard fallback
+    assert t("https://api.openalex.org/works", {"search": "anything"}) == \
+        (200, {"meta": {"count": 0}})
+    # unknown -> (404, None) when no wildcard exists
+    t_nowild = la.StubTransport(
+        {"https://api.openalex.org/works/W1": {"status": 200, "body": {"id": "W1"}}})
+    assert t_nowild("https://api.openalex.org/works/W404", {}) == (404, None)
+    # {"__raise__": "message"} -> FetchError (drives BLOCKED paths)
+    raising = la.StubTransport({"*": {"status": 200, "body": {"__raise__": "rate limited"}}})
+    with pytest.raises(la.FetchError):
+        raising("https://api.openalex.org/works", {})
+    # exact-url key takes precedence over a params key for the same url
+    both = la.StubTransport({
+        "https://api.openalex.org/works": {"status": 200, "body": {"exact": True}},
+        "https://api.openalex.org/works?search=x": {"status": 200, "body": {"params": True}},
+    })
+    assert both("https://api.openalex.org/works", {"search": "x"}) == (200, {"exact": True})
+
+
+def test_load_api_key_env_and_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENALEX_API_KEY", "sk-from-env")
+    assert la.load_api_key() == "sk-from-env"  # env wins
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))  # no key file here
+    assert la.load_api_key() is None
+    cfg = tmp_path / ".config" / "duckbench-rir"
+    cfg.mkdir(parents=True)
+    keyfile = cfg / "openalex_key"
+    keyfile.write_text("sk-from-file\n", encoding="utf-8")
+    keyfile.chmod(0o600)
+    assert la.load_api_key() == "sk-from-file"  # 600 file honored
+    keyfile.chmod(0o644)
+    assert la.load_api_key() is None  # loose permissions -> ignored
+
+
+def test_check_key_verdicts():
+    assert la.check_key(lambda u, p: (403, {"error": "invalid api key"}), "sk-x") == "bad"
+    # body-based detection regardless of status (mirrors TransportFetcher._request)
+    assert la.check_key(lambda u, p: (200, {"error": "Invalid API key"}), "sk-x") == "bad"
+    assert la.check_key(lambda u, p: (200, {"meta": {
+        "notice": "No API key supplied. Requests will count toward your free daily "
+                  "budget."}}), "sk-x") == "notice"
+    assert la.check_key(lambda u, p: (200, {"meta": {"count": 1}}), "sk-x") == "ok"
+
+    def boom(u, p):
+        raise RuntimeError("dns down")
+    assert la.check_key(boom, "sk-x") == "error"  # operational, not a key verdict
+
+
+def test_main_bad_key_writes_report_exit2(tmp_repo, monkeypatch, capsys):
+    """403 on the key probe -> BAD_KEY line (no key value), report written, exit 2."""
+    monkeypatch.setattr(la, "http_transport",
+                        lambda u, p: (403, {"error": "invalid api key"}))
+    monkeypatch.setenv("KB_ROOT", str(tmp_repo))
+    monkeypatch.setenv("OPENALEX_API_KEY", "sk-SUPERSECRET")
+    out = tmp_repo / "gen" / "report.json"
+    assert la.main(["--json", str(out)]) == 2
+    captured = capsys.readouterr()
+    assert "BAD_KEY: OpenAlex API key rejected" in captured.err
+    assert "sk-SUPERSECRET" not in captured.err and "sk-SUPERSECRET" not in captured.out
+    blob = out.read_text(encoding="utf-8")
+    rep = json.loads(blob)
+    assert rep["counts"]["BAD_KEY"] > 0
+    assert "sk-SUPERSECRET" not in blob  # key never reaches the report
+
+
+def test_cli_missing_pyalex_exit2_no_key_leak(tmp_path):
+    """LIT_AUDIT_FORCE_NO_PYALEX=1 -> pyalex message, exit 2, key value nowhere."""
+    out = tmp_path / "x.json"
+    r = subprocess.run(
+        [sys.executable, str(LIT_AUDIT), "--json", str(out)],
+        capture_output=True, text=True,
+        env=dict(os.environ, OPENALEX_API_KEY="sk-SUPERSECRET",
+                 LIT_AUDIT_FORCE_NO_PYALEX="1"))
+    assert r.returncode == 2
+    assert "pyalex not installed: python3 -m pip install pyalex" in r.stderr
+    assert "sk-SUPERSECRET" not in r.stdout and "sk-SUPERSECRET" not in r.stderr
