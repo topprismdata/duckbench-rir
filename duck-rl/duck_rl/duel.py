@@ -59,6 +59,7 @@ once (compile_program, one node process each) and pass the compiled dicts; ~0.33
     # row = w.step({0: action}) ...
 """
 from __future__ import annotations
+import os
 
 import hashlib
 import json
@@ -565,6 +566,18 @@ class DuelWorld:
         elif self.is_brood:
             scene_xy = {p["id"]: (p["x"], p["y"]) for p in (self.duel.get("scene") or [])}
             self.crumbs = BroodField(self.bread, 2, (cx, cy), pm, scene_xy)
+            # C1 carry-init (RLR3-PLAN-v3.2 §6.2 C1, owner-authorized 2026-12-27): pre-join N strays
+            # into the learner's line so episodes START in the carrying state. Flag-gated via env
+            # (default off = stock reset; physically realizable: real duckling entities joined through
+            # the standard line-following dynamics, not a counter override).
+            _ci = int(os.environ.get("DUCKBENCH_CARRY_INIT", "0") or 0)
+            if _ci > 0:
+                bf = self.crumbs
+                strays = [k for k in range(bf.n) if bf.owner[k] < 0 and bf.home[k] < 0][: _ci]
+                for k in strays:
+                    bf.owner[k] = 0
+                    bf.lines[0].insert(0, k)
+                print(f"[carry-init] pre-joined {len(strays)} duckling(s) into slot 0", flush=True)
         else:
             self.crumbs = CrumbField(self.bread, 2, (cx, cy), pm)
         ct, st = math.cos(theta), math.sin(theta)
