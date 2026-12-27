@@ -5,7 +5,8 @@
 ## 0. 训练执行核验
 
 - `mamas-brood-c0-3tier`：`c0_control.py`（baseline 原 reward + 3 档对手 easy/medium/hard），seed 1301，120 min，init formal1 ckpt-10002432，**carry-init 显式 unset**（启动日志无 `[carry-init]` 行，`duel:` 确证 3 档）。
-- learner=mlx（无 fallback）；end steps **40,017,920**（train_s 7201.3，wall 122.2 min）；best-by-TS = ckpt-20004864（ts_eval 0.469 @20.0M，96r）；末态 40.0M ts_eval 0.125 —— **崩缩第三次复现**（C0/C1/C0-3tier 全部先逼近后崩；门禁导出的是峰值 ckpt）。
+- learner=mlx（无 fallback）；end steps **40,017,920**（train_s 7201.3，wall 122.2 min）；best-by-TS = ckpt-20004864（ts_eval 0.469 @20.0M，96r）；末态 40.0M ts_eval 0.125 —— **崩缩第三次复现**（C0/C1/C0-3tier 全部先逼近后崩；门禁导出的是峰值 ckpt）。崩缩轨迹：0.469 峰值（20.0M）→ 0.021（35.0M）→ 0.125（末态）。
+- C1 与 C0-3tier 同 ts_eval 协议（n=96，16 seeds × 2 sides × 3 档，c1 导入 c0_control），峰值可比：C0-3tier 0.469 @20.0M vs C1 0.229 @4.75M，与门禁 CI 方向一致（RESULTS-C §3 的"峰值不可比"只针对 n=64 的 C0）。
 - launchd `com.duckbench.mamas-c0-3tier`，裸环境；门禁段显式 export 隔离 DUCKBENCH_HOME + NO_UPLOAD=1。无 decision permit（授权 = owner 2026-12-27 指令）。
 
 ## 1. 门禁（四格胜率）
@@ -51,7 +52,7 @@ C0-3tier（71.9%）≈ C0 as-run（73.4%）：3 档池本身不降 easy（见 §
 |---|---|---|---|---|
 | easy | confirm | **+20.3pp** | [+10.9, +30.5] | **显著**：baseline reward > PBRS |
 | easy | cal | +25.0pp | [+12.5, +37.5] | 显著 |
-| hard | confirm | +6.2pp | [+0.0, +12.5] | ns |
+| hard | confirm | +6.2pp | [+0.00, +12.50] | **边界**：下界恰为 0.00（bootstrap 分布在 0 处有质量点），不可判定，视为 ns 但不排除弱正向 |
 | hard | cal | +1.6pp | [−6.2, +9.4] | ns |
 
 R2 的导出策略 = warm 阶段 ckpt-0253952（≈init+ε），其门禁数字为本池新测（原 RL2 门禁只在 seeds 0-31/8-39 跑过）。结论：**PBRS reward 在 easy 上显著弱于 baseline**；hard 无差异（全在 STOP 线下）。
